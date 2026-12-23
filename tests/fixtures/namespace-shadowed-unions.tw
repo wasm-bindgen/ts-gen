@@ -44,6 +44,7 @@ namespace Shadow {
     6;
   }
 
+  /// What `either` returns.
   enum EitherResult {
     Foo(Foo);
     Bar(Bar);
@@ -62,11 +63,13 @@ namespace Twice {
 
   inner(): InnerResult throws;
 
+  /// What `outer` returns.
   enum OuterResult {
     Foo(Foo);
     Bar(Bar);
   }
 
+  /// What `inner` returns.
   enum InnerResult {
     Foo(Inner.Foo);
     Bar(Bar);
@@ -94,11 +97,13 @@ namespace Again {
 
   type Baz = Kept.Baz;
 
+  /// What `kept` returns.
   enum KeptResult {
     Baz(Kept.Baz);
     Bar(Bar);
   }
 
+  /// The `kept` argument of `Holder`.
   enum HolderKept {
     Baz(Kept.Baz);
     Bar(Bar);
@@ -118,11 +123,13 @@ enum Step {
 
 type Baz = Kept.Baz;
 
+/// What `either` returns.
 enum EitherResult {
   Foo(Foo);
   Bar(Bar);
 }
 
+/// What `kept` returns.
 enum KeptResult {
   Baz(Kept.Baz);
   Bar(Bar);

@@ -28,6 +28,7 @@ pub mod foo {
         pub fn set_a(this: &Options, val: &str);
     }
     impl Options {
+        #[doc = " Construct a new [`Options`]."]
         pub fn new(a: &str) -> Options {
             let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -88,6 +89,7 @@ pub mod make {
         pub fn set_c(this: &Config, val: &str);
     }
     impl Config {
+        #[doc = " Construct a new [`Config`]."]
         pub fn new(c: &str) -> Config {
             let inner: Config = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_c(c);

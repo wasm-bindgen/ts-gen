@@ -15,6 +15,7 @@ extern "C" {
     pub fn colo_js_string(this: &Base) -> JsString;
 }
 impl Base {
+    #[doc = " Construct a new [`Base`]."]
     pub fn new(colo: impl ::wasm_bindgen::JsStringLike) -> Base {
         let inner: Base = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_colo(colo);
@@ -37,6 +38,7 @@ extern "C" {
     pub fn country_js_string(this: &Geo) -> Option<JsString>;
 }
 impl Geo {
+    #[doc = " Construct a new [`Geo`]."]
     pub fn new() -> Geo {
         JsCast::unchecked_into(js_sys::Object::new())
     }
@@ -55,6 +57,7 @@ extern "C" {
     pub fn success(this: &Response) -> bool;
 }
 impl Response {
+    #[doc = " Construct a new [`Response`]."]
     pub fn new(success: bool) -> Response {
         let inner: Response = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_success(success);
@@ -85,6 +88,7 @@ extern "C" {
         HostMetadata: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<HostMetadata: ::wasm_bindgen::convert::IntoWasmAbi> Properties<HostMetadata> {
+    #[doc = " Construct a new [`Properties`]."]
     pub fn new(
         colo: impl ::wasm_bindgen::JsStringLike,
         host_metadata: HostMetadata,
@@ -120,6 +124,7 @@ extern "C" {
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::RefIntoWasmAbi>
     QueryResult<T>
 {
+    #[doc = " Construct a new [`QueryResult`]."]
     pub fn new(success: bool, results: &[T]) -> QueryResult<T> {
         let inner: QueryResult<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_success(success);
@@ -139,6 +144,7 @@ extern "C" {
     pub type Stub<T = JsValue>;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Stub<T> {
+    #[doc = " Construct a new [`Stub`]."]
     pub fn new_typed(success: bool) -> Stub<T> {
         let inner: Stub<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_success(success);
@@ -146,6 +152,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Stub<T> {
     }
 }
 impl Stub<JsValue> {
+    #[doc = " Construct a new [`Stub`]."]
     pub fn new(success: bool) -> Self {
         Self::new_typed(success)
     }
@@ -189,6 +196,7 @@ extern "C" {
     pub fn set_extra(this: &Plain, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Plain {
+    #[doc = " Construct a new [`Plain`]."]
     pub fn new(
         colo: impl ::wasm_bindgen::JsStringLike,
         extra: impl ::wasm_bindgen::JsStringLike,
@@ -223,15 +231,18 @@ extern "C" {
         R: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<R: ::wasm_bindgen::convert::IntoWasmAbi> Range<R> {
+    #[doc = " Construct a new [`Range`]."]
     pub fn new(value: R) -> Range<R> {
         Self::builder(value).build()
     }
+    #[doc = " Start building a new [`Range`]."]
     pub fn builder(value: R) -> RangeBuilder<R> {
         let inner: Range<R> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
         RangeBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Range`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct RangeBuilder<R> {
     inner: Range<R>,
 }
@@ -240,6 +251,7 @@ impl<R: ::wasm_bindgen::convert::IntoWasmAbi> RangeBuilder<R> {
         self.inner.set_offset(val);
         self
     }
+    #[doc = " The [`Range`] built."]
     pub fn build(self) -> Range<R> {
         self.inner
     }
@@ -300,6 +312,7 @@ impl ReadResult<JsValue> {
         Self::builder_true_typed()
     }
 }
+#[doc = " Builds a new [`ReadResult`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ReadResultBuilder<R> {
     inner: ReadResult<R>,
 }
@@ -308,6 +321,7 @@ impl<R: ::wasm_bindgen::convert::IntoWasmAbi> ReadResultBuilder<R> {
         self.inner.set_value(val);
         self
     }
+    #[doc = " The [`ReadResult`] built."]
     pub fn build(self) -> ReadResult<R> {
         self.inner
     }
@@ -340,9 +354,11 @@ extern "C" {
     pub fn set_objects(this: &Listing, val: &[impl ::wasm_bindgen::JsStringLike]);
 }
 impl Listing {
+    #[doc = " Construct a new [`Listing`]."]
     pub fn new(truncated: bool, objects: &[impl ::wasm_bindgen::JsStringLike]) -> Listing {
         Self::builder(truncated, objects).build()
     }
+    #[doc = " Start building a new [`Listing`]."]
     pub fn builder(
         truncated: bool,
         objects: &[impl ::wasm_bindgen::JsStringLike],
@@ -353,6 +369,7 @@ impl Listing {
         ListingBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Listing`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ListingBuilder {
     inner: Listing,
 }
@@ -361,6 +378,7 @@ impl ListingBuilder {
         self.inner.set_cursor(val);
         self
     }
+    #[doc = " The [`Listing`] built."]
     pub fn build(self) -> Listing {
         self.inner
     }
@@ -387,6 +405,7 @@ extern "C" {
     pub fn set_values(this: &Vector, #[wasm_bindgen(slice = "array")] val: &[f64]);
 }
 impl Vector {
+    #[doc = " Construct a new [`Vector`]."]
     pub fn new(id: impl ::wasm_bindgen::JsStringLike, values: &[f64]) -> Vector {
         let inner: Vector = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
@@ -411,6 +430,7 @@ extern "C" {
     pub fn set_id(this: &Match, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Match {
+    #[doc = " Construct a new [`Match`]."]
     pub fn new(score: f64, id: impl ::wasm_bindgen::JsStringLike) -> Match {
         let inner: Match = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_score(score);

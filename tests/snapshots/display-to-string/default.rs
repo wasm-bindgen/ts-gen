@@ -15,9 +15,11 @@ extern "C" {
     pub fn set_upper(this: &StampOptions, val: bool);
 }
 impl StampOptions {
+    #[doc = " Construct a new [`StampOptions`]."]
     pub fn new() -> StampOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`StampOptions`]."]
     pub fn builder() -> StampOptionsBuilder {
         StampOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -29,6 +31,7 @@ impl Default for StampOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`StampOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct StampOptionsBuilder {
     inner: StampOptions,
 }
@@ -37,6 +40,7 @@ impl StampOptionsBuilder {
         self.inner.set_upper(val);
         self
     }
+    #[doc = " The [`StampOptions`] built."]
     pub fn build(self) -> StampOptions {
         self.inner
     }

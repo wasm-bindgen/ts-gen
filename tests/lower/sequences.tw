@@ -50,21 +50,25 @@ class BigInt64Array {}
 
 class Uint8ClampedArray {}
 
+/// The `values` argument of `fill`.
 enum FillValues {
   Float32Array(Float32Array);
   F64Array(arr<f64>);
 }
 
+/// The `buf` argument of `random`.
 enum RandomBuf {
   Uint8Array(Uint8Array);
   F64Array(arr<f64>);
 }
 
+/// The `data` argument of `write`.
 enum WriteData {
   Float32Array(Float32Array);
   F64Array(arr<f64>);
 }
 
+/// The `value` argument of `label`.
 enum LabelValue {
   Float32List(Float32List);
   Str(str);

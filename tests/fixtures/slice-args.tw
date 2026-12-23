@@ -94,72 +94,86 @@ module "slice-args" {
 
   type BufferSource = buffer;
 
+  /// The `values` argument of `literals`.
   enum LiteralsValues {
     1;
     2;
   }
 
+  /// The `values` argument of `bytes`.
   enum BytesValues {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `values` argument of `words`.
   enum WordsValues {
     BigInt64Array(BigInt64Array);
     BigIntArray(arr<bigint>);
   }
 
+  /// The `values` argument of `unsigned`.
   enum UnsignedValues {
     BigUint64Array(BigUint64Array);
     BigIntArray(arr<bigint>);
   }
 
+  /// The `values` argument of `buffered`.
   enum BufferedValues {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `values` argument of `clamped`.
   enum ClampedValues {
     Uint8ClampedArray(Uint8ClampedArray);
     F64Array(arr<f64>);
   }
 
+  /// The `values` argument of `pixels`.
   enum PixelsValues {
     Uint8Array(Uint8Array);
     Uint8ClampedArray(Uint8ClampedArray);
     F64Array(arr<f64>);
   }
 
+  /// The `values` argument of `floats`.
   enum FloatsValues {
     F64Array(arr<f64>);
     Float64Array(Float64Array);
   }
 
+  /// The `values` argument of `maybeBytes`.
   enum MaybeBytesValues {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `values` argument of `maybeClamped`.
   enum MaybeClampedValues {
     Uint8ClampedArray(Uint8ClampedArray);
     F64Array(arr<f64>);
   }
 
+  /// The `bytes` argument of `mixed`.
   enum MixedBytes {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `data` argument of `mixedGeneric`.
   enum MixedGenericData {
     Float64Array(Float64Array);
     F64Array(arr<f64>);
   }
 
+  /// The `value` argument of `store`.
   enum StoreValue {
     Str(str);
     Buffer(buffer);
   }
 
+  /// The `label` argument of `peekAs`.
   enum PeekAsLabel {
     Str(str);
     Item(Item);

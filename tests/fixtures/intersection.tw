@@ -67,6 +67,7 @@ module "intersection" {
     anything(value: Any) throws;
   }
 
+  /// The type of the `options` argument of `Store.get`.
   interface StoreOptions extends GetOptions {
     @js(object = { onlyIf = onlyIf })
     new(onlyIf: Conditional);
@@ -74,6 +75,7 @@ module "intersection" {
     set onlyIf(value: Conditional);
   }
 
+  /// The type of the `value` argument of `Store.shape`.
   interface StoreValue {
     @js(object = { a = a, b = b })
     new(a: str, b: f64);
@@ -187,6 +189,7 @@ module "intersection" {
 
   type ViaProviderOf = Provider<Arr<str>>;
 
+  /// The `role` argument of `Message`.
   enum MessageRole {
     @js("user") User;
     @js("assistant") Assistant;

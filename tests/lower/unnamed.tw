@@ -89,17 +89,20 @@ enum Either {
 
 class Uint8Array {}
 
+/// The `options` argument of `WebSocket.addEventListener`.
 enum WebSocketOptions {
   Bool(bool);
   AddEventListenerOptions(AddEventListenerOptions);
 }
 
+/// The `event` argument of `dispatch`.
 enum DispatchEvent {
   CloseEvent(CloseEvent);
   MessageEvent(MessageEvent);
   Event(Event);
 }
 
+/// What `dispatch` returns.
 enum DispatchResult {
   CloseEvent(CloseEvent);
   MessageEvent(MessageEvent);

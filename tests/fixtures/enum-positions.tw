@@ -66,16 +66,19 @@ module "enum-positions" {
 
   type ModeAlias = Mode;
 
+  /// What `Probe.modeOrNumber` returns.
   enum ProbeModeOrNumberResult {
     Mode(Mode);
     F64(f64);
   }
 
+  /// What `Probe.modeOrString` returns.
   enum ProbeModeOrStringResult {
     Mode(Mode);
     Str(str);
   }
 
+  /// What `Probe.modeOrRegion` returns.
   enum ProbeModeOrRegionResult {
     @js("fast") Fast;
     @js("slow") Slow;
@@ -83,21 +86,25 @@ module "enum-positions" {
     @js("us") Us;
   }
 
+  /// What `Probe.levelOrString` returns.
   enum ProbeLevelOrStringResult {
     Level(Level);
     Str(str);
   }
 
+  /// The `x` argument of `Probe.modeOrNumberArg`.
   enum ProbeModeOrNumberArgX {
     Mode(Mode);
     F64(f64);
   }
 
+  /// What `Probe.modeOrNumberArg` returns.
   enum ProbeModeOrNumberArgResult {
     Mode(Mode);
     F64(f64);
   }
 
+  /// The `x` argument of `Probe.modeOrNumberOrString`.
   enum ProbeModeOrNumberOrStringX {
     Mode(Mode);
     F64(f64);

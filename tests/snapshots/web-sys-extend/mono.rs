@@ -12,17 +12,20 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " Options for fetch, extending the standard RequestInit."]
     # [wasm_bindgen (extends = RequestInit , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FetchOptions;
     #[doc = " Number of times to retry on failure."]
     #[wasm_bindgen(method, getter)]
     pub fn retries(this: &FetchOptions) -> Option<f64>;
+    #[doc = " Number of times to retry on failure."]
     #[wasm_bindgen(method, setter)]
     pub fn set_retries(this: &FetchOptions, val: f64);
     #[doc = " Timeout in milliseconds."]
     #[wasm_bindgen(method, getter)]
     pub fn timeout(this: &FetchOptions) -> Option<f64>;
+    #[doc = " Timeout in milliseconds."]
     #[wasm_bindgen(method, setter)]
     pub fn set_timeout(this: &FetchOptions, val: f64);
     #[doc = " Custom priority hint."]
@@ -31,13 +34,16 @@ extern "C" {
     #[doc = " Custom priority hint."]
     #[wasm_bindgen(method, getter, js_name = "priority")]
     pub fn priority_js_string(this: &FetchOptions) -> Option<JsString>;
+    #[doc = " Custom priority hint."]
     #[wasm_bindgen(method, setter)]
     pub fn set_priority(this: &FetchOptions, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl FetchOptions {
+    #[doc = " Construct a new [`FetchOptions`]."]
     pub fn new() -> FetchOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`FetchOptions`]."]
     pub fn builder() -> FetchOptionsBuilder {
         FetchOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -49,22 +55,27 @@ impl Default for FetchOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`FetchOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct FetchOptionsBuilder {
     inner: FetchOptions,
 }
 impl FetchOptionsBuilder {
+    #[doc = " Number of times to retry on failure."]
     pub fn retries(self, val: f64) -> Self {
         self.inner.set_retries(val);
         self
     }
+    #[doc = " Timeout in milliseconds."]
     pub fn timeout(self, val: f64) -> Self {
         self.inner.set_timeout(val);
         self
     }
+    #[doc = " Custom priority hint."]
     pub fn priority(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_priority(val);
         self
     }
+    #[doc = " The [`FetchOptions`] built."]
     pub fn build(self) -> FetchOptions {
         self.inner
     }
@@ -76,6 +87,7 @@ impl From<FetchOptions> for FetchOptionsBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " Extended response with additional convenience methods."]
     # [wasm_bindgen (extends = Response , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseExt;
@@ -166,6 +178,7 @@ extern "C" {
         init: &FetchOptions,
     ) -> Promise<ResponseExt>;
 }
+#[doc = " The `input` argument of `fetch`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FetchInput {

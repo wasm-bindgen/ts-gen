@@ -422,7 +422,7 @@ interface Picked<U in (TimeUnit, Minute)> {
                  where U::Plural: ::wasm_bindgen::convert::IntoWasmAbi;",
                 "impl<U: ::wasm_bindgen::convert::IntoWasmAbi + RoundingU> RoundingBuilder<U> {
                  pub fn unit(self, val: U::Plural) -> Self {",
-                "impl Rounding<HourOrMinuteOrDay> { pub fn new() -> Self {",
+                "impl Rounding<HourOrMinuteOrDay> { #[doc = \" Construct a new [`Rounding`].\"] pub fn new() -> Self {",
                 "pub trait RoundingU { type Plural: ::wasm_bindgen::convert::IntoWasmAbi",
                 "impl RoundingU for HourOrMinuteOrDay { type Plural = DaysOrHoursOrMinutes; }",
                 "impl RoundingU for TimeUnit { type Plural = HoursOrMinutes; }",

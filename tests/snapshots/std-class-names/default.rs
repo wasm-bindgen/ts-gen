@@ -15,6 +15,7 @@ extern "C" {
     pub fn at(this: &Tagged) -> f64;
 }
 impl Tagged {
+    #[doc = " Construct a new [`Tagged`]."]
     pub fn new() -> Tagged {
         JsCast::unchecked_into(js_sys::Object::new())
     }
@@ -35,6 +36,7 @@ extern "C" {
     pub fn at(this: &Labelled) -> String;
 }
 impl Labelled {
+    #[doc = " Construct a new [`Labelled`]."]
     pub fn new() -> Labelled {
         JsCast::unchecked_into(js_sys::Object::new())
     }
@@ -90,11 +92,13 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "chart")]
     pub fn try_chart(key: &str) -> Result<ChartResult, JsValue>;
 }
+#[doc = " A value of `Pinned.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PinnedKind {
     Pinned = "pinned",
 }
+#[doc = " What `chart` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ChartResult {
@@ -121,17 +125,20 @@ impl ::core::convert::From<&Map_> for ChartResult {
         Self::Map(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Tagged.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaggedKind {
     Tagged = "tagged",
 }
+#[doc = " A value of `Labelled.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LabelledKind {
     Tagged = "tagged",
     Labelled = "labelled",
 }
+#[doc = " What `labelEntries` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LabelEntriesResult {

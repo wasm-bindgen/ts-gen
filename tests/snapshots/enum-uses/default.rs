@@ -46,42 +46,49 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_ink(this: &Pen, val: PenInk);
 }
+#[doc = " A value of `Reasoning.generateSummary`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningGenerateSummary {
     Auto = "auto",
     Concise = "concise",
 }
+#[doc = " A value of `Reasoning.summary`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningSummary {
     Auto = "auto",
     Concise = "concise",
 }
+#[doc = " The `mode` argument of `Reasoning.swap`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningMode {
     Fast = "fast",
     Slow = "slow",
 }
+#[doc = " What `Reasoning.swap` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningSwapResult {
     Fast = "fast",
     Slow = "slow",
 }
+#[doc = " A value of `Pen.tip`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PenTip {
     Fine = "fine",
     Broad = "broad",
 }
+#[doc = " A value of `Pen.cap`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PenCap {
     Fine = "fine",
     Broad = "broad",
 }
+#[doc = " A value of `Pen.ink`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PenInk {

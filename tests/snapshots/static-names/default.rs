@@ -58,6 +58,7 @@ extern "C" {
     #[wasm_bindgen(setter)]
     pub fn set_console(val: &str);
 }
+#[doc = " Bindings of the `mod-a` module."]
 pub mod mod_a {
     #[allow(unused_imports)]
     use super::*;
@@ -67,6 +68,7 @@ pub mod mod_a {
         pub fn value() -> String;
     }
 }
+#[doc = " Bindings of the `mod-b` module."]
 pub mod mod_b {
     #[allow(unused_imports)]
     use super::*;

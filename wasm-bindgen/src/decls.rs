@@ -29,6 +29,9 @@ pub(crate) struct Mod {
     entries: Vec<Entry>,
     /// `#[deprecated]`, of a namespace or a module that is.
     deprecated: Option<TokenStream>,
+    /// The module's doc: its namespace's JSDoc, or what a module
+    /// declaration's specifier says of it.
+    doc: Option<String>,
 }
 
 enum Entry {
@@ -96,7 +99,9 @@ impl Mod {
                 let id = ident(name);
                 let inner = m.tokens();
                 let deprecated = &m.deprecated;
+                let doc = crate::callables::doc(&m.doc);
                 quote! {
+                    #doc
                     #deprecated
                     pub mod #id {
                         #[allow(unused_imports)]
@@ -195,6 +200,10 @@ impl<'a> Gen<'a> {
                     if root.at(&inner).is_empty() {
                         continue;
                     }
+                    let module = root.at(&inner);
+                    if module.doc.is_none() {
+                        module.doc = n.meta.doc.clone();
+                    }
                     if let Some(deprecated) = self.deprecated(&n.meta) {
                         root.at(&inner).deprecated = Some(deprecated);
                     }
@@ -217,9 +226,25 @@ impl<'a> Gen<'a> {
                     self.declare(&m.items, &inner, root);
                     // The library's own module is the root, and no `mod`.
                     let inner = self.rust_mod_at(&inner);
-                    if !inner.is_empty() && !root.at(&inner).is_empty() {
-                        if let Some(deprecated) = self.deprecated(&m.meta) {
-                            root.at(&inner).deprecated = Some(deprecated);
+                    if let Some((_, parent)) = inner.split_last() {
+                        if !root.at(&inner).is_empty() {
+                            if let Some(deprecated) = self.deprecated(&m.meta) {
+                                root.at(&inner).deprecated = Some(deprecated);
+                            }
+                        }
+                        let doc = m
+                            .meta
+                            .doc
+                            .clone()
+                            .unwrap_or_else(|| format!("Bindings of the `{}` module.", m.spec));
+                        root.at(&inner).doc.get_or_insert(doc);
+                        // `cloudflare:email` is the module `email` of a
+                        // module `cloudflare` the specifier's scheme names.
+                        if let (Some((scheme, _)), false) =
+                            (m.spec.split_once(':'), parent.is_empty())
+                        {
+                            let doc = format!("Bindings of the `{scheme}:` modules.");
+                            root.at(parent).doc.get_or_insert(doc);
                         }
                     }
                 }
@@ -786,10 +811,16 @@ impl<'a> Gen<'a> {
             }
         };
         self.keyed.keep(&mut wrapped);
+        let doc = crate::callables::doc(&c.meta.doc);
+        // A blank line between the doc and its deprecation note.
+        let gap = (c.meta.doc.is_some() && c.meta.attrs.deprecated.is_some())
+            .then(|| quote! { #[doc = ""] });
         let deprecated = crate::callables::deprecated_doc(&c.meta);
         let block = self.extern_block(
             at,
             quote! {
+                #doc
+                #gap
                 #deprecated
                 #[wasm_bindgen(#(#attrs),*)]
                 #[derive(Debug, Clone, PartialEq, Eq)]

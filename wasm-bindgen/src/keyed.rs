@@ -445,7 +445,7 @@ impl<'a> Gen<'a> {
             let outer = taken
                 .contains(&value.to_string())
                 .then(|| quote! { super:: });
-            let (marker, doc) = (ident(marker), format!("`{key}` of [`{name}`]."));
+            let (marker, doc) = (ident(marker), format!(" `{key}` of [`{name}`]."));
             quote! {
                 #[doc = #doc]
                 pub struct #marker;
@@ -457,7 +457,7 @@ impl<'a> Gen<'a> {
         });
         let keys: Vec<TokenStream> = keys.collect();
         let module = ident(&rustify(Kind::Value, &name));
-        let doc = format!("The keys of [`{name}`].");
+        let doc = format!(" The keys of [`{name}`].");
         Some(quote! {
             #[doc = #doc]
             pub mod #module {
@@ -525,7 +525,7 @@ mod tests {
         let out = rust(&ir, &GenerateOptions::new());
         has(&out, "pub trait MapKey<M: ?Sized> { type Value: ::wasm_bindgen::JsGeneric; const KEY: &'static str; }");
         // A marker of the value's own name stands before it in the module.
-        has(&out, "pub mod signals { #[allow(unused_imports)] use super::*; #[doc = \"`message` of [`Signals`].\"] pub struct Message; impl MapKey<Signals> for Message { type Value = super::Message; const KEY: &'static str = \"message\"; }");
+        has(&out, "pub mod signals { #[allow(unused_imports)] use super::*; #[doc = \" `message` of [`Signals`].\"] pub struct Message; impl MapKey<Signals> for Message { type Value = super::Message; const KEY: &'static str = \"message\"; }");
         has(
             &out,
             "impl MapKey<Signals> for Close { type Value = Signal;",

@@ -68,6 +68,7 @@ extern "C" {
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &Options) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &Options, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -78,10 +79,18 @@ extern "C" {
     pub fn fixed(this: &Options) -> bool;
 }
 impl Options {
+    #[doc = " Construct a new [`Options`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str, fixed: bool) -> Options {
         Self::builder(name, fixed).build()
     }
+    #[doc = " Start building a new [`Options`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn builder(name: &str, fixed: bool) -> OptionsBuilder {
         let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
@@ -95,6 +104,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     fn set_fixed(this: &Options, val: bool);
 }
+#[doc = " Builds a new [`Options`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OptionsBuilder {
     inner: Options,
 }
@@ -103,6 +113,7 @@ impl OptionsBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`Options`] built."]
     pub fn build(self) -> Options {
         self.inner
     }
@@ -146,9 +157,11 @@ extern "C" {
     pub fn set_size(this: &Sized_, val: f64);
 }
 impl Sized_ {
+    #[doc = " Construct a new [`Sized`]."]
     pub fn new() -> Sized_ {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Sized`]."]
     pub fn builder() -> SizedBuilder {
         SizedBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -160,6 +173,7 @@ impl Default for Sized_ {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Sized`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SizedBuilder {
     inner: Sized_,
 }
@@ -168,6 +182,7 @@ impl SizedBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`Sized`] built."]
     pub fn build(self) -> Sized_ {
         self.inner
     }
@@ -216,16 +231,25 @@ extern "C" {
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &Named) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &Named, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn fixed(this: &Named) -> bool;
 }
 impl Named {
+    #[doc = " Construct a new [`Named`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str, fixed: bool) -> Named {
         Self::builder(name, fixed).build()
     }
+    #[doc = " Start building a new [`Named`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn builder(name: &str, fixed: bool) -> NamedBuilder {
         let inner: Named = JsCast::unchecked_into(js_sys::Object::new());
@@ -239,6 +263,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     fn set_fixed(this: &Named, val: bool);
 }
+#[doc = " Builds a new [`Named`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct NamedBuilder {
     inner: Named,
 }
@@ -247,6 +272,7 @@ impl NamedBuilder {
         self.inner.set_label(val);
         self
     }
+    #[doc = " The [`Named`] built."]
     pub fn build(self) -> Named {
         self.inner
     }
@@ -264,6 +290,7 @@ extern "C" {
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &Mixed) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &Mixed, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -272,10 +299,18 @@ extern "C" {
     pub fn set_size(this: &Mixed, val: f64);
 }
 impl Mixed {
+    #[doc = " Construct a new [`Mixed`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str) -> Mixed {
         Self::builder(name).build()
     }
+    #[doc = " Start building a new [`Mixed`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn builder(name: &str) -> MixedBuilder {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
@@ -283,6 +318,7 @@ impl Mixed {
         MixedBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Mixed`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct MixedBuilder {
     inner: Mixed,
 }
@@ -291,6 +327,7 @@ impl MixedBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`Mixed`] built."]
     pub fn build(self) -> Mixed {
         self.inner
     }
@@ -381,9 +418,11 @@ extern "C" {
     );
 }
 impl<U: ::wasm_bindgen::JsGeneric> Rounding<U> {
+    #[doc = " Construct a new [`Rounding`]."]
     pub fn new_typed() -> Rounding<U> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`Rounding`]."]
     pub fn builder_typed() -> RoundingBuilder<U> {
         RoundingBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -391,9 +430,11 @@ impl<U: ::wasm_bindgen::JsGeneric> Rounding<U> {
     }
 }
 impl Rounding<JsValue> {
+    #[doc = " Construct a new [`Rounding`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`Rounding`]."]
     pub fn builder() -> RoundingBuilder<JsValue> {
         Self::builder_typed()
     }
@@ -403,6 +444,7 @@ impl<U: ::wasm_bindgen::JsGeneric> Default for Rounding<U> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`Rounding`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct RoundingBuilder<U: ::wasm_bindgen::JsGeneric> {
     inner: Rounding<U>,
 }
@@ -415,6 +457,7 @@ impl<U: ::wasm_bindgen::JsGeneric> RoundingBuilder<U> {
         self.inner.set_largest_unit(val);
         self
     }
+    #[doc = " The [`Rounding`] built."]
     pub fn build(self) -> Rounding<U> {
         self.inner
     }
@@ -448,6 +491,7 @@ extern "C" {
     pub fn set_label<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>, val: &str);
 }
 impl<T: ::wasm_bindgen::JsGeneric> Box_<T> {
+    #[doc = " Construct a new [`Box`]."]
     pub fn new(value: &T, label: &str) -> Box_<T> {
         let inner: Box_<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
@@ -466,6 +510,7 @@ extern "C" {
     pub fn set_partial<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>, val: &PartialBox<T>);
 }
 impl<T: ::wasm_bindgen::JsGeneric> Holder<T> {
+    #[doc = " Construct a new [`Holder`]."]
     pub fn new(partial: &PartialBox<T>) -> Holder<T> {
         let inner: Holder<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_partial(partial);
@@ -483,10 +528,18 @@ extern "C" {
     pub fn set_extra(this: &Extended, val: f64);
 }
 impl Extended {
+    #[doc = " Construct a new [`Extended`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str, fixed: bool, extra: f64) -> Extended {
         Self::builder(name, fixed, extra).build()
     }
+    #[doc = " Start building a new [`Extended`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn builder(name: &str, fixed: bool, extra: f64) -> ExtendedBuilder {
         let inner: Extended = JsCast::unchecked_into(js_sys::Object::new());
@@ -501,6 +554,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     fn set_fixed(this: &Extended, val: bool);
 }
+#[doc = " Builds a new [`Extended`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ExtendedBuilder {
     inner: Extended,
 }
@@ -509,6 +563,7 @@ impl ExtendedBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`Extended`] built."]
     pub fn build(self) -> Extended {
         self.inner
     }
@@ -561,15 +616,18 @@ pub mod scoped {
         pub fn set_depth(this: &Settings, val: f64);
     }
     impl Settings {
+        #[doc = " Construct a new [`Settings`]."]
         pub fn new(depth: f64) -> Settings {
             Self::builder(depth).build()
         }
+        #[doc = " Start building a new [`Settings`]."]
         pub fn builder(depth: f64) -> SettingsBuilder {
             let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_depth(depth);
             SettingsBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`Settings`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct SettingsBuilder {
         inner: Settings,
     }
@@ -578,6 +636,7 @@ pub mod scoped {
             self.inner.set_mode(val);
             self
         }
+        #[doc = " The [`Settings`] built."]
         pub fn build(self) -> Settings {
             self.inner
         }
@@ -615,6 +674,7 @@ pub mod scoped {
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
+        #[doc = " The type of the `settings` argument of `apply`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialSettings;
@@ -628,9 +688,11 @@ pub mod scoped {
         pub fn set_depth(this: &PartialSettings, val: f64);
     }
     impl PartialSettings {
+        #[doc = " Construct a new [`PartialSettings`]."]
         pub fn new() -> PartialSettings {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialSettings`]."]
         pub fn builder() -> PartialSettingsBuilder {
             PartialSettingsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -642,6 +704,7 @@ pub mod scoped {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialSettings`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialSettingsBuilder {
         inner: PartialSettings,
     }
@@ -654,6 +717,7 @@ pub mod scoped {
             self.inner.set_depth(val);
             self
         }
+        #[doc = " The [`PartialSettings`] built."]
         pub fn build(self) -> PartialSettings {
             self.inner
         }
@@ -760,6 +824,7 @@ extern "C" {
     pub fn set_q(this: &Indexed, val: Unit);
 }
 impl Indexed {
+    #[doc = " Construct a new [`Indexed`]."]
     pub fn new(p: &[PartialOptions], inline: &[IndexedInline], q: Unit) -> Indexed {
         let inner: Indexed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_p(p);
@@ -785,6 +850,7 @@ extern "C" {
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &PartialOptions) -> Option<String>;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &PartialOptions, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -795,9 +861,11 @@ extern "C" {
     pub fn fixed(this: &PartialOptions) -> Option<bool>;
 }
 impl PartialOptions {
+    #[doc = " Construct a new [`PartialOptions`]."]
     pub fn new() -> PartialOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`PartialOptions`]."]
     pub fn builder() -> PartialOptionsBuilder {
         PartialOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -809,10 +877,12 @@ impl Default for PartialOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`PartialOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PartialOptionsBuilder {
     inner: PartialOptions,
 }
 impl PartialOptionsBuilder {
+    #[doc = " The name."]
     pub fn name(self, val: &str) -> Self {
         self.inner.set_name(val);
         self
@@ -821,6 +891,7 @@ impl PartialOptionsBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`PartialOptions`] built."]
     pub fn build(self) -> PartialOptions {
         self.inner
     }
@@ -832,12 +903,14 @@ impl From<PartialOptions> for PartialOptionsBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `required` argument of `configure`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RequiredOptions;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &RequiredOptions) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &RequiredOptions, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -848,6 +921,10 @@ extern "C" {
     pub fn fixed(this: &RequiredOptions) -> bool;
 }
 impl RequiredOptions {
+    #[doc = " Construct a new [`RequiredOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str, size: f64, fixed: bool) -> RequiredOptions {
         let inner: RequiredOptions = JsCast::unchecked_into(js_sys::Object::new());
@@ -864,6 +941,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `frozen` argument of `configure`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadonlyOptions;
@@ -876,6 +954,10 @@ extern "C" {
     pub fn fixed(this: &ReadonlyOptions) -> bool;
 }
 impl ReadonlyOptions {
+    #[doc = " Construct a new [`ReadonlyOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str, fixed: bool) -> ReadonlyOptions {
         let inner: ReadonlyOptions = JsCast::unchecked_into(js_sys::Object::new());
@@ -893,12 +975,14 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `picked` argument of `configure`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PickOptionsNameOrSize;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &PickOptionsNameOrSize) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &PickOptionsNameOrSize, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -907,10 +991,18 @@ extern "C" {
     pub fn set_size(this: &PickOptionsNameOrSize, val: f64);
 }
 impl PickOptionsNameOrSize {
+    #[doc = " Construct a new [`PickOptionsNameOrSize`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str) -> PickOptionsNameOrSize {
         Self::builder(name).build()
     }
+    #[doc = " Start building a new [`PickOptionsNameOrSize`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn builder(name: &str) -> PickOptionsNameOrSizeBuilder {
         let inner: PickOptionsNameOrSize = JsCast::unchecked_into(js_sys::Object::new());
@@ -918,6 +1010,7 @@ impl PickOptionsNameOrSize {
         PickOptionsNameOrSizeBuilder { inner }
     }
 }
+#[doc = " Builds a new [`PickOptionsNameOrSize`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PickOptionsNameOrSizeBuilder {
     inner: PickOptionsNameOrSize,
 }
@@ -926,6 +1019,7 @@ impl PickOptionsNameOrSizeBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`PickOptionsNameOrSize`] built."]
     pub fn build(self) -> PickOptionsNameOrSize {
         self.inner
     }
@@ -937,12 +1031,14 @@ impl From<PickOptionsNameOrSize> for PickOptionsNameOrSizeBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `omitted` argument of `configure`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type OmitOptionsFixed;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &OmitOptionsFixed) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &OmitOptionsFixed, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -951,10 +1047,18 @@ extern "C" {
     pub fn set_size(this: &OmitOptionsFixed, val: f64);
 }
 impl OmitOptionsFixed {
+    #[doc = " Construct a new [`OmitOptionsFixed`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str) -> OmitOptionsFixed {
         Self::builder(name).build()
     }
+    #[doc = " Start building a new [`OmitOptionsFixed`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn builder(name: &str) -> OmitOptionsFixedBuilder {
         let inner: OmitOptionsFixed = JsCast::unchecked_into(js_sys::Object::new());
@@ -962,6 +1066,7 @@ impl OmitOptionsFixed {
         OmitOptionsFixedBuilder { inner }
     }
 }
+#[doc = " Builds a new [`OmitOptionsFixed`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OmitOptionsFixedBuilder {
     inner: OmitOptionsFixed,
 }
@@ -970,6 +1075,7 @@ impl OmitOptionsFixedBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`OmitOptionsFixed`] built."]
     pub fn build(self) -> OmitOptionsFixed {
         self.inner
     }
@@ -981,6 +1087,7 @@ impl From<OmitOptionsFixed> for OmitOptionsFixedBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `unchanged` argument of `configure`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PickOptionsSize;
@@ -990,9 +1097,11 @@ extern "C" {
     pub fn set_size(this: &PickOptionsSize, val: f64);
 }
 impl PickOptionsSize {
+    #[doc = " Construct a new [`PickOptionsSize`]."]
     pub fn new() -> PickOptionsSize {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`PickOptionsSize`]."]
     pub fn builder() -> PickOptionsSizeBuilder {
         PickOptionsSizeBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1004,6 +1113,7 @@ impl Default for PickOptionsSize {
         Self::new()
     }
 }
+#[doc = " Builds a new [`PickOptionsSize`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PickOptionsSizeBuilder {
     inner: PickOptionsSize,
 }
@@ -1012,6 +1122,7 @@ impl PickOptionsSizeBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`PickOptionsSize`] built."]
     pub fn build(self) -> PickOptionsSize {
         self.inner
     }
@@ -1023,12 +1134,14 @@ impl From<PickOptionsSize> for PickOptionsSizeBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `picked` argument of `keyed`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PickOptionsExcludeOptionKeyFixed;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &PickOptionsExcludeOptionKeyFixed) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &PickOptionsExcludeOptionKeyFixed, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -1037,10 +1150,18 @@ extern "C" {
     pub fn set_size(this: &PickOptionsExcludeOptionKeyFixed, val: f64);
 }
 impl PickOptionsExcludeOptionKeyFixed {
+    #[doc = " Construct a new [`PickOptionsExcludeOptionKeyFixed`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str) -> PickOptionsExcludeOptionKeyFixed {
         Self::builder(name).build()
     }
+    #[doc = " Start building a new [`PickOptionsExcludeOptionKeyFixed`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn builder(name: &str) -> PickOptionsExcludeOptionKeyFixedBuilder {
         let inner: PickOptionsExcludeOptionKeyFixed = JsCast::unchecked_into(js_sys::Object::new());
@@ -1048,6 +1169,7 @@ impl PickOptionsExcludeOptionKeyFixed {
         PickOptionsExcludeOptionKeyFixedBuilder { inner }
     }
 }
+#[doc = " Builds a new [`PickOptionsExcludeOptionKeyFixed`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PickOptionsExcludeOptionKeyFixedBuilder {
     inner: PickOptionsExcludeOptionKeyFixed,
 }
@@ -1056,6 +1178,7 @@ impl PickOptionsExcludeOptionKeyFixedBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`PickOptionsExcludeOptionKeyFixed`] built."]
     pub fn build(self) -> PickOptionsExcludeOptionKeyFixed {
         self.inner
     }
@@ -1067,12 +1190,14 @@ impl From<PickOptionsExcludeOptionKeyFixed> for PickOptionsExcludeOptionKeyFixed
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `loose` argument of `mapped`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type LooseOptions;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &LooseOptions) -> Option<String>;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &LooseOptions, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -1083,9 +1208,11 @@ extern "C" {
     pub fn fixed(this: &LooseOptions) -> Option<bool>;
 }
 impl LooseOptions {
+    #[doc = " Construct a new [`LooseOptions`]."]
     pub fn new() -> LooseOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`LooseOptions`]."]
     pub fn builder() -> LooseOptionsBuilder {
         LooseOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1097,10 +1224,12 @@ impl Default for LooseOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`LooseOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct LooseOptionsBuilder {
     inner: LooseOptions,
 }
 impl LooseOptionsBuilder {
+    #[doc = " The name."]
     pub fn name(self, val: &str) -> Self {
         self.inner.set_name(val);
         self
@@ -1109,6 +1238,7 @@ impl LooseOptionsBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`LooseOptions`] built."]
     pub fn build(self) -> LooseOptions {
         self.inner
     }
@@ -1120,12 +1250,14 @@ impl From<LooseOptions> for LooseOptionsBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `strict` argument of `mapped`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StrictOptions;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &StrictOptions) -> String;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &StrictOptions, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -1136,6 +1268,10 @@ extern "C" {
     pub fn fixed(this: &StrictOptions) -> bool;
 }
 impl StrictOptions {
+    #[doc = " Construct a new [`StrictOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The name."]
     pub fn new(name: &str, size: f64, fixed: bool) -> StrictOptions {
         let inner: StrictOptions = JsCast::unchecked_into(js_sys::Object::new());
@@ -1152,6 +1288,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `flags` argument of `mapped`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FlagsAOrB;
@@ -1165,6 +1302,7 @@ extern "C" {
     pub fn set_b(this: &FlagsAOrB, val: bool);
 }
 impl FlagsAOrB {
+    #[doc = " Construct a new [`FlagsAOrB`]."]
     pub fn new(a: bool, b: bool) -> FlagsAOrB {
         let inner: FlagsAOrB = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -1174,12 +1312,14 @@ impl FlagsAOrB {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `patch` argument of `mapped`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PatchOptions;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &PatchOptions) -> Option<String>;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &PatchOptions, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -1190,9 +1330,11 @@ extern "C" {
     pub fn fixed(this: &PatchOptions) -> Option<bool>;
 }
 impl PatchOptions {
+    #[doc = " Construct a new [`PatchOptions`]."]
     pub fn new() -> PatchOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`PatchOptions`]."]
     pub fn builder() -> PatchOptionsBuilder {
         PatchOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1204,10 +1346,12 @@ impl Default for PatchOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`PatchOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PatchOptionsBuilder {
     inner: PatchOptions,
 }
 impl PatchOptionsBuilder {
+    #[doc = " The name."]
     pub fn name(self, val: &str) -> Self {
         self.inner.set_name(val);
         self
@@ -1216,6 +1360,7 @@ impl PatchOptionsBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`PatchOptions`] built."]
     pub fn build(self) -> PatchOptions {
         self.inner
     }
@@ -1227,6 +1372,7 @@ impl From<PatchOptions> for PatchOptionsBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of `Holder.partial`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PartialBox<T: ::wasm_bindgen::JsGeneric = JsValue>;
@@ -1240,9 +1386,11 @@ extern "C" {
     pub fn set_label<T: ::wasm_bindgen::JsGeneric>(this: &PartialBox<T>, val: &str);
 }
 impl<T: ::wasm_bindgen::JsGeneric> PartialBox<T> {
+    #[doc = " Construct a new [`PartialBox`]."]
     pub fn new_typed() -> PartialBox<T> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`PartialBox`]."]
     pub fn builder_typed() -> PartialBoxBuilder<T> {
         PartialBoxBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1250,9 +1398,11 @@ impl<T: ::wasm_bindgen::JsGeneric> PartialBox<T> {
     }
 }
 impl PartialBox<JsValue> {
+    #[doc = " Construct a new [`PartialBox`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`PartialBox`]."]
     pub fn builder() -> PartialBoxBuilder<JsValue> {
         Self::builder_typed()
     }
@@ -1262,6 +1412,7 @@ impl<T: ::wasm_bindgen::JsGeneric> Default for PartialBox<T> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`PartialBox`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PartialBoxBuilder<T: ::wasm_bindgen::JsGeneric> {
     inner: PartialBox<T>,
 }
@@ -1274,6 +1425,7 @@ impl<T: ::wasm_bindgen::JsGeneric> PartialBoxBuilder<T> {
         self.inner.set_label(val);
         self
     }
+    #[doc = " The [`PartialBox`] built."]
     pub fn build(self) -> PartialBox<T> {
         self.inner
     }
@@ -1285,6 +1437,7 @@ impl<T: ::wasm_bindgen::JsGeneric> From<PartialBox<T>> for PartialBoxBuilder<T> 
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of the `partial` argument of `extended`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PartialExtended;
@@ -1295,6 +1448,7 @@ extern "C" {
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &PartialExtended) -> Option<String>;
+    #[doc = " The name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &PartialExtended, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -1305,9 +1459,11 @@ extern "C" {
     pub fn fixed(this: &PartialExtended) -> Option<bool>;
 }
 impl PartialExtended {
+    #[doc = " Construct a new [`PartialExtended`]."]
     pub fn new() -> PartialExtended {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`PartialExtended`]."]
     pub fn builder() -> PartialExtendedBuilder {
         PartialExtendedBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1319,6 +1475,7 @@ impl Default for PartialExtended {
         Self::new()
     }
 }
+#[doc = " Builds a new [`PartialExtended`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PartialExtendedBuilder {
     inner: PartialExtended,
 }
@@ -1327,6 +1484,7 @@ impl PartialExtendedBuilder {
         self.inner.set_extra(val);
         self
     }
+    #[doc = " The name."]
     pub fn name(self, val: &str) -> Self {
         self.inner.set_name(val);
         self
@@ -1335,6 +1493,7 @@ impl PartialExtendedBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`PartialExtended`] built."]
     pub fn build(self) -> PartialExtended {
         self.inner
     }
@@ -1346,6 +1505,7 @@ impl From<PartialExtended> for PartialExtendedBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[doc = " The type of `Indexed.inline`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type IndexedInline;
@@ -1355,6 +1515,7 @@ extern "C" {
     pub fn set_x(this: &IndexedInline, val: &str);
 }
 impl IndexedInline {
+    #[doc = " Construct a new [`IndexedInline`]."]
     pub fn new(x: &str) -> IndexedInline {
         let inner: IndexedInline = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -1369,12 +1530,14 @@ pub type MaybeOptions = JsNullable<Options>;
 pub type OptionalOptions = JsOption<Options>;
 #[allow(dead_code)]
 pub type Maybe<T> = JsOption<T>;
+#[doc = " The `unit` argument of `roundTo`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RoundToUnit {
     Minute = "minute",
     Second = "second",
 }
+#[doc = " The `unit` argument of `pickUnit`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PickUnitUnit {
@@ -1382,6 +1545,7 @@ pub enum PickUnitUnit {
     Minute = "minute",
     Second = "second",
 }
+#[doc = " The `some` argument of `plural`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PluralSome {
@@ -1390,6 +1554,7 @@ pub enum PluralSome {
     Hours = "hours",
     Minutes = "minutes",
 }
+#[doc = " A value of `Rounding.PluralU`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
@@ -1400,12 +1565,14 @@ pub enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
     Minutes = "minutes",
     Seconds = "seconds",
 }
+#[doc = " A value of `Rounding.PluralU`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HourOrHours {
     Hour = "hour",
     Hours = "hours",
 }
+#[doc = " A value of `Rounding.LargestUnit`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
@@ -1417,6 +1584,7 @@ pub enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
     Minutes = "minutes",
     Seconds = "seconds",
 }
+#[doc = " A value of `Rounding.LargestUnit`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AutoOrHourOrHours {
@@ -1424,6 +1592,7 @@ pub enum AutoOrHourOrHours {
     Hour = "hour",
     Hours = "hours",
 }
+#[doc = " The `keys` argument of `extended`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExtendedKeys {

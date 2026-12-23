@@ -14,6 +14,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "glob")]
     pub fn try_glob(this: &W) -> Result<(), JsValue>;
 }
+#[doc = " Bindings of the `ovi` module."]
 pub mod ovi {
     #[allow(unused_imports)]
     use super::*;
@@ -36,6 +37,7 @@ pub mod ovi {
         pub fn set_c(this: &I, val: f64);
     }
     impl I {
+        #[doc = " Construct a new [`I`]."]
         pub fn new(a: f64, b: f64, c: f64) -> I {
             let inner: I = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -98,6 +100,7 @@ pub mod ovi {
         }
     }
 }
+#[doc = " Bindings of the `loc` module."]
 pub mod loc {
     #[allow(unused_imports)]
     use super::*;
@@ -130,6 +133,7 @@ pub mod loc {
         pub fn set_b(this: &E, val: f64);
     }
     impl E {
+        #[doc = " Construct a new [`E`]."]
         pub fn new(a: f64, b: f64) -> E {
             let inner: E = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -152,6 +156,7 @@ pub mod loc {
         }
     }
 }
+#[doc = " Bindings of the `ia` module."]
 pub mod ia {
     #[allow(unused_imports)]
     use super::*;
@@ -166,6 +171,7 @@ pub mod ia {
         pub fn set_a(this: &T, val: f64);
     }
     impl T {
+        #[doc = " Construct a new [`T`]."]
         pub fn new(a: f64) -> T {
             let inner: T = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -173,6 +179,7 @@ pub mod ia {
         }
     }
 }
+#[doc = " Bindings of the `ic` module."]
 pub mod ic {
     #[allow(unused_imports)]
     use super::*;
@@ -187,6 +194,7 @@ pub mod ic {
         pub fn set_c(this: &T, val: f64);
     }
     impl T {
+        #[doc = " Construct a new [`T`]."]
         pub fn new(c: f64) -> T {
             let inner: T = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_c(c);
@@ -194,6 +202,7 @@ pub mod ic {
         }
     }
 }
+#[doc = " Bindings of the `ib` module."]
 pub mod ib {
     #[allow(unused_imports)]
     use super::*;
@@ -216,6 +225,7 @@ pub mod ib {
         pub fn try_fb(t: &super::ic::T) -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `dflt` module."]
 pub mod dflt {
     #[allow(unused_imports)]
     use super::*;
@@ -248,6 +258,7 @@ pub mod dflt {
         }
     }
 }
+#[doc = " Bindings of the `mm2` module."]
 pub mod mm2 {
     #[allow(unused_imports)]
     use super::*;
@@ -268,6 +279,7 @@ pub mod mm2 {
         pub fn try_w(this: &W) -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `lh` module."]
 pub mod lh {
     #[allow(unused_imports)]
     use super::*;
@@ -282,6 +294,7 @@ pub mod lh {
         pub fn set_x(this: &H2, val: f64);
     }
     impl H2 {
+        #[doc = " Construct a new [`H2`]."]
         pub fn new(x: f64) -> H2 {
             let inner: H2 = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_x(x);
@@ -308,6 +321,7 @@ pub mod lh {
         pub fn set_y(this: &H, val: f64);
     }
     impl H {
+        #[doc = " Construct a new [`H`]."]
         pub fn new(y: f64) -> H {
             let inner: H = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_y(y);
@@ -324,6 +338,7 @@ pub mod lh {
         pub fn try_v(h: &H) -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `mm` module."]
 pub mod mm {
     #[allow(unused_imports)]
     use super::*;

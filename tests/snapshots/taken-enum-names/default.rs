@@ -99,18 +99,21 @@ extern "C" {
     pub fn set_either_with_bar(this: &Held, val: &Bar);
 }
 impl Held {
+    #[doc = " Construct a new [`Held`]."]
     pub fn new(grade: HeldGrade, either: &HeldEither) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either(either);
         inner
     }
+    #[doc = " Construct a new [`Held`]."]
     pub fn new_with_foo(grade: HeldGrade, either: &Foo) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either_with_foo(either);
         inner
     }
+    #[doc = " Construct a new [`Held`]."]
     pub fn new_with_bar(grade: HeldGrade, either: &Bar) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
@@ -138,6 +141,7 @@ extern "C" {
     pub fn set_level(this: &Levels, val: LevelsLevel);
 }
 impl Levels {
+    #[doc = " Construct a new [`Levels`]."]
     pub fn new(level: LevelsLevel) -> Levels {
         let inner: Levels = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
@@ -236,6 +240,7 @@ impl ::core::convert::From<&Vec<String>> for Either {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " Bindings of the `other` module."]
 pub mod other {
     #[allow(unused_imports)]
     use super::*;
@@ -250,6 +255,7 @@ pub mod other {
         pub fn set_x(this: &FooOrBar, val: f64);
     }
     impl FooOrBar {
+        #[doc = " Construct a new [`FooOrBar`]."]
         pub fn new(x: f64) -> FooOrBar {
             let inner: FooOrBar = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_x(x);
@@ -267,6 +273,7 @@ pub mod other {
         pub fn set_y(this: &ExcludeGradeAuto, val: f64);
     }
     impl ExcludeGradeAuto {
+        #[doc = " Construct a new [`ExcludeGradeAuto`]."]
         pub fn new(y: f64) -> ExcludeGradeAuto {
             let inner: ExcludeGradeAuto = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_y(y);
@@ -283,6 +290,7 @@ pub mod other {
         pub fn try_get() -> Result<FooOrBar, JsValue>;
     }
 }
+#[doc = " Bindings of the `writer` module."]
 pub mod writer {
     #[allow(unused_imports)]
     use super::*;
@@ -417,6 +425,7 @@ pub mod writer {
         #[wasm_bindgen(method, catch, js_name = "keep")]
         pub fn try_keep_with_bar(this: &Keeper, v: &Bar) -> Result<(), JsValue>;
     }
+    #[doc = " The `v` argument of `write`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum WriteV {
@@ -443,6 +452,7 @@ pub mod writer {
             Self::Bar(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " The `v` argument of `value`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum ValueV {
@@ -479,6 +489,7 @@ pub mod writer {
             Self::Bool(value)
         }
     }
+    #[doc = " The `v` argument of `Keeper`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum KeeperV {
@@ -505,6 +516,7 @@ pub mod writer {
             Self::Bar(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " A value of `Keeper.kept`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum KeeperKept {
@@ -542,6 +554,7 @@ pub mod writer {
         }
     }
 }
+#[doc = " The `v` argument of `write`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum WriteV {
@@ -568,6 +581,7 @@ impl ::core::convert::From<&Bar> for WriteV {
         Self::Bar(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `read` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ReadResult {
@@ -594,6 +608,7 @@ impl ::core::convert::From<&Bar> for ReadResult {
         Self::Bar(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `grade` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -602,6 +617,7 @@ pub enum GradeResult {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " The `v` argument of `value`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ValueV {
@@ -638,6 +654,7 @@ impl ::core::convert::From<f64> for ValueV {
         Self::F64(value)
     }
 }
+#[doc = " The `grade` argument of `Held`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -646,6 +663,7 @@ pub enum HeldGrade {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " The `either` argument of `Held`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum HeldEither {
@@ -672,6 +690,7 @@ impl ::core::convert::From<&Bar> for HeldEither {
         Self::Bar(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `either` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EitherResult {
@@ -698,6 +717,7 @@ impl ::core::convert::From<&Bar> for EitherResult {
         Self::Bar(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `level` argument of `Levels`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

@@ -62,6 +62,7 @@ impl Element {
         self.__set_owner_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
+#[doc = " A value of `Element.title`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ElementTitle {

@@ -21,6 +21,7 @@ extern "C" {
 pub mod export_default {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `export-default/create` module."]
     pub mod create {
         #[allow(unused_imports)]
         use super::*;
@@ -35,6 +36,7 @@ pub mod export_default {
             pub fn try_create(name: &str) -> Result<String, JsValue>;
         }
     }
+    #[doc = " Bindings of the `export-default/version` module."]
     pub mod version {
         #[allow(unused_imports)]
         use super::*;
@@ -44,6 +46,7 @@ pub mod export_default {
             pub fn version() -> String;
         }
     }
+    #[doc = " Bindings of the `export-default/merged` module."]
     pub mod merged {
         #[allow(unused_imports)]
         use super::*;
@@ -72,6 +75,7 @@ pub mod export_default {
             }
         }
     }
+    #[doc = " Bindings of the `export-default/renamed` module."]
     pub mod renamed {
         #[allow(unused_imports)]
         use super::*;
@@ -99,6 +103,7 @@ pub mod export_default {
             }
         }
     }
+    #[doc = " Bindings of the `export-default/namespace` module."]
     pub mod namespace {
         #[allow(unused_imports)]
         use super::*;

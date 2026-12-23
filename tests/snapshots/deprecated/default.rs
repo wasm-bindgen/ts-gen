@@ -6,6 +6,8 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " A connection to a socket."]
+    #[doc = ""]
     #[doc = " **Deprecated:** Use `Channel` instead."]
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,6 +66,9 @@ extern "C" {
     #[deprecated(note = "It is negotiated.")]
     #[wasm_bindgen(method, getter)]
     pub fn protocol(this: &Socket) -> String;
+    #[doc = " The subprotocol."]
+    #[doc = ""]
+    #[doc = " It is empty until the socket opens."]
     #[allow(deprecated)]
     #[deprecated(note = "It is negotiated.")]
     #[wasm_bindgen(method, setter)]
@@ -120,9 +125,11 @@ extern "C" {
     pub fn set_timeout(this: &SocketOptions, val: f64);
 }
 impl SocketOptions {
+    #[doc = " Construct a new [`SocketOptions`]."]
     pub fn new() -> SocketOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`SocketOptions`]."]
     pub fn builder() -> SocketOptionsBuilder {
         SocketOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -134,6 +141,7 @@ impl Default for SocketOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`SocketOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SocketOptionsBuilder {
     inner: SocketOptions,
 }
@@ -152,6 +160,7 @@ impl SocketOptionsBuilder {
         self.inner.set_timeout(val);
         self
     }
+    #[doc = " The [`SocketOptions`] built."]
     pub fn build(self) -> SocketOptions {
         self.inner
     }
@@ -303,6 +312,7 @@ extern "C" {
     pub fn set_b(this: &Legacy, val: &str);
 }
 impl Legacy {
+    #[doc = " Construct a new [`Legacy`]."]
     pub fn new(a: &str, b: &str) -> Legacy {
         let inner: Legacy = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -325,6 +335,7 @@ extern "C" {
     pub fn set_b(this: &Current, val: &str);
 }
 impl Current {
+    #[doc = " Construct a new [`Current`]."]
     pub fn new(a: &str, b: &str) -> Current {
         let inner: Current = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -456,12 +467,14 @@ impl ::core::convert::From<&::js_sys::JsString> for Part {
 #[deprecated(note = "Use `string`.")]
 #[allow(dead_code)]
 pub type Url = JsString;
+#[doc = " A value of `Pooled.CAPACITY`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum PooledCapacity {
     _4096 = 4096u32,
 }
+#[doc = " A value of `Buffer.CAPACITY`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

@@ -27,6 +27,7 @@ extern "C" {
     pub fn set_value(this: &Option_, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Option_ {
+    #[doc = " Construct a new [`Option`]."]
     pub fn new(value: impl ::wasm_bindgen::JsStringLike) -> Option_ {
         let inner: Option_ = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
@@ -44,9 +45,11 @@ extern "C" {
     pub fn set_limit(this: &Default_, val: f64);
 }
 impl Default_ {
+    #[doc = " Construct a new [`Default`]."]
     pub fn new() -> Default_ {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Default`]."]
     pub fn builder() -> DefaultBuilder {
         DefaultBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -58,6 +61,7 @@ impl Default for Default_ {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Default`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct DefaultBuilder {
     inner: Default_,
 }
@@ -66,6 +70,7 @@ impl DefaultBuilder {
         self.inner.set_limit(val);
         self
     }
+    #[doc = " The [`Default`] built."]
     pub fn build(self) -> Default_ {
         self.inner
     }

@@ -93,6 +93,7 @@ pub mod inner {
         #[wasm_bindgen(catch, js_name = "outer", js_namespace = "Inner")]
         pub fn try_outer() -> Result<OuterResult, JsValue>;
     }
+    #[doc = " What `grade` returns."]
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -100,6 +101,7 @@ pub mod inner {
         _0 = 0u32,
         _7 = 7u32,
     }
+    #[doc = " What `outer` returns."]
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -120,6 +122,7 @@ extern "C" {
     pub fn set_x(this: &ExcludeRateMax, val: f64);
 }
 impl ExcludeRateMax {
+    #[doc = " Construct a new [`ExcludeRateMax`]."]
     pub fn new(x: f64) -> ExcludeRateMax {
         let inner: ExcludeRateMax = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -146,6 +149,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "rate")]
     pub fn try_rate() -> Result<RateResult, JsValue>;
 }
+#[doc = " What `grade` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -154,6 +158,7 @@ pub enum GradeResult2 {
     _5 = 5u32,
     _10 = 10u32,
 }
+#[doc = " What `rate` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -161,6 +166,7 @@ pub enum RateResult {
     _0 = 0u32,
     _3 = 3u32,
 }
+#[doc = " Bindings of the `other` module."]
 pub mod other {
     #[allow(unused_imports)]
     use super::*;
@@ -234,6 +240,7 @@ pub mod other {
         pub fn set_y(this: &ExcludeRateMax, val: f64);
     }
     impl ExcludeRateMax {
+        #[doc = " Construct a new [`ExcludeRateMax`]."]
         pub fn new(y: f64) -> ExcludeRateMax {
             let inner: ExcludeRateMax = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_y(y);
@@ -260,6 +267,7 @@ pub mod other {
         #[wasm_bindgen(catch, js_name = "rate")]
         pub fn try_rate() -> Result<RateResult, JsValue>;
     }
+    #[doc = " What `grade` returns."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -267,6 +275,7 @@ pub mod other {
         _0 = 0u32,
         _9 = 9u32,
     }
+    #[doc = " What `global` returns."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -275,6 +284,7 @@ pub mod other {
         _1 = 1u32,
         _2 = 2u32,
     }
+    #[doc = " What `level` returns."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -282,6 +292,7 @@ pub mod other {
         _0 = 0u32,
         _3 = 3u32,
     }
+    #[doc = " What `rootLevel` returns."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -289,6 +300,7 @@ pub mod other {
         _0 = 0u32,
         _1 = 1u32,
     }
+    #[doc = " What `rate` returns."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -297,6 +309,7 @@ pub mod other {
         _4 = 4u32,
     }
 }
+#[doc = " What `grade` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -305,6 +318,7 @@ pub enum GradeResult {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " What `level` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

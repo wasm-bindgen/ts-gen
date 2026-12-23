@@ -62,6 +62,7 @@ impl Default for Placeholder {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Placeholder`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PlaceholderBuilder {
     inner: Placeholder,
 }
@@ -70,6 +71,7 @@ impl PlaceholderBuilder {
         self.inner.set_verified(val);
         self
     }
+    #[doc = " The [`Placeholder`] built."]
     pub fn build(self) -> Placeholder {
         self.inner
     }
@@ -162,6 +164,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "disposition")]
     fn __set_disposition_str(this: &Part, val: &str);
 }
+#[doc = " Builds a new [`Part`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PartBuilder {
     inner: Part,
 }
@@ -170,6 +173,7 @@ impl PartBuilder {
         self.inner.set_content_id(val);
         self
     }
+    #[doc = " The [`Part`] built."]
     pub fn build(self) -> Part {
         self.inner
     }
@@ -238,6 +242,7 @@ extern "C" {
     pub fn set_f_with_f64(this: &CappedAttachment, val: f64);
 }
 impl CappedAttachment {
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -257,6 +262,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_str_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -276,6 +282,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_str_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -295,6 +302,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_str_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -314,6 +322,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_str_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -333,6 +342,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_str_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -352,6 +362,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_str_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -371,6 +382,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_str_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -390,6 +402,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_str_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -409,6 +422,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -428,6 +442,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -447,6 +462,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -466,6 +482,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -485,6 +502,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -504,6 +522,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -523,6 +542,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_str_and_f64_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -542,6 +562,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_str_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -561,6 +582,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -580,6 +602,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -599,6 +622,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -618,6 +642,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -637,6 +662,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -656,6 +682,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -675,6 +702,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_str_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -694,6 +722,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_str_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -713,6 +742,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -732,6 +762,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -751,6 +782,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -770,6 +802,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -789,6 +822,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -808,6 +842,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -827,6 +862,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_str_and_f64_and_f64_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: &str,
@@ -846,6 +882,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_str_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -865,6 +902,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -884,6 +922,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -903,6 +942,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -922,6 +962,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -941,6 +982,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -960,6 +1002,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -979,6 +1022,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_str_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -998,6 +1042,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_str_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1017,6 +1062,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1036,6 +1082,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1055,6 +1102,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1074,6 +1122,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1093,6 +1142,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1112,6 +1162,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1131,6 +1182,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_str_and_f64_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1150,6 +1202,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_str_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1169,6 +1222,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1188,6 +1242,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1207,6 +1262,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1226,6 +1282,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1245,6 +1302,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1264,6 +1322,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1283,6 +1342,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_str_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1302,6 +1362,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_str_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1321,6 +1382,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_str_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1340,6 +1402,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_str_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1359,6 +1422,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_str_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1378,6 +1442,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_str_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1397,6 +1462,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_str_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1416,6 +1482,7 @@ impl CappedAttachment {
         inner.set_f_with_f64(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_f64_and_str(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1435,6 +1502,7 @@ impl CappedAttachment {
         inner.set_f_with_str(f);
         inner
     }
+    #[doc = " Construct a new [`CappedAttachment`]."]
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_f64_and_f64(
         disposition: CappedAttachmentDisposition,
         a: f64,
@@ -1455,44 +1523,52 @@ impl CappedAttachment {
         inner
     }
 }
+#[doc = " A value of `Placeholder.certPresented`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaceholderCertPresented {
     Zero = "0",
 }
+#[doc = " A value of `Placeholder.certVerified`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaceholderCertVerified {
     None = "NONE",
 }
+#[doc = " A value of `Placeholder.certIssuerDN`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaceholderCertIssuerDn {
     Empty = "",
 }
+#[doc = " The `disposition` argument of `Attachment`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
+#[doc = " A value of `Attachment.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttachmentKind {
     Attachment = "attachment",
 }
+#[doc = " A value of `Part.disposition`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PartDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
+#[doc = " The `disposition` argument of `CappedAttachment`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CappedAttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
+#[doc = " The `a` argument of `CappedAttachment`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentA {
@@ -1529,6 +1605,7 @@ impl ::core::convert::From<f64> for CappedAttachmentA {
         Self::F64(value)
     }
 }
+#[doc = " The `b` argument of `CappedAttachment`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentB {
@@ -1565,6 +1642,7 @@ impl ::core::convert::From<f64> for CappedAttachmentB {
         Self::F64(value)
     }
 }
+#[doc = " The `c` argument of `CappedAttachment`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentC {
@@ -1601,6 +1679,7 @@ impl ::core::convert::From<f64> for CappedAttachmentC {
         Self::F64(value)
     }
 }
+#[doc = " The `d` argument of `CappedAttachment`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentD {
@@ -1637,6 +1716,7 @@ impl ::core::convert::From<f64> for CappedAttachmentD {
         Self::F64(value)
     }
 }
+#[doc = " The `e` argument of `CappedAttachment`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentE {
@@ -1673,6 +1753,7 @@ impl ::core::convert::From<f64> for CappedAttachmentE {
         Self::F64(value)
     }
 }
+#[doc = " The `f` argument of `CappedAttachment`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentF {

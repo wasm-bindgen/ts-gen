@@ -8,11 +8,13 @@ module "dynamic-union-externals" {
     widget(): FooWidgetResult throws;
   }
 
+  /// What `Foo.worker` returns.
   enum FooWorkerResult {
     Worker(Worker);
     Str(str);
   }
 
+  /// What `Foo.widget` returns.
   enum FooWidgetResult {
     Widget(Widget);
     F64(f64);

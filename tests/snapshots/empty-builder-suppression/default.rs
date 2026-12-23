@@ -6,21 +6,28 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " All fields required → no builder, only `new`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AllRequired;
     #[doc = " The thing's name."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &AllRequired) -> String;
+    #[doc = " The thing's name."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &AllRequired, val: &str);
     #[doc = " The thing's count."]
     #[wasm_bindgen(method, getter)]
     pub fn count(this: &AllRequired) -> f64;
+    #[doc = " The thing's count."]
     #[wasm_bindgen(method, setter)]
     pub fn set_count(this: &AllRequired, val: f64);
 }
 impl AllRequired {
+    #[doc = " Construct a new [`AllRequired`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - The thing's name."]
     #[doc = " * `count` - The thing's count."]
     pub fn new(name: &str, count: f64) -> AllRequired {
@@ -32,25 +39,36 @@ impl AllRequired {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " Has at least one optional field → builder still emitted."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type HasOptional;
     #[doc = " Required."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &HasOptional) -> String;
+    #[doc = " Required."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &HasOptional, val: &str);
     #[doc = " Optional."]
     #[wasm_bindgen(method, getter)]
     pub fn count(this: &HasOptional) -> Option<f64>;
+    #[doc = " Optional."]
     #[wasm_bindgen(method, setter)]
     pub fn set_count(this: &HasOptional, val: f64);
 }
 impl HasOptional {
+    #[doc = " Construct a new [`HasOptional`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - Required."]
     pub fn new(name: &str) -> HasOptional {
         Self::builder(name).build()
     }
+    #[doc = " Start building a new [`HasOptional`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `name` - Required."]
     pub fn builder(name: &str) -> HasOptionalBuilder {
         let inner: HasOptional = JsCast::unchecked_into(js_sys::Object::new());
@@ -58,14 +76,17 @@ impl HasOptional {
         HasOptionalBuilder { inner }
     }
 }
+#[doc = " Builds a new [`HasOptional`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct HasOptionalBuilder {
     inner: HasOptional,
 }
 impl HasOptionalBuilder {
+    #[doc = " Optional."]
     pub fn count(self, val: f64) -> Self {
         self.inner.set_count(val);
         self
     }
+    #[doc = " The [`HasOptional`] built."]
     pub fn build(self) -> HasOptional {
         self.inner
     }
@@ -77,24 +98,29 @@ impl From<HasOptional> for HasOptionalBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " All optional → zero-arg `new()` and `builder()` with chainable setters."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AllOptional;
     #[doc = " Optional."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &AllOptional) -> Option<String>;
+    #[doc = " Optional."]
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &AllOptional, val: &str);
     #[doc = " Optional."]
     #[wasm_bindgen(method, getter)]
     pub fn count(this: &AllOptional) -> Option<f64>;
+    #[doc = " Optional."]
     #[wasm_bindgen(method, setter)]
     pub fn set_count(this: &AllOptional, val: f64);
 }
 impl AllOptional {
+    #[doc = " Construct a new [`AllOptional`]."]
     pub fn new() -> AllOptional {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`AllOptional`]."]
     pub fn builder() -> AllOptionalBuilder {
         AllOptionalBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -106,18 +132,22 @@ impl Default for AllOptional {
         Self::new()
     }
 }
+#[doc = " Builds a new [`AllOptional`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct AllOptionalBuilder {
     inner: AllOptional,
 }
 impl AllOptionalBuilder {
+    #[doc = " Optional."]
     pub fn name(self, val: &str) -> Self {
         self.inner.set_name(val);
         self
     }
+    #[doc = " Optional."]
     pub fn count(self, val: f64) -> Self {
         self.inner.set_count(val);
         self
     }
+    #[doc = " The [`AllOptional`] built."]
     pub fn build(self) -> AllOptional {
         self.inner
     }
@@ -129,16 +159,22 @@ impl From<AllOptional> for AllOptionalBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " Single required field, no optionals → no builder, just `new`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SingleRequired;
     #[doc = " The id."]
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &SingleRequired) -> String;
+    #[doc = " The id."]
     #[wasm_bindgen(method, setter)]
     pub fn set_id(this: &SingleRequired, val: &str);
 }
 impl SingleRequired {
+    #[doc = " Construct a new [`SingleRequired`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `id` - The id."]
     pub fn new(id: &str) -> SingleRequired {
         let inner: SingleRequired = JsCast::unchecked_into(js_sys::Object::new());

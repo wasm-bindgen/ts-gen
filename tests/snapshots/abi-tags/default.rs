@@ -109,9 +109,11 @@ extern "C" {
     pub fn set_status(this: &ResponseInit, val: u16);
 }
 impl ResponseInit {
+    #[doc = " Construct a new [`ResponseInit`]."]
     pub fn new() -> ResponseInit {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ResponseInit`]."]
     pub fn builder() -> ResponseInitBuilder {
         ResponseInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -123,6 +125,7 @@ impl Default for ResponseInit {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ResponseInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ResponseInitBuilder {
     inner: ResponseInit,
 }
@@ -131,6 +134,7 @@ impl ResponseInitBuilder {
         self.inner.set_status(val);
         self
     }
+    #[doc = " The [`ResponseInit`] built."]
     pub fn build(self) -> ResponseInit {
         self.inner
     }

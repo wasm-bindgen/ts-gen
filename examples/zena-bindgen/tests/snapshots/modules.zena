@@ -86,6 +86,9 @@ export extension class Runner on externref {
   }
 }
 
+/**
+ * The type of `StepConfig.retries`.
+ */
 @spelling("\"steps\".StepConfigRetries")
 export extension class StepConfigRetries on externref {
   limit: f64 {

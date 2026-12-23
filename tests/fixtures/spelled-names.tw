@@ -30,6 +30,7 @@ namespace N {
     get(): future<PromiseValueStringAtNumber>;
   }
 
+  /// The type of the result of `Binding.get`.
   interface PromiseValueStringAtNumber {
     @js(object = { value = value })
     new(value: str);
@@ -39,12 +40,14 @@ namespace N {
     set at(value: f64);
   }
 
+  /// The `type` argument of `media`.
   enum MediaType {
     @js("image/png") ImagePng;
     @js("c.d") CD;
   }
 }
 
+/// The type of the `a` argument of `callback`.
 interface PartialD {
   @js(object)
   new();
@@ -54,6 +57,7 @@ interface PartialD {
   set b(value: A);
 }
 
+/// The type of the result of `HelloWorldBinding.get`.
 interface PromiseValueStringMsNumber {
   @js(object = { value = value })
   new(value: str);
@@ -63,16 +67,19 @@ interface PromiseValueStringMsNumber {
   set ms(value: f64);
 }
 
+/// The `type` argument of `media`.
 enum MediaType {
   @js("text/plain") TextPlain;
   @js("a.b") AB;
 }
 
+/// The `a` argument of `dotted`.
 enum DottedA {
   @js("b.c") BC;
   @js("d") D;
 }
 
+/// The `a` argument of `dashed`.
 enum DashedA {
   @js("b-c") BC;
   @js("d") D;

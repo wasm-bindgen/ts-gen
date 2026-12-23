@@ -76,6 +76,7 @@ module "alias-constructors" {
     new(n: f64) throws;
   }
 
+  /// The type of `ProtoOnly`.
   interface ProtoOnly2 {
     @js(object = { prototype = prototype })
     new(prototype: Proto);

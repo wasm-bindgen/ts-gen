@@ -38,6 +38,7 @@ pub mod ns {
         pub fn set_v<T: ::wasm_bindgen::JsGeneric>(this: &G<T>, val: &T);
     }
     impl<T: ::wasm_bindgen::JsGeneric> G<T> {
+        #[doc = " Construct a new [`G`]."]
         pub fn new(v: &T) -> G<T> {
             let inner: G<T> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_v(v);
@@ -55,6 +56,7 @@ pub mod ns {
         pub fn set_h<T: ::wasm_bindgen::JsGeneric>(this: &H<T>, val: &T);
     }
     impl<T: ::wasm_bindgen::JsGeneric> H<T> {
+        #[doc = " Construct a new [`H`]."]
         pub fn new(h: &T) -> H<T> {
             let inner: H<T> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_h(h);
@@ -72,6 +74,7 @@ pub mod ns {
         pub fn set_items<T: ::wasm_bindgen::JsGeneric>(this: &List<T>, val: &T);
     }
     impl<T: ::wasm_bindgen::JsGeneric> List<T> {
+        #[doc = " Construct a new [`List`]."]
         pub fn new(items: &T) -> List<T> {
             let inner: List<T> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_items(items);
@@ -89,6 +92,7 @@ pub mod ns {
         pub fn set_a<T: ::wasm_bindgen::JsGeneric>(this: &Aliased<T>, val: &T);
     }
     impl<T: ::wasm_bindgen::JsGeneric> Aliased<T> {
+        #[doc = " Construct a new [`Aliased`]."]
         pub fn new(a: &T) -> Aliased<T> {
             let inner: Aliased<T> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -106,6 +110,7 @@ pub mod ns {
         pub fn set_m<T: ::wasm_bindgen::JsGeneric>(this: &Maybe<T>, val: &T);
     }
     impl<T: ::wasm_bindgen::JsGeneric> Maybe<T> {
+        #[doc = " Construct a new [`Maybe`]."]
         pub fn new(m: &T) -> Maybe<T> {
             let inner: Maybe<T> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_m(m);
@@ -278,6 +283,7 @@ extern "C" {
     );
 }
 impl<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric> Pair<A, B> {
+    #[doc = " Construct a new [`Pair`]."]
     pub fn new(a: &A, b: &B) -> Pair<A, B> {
         let inner: Pair<A, B> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -389,6 +395,7 @@ extern "C" {
     pub fn set_other(this: &SignalMap, val: &Signal);
 }
 impl SignalMap {
+    #[doc = " Construct a new [`SignalMap`]."]
     pub fn new(progress: &Progress, done: &Done, other: &Signal) -> SignalMap {
         let inner: SignalMap = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_progress(progress);
@@ -435,6 +442,7 @@ impl Emitter {
 pub type Outside = ns::G<D>;
 #[allow(dead_code)]
 pub type Named = ns::G;
+#[doc = " Bindings of the `place` module."]
 pub mod place {
     #[allow(unused_imports)]
     use super::*;
@@ -459,6 +467,7 @@ pub mod place {
         pub fn set_v<T: ::wasm_bindgen::JsGeneric>(this: &G<T>, val: &T);
     }
     impl<T: ::wasm_bindgen::JsGeneric> G<T> {
+        #[doc = " Construct a new [`G`]."]
         pub fn new(v: &T) -> G<T> {
             let inner: G<T> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_v(v);
@@ -475,6 +484,7 @@ pub mod place {
         pub fn try_inside(g: &G) -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `elsewhere` module."]
 pub mod elsewhere {
     #[allow(unused_imports)]
     use super::*;
@@ -513,17 +523,17 @@ pub trait MapKey<M: ?Sized> {
     type Value: ::wasm_bindgen::JsGeneric;
     const KEY: &'static str;
 }
-#[doc = "The keys of [`SignalMap`]."]
+#[doc = " The keys of [`SignalMap`]."]
 pub mod signal_map {
     #[allow(unused_imports)]
     use super::*;
-    #[doc = "`done` of [`SignalMap`]."]
+    #[doc = " `done` of [`SignalMap`]."]
     pub struct Done;
     impl MapKey<SignalMap> for Done {
         type Value = super::Done;
         const KEY: &'static str = "done";
     }
-    #[doc = "`other` of [`SignalMap`]."]
+    #[doc = " `other` of [`SignalMap`]."]
     pub struct Other;
     impl MapKey<SignalMap> for Other {
         type Value = Signal;

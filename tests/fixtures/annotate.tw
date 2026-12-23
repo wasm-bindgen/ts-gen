@@ -92,11 +92,13 @@ enum CfProperties {
   Outgoing(Outgoing);
 }
 
+/// The `bodyBytes` argument of `Bucket.put`.
 enum BucketBodyBytes {
   Uint8Array(Uint8Array);
   F64Array(arr<f64>);
 }
 
+/// A union written in `RequestInfo`.
 enum RequestInfo {
   Request(.Request<Any, .Incoming>);
   Str(str);

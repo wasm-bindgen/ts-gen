@@ -21,33 +21,42 @@ module "optional-reads" {
     new(maybe: Moment?, value: Moment);
     /// Anything, `null`, or absent: all in-band.
     get data(): Any?;
+    /// Anything, `null`, or absent: all in-band.
     set data(value: Any);
     /// Anything, `null`, or absent: all in-band.
     get detail(): Any?;
+    /// Anything, `null`, or absent: all in-band.
     set detail(value: Any);
     /// No member subtypes the other, so it erases.
     get stamp(): Moment?;
+    /// No member subtypes the other, so it erases.
     set stamp(value: Moment);
     /// Erased, `null`, or absent.
     get cleared(): Moment?;
+    /// Erased, `null`, or absent.
     set cleared(value: Moment!);
     /// Required, but admitting `undefined`.
     get maybe(): Moment?;
+    /// Required, but admitting `undefined`.
     set maybe(value: Moment);
     /// Always present, so bare.
     get value(): Moment;
+    /// Always present, so bare.
     set value(value: Moment);
   }
 
   class Registry {
     /// Absent.
     static get missing(): Moment?;
+    /// Absent.
     static set missing(value: Moment);
     /// Present, holding `null`.
     static get cleared(): Moment?;
+    /// Present, holding `null`.
     static set cleared(value: Moment!);
     /// The top type, holding `null`.
     static get anything(): Any?;
+    /// The top type, holding `null`.
     static set anything(value: Any);
   }
 

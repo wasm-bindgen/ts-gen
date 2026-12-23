@@ -174,6 +174,7 @@ namespace Polish {
       set largestUnit(value: LargestUnit);
     }
 
+    /// A value of `Span.LargestUnit`.
     enum AutoOrHourOrHoursOrDay {
       @js("auto") Auto;
       @js("hour") Hour;
@@ -181,18 +182,21 @@ namespace Polish {
       @js("day") Day;
     }
 
+    /// A value of `Span.LargestUnit`.
     enum AutoOrHourOrHours {
       @js("auto") Auto;
       @js("hour") Hour;
       @js("hours") Hours;
     }
 
+    /// A value of `Span.LargestUnit`.
     enum AutoOrHoursOrDay {
       @js("auto") Auto;
       @js("hours") Hours;
       @js("day") Day;
     }
 
+    /// A value of `Spanned.LargestUnit`.
     enum SpannedLargestUnit {
       @js("auto") Auto;
       @js("hour") Hour;
@@ -270,6 +274,7 @@ namespace Polish {
     set jobs(value: f64);
   }
 
+  /// The type of `Options.box`.
   interface PartialBoxLikeObject {
     @js(object)
     new();
@@ -279,6 +284,7 @@ namespace Polish {
     set height(value: f64);
   }
 
+  /// The type of `Options.omitted`.
   interface PartialOmitLikeBoxLikeObject {
     @js(object)
     new();
@@ -304,6 +310,7 @@ namespace Polish {
 
   type Maker = Approximate;
 
+  /// A value of `Options.unit`.
   enum OptionsUnit {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -311,15 +318,18 @@ namespace Polish {
     @js("minutes") Minutes;
   }
 
+  /// A value of `Outcome.done`.
   enum OutcomeDone {
     @js(true) True;
   }
 
+  /// The `direction` argument of `Transition`.
   enum TransitionDirection {
     @js("next") Next;
     @js("previous") Previous;
   }
 
+  /// A value of `Rounding.PluralizeU`.
   enum DayOrHourOrMinuteOrDaysOrHoursOrMinutes {
     @js("day") Day;
     @js("hour") Hour;
@@ -329,11 +339,13 @@ namespace Polish {
     @js("minutes") Minutes;
   }
 
+  /// A value of `Rounding.PluralizeU`.
   enum MinuteOrMinutes {
     @js("minute") Minute;
     @js("minutes") Minutes;
   }
 
+  /// A value of `Rounding.PluralizeU`.
   enum HourOrMinuteOrHoursOrMinutes {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -341,11 +353,13 @@ namespace Polish {
     @js("minutes") Minutes;
   }
 
+  /// A value of `Rounding.PluralizeU`.
   enum HourOrHours {
     @js("hour") Hour;
     @js("hours") Hours;
   }
 
+  /// A value of `Rounding.PluralizeU`.
   enum DayOrHourOrDaysOrHours {
     @js("day") Day;
     @js("hour") Hour;
@@ -353,6 +367,7 @@ namespace Polish {
     @js("hours") Hours;
   }
 
+  /// A value of `Rounding.LargestUnit`.
   enum AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
     @js("auto") Auto;
     @js("day") Day;
@@ -363,12 +378,14 @@ namespace Polish {
     @js("minutes") Minutes;
   }
 
+  /// A value of `Rounding.LargestUnit`.
   enum AutoOrMinuteOrMinutes {
     @js("auto") Auto;
     @js("minute") Minute;
     @js("minutes") Minutes;
   }
 
+  /// A value of `Rounding.LargestUnit`.
   enum AutoOrHourOrMinuteOrHoursOrMinutes {
     @js("auto") Auto;
     @js("hour") Hour;
@@ -377,12 +394,14 @@ namespace Polish {
     @js("minutes") Minutes;
   }
 
+  /// A value of `Rounding.LargestUnit`.
   enum AutoOrHourOrHours {
     @js("auto") Auto;
     @js("hour") Hour;
     @js("hours") Hours;
   }
 
+  /// A value of `Rounding.LargestUnit`.
   enum AutoOrDayOrHourOrDaysOrHours {
     @js("auto") Auto;
     @js("day") Day;
@@ -391,6 +410,7 @@ namespace Polish {
     @js("hours") Hours;
   }
 
+  /// A value of `Bounded.MaximumUnit`.
   enum NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
     @js("none") None;
     @js("day") Day;
@@ -401,6 +421,7 @@ namespace Polish {
     @js("minutes") Minutes;
   }
 
+  /// A value of `Bounded.MaximumUnit`.
   enum NoneOrDayOrHourOrDaysOrHours {
     @js("none") None;
     @js("day") Day;
@@ -409,17 +430,20 @@ namespace Polish {
     @js("hours") Hours;
   }
 
+  /// A value of `Spanning.LargestUnit`.
   enum AutoOrHourOrWeek {
     @js("auto") Auto;
     @js("hour") Hour;
     @js("week") Week;
   }
 
+  /// A value of `Spanning.LargestUnit`.
   enum AutoOrHour {
     @js("auto") Auto;
     @js("hour") Hour;
   }
 
+  /// The `to` argument of `Rounder.snap`.
   enum RounderTo {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -427,16 +451,19 @@ namespace Polish {
     @js("minutes") Minutes;
   }
 
+  /// The `options` argument of `Approximate.fuzzy`.
   enum ApproximateFuzzyOptions {
     Rounding(Rounding<Hour>);
     Any(Any);
   }
 
+  /// The `options` argument of `Approximate.defaulted`.
   enum ApproximateDefaultedOptions {
     Defaulted(Defaulted<A, Approximate>);
     Any(Any);
   }
 
+  /// A value of `Plan.builder`.
   enum PlanBuilder {
     @js("make") Make;
     @js("ninja") Ninja;

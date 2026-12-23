@@ -138,31 +138,38 @@ impl Uniforms {
     }
 }
 impl Uniforms {
+    #[doc = " Construct a new [`Uniforms`]."]
     pub fn new(weights: &Float32List) -> Uniforms {
         Self::builder(weights).build()
     }
+    #[doc = " Construct a new [`Uniforms`]."]
     pub fn new_with_float32_array(weights: &Float32Array) -> Uniforms {
         Self::builder_with_float32_array(weights).build()
     }
+    #[doc = " Construct a new [`Uniforms`]."]
     pub fn new_with_slice(weights: &[f32]) -> Uniforms {
         Self::builder_with_slice(weights).build()
     }
+    #[doc = " Start building a new [`Uniforms`]."]
     pub fn builder(weights: &Float32List) -> UniformsBuilder {
         let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_weights(weights);
         UniformsBuilder { inner }
     }
+    #[doc = " Start building a new [`Uniforms`]."]
     pub fn builder_with_float32_array(weights: &Float32Array) -> UniformsBuilder {
         let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_weights_with_float32_array(weights);
         UniformsBuilder { inner }
     }
+    #[doc = " Start building a new [`Uniforms`]."]
     pub fn builder_with_slice(weights: &[f32]) -> UniformsBuilder {
         let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_weights_with_slice(weights);
         UniformsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Uniforms`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct UniformsBuilder {
     inner: Uniforms,
 }
@@ -183,6 +190,7 @@ impl UniformsBuilder {
         self.inner.set_bias_with_null();
         self
     }
+    #[doc = " The [`Uniforms`] built."]
     pub fn build(self) -> Uniforms {
         self.inner
     }

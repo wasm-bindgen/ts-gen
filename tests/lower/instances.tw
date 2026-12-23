@@ -76,52 +76,63 @@ fatal(): FatalResult throws;
 shape(): ShapeResult throws;
 send(outcome: SendOutcome) throws;
 
+/// A value of `Ok.kind`.
 enum OkKind {
   @js("ok") Ok;
 }
 
+/// A value of `Fail.kind`.
 enum FailKind {
   @js("fail") Fail;
 }
 
+/// The `kind` argument of `Pending`.
 enum PendingKind {
   @js("queued") Queued;
   @js("running") Running;
 }
 
+/// A value of `Pending.done`.
 enum PendingDone {
   @js(false) False;
 }
 
+/// A value of `Plain.kind`.
 enum PlainKind {
   @js("plain") Plain;
 }
 
+/// A value of `Square.sides`.
 enum SquareSides {
   4;
 }
 
+/// What `result` returns.
 enum ResultKind {
   Ok(Ok);
   Fail(Fail);
 }
 
+/// What `poll` returns.
 enum PollResult {
   Ok(Ok);
   Pending(Pending);
   Plain(Plain);
 }
 
+/// What `fatal` returns.
 enum FatalResult {
   Ok(Ok);
   Fatal(Fatal);
 }
 
+/// What `shape` returns.
 enum ShapeResult {
   Square(Square);
   Shape(Shape);
 }
 
+/// The `outcome` argument of `send`.
 enum SendOutcome {
   Ok(Ok);
   Fail(Fail);

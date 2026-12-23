@@ -53,15 +53,19 @@ module "union-alias-reads" {
     new(zone: Zone, fields: Fields);
     /// Two aliases sharing `Zoned` and `string`, with a dictionary each.
     get relativeTo(): RelativeOptionsRelativeTo?;
+    /// Two aliases sharing `Zoned` and `string`, with a dictionary each.
     set relativeTo(value: RelativeOptionsRelativeTo);
     /// A union alias read whole.
     get zone(): Zone;
+    /// A union alias read whole.
     set zone(value: Zone);
     /// Its dictionary arm is the read's fallback.
     get zoned(): ZonedLike?;
+    /// Its dictionary arm is the read's fallback.
     set zoned(value: ZonedLike);
     /// Only dictionaries.
     get fields(): Fields;
+    /// Only dictionaries.
     set fields(value: Fields);
   }
 
@@ -117,26 +121,31 @@ module "union-alias-reads" {
 
   type MaybeDay = DayLike?;
 
+  /// The `direction` argument of `Day.step`.
   enum DayDirection {
     @js("next") Next;
     @js("previous") Previous;
   }
 
+  /// A value of `FromOptions.overflow`.
   enum FromOptionsOverflow {
     @js("constrain") Constrain;
     @js("reject") Reject;
   }
 
+  /// A value of `RelativeOptions.relativeTo`.
   enum RelativeOptionsRelativeTo {
     ZonedLike(ZonedLike);
     DayLike(DayLike);
   }
 
+  /// What `relativeTo` returns.
   enum RelativeToResult {
     ZonedLike(ZonedLike);
     DayLike(DayLike);
   }
 
+  /// The `item` argument of `either`.
   enum EitherItem {
     Day(Day);
     Str(str);

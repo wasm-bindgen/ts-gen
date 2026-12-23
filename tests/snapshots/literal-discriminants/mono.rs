@@ -21,15 +21,18 @@ extern "C" {
     pub fn set_label(this: &Options, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Options {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new(keep_alive: KeepAlive) -> Options {
         Self::builder(keep_alive).build()
     }
+    #[doc = " Start building a new [`Options`]."]
     pub fn builder(keep_alive: KeepAlive) -> OptionsBuilder {
         let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_keep_alive(keep_alive);
         OptionsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Options`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OptionsBuilder {
     inner: Options,
 }
@@ -38,6 +41,7 @@ impl OptionsBuilder {
         self.inner.set_label(val);
         self
     }
+    #[doc = " The [`Options`] built."]
     pub fn build(self) -> Options {
         self.inner
     }
@@ -58,6 +62,7 @@ extern "C" {
     pub fn set_scale(this: &Scaled, val: f64);
 }
 impl Scaled {
+    #[doc = " Construct a new [`Scaled`]."]
     pub fn new(scale: f64) -> Scaled {
         let inner: Scaled = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_scale(scale);
@@ -83,11 +88,13 @@ extern "C" {
     pub fn value(this: &Feedback) -> Option<FeedbackValue>;
 }
 impl Feedback {
+    #[doc = " Construct a new [`Feedback`]."]
     pub fn new(value: FeedbackValue) -> Feedback {
         let inner: Feedback = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
         inner
     }
+    #[doc = " Construct a new [`Feedback`]."]
     pub fn new_with_null() -> Feedback {
         let inner: Feedback = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value_with_null();
@@ -144,7 +151,9 @@ pub enum KeepAlive {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " The `scale` argument of `Scaled`."]
 pub type ScaledScale = f64;
+#[doc = " What `level` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -153,6 +162,7 @@ pub enum LevelResult {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " What `direction` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
@@ -161,6 +171,7 @@ pub enum DirectionResult {
     _0 = 0i32,
     _1 = 1i32,
 }
+#[doc = " The `value` argument of `Feedback`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
@@ -168,7 +179,9 @@ pub enum FeedbackValue {
     _Neg1 = -1i32,
     _1 = 1i32,
 }
+#[doc = " What `ratio` returns."]
 pub type RatioResult = f64;
+#[doc = " What `count` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CountResult {
@@ -180,12 +193,14 @@ impl ::core::convert::From<f64> for CountResult {
         Self::F64(value)
     }
 }
+#[doc = " What `size` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeResult {
     Auto = "auto",
     _0 = 0,
 }
+#[doc = " What `repeat` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RepeatResult {
@@ -193,6 +208,7 @@ pub enum RepeatResult {
     X = "x",
     Y = "y",
 }
+#[doc = " What `flag` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FlagResult {

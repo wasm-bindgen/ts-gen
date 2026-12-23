@@ -12,6 +12,7 @@ interface Handlers {
   new();
   /// Called per element.
   get element(): (fn(Element2) -> future<unit>?)?;
+  /// Called per element.
   set element(value: fn(Element2) -> future<unit>?);
   get text(): fn(str, bool?)?;
   set text(value: fn(str, bool?));
@@ -33,6 +34,7 @@ interface Stream {
   pipe(sink: StreamSink) throws;
 }
 
+/// The type of the `sink` argument of `Stream.pipe`.
 interface StreamSink {
   @js(object)
   new();
@@ -64,6 +66,7 @@ interface Overloaded {
   get(key: f64): f64 throws;
 }
 
+/// The type of the `handlers` argument of `inline`.
 interface InlineHandlers {
   @js(object = { label = label })
   new(label: str);

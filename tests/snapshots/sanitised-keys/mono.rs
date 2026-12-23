@@ -176,9 +176,11 @@ extern "C" {
     pub fn set_data_2(this: &CollideInit, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl CollideInit {
+    #[doc = " Construct a new [`CollideInit`]."]
     pub fn new(foo_bar_2: f64, foo_bar: f64) -> CollideInit {
         Self::builder(foo_bar_2, foo_bar).build()
     }
+    #[doc = " Start building a new [`CollideInit`]."]
     pub fn builder(foo_bar_2: f64, foo_bar: f64) -> CollideInitBuilder {
         let inner: CollideInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_foo_bar_2(foo_bar_2);
@@ -186,6 +188,7 @@ impl CollideInit {
         CollideInitBuilder { inner }
     }
 }
+#[doc = " Builds a new [`CollideInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct CollideInitBuilder {
     inner: CollideInit,
 }
@@ -198,6 +201,7 @@ impl CollideInitBuilder {
         self.inner.set_data_2(val);
         self
     }
+    #[doc = " The [`CollideInit`] built."]
     pub fn build(self) -> CollideInit {
         self.inner
     }
@@ -236,6 +240,7 @@ extern "C" {
     pub fn set_x_id(this: &HeaderInit, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl HeaderInit {
+    #[doc = " Construct a new [`HeaderInit`]."]
     pub fn new(
         content_type: impl ::wasm_bindgen::JsStringLike,
         cf_a_b: impl ::wasm_bindgen::JsStringLike,
@@ -243,6 +248,7 @@ impl HeaderInit {
     ) -> HeaderInit {
         Self::builder(content_type, cf_a_b, plain).build()
     }
+    #[doc = " Start building a new [`HeaderInit`]."]
     pub fn builder(
         content_type: impl ::wasm_bindgen::JsStringLike,
         cf_a_b: impl ::wasm_bindgen::JsStringLike,
@@ -255,6 +261,7 @@ impl HeaderInit {
         HeaderInitBuilder { inner }
     }
 }
+#[doc = " Builds a new [`HeaderInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct HeaderInitBuilder {
     inner: HeaderInit,
 }
@@ -263,6 +270,7 @@ impl HeaderInitBuilder {
         self.inner.set_x_id(val);
         self
     }
+    #[doc = " The [`HeaderInit`] built."]
     pub fn build(self) -> HeaderInit {
         self.inner
     }
@@ -322,6 +330,7 @@ extern "C" {
     pub fn set_foo_2(this: &SetterCollide, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl SetterCollide {
+    #[doc = " Construct a new [`SetterCollide`]."]
     pub fn new(
         set_foo: impl ::wasm_bindgen::JsStringLike,
         foo: impl ::wasm_bindgen::JsStringLike,
@@ -423,12 +432,14 @@ extern "C" {
     pub fn set_build(this: &ReservedInit, val: bool);
 }
 impl ReservedInit {
+    #[doc = " Construct a new [`ReservedInit`]."]
     pub fn new(
         new_: impl ::wasm_bindgen::JsStringLike,
         inner_: impl ::wasm_bindgen::JsStringLike,
     ) -> ReservedInit {
         Self::builder(new_, inner_).build()
     }
+    #[doc = " Start building a new [`ReservedInit`]."]
     pub fn builder(
         new_: impl ::wasm_bindgen::JsStringLike,
         inner_: impl ::wasm_bindgen::JsStringLike,
@@ -439,6 +450,7 @@ impl ReservedInit {
         ReservedInitBuilder { inner }
     }
 }
+#[doc = " Builds a new [`ReservedInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ReservedInitBuilder {
     inner: ReservedInit,
 }
@@ -451,6 +463,7 @@ impl ReservedInitBuilder {
         self.inner.set_build(val);
         self
     }
+    #[doc = " The [`ReservedInit`] built."]
     pub fn build(self) -> ReservedInit {
         self.inner
     }

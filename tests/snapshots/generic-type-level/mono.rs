@@ -15,6 +15,7 @@ extern "C" {
     pub fn type__js_string(this: &Event) -> JsString;
 }
 impl Event {
+    #[doc = " Construct a new [`Event`]."]
     pub fn new(r#type: impl ::wasm_bindgen::JsStringLike) -> Event {
         let inner: Event = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
@@ -37,6 +38,7 @@ extern "C" {
     pub fn data_js_string(this: &MessageEvent) -> JsString;
 }
 impl MessageEvent {
+    #[doc = " Construct a new [`MessageEvent`]."]
     pub fn new(
         r#type: impl ::wasm_bindgen::JsStringLike,
         data: impl ::wasm_bindgen::JsStringLike,
@@ -126,6 +128,7 @@ extern "C" {
     pub fn set_close(this: &SocketEventMap, val: &Event);
 }
 impl SocketEventMap {
+    #[doc = " Construct a new [`SocketEventMap`]."]
     pub fn new(message: &MessageEvent, close: &Event) -> SocketEventMap {
         let inner: SocketEventMap = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_message(message);
@@ -159,6 +162,7 @@ extern "C" {
     pub fn set_label(this: &SettingMap, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl SettingMap {
+    #[doc = " Construct a new [`SettingMap`]."]
     pub fn new(retries: f64, label: impl ::wasm_bindgen::JsStringLike) -> SettingMap {
         let inner: SettingMap = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_retries(retries);
@@ -222,6 +226,7 @@ extern "C" {
     pub fn size(this: &Bag) -> f64;
 }
 impl Bag {
+    #[doc = " Construct a new [`Bag`]."]
     pub fn new(size: f64) -> Bag {
         let inner: Bag = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size(size);
@@ -258,9 +263,11 @@ extern "C" {
 impl<I: ::wasm_bindgen::convert::IntoWasmAbi, O: ::wasm_bindgen::convert::IntoWasmAbi>
     Transformer<I, O>
 {
+    #[doc = " Construct a new [`Transformer`]."]
     pub fn new_typed() -> Transformer<I, O> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`Transformer`]."]
     pub fn builder_typed() -> TransformerBuilder<I, O> {
         TransformerBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -268,9 +275,11 @@ impl<I: ::wasm_bindgen::convert::IntoWasmAbi, O: ::wasm_bindgen::convert::IntoWa
     }
 }
 impl Transformer<JsValue, JsValue> {
+    #[doc = " Construct a new [`Transformer`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`Transformer`]."]
     pub fn builder() -> TransformerBuilder<JsValue, JsValue> {
         Self::builder_typed()
     }
@@ -282,6 +291,7 @@ impl<I: ::wasm_bindgen::convert::IntoWasmAbi, O: ::wasm_bindgen::convert::IntoWa
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`Transformer`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct TransformerBuilder<I, O> {
     inner: Transformer<I, O>,
 }
@@ -296,6 +306,7 @@ impl<I: ::wasm_bindgen::convert::IntoWasmAbi, O: ::wasm_bindgen::convert::IntoWa
         self.inner.set_writable_type(val);
         self
     }
+    #[doc = " The [`Transformer`] built."]
     pub fn build(self) -> Transformer<I, O> {
         self.inner
     }
@@ -478,17 +489,17 @@ pub trait MapKey<M: ?Sized> {
     type Value: ::wasm_bindgen::JsGeneric;
     const KEY: &'static str;
 }
-#[doc = "The keys of [`SocketEventMap`]."]
+#[doc = " The keys of [`SocketEventMap`]."]
 pub mod socket_event_map {
     #[allow(unused_imports)]
     use super::*;
-    #[doc = "`message` of [`SocketEventMap`]."]
+    #[doc = " `message` of [`SocketEventMap`]."]
     pub struct Message;
     impl MapKey<SocketEventMap> for Message {
         type Value = MessageEvent;
         const KEY: &'static str = "message";
     }
-    #[doc = "`close` of [`SocketEventMap`]."]
+    #[doc = " `close` of [`SocketEventMap`]."]
     pub struct Close;
     impl MapKey<SocketEventMap> for Close {
         type Value = Event;

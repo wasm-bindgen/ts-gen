@@ -42,54 +42,64 @@ module "literal-discriminants" {
     2;
   }
 
+  /// The `scale` argument of `Scaled`.
   enum ScaledScale {
     -1;
     0.5;
   }
 
+  /// What `level` returns.
   enum LevelResult {
     0;
     1;
     2;
   }
 
+  /// What `direction` returns.
   enum DirectionResult {
     -1;
     0;
     1;
   }
 
+  /// The `value` argument of `Feedback`.
   enum FeedbackValue {
     -1;
     1;
   }
 
+  /// What `ratio` returns.
   enum RatioResult {
     0.5;
     1;
   }
 
+  /// What `count` returns.
   enum CountResult {
     0;
     @fallback Other(F64);
   }
 
+  /// What `wide` returns.
   enum WideResult {
     0;
     4294967296;
   }
 
+  /// What `size` returns.
   enum SizeResult {
     @js("auto") Auto;
     0;
   }
 
+  /// What `repeat` returns.
   enum RepeatResult {
     @js(true) True;
     @js("x") X;
     @js("y") Y;
   }
 
+  /// What `flag` returns.
   enum FlagResult {
     Bool(bool);
     ArrayBuffer(ArrayBuffer);

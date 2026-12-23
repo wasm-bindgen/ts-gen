@@ -31,6 +31,7 @@ extern "C" {
     pub fn set_code(this: &Repeated, val: Code);
 }
 impl Repeated {
+    #[doc = " Construct a new [`Repeated`]."]
     pub fn new(code: Code) -> Repeated {
         let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(code);
@@ -60,6 +61,7 @@ extern "C" {
     pub fn set_tone(this: &Twinned, val: Tone);
 }
 impl Twinned {
+    #[doc = " Construct a new [`Twinned`]."]
     pub fn new(tone: Tone) -> Twinned {
         let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tone(tone);
@@ -77,6 +79,7 @@ extern "C" {
     pub fn set_code(this: &Aliased, val: Code);
 }
 impl Aliased {
+    #[doc = " Construct a new [`Aliased`]."]
     pub fn new(code: Code) -> Aliased {
         let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(code);
@@ -103,6 +106,7 @@ pub mod inner {
         pub fn set_code(this: &Aliased, val: Code);
     }
     impl Aliased {
+        #[doc = " Construct a new [`Aliased`]."]
         pub fn new(code: Code) -> Aliased {
             let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
@@ -153,18 +157,22 @@ pub mod inner {
         }
     }
     impl Boxed {
+        #[doc = " Construct a new [`Boxed`]."]
         pub fn new(code: BoxedCode, maybe: BoxedMaybe) -> Boxed {
             Self::builder(code, maybe).build()
         }
+        #[doc = " Construct a new [`Boxed`]."]
         pub fn new_with_null(code: BoxedCode) -> Boxed {
             Self::builder_with_null(code).build()
         }
+        #[doc = " Start building a new [`Boxed`]."]
         pub fn builder(code: BoxedCode, maybe: BoxedMaybe) -> BoxedBuilder {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
             inner.set_maybe(maybe);
             BoxedBuilder { inner }
         }
+        #[doc = " Start building a new [`Boxed`]."]
         pub fn builder_with_null(code: BoxedCode) -> BoxedBuilder {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
@@ -172,6 +180,7 @@ pub mod inner {
             BoxedBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`Boxed`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct BoxedBuilder {
         inner: Boxed,
     }
@@ -184,6 +193,7 @@ pub mod inner {
             self.inner.set_more(val);
             self
         }
+        #[doc = " The [`Boxed`] built."]
         pub fn build(self) -> Boxed {
             self.inner
         }
@@ -235,6 +245,7 @@ pub mod inner {
         pub fn set_code(this: &Nested, val: NestedCode);
     }
     impl Nested {
+        #[doc = " Construct a new [`Nested`]."]
         pub fn new(code: NestedCode) -> Nested {
             let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
@@ -247,6 +258,7 @@ pub mod inner {
     pub type Box_<T> = T;
     #[allow(dead_code)]
     pub type Maybe<T> = JsNullable<T>;
+    #[doc = " The `code` argument of `Boxed`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedCode {
@@ -254,6 +266,7 @@ pub mod inner {
         Y = "y",
         _1 = 1,
     }
+    #[doc = " The `maybe` argument of `Boxed`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedMaybe {
@@ -261,6 +274,7 @@ pub mod inner {
         Y = "y",
         _1 = 1,
     }
+    #[doc = " A value of `Boxed.last`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedLast {
@@ -268,6 +282,7 @@ pub mod inner {
         Y = "y",
         _1 = 1,
     }
+    #[doc = " A value of `Boxed.more`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedMore {
@@ -276,6 +291,7 @@ pub mod inner {
         Z = "z",
         _1 = 1,
     }
+    #[doc = " A value of `Held.code`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeldCode {
@@ -283,6 +299,7 @@ pub mod inner {
         Y = "y",
         _1 = 1,
     }
+    #[doc = " A value of `Held.last`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeldLast {
@@ -290,6 +307,7 @@ pub mod inner {
         Y = "y",
         _2 = 2,
     }
+    #[doc = " The `code` argument of `Nested`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum NestedCode {
@@ -310,6 +328,7 @@ pub mod deep {
 }
 #[allow(dead_code)]
 pub type Alias = Code;
+#[doc = " A value of `Coded.code`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodedCode {

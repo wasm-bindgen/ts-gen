@@ -351,6 +351,9 @@ export extension class CollectionOpMap on externref {
   new() : super(__CollectionOpMap_new());
 }
 
+/**
+ * The type of `Upload.retry`.
+ */
 export extension class UploadRetry on externref {
   count: f64 {
     get {
@@ -372,6 +375,9 @@ export extension class UploadRetry on externref {
   new(count: f64) : super(__UploadRetry_new(count));
 }
 
+/**
+ * The type of `Upload.parts`.
+ */
 export extension class UploadParts on externref {
   name: String {
     get {
@@ -392,6 +398,9 @@ export extension class UploadParts on externref {
   new(name: String, size: f64) : super(__UploadParts_new(name, size));
 }
 
+/**
+ * The type of `Slot.inner`.
+ */
 export extension class SlotInner<T> on externref {
   label: String | null {
     get {
@@ -412,6 +421,9 @@ export extension class SlotInner<T> on externref {
   new(value: T) : super(__SlotInner_new<T>(value));
 }
 
+/**
+ * The type of `Search.ranking`.
+ */
 export extension class SearchRanking on externref {
   score: Option<f64> {
     get {
@@ -425,6 +437,9 @@ export extension class SearchRanking on externref {
   new() : super(__SearchRanking_new());
 }
 
+/**
+ * The type of `Headers2.x-custom-cost`.
+ */
 export extension class Headers2XCustomCostPerToken on externref {
   per_token: Option<f64> {
     get {
@@ -438,6 +453,9 @@ export extension class Headers2XCustomCostPerToken on externref {
   new() : super(__Headers2XCustomCostPerToken_new());
 }
 
+/**
+ * The type of `Headers2.x-custom-cost`.
+ */
 export extension class Headers2XCustomCostTotal on externref {
   total: Option<f64> {
     get {
@@ -451,6 +469,9 @@ export extension class Headers2XCustomCostTotal on externref {
   new() : super(__Headers2XCustomCostTotal_new());
 }
 
+/**
+ * The type of the `h` argument of `search`.
+ */
 export extension class PartialHeaders2 on externref {
   x_custom_cost: PartialHeaders2XCustomCost | null {
     get {

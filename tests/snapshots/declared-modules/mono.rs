@@ -15,6 +15,7 @@ extern "C" {
     pub fn set_fd(this: &Handle, val: f64);
 }
 impl Handle {
+    #[doc = " Construct a new [`Handle`]."]
     pub fn new(fd: f64) -> Handle {
         let inner: Handle = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_fd(fd);
@@ -34,6 +35,7 @@ pub mod declared_modules {
         #[wasm_bindgen(js_namespace = "DeclaredModules", getter, js_name = "VERSION")]
         pub fn version_js_string() -> JsString;
     }
+    #[doc = " Bindings of the `declared-modules/fs` module."]
     pub mod fs {
         #[allow(unused_imports)]
         use super::*;
@@ -54,6 +56,7 @@ pub mod declared_modules {
             ) -> Result<super::super::Handle, JsValue>;
         }
     }
+    #[doc = " Bindings of the `declared-modules/os` module."]
     pub mod os {
         #[allow(unused_imports)]
         use super::*;
@@ -98,6 +101,7 @@ extern "C" {
     pub fn set_depth(this: &Options, val: f64);
 }
 impl Options {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new(depth: f64) -> Options {
         let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_depth(depth);

@@ -77,9 +77,11 @@ extern "C" {
     pub fn set_variant<T: ::wasm_bindgen::JsGeneric>(this: &EvaluationDetails<T>, val: &str);
 }
 impl<T: ::wasm_bindgen::JsGeneric> EvaluationDetails<T> {
+    #[doc = " Construct a new [`EvaluationDetails`]."]
     pub fn new(flag_key: &str, value: &T) -> EvaluationDetails<T> {
         Self::builder(flag_key, value).build()
     }
+    #[doc = " Start building a new [`EvaluationDetails`]."]
     pub fn builder(flag_key: &str, value: &T) -> EvaluationDetailsBuilder<T> {
         let inner: EvaluationDetails<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_flag_key(flag_key);
@@ -87,6 +89,7 @@ impl<T: ::wasm_bindgen::JsGeneric> EvaluationDetails<T> {
         EvaluationDetailsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`EvaluationDetails`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct EvaluationDetailsBuilder<T: ::wasm_bindgen::JsGeneric> {
     inner: EvaluationDetails<T>,
 }
@@ -95,6 +98,7 @@ impl<T: ::wasm_bindgen::JsGeneric> EvaluationDetailsBuilder<T> {
         self.inner.set_variant(val);
         self
     }
+    #[doc = " The [`EvaluationDetails`] built."]
     pub fn build(self) -> EvaluationDetails<T> {
         self.inner
     }
@@ -129,6 +133,7 @@ extern "C" {
     );
 }
 impl<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric> Pair<A, B> {
+    #[doc = " Construct a new [`Pair`]."]
     pub fn new(first: &A, second: &B) -> Pair<A, B> {
         let inner: Pair<A, B> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_first(first);
@@ -151,15 +156,18 @@ extern "C" {
     pub fn set_extra<T: ::js_sys::TypedArray>(this: &TypedArrayOptions, val: &T);
 }
 impl TypedArrayOptions {
+    #[doc = " Construct a new [`TypedArrayOptions`]."]
     pub fn new<T: ::js_sys::TypedArray>(value: &T) -> TypedArrayOptions {
         Self::builder(value).build()
     }
+    #[doc = " Start building a new [`TypedArrayOptions`]."]
     pub fn builder<T: ::js_sys::TypedArray>(value: &T) -> TypedArrayOptionsBuilder {
         let inner: TypedArrayOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
         TypedArrayOptionsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`TypedArrayOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct TypedArrayOptionsBuilder {
     inner: TypedArrayOptions,
 }
@@ -168,6 +176,7 @@ impl TypedArrayOptionsBuilder {
         self.inner.set_extra(val);
         self
     }
+    #[doc = " The [`TypedArrayOptions`] built."]
     pub fn build(self) -> TypedArrayOptions {
         self.inner
     }

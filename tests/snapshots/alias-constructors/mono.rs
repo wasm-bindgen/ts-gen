@@ -72,9 +72,11 @@ extern "C" {
     pub fn set_x(this: &Point, val: f64);
 }
 impl Point {
+    #[doc = " Construct a new [`Point`]."]
     pub fn new() -> Point {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Point`]."]
     pub fn builder() -> PointBuilder {
         PointBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -86,6 +88,7 @@ impl Default for Point {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Point`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PointBuilder {
     inner: Point,
 }
@@ -94,6 +97,7 @@ impl PointBuilder {
         self.inner.set_x(val);
         self
     }
+    #[doc = " The [`Point`] built."]
     pub fn build(self) -> Point {
         self.inner
     }
@@ -207,6 +211,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
+    #[doc = " The type of `ProtoOnly`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ProtoOnly2;
@@ -216,6 +221,7 @@ extern "C" {
     pub fn set_prototype(this: &ProtoOnly2, val: &Proto);
 }
 impl ProtoOnly2 {
+    #[doc = " Construct a new [`ProtoOnly2`]."]
     pub fn new(prototype: &Proto) -> ProtoOnly2 {
         let inner: ProtoOnly2 = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_prototype(prototype);

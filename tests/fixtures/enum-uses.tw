@@ -20,36 +20,43 @@ class Pen {
   set ink(value: PenInk);
 }
 
+/// A value of `Reasoning.generateSummary`.
 enum ReasoningGenerateSummary {
   @js("auto") Auto;
   @js("concise") Concise;
 }
 
+/// A value of `Reasoning.summary`.
 enum ReasoningSummary {
   @js("auto") Auto;
   @js("concise") Concise;
 }
 
+/// The `mode` argument of `Reasoning.swap`.
 enum ReasoningMode {
   @js("fast") Fast;
   @js("slow") Slow;
 }
 
+/// What `Reasoning.swap` returns.
 enum ReasoningSwapResult {
   @js("fast") Fast;
   @js("slow") Slow;
 }
 
+/// A value of `Pen.tip`.
 enum PenTip {
   @js("fine") Fine;
   @js("broad") Broad;
 }
 
+/// A value of `Pen.cap`.
 enum PenCap {
   @js("fine") Fine;
   @js("broad") Broad;
 }
 
+/// A value of `Pen.ink`.
 enum PenInk {
   @js("fine") Fine;
   @js("broad") Broad;

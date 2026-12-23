@@ -350,6 +350,9 @@ export extension class Flag on externref {
   new(mode: FlagModeKind) : super(__Flag_new(mode));
 }
 
+/**
+ * The type of `Corner`.
+ */
 export extension class Corner2 on externref {
   origin: Point {
     get {

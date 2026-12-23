@@ -26,11 +26,13 @@ module "symbol" {
     set alias(value: Symbol);
   }
 
+  /// The `key` argument of `setKey`.
   enum SetKeyKey {
     Str(str);
     Symbol(Symbol);
   }
 
+  /// What `lookup` returns.
   enum LookupResult {
     Str(str);
     Symbol(Symbol);

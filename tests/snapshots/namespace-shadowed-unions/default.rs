@@ -113,18 +113,21 @@ pub mod shadow {
         pub fn set_step(this: &Held, val: Step);
     }
     impl Held {
+        #[doc = " Construct a new [`Held`]."]
         pub fn new(value: &Value, step: Step) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value(value);
             inner.set_step(step);
             inner
         }
+        #[doc = " Construct a new [`Held`]."]
         pub fn new_with_str(value: &str, step: Step) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value_with_str(value);
             inner.set_step(step);
             inner
         }
+        #[doc = " Construct a new [`Held`]."]
         pub fn new_with_bool(value: bool, step: Step) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value_with_bool(value);
@@ -175,6 +178,7 @@ pub mod shadow {
         _5 = 5u32,
         _6 = 6u32,
     }
+    #[doc = " What `either` returns."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum EitherResult {
@@ -239,6 +243,7 @@ pub mod twice {
         #[wasm_bindgen(catch, js_name = "inner", js_namespace = "Twice")]
         pub fn try_inner() -> Result<InnerResult, JsValue>;
     }
+    #[doc = " What `outer` returns."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum OuterResult {
@@ -265,6 +270,7 @@ pub mod twice {
             Self::Bar(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " What `inner` returns."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum InnerResult {
@@ -343,16 +349,19 @@ pub mod again {
         pub fn set_kept_with_bar(this: &Holder, val: &super::Bar);
     }
     impl Holder {
+        #[doc = " Construct a new [`Holder`]."]
         pub fn new(kept: &HolderKept) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_kept(kept);
             inner
         }
+        #[doc = " Construct a new [`Holder`]."]
         pub fn new_with_kept_baz(kept: &super::kept::Baz) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_kept_with_kept_baz(kept);
             inner
         }
+        #[doc = " Construct a new [`Holder`]."]
         pub fn new_with_bar(kept: &super::Bar) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_kept_with_bar(kept);
@@ -361,6 +370,7 @@ pub mod again {
     }
     #[allow(dead_code)]
     pub type Baz = super::kept::Baz;
+    #[doc = " What `kept` returns."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum KeptResult {
@@ -387,6 +397,7 @@ pub mod again {
             Self::Bar(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " The `kept` argument of `Holder`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum HolderKept {
@@ -460,6 +471,7 @@ pub enum Step {
 }
 #[allow(dead_code)]
 pub type Baz = kept::Baz;
+#[doc = " What `either` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EitherResult {
@@ -486,6 +498,7 @@ impl ::core::convert::From<&Bar> for EitherResult {
         Self::Bar(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `kept` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum KeptResult {

@@ -17,6 +17,7 @@ extern "C" {
     pub fn set_l(this: &Local, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Local {
+    #[doc = " Construct a new [`Local`]."]
     pub fn new(l: impl ::wasm_bindgen::JsStringLike) -> Local {
         let inner: Local = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_l(l);
@@ -46,6 +47,7 @@ extern "C" {
         B: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<A: ::wasm_bindgen::convert::IntoWasmAbi, B: ::wasm_bindgen::convert::IntoWasmAbi> Pair<A, B> {
+    #[doc = " Construct a new [`Pair`]."]
     pub fn new(a: A, b: B) -> Pair<A, B> {
         let inner: Pair<A, B> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -81,6 +83,7 @@ extern "C" {
     pub fn set_top(this: &Inner, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Inner {
+    #[doc = " Construct a new [`Inner`]."]
     pub fn new(top: impl ::wasm_bindgen::JsStringLike) -> Inner {
         let inner: Inner = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_top(top);
@@ -101,6 +104,7 @@ pub mod ns {
         pub fn set_ns(this: &Inner, val: f64);
     }
     impl Inner {
+        #[doc = " Construct a new [`Inner`]."]
         pub fn new(ns: f64) -> Inner {
             let inner: Inner = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_ns(ns);
@@ -157,6 +161,7 @@ pub mod cf {
         pub fn set_e(this: &Env, val: impl ::wasm_bindgen::JsStringLike);
     }
     impl Env {
+        #[doc = " Construct a new [`Env`]."]
         pub fn new(e: impl ::wasm_bindgen::JsStringLike) -> Env {
             let inner: Env = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_e(e);

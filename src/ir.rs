@@ -258,12 +258,26 @@ pub enum Modifier {
 }
 
 /// A property of an inline object type.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct ObjectProp {
     pub name: String,
     pub type_ref: TypeRef,
     pub optional: bool,
     pub readonly: bool,
+    /// The property's JSDoc, which the getter and setter of the
+    /// dictionary an inline object type becomes carry.
+    pub doc: Option<String>,
+}
+
+/// Two properties are one type's whatever their docs say: a doc is no
+/// part of a shape.
+impl PartialEq for ObjectProp {
+    fn eq(&self, other: &ObjectProp) -> bool {
+        self.name == other.name
+            && self.type_ref == other.type_ref
+            && self.optional == other.optional
+            && self.readonly == other.readonly
+    }
 }
 
 /// Whether a typed-array parameter accepts a view of shared memory. TS 5.7+

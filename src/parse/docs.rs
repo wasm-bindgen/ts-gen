@@ -303,6 +303,14 @@ fn is_removed_tag(line: &str) -> bool {
 /// A line of a JSDoc comment without its leading `*`.
 fn clean_line(line: &str) -> &str {
     let trimmed = line.trim();
+    // `** @deprecated`: a doubled leading `*` can't open bold markdown,
+    // since bold doesn't open before a space, so both stars are the
+    // comment's.
+    if let Some(rest) = trimmed.strip_prefix("** ") {
+        if rest.trim_start().starts_with('@') {
+            return rest.trim_start();
+        }
+    }
     if let Some(rest) = trimmed.strip_prefix("* ") {
         rest
     } else if let Some(rest) = trimmed.strip_prefix('*') {
@@ -355,7 +363,10 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
     let mut params: Vec<String> = Vec::new();
     let mut returns: Option<String> = None;
     let mut throws_lines: Vec<String> = Vec::new();
-    let mut examples: Vec<Vec<String>> = Vec::new();
+    // Each example's lines, and whether it began on the tag's own line.
+    let mut examples: Vec<(Vec<String>, bool)> = Vec::new();
+    let mut defaults: Vec<String> = Vec::new();
+    let mut sees: Vec<String> = Vec::new();
     let mut info = JsDocInfo::default();
 
     let mut i = 0;
@@ -431,6 +442,36 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             if let Some(name) = rest.split_whitespace().next() {
                 description.push(format!("{FEATURE_TAG} {name}"));
             }
+        } else if let Some(rest) =
+            tag_rest(line, "@default").or_else(|| tag_rest(line, "@defaultValue"))
+        {
+            let (text, next) = tag_text(lines, i, rest);
+            if !text.is_empty() {
+                defaults.push(text);
+            }
+            i = next;
+            continue;
+        } else if let Some(rest) = tag_rest(line, "@see") {
+            let (text, next) = tag_text(lines, i, rest);
+            if !text.is_empty() {
+                sees.push(text);
+            }
+            i = next;
+            continue;
+        } else if let Some(rest) = tag_rest(line, "@example").filter(|r| !r.trim().is_empty()) {
+            // `@example "GB"`: a value on the tag's own line. Lines after
+            // it, up to the next tag, continue the same example.
+            let mut code_lines = vec![rest.trim().to_string()];
+            i += 1;
+            while i < lines.len() && !lines[i].starts_with('@') {
+                code_lines.push(lines[i].to_string());
+                i += 1;
+            }
+            while code_lines.last().is_some_and(|l| l.is_empty()) {
+                code_lines.pop();
+            }
+            examples.push((code_lines, true));
+            continue;
         } else if line == "@example" {
             // Collect all lines until the next tag or end
             let mut code_lines = Vec::new();
@@ -447,7 +488,7 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
                 code_lines.pop();
             }
             if !code_lines.is_empty() {
-                examples.push(code_lines);
+                examples.push((code_lines, false));
             }
             continue; // don't increment i again
         } else if line.starts_with('@') {
@@ -471,6 +512,14 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
 
     // Description
     out.extend(description);
+
+    // A default value belongs with the description it qualifies.
+    for value in &defaults {
+        if !out.is_empty() && !out.last().is_none_or(|l| l.is_empty()) {
+            out.push(String::new());
+        }
+        out.push(format!("Defaults to {}.", code_span(value)));
+    }
 
     // Argument bullets
     if !params.is_empty() {
@@ -504,17 +553,37 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
     }
 
     // Examples
-    for example in &examples {
+    for (example, inline) in &examples {
         if !out.is_empty() && !out.last().is_none_or(|l| l.is_empty()) {
             out.push(String::new());
         }
         out.push("## Example".to_string());
         out.push(String::new());
-        out.push("```js".to_string());
-        for line in example {
-            out.push(line.clone());
+        match &example[..] {
+            // One value on the tag's line reads as the value it is.
+            [one] if *inline && !one.starts_with("```") => out.push(code_span(one)),
+            // An example that fences its own code keeps its fences (and
+            // its language) rather than nesting them in another.
+            lines if lines.iter().any(|l| l.trim_start().starts_with("```")) => {
+                out.extend(lines.iter().cloned())
+            }
+            lines => {
+                out.push("```js".to_string());
+                out.extend(lines.iter().cloned());
+                out.push("```".to_string());
+            }
         }
-        out.push("```".to_string());
+    }
+
+    if !sees.is_empty() {
+        if !out.is_empty() && !out.last().is_none_or(|l| l.is_empty()) {
+            out.push(String::new());
+        }
+        out.push("## See also".to_string());
+        out.push(String::new());
+        for see in &sees {
+            out.push(format!("* {}", autolink(see)));
+        }
     }
 
     // Trim trailing empty lines
@@ -522,7 +591,88 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
         out.pop();
     }
 
-    (out.join("\n"), info)
+    (render_links(&out.join("\n")), info)
+}
+
+/// The text of a block tag that starts on line `i` with `rest`: that and
+/// each following line up to a blank one or the next tag, joined with
+/// spaces. Returns the text and the index of the line after it.
+fn tag_text(lines: &[&str], i: usize, rest: &str) -> (String, usize) {
+    let mut parts = vec![rest.trim().to_string()];
+    let mut next = i + 1;
+    while next < lines.len() && !lines[next].is_empty() && !lines[next].starts_with('@') {
+        parts.push(lines[next].trim().to_string());
+        next += 1;
+    }
+    let text = parts
+        .into_iter()
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>();
+    (text.join(" "), next)
+}
+
+/// `value` as inline code, unless it is already.
+fn code_span(value: &str) -> String {
+    let value = value.trim();
+    match value.starts_with('`') && value.ends_with('`') && value.len() > 1 {
+        true => value.to_string(),
+        false => format!("`{value}`"),
+    }
+}
+
+/// A bare URL as an autolink (`<url>`), which rustdoc renders as a link
+/// rather than warning of; anything else as it is.
+fn autolink(text: &str) -> String {
+    let text = text.trim();
+    match is_url(text) {
+        true => format!("<{text}>"),
+        false => text.to_string(),
+    }
+}
+
+fn is_url(text: &str) -> bool {
+    (text.starts_with("https://") || text.starts_with("http://"))
+        && !text.contains(char::is_whitespace)
+}
+
+/// Each inline `{@link target}`, `{@link target text}`, `{@link target|text}`
+/// (and `@linkcode` / `@linkplain`) rendered as Markdown. A URL becomes a
+/// link; a symbol becomes inline code, since a JavaScript name rarely
+/// resolves as a Rust intra-doc link and a broken one is a rustdoc warning.
+fn render_links(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("{@link") {
+        let after = &rest[start + "{@link".len()..];
+        let after = after
+            .strip_prefix("code")
+            .or_else(|| after.strip_prefix("plain"))
+            .unwrap_or(after);
+        let Some(end) = after.find('}') else { break };
+        if !after.starts_with(char::is_whitespace) {
+            out.push_str(&rest[..start + 1]);
+            rest = &rest[start + 1..];
+            continue;
+        }
+        let inner = after[..end].trim();
+        let (target, label) = match inner.split_once('|') {
+            Some((t, l)) => (t.trim(), Some(l.trim())),
+            None => match inner.split_once(char::is_whitespace) {
+                Some((t, l)) => (t, Some(l.trim())),
+                None => (inner, None),
+            },
+        };
+        out.push_str(&rest[..start]);
+        out.push_str(&match (is_url(target), label) {
+            (true, Some(label)) => format!("[{label}]({target})"),
+            (true, None) => format!("<{target}>"),
+            (false, Some(label)) => label.to_string(),
+            (false, None) => format!("`{target}`"),
+        });
+        rest = &after[end + 1..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// What follows `tag` on a line it starts: `Some("")` for the tag alone.
@@ -1046,11 +1196,11 @@ mod tests {
         let (doc, s) = stated(" Old. @deprecated ");
         assert_eq!(doc.as_deref(), Some("Old. @deprecated"));
         assert_eq!(s, Stated::default());
-        // An inline tag is as written, in the note as in the doc.
+        // An inline tag is rendered, in the note as in the doc.
         let raw = "\n * See {@link Other}.\n * @deprecated Use {@link Other | the other} or {@linkcode Third}.\n ";
         let (doc, s) = stated(raw);
-        assert_eq!(doc.as_deref(), Some("See {@link Other}."));
-        let note = "Use {@link Other | the other} or {@linkcode Third}.";
+        assert_eq!(doc.as_deref(), Some("See `Other`."));
+        let note = "Use the other or `Third`.";
         assert_eq!(s.deprecated, deprecated(Some(note)));
     }
 
@@ -1147,5 +1297,71 @@ declare function f(/** @tw-feature */ a: string): void;
         let (_doc, info) = parse(raw);
         assert!(info.throws.is_empty());
         assert!(info.nothrow);
+    }
+
+    #[test]
+    fn test_inline_example_is_a_code_span() {
+        let raw = "\n * The country.\n * @example \"GB\"\n ";
+        assert_eq!(clean_jsdoc(raw), "The country.\n\n## Example\n\n`\"GB\"`");
+    }
+
+    #[test]
+    fn test_fenced_example_keeps_its_fences() {
+        let raw = "\n * Get one.\n * @example\n * ```ts\n * get(\"a\");\n * ```\n ";
+        assert_eq!(
+            clean_jsdoc(raw),
+            "Get one.\n\n## Example\n\n```ts\nget(\"a\");\n```"
+        );
+    }
+
+    #[test]
+    fn test_default_renders_as_a_sentence() {
+        let raw = "\n * The region.\n * @default \"\"\n ";
+        assert_eq!(clean_jsdoc(raw), "The region.\n\nDefaults to `\"\"`.");
+    }
+
+    #[test]
+    fn test_doubled_star_before_a_tag() {
+        // A `** @tag` line is the tag, which `Stated` reads off the doc.
+        let (doc, stated) = Stated::split(Some(&clean_jsdoc("\n ** @deprecated\n ")));
+        assert_eq!(doc, None);
+        assert_eq!(stated.deprecated, Some(None));
+    }
+
+    #[test]
+    fn test_deprecated_note_renders_its_links() {
+        let (doc, stated) = Stated::split(Some(&clean_jsdoc(" @deprecated Use {@link backend}. ")));
+        assert_eq!(doc, None);
+        assert_eq!(stated.deprecated, Some(Some("Use `backend`.".to_string())));
+    }
+
+    #[test]
+    fn test_see_autolinks_a_url() {
+        let raw = "\n * Limits.\n * @see https://example.com/a\n ";
+        assert_eq!(
+            clean_jsdoc(raw),
+            "Limits.\n\n## See also\n\n* <https://example.com/a>"
+        );
+    }
+
+    #[test]
+    fn test_inline_links() {
+        assert_eq!(
+            clean_jsdoc(" See {@link certRFC9440}. "),
+            "See `certRFC9440`."
+        );
+        assert_eq!(
+            clean_jsdoc(" See {@link Foo.bar the bar}. "),
+            "See the bar."
+        );
+        assert_eq!(
+            clean_jsdoc(" See {@link https://x.dev|the docs}. "),
+            "See [the docs](https://x.dev)."
+        );
+        assert_eq!(
+            clean_jsdoc(" See {@linkcode https://x.dev}. "),
+            "See <https://x.dev>."
+        );
+        assert_eq!(clean_jsdoc(" Not {@slicey}. "), "Not {@slicey}.");
     }
 }

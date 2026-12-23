@@ -46,6 +46,7 @@ extern "C" {
     pub fn at(this: &ItemList, i: u32) -> Option<Item>;
 }
 impl ItemList {
+    #[doc = " Construct a new [`ItemList`]."]
     pub fn new(length: f64) -> ItemList {
         let inner: ItemList = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_length(length);
@@ -178,6 +179,7 @@ extern "C" {
     );
 }
 impl Entry {
+    #[doc = " Construct a new [`Entry`]."]
     pub fn new(at: impl ::wasm_bindgen::JsStringLike) -> Entry {
         let inner: Entry = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_at(at);
@@ -232,6 +234,7 @@ extern "C" {
     pub fn size(this: &Sized_) -> f64;
 }
 impl Sized_ {
+    #[doc = " Construct a new [`Sized`]."]
     pub fn new(size: f64) -> Sized_ {
         let inner: Sized_ = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size(size);
@@ -396,6 +399,7 @@ extern "C" {
     pub fn a_js_string(this: &Label) -> JsString;
 }
 impl Label {
+    #[doc = " Construct a new [`Label`]."]
     pub fn new(a: impl ::wasm_bindgen::JsStringLike) -> Label {
         let inner: Label = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -418,6 +422,7 @@ extern "C" {
     pub fn set_a_js_string(this: &LabelSet) -> JsString;
 }
 impl LabelSet {
+    #[doc = " Construct a new [`LabelSet`]."]
     pub fn new(
         a: impl ::wasm_bindgen::JsStringLike,
         set_a: impl ::wasm_bindgen::JsStringLike,
@@ -448,6 +453,7 @@ extern "C" {
     pub fn set_a(this: &Note, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Note {
+    #[doc = " Construct a new [`Note`]."]
     pub fn new(a: impl ::wasm_bindgen::JsStringLike) -> Note {
         let inner: Note = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -467,6 +473,7 @@ extern "C" {
     pub fn set_a_js_string(this: &NoteSet) -> JsString;
 }
 impl NoteSet {
+    #[doc = " Construct a new [`NoteSet`]."]
     pub fn new(
         a: impl ::wasm_bindgen::JsStringLike,
         set_a: impl ::wasm_bindgen::JsStringLike,
@@ -499,6 +506,7 @@ extern "C" {
     pub fn more_js_string(this: &NoteSetMore) -> JsString;
 }
 impl NoteSetMore {
+    #[doc = " Construct a new [`NoteSetMore`]."]
     pub fn new(
         a: impl ::wasm_bindgen::JsStringLike,
         set_a: impl ::wasm_bindgen::JsStringLike,

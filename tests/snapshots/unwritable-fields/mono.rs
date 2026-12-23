@@ -29,6 +29,7 @@ extern "C" {
     pub fn set_label(this: &Unsealed, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Unsealed {
+    #[doc = " Construct a new [`Unsealed`]."]
     pub fn new(label: impl ::wasm_bindgen::JsStringLike) -> Unsealed {
         let inner: Unsealed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label(label);

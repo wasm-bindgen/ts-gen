@@ -18,6 +18,7 @@ export namespace default {
   scheduled(time: f64) throws;
 }
 
+/// What `Handler.fetch` returns.
 enum HandlerFetchResult {
   Response(Response);
   Future(future<Response>);

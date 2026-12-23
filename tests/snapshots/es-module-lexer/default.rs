@@ -124,6 +124,10 @@ extern "C" {
     pub fn at(this: &ImportSpecifier) -> Option<Vec<ArrayTuple<(JsString, JsString)>>>;
 }
 impl ImportSpecifier {
+    #[doc = " Construct a new [`ImportSpecifier`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `t` - Type of import statement"]
     #[doc = " * `s` - Start of module specifier"]
     #[doc = ""]
@@ -193,6 +197,10 @@ impl ImportSpecifier {
         inner.set_at(at);
         inner
     }
+    #[doc = " Construct a new [`ImportSpecifier`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `t` - Type of import statement"]
     #[doc = " * `s` - Start of module specifier"]
     #[doc = ""]
@@ -358,6 +366,10 @@ extern "C" {
     pub fn le(this: &ExportSpecifier) -> f64;
 }
 impl ExportSpecifier {
+    #[doc = " Construct a new [`ExportSpecifier`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `n` - Exported name"]
     #[doc = ""]
     #[doc = " ## Example"]
@@ -443,6 +455,7 @@ extern "C" {
     pub fn set_idx(this: &ParseError, val: f64);
 }
 impl ParseError {
+    #[doc = " Construct a new [`ParseError`]."]
     pub fn new(idx: f64) -> ParseError {
         let inner: ParseError = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_idx(idx);

@@ -48,26 +48,32 @@ module "never-returns" {
     @fallback Error(Str);
   }
 
+  /// The `kind` argument of `raise`.
   enum KindType {
     @js("type") Type;
   }
 
+  /// The `kind` argument of `raise`.
   enum KindRange {
     @js("range") Range;
   }
 
+  /// The `kind` argument of `read`.
   enum KindText {
     @js("text") Text;
   }
 
+  /// The `kind` argument of `read`.
   enum KindFail {
     @js("fail") Fail;
   }
 
+  /// The `kind` argument of `Guard.reject`.
   enum KindSoft {
     @js("soft") Soft;
   }
 
+  /// The `kind` argument of `Guard.reject`.
   enum KindHard {
     @js("hard") Hard;
   }

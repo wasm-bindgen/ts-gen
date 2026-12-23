@@ -4,6 +4,7 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[doc = " Bindings of the `dep` module."]
 pub mod dep {
     #[allow(unused_imports)]
     use super::*;
@@ -58,6 +59,7 @@ pub mod dep {
         pub fn set_alias(this: &Holder, val: &Foo);
     }
     impl Holder {
+        #[doc = " Construct a new [`Holder`]."]
         pub fn new(foo: &Foo, alias: &Foo) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_foo(foo);
@@ -68,6 +70,7 @@ pub mod dep {
     #[allow(dead_code)]
     pub type Alias = Foo;
 }
+#[doc = " Bindings of the `main` module."]
 pub mod main {
     #[allow(unused_imports)]
     use super::*;

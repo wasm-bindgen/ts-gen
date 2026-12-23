@@ -19,6 +19,7 @@ extern "C" {
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> DefaultDetails<T> {
+    #[doc = " Construct a new [`DefaultDetails`]."]
     pub fn new(value: T) -> DefaultDetails<T> {
         let inner: DefaultDetails<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);

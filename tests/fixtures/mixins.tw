@@ -146,22 +146,27 @@ module "mixins" {
     @fallback Error(Str);
   }
 
+  /// The `event` argument of `Clickable.on`.
   enum ClickableEvent {
     @js("click") Click;
   }
 
+  /// The `event` argument of `Button.on`.
   enum ButtonEvent {
     @js("click") Click;
   }
 
+  /// The `event` argument of `Link.on`.
   enum LinkEvent {
     @js("click") Click;
   }
 
+  /// The `event` argument of `Toggle.on`.
   enum ToggleEvent {
     @js("click") Click;
   }
 
+  /// The `event` argument of `Surface.on`.
   enum SurfaceEvent {
     @js("click") Click;
   }

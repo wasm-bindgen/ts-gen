@@ -61,6 +61,7 @@ extern "C" {
     pub fn set_e(this: &Ev, val: f64);
 }
 impl Ev {
+    #[doc = " Construct a new [`Ev`]."]
     pub fn new(e: f64) -> Ev {
         let inner: Ev = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_e(e);
@@ -89,6 +90,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "x")]
     pub fn try_x(this: &X) -> Result<(), JsValue>;
 }
+#[doc = " Bindings of the `ix` module."]
 pub mod ix {
     #[allow(unused_imports)]
     use super::*;
@@ -129,6 +131,7 @@ pub mod ix {
         pub fn set_kb(this: &K, val: &super::ic::T);
     }
 }
+#[doc = " Bindings of the `ib2` module."]
 pub mod ib2 {
     #[allow(unused_imports)]
     use super::*;
@@ -157,6 +160,7 @@ pub mod ib2 {
         }
     }
 }
+#[doc = " Bindings of the `ia` module."]
 pub mod ia {
     #[allow(unused_imports)]
     use super::*;
@@ -171,6 +175,7 @@ pub mod ia {
         pub fn set_a(this: &T, val: f64);
     }
     impl T {
+        #[doc = " Construct a new [`T`]."]
         pub fn new(a: f64) -> T {
             let inner: T = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -178,6 +183,7 @@ pub mod ia {
         }
     }
 }
+#[doc = " Bindings of the `ic` module."]
 pub mod ic {
     #[allow(unused_imports)]
     use super::*;
@@ -192,6 +198,7 @@ pub mod ic {
         pub fn set_c(this: &T, val: f64);
     }
     impl T {
+        #[doc = " Construct a new [`T`]."]
         pub fn new(c: f64) -> T {
             let inner: T = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_c(c);

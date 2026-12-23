@@ -187,98 +187,119 @@ class Depot {
 
 depot(): Depot throws;
 
+/// A value of `Sent.status`.
 enum SentStatus {
   @js("sent") Sent;
 }
 
+/// A value of `Lost.status`.
 enum LostStatus {
   @js("lost") Lost;
 }
 
+/// A value of `ParcelDenied.reason`.
 enum ParcelDeniedReason {
   @js("denied") Denied;
 }
 
+/// A value of `ParcelSigned.kind`.
 enum ParcelSignedKind {
   @js("signed") Signed;
 }
 
+/// A value of `Verdict.code`.
 enum VerdictCode {
   0;
   -1;
 }
 
+/// A value of `CrateSealed.seal`.
 enum CrateSealedSeal {
   @js("wax") Wax;
   @js("lead") Lead;
 }
 
+/// A value of `CrateListed.seal`.
 enum CrateListedSeal {
   @js("wax") Wax;
 }
 
+/// A value of `Tagged.$ref`.
 enum TaggedRef {
   @js("tag") Tag;
 }
 
+/// A value of `Tagged._`.
 enum TaggedEmpty {
   1;
 }
 
+/// A value of `Tagged.ünï`.
 enum TaggedÜnï {
   @js("é") É;
 }
 
+/// The `grade` argument of `Graded`.
 enum GradedGrade {
   @js("pass") Pass;
   @js("fail") Fail;
 }
 
+/// A value of `Passed.grade`.
 enum PassedGrade {
   @js("pass") Pass;
 }
 
+/// What `Depot.get` returns.
 enum DepotGetResult {
   ParcelBody(ParcelBody);
   Parcel(Parcel);
 }
 
+/// What `Depot.head` returns.
 enum DepotHeadResult {
   ParcelBody(ParcelBody);
   Parcel(Parcel);
 }
 
+/// What `Depot.fetch` returns.
 enum DepotFetchResult {
   ParcelBody(ParcelBody);
   Parcel(Parcel);
 }
 
+/// What `Depot.find` returns.
 enum DepotFindResult {
   ParcelBody(ParcelBody);
   Parcel(Parcel);
   Str(str);
 }
 
+/// What `Depot.load` returns.
 enum DepotLoadResult {
   PalletBody(PalletBody);
   Pallet(Pallet);
 }
 
+/// What `Depot.peek` returns.
 enum DepotPeekResult {
   PalletBody(PalletBody);
   Pallet(Pallet);
 }
 
+/// What `Depot.note` returns.
 enum DepotNoteResult {
   Parcel(Parcel);
   ParcelNote(ParcelNote);
 }
 
+/// What `Depot.track` returns.
 enum DepotTrackResult {
   Sent(Sent);
   Lost(Lost);
 }
 
+/// What `Depot.trace` returns.
 enum DepotTraceResult {
   Sent(Sent);
   Lost(Lost);
@@ -286,98 +307,116 @@ enum DepotTraceResult {
   F64(f64);
 }
 
+/// What `Depot.reply` returns.
 enum DepotReplyResult {
   Reply(Reply);
   ParcelBody(ParcelBody);
 }
 
+/// What `Depot.row` returns.
 enum DepotRowResult {
   StrArray(arr<str>);
   ParcelRow(ParcelRow);
 }
 
+/// What `Depot.call` returns.
 enum DepotCallResult {
   Fn(fn() -> str);
   ParcelCall(ParcelCall);
 }
 
+/// What `Depot.later` returns.
 enum DepotLaterResult {
   Future(future<str>);
   ParcelLater(ParcelLater);
 }
 
+/// What `Depot.bytes` returns.
 enum DepotBytesResult {
   Uint8Array(Uint8Array);
   ParcelBytes(ParcelBytes);
 }
 
+/// What `Depot.buffer` returns.
 enum DepotBufferResult {
   ArrayBuffer(ArrayBuffer);
   ParcelBytes(ParcelBytes);
   Parcel(Parcel);
 }
 
+/// What `Depot.flag` returns.
 enum DepotFlagResult {
   ParcelFlag(ParcelFlag);
   Parcel(Parcel);
 }
 
+/// What `Depot.failed` returns.
 enum DepotFailedResult {
   ParcelDenied(ParcelDenied);
   ParcelError(ParcelError);
   Error(Error);
 }
 
+/// What `Depot.signed` returns.
 enum DepotSignedResult {
   ParcelSigned(ParcelSigned);
   Parcel(Parcel);
 }
 
+/// What `Depot.stamped` returns.
 enum DepotStampedResult {
   ParcelStamped(ParcelStamped);
   ParcelSent(ParcelSent);
   Parcel(Parcel);
 }
 
+/// What `Depot.view` returns.
 enum DepotViewResult {
   Buffer(buffer);
   ParcelBytes(ParcelBytes);
   Parcel(Parcel);
 }
 
+/// What `Depot.window` returns.
 enum DepotWindowResult {
   Buffer(buffer);
   ParcelBytes(ParcelBytes);
   Parcel(Parcel);
 }
 
+/// What `Depot.chunk` returns.
 enum DepotChunkResult {
   Buffer(buffer);
   ParcelBytes(ParcelBytes);
   Parcel(Parcel);
 }
 
+/// What `Depot.verdict` returns.
 enum DepotVerdictResult {
   Verdict(Verdict);
   Parcel(Parcel);
 }
 
+/// What `Depot.sealed` returns.
 enum DepotSealedResult {
   CrateSealed(CrateSealed);
   Crate(store.Crate);
 }
 
+/// What `Depot.listed` returns.
 enum DepotListedResult {
   @js(instance = CrateListed[contents: arr]) CrateListed(CrateListed);
   CrateSealed(CrateSealed);
   Crate(store.Crate);
 }
 
+/// What `Depot.tagged` returns.
 enum DepotTaggedResult {
   Tagged(Tagged);
   Parcel(Parcel);
 }
 
+/// What `Depot.graded` returns.
 enum DepotGradedResult {
   @js(instance = Passed[score: f64]) Passed(Passed);
   Graded(Graded);

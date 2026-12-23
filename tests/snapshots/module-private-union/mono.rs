@@ -4,9 +4,11 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[doc = " Bindings of the `x:` modules."]
 pub mod x {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `x:shapes` module."]
     pub mod shapes {
         #[allow(unused_imports)]
         use super::*;
@@ -41,6 +43,7 @@ pub mod x {
         }
         #[allow(dead_code)]
         pub type Id = JsString;
+        #[doc = " Part of a union: what `list` returns."]
         #[wasm_bindgen(private)]
         #[derive(Clone, Debug)]
         pub enum AOrB {
@@ -67,6 +70,7 @@ pub mod x {
                 Self::B(::core::clone::Clone::clone(value))
             }
         }
+        #[doc = " What `list` returns."]
         #[wasm_bindgen(private)]
         #[derive(Clone, Debug)]
         pub enum ListResult {

@@ -4,6 +4,7 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[doc = " Bindings of the `codes` module."]
 pub mod codes {
     #[allow(unused_imports)]
     use super::*;
@@ -14,6 +15,7 @@ pub mod codes {
         Y = "y",
     }
 }
+#[doc = " Bindings of the `uses` module."]
 pub mod uses {
     #[allow(unused_imports)]
     use super::*;
@@ -35,11 +37,13 @@ pub mod uses {
         }
     }
     impl Held {
+        #[doc = " Construct a new [`Held`]."]
         pub fn new(code: HeldCode) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
             inner
         }
+        #[doc = " Construct a new [`Held`]."]
         pub fn new_with_null() -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code_with_null();
@@ -48,6 +52,7 @@ pub mod uses {
     }
     #[allow(dead_code)]
     pub type Maybe<T> = JsNullable<T>;
+    #[doc = " The `code` argument of `Held`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeldCode {

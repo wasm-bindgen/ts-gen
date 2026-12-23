@@ -29,6 +29,7 @@ extern "C" {
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi, E: ::wasm_bindgen::convert::IntoWasmAbi>
     ResultBox<T, E>
 {
+    #[doc = " Construct a new [`ResultBox`]."]
     pub fn new(value: T, error: E) -> ResultBox<T, E> {
         let inner: ResultBox<T, E> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);

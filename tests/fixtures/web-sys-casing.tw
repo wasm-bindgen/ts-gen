@@ -106,17 +106,20 @@ type Later<PROMISE> = fn() -> future<Element>;
 
 type Items<array> = arr<array>;
 
+/// What `WebGL2RenderingContext.getParameter` returns.
 enum WebGL2RenderingContextGetParameterResult {
   DOMTokenList(DOMTokenList);
   CanvasRenderingContext2D(CanvasRenderingContext2D);
   WebglDrawBuffers(WEBGL_draw_buffers);
 }
 
+/// The `image` argument of `CanvasRenderingContext2D.drawImage`.
 enum CanvasRenderingContext2DImage {
   HTMLHRElement(HTMLHRElement);
   SVGGElement(SVGGElement);
 }
 
+/// A value of `Node.MAX_COMBINED_UNIFORM_BLOCKS`.
 enum NodeMaxCombinedUniformBlocks {
   2;
   3;

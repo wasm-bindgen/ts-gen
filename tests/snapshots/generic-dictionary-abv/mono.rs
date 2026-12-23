@@ -17,6 +17,7 @@ extern "C" {
     pub fn set_u(this: &U, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl U {
+    #[doc = " Construct a new [`U`]."]
     pub fn new(u: impl ::wasm_bindgen::JsStringLike) -> U {
         let inner: U = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_u(u);
@@ -44,9 +45,11 @@ extern "C" {
         V: ::wasm_bindgen::convert::RefIntoWasmAbi;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> GenAbv<T> {
+    #[doc = " Construct a new [`GenAbv`]."]
     pub fn new_typed() -> GenAbv<T> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`GenAbv`]."]
     pub fn builder_typed() -> GenAbvBuilder<T> {
         GenAbvBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -54,9 +57,11 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> GenAbv<T> {
     }
 }
 impl GenAbv<JsValue> {
+    #[doc = " Construct a new [`GenAbv`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`GenAbv`]."]
     pub fn builder() -> GenAbvBuilder<JsValue> {
         Self::builder_typed()
     }
@@ -66,6 +71,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Default for GenAbv<T> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`GenAbv`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GenAbvBuilder<T> {
     inner: GenAbv<T>,
 }
@@ -81,6 +87,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> GenAbvBuilder<T> {
         self.inner.set_data(val);
         self
     }
+    #[doc = " The [`GenAbv`] built."]
     pub fn build(self) -> GenAbv<T> {
         self.inner
     }
@@ -121,6 +128,7 @@ extern "C" {
     pub fn set_owner<T>(this: &ReqAbv<T>, val: &U);
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> ReqAbv<T> {
+    #[doc = " Construct a new [`ReqAbv`]."]
     pub fn new<V: ::js_sys::TypedArray, W: ::js_sys::TypedArray>(
         value: T,
         data: &V,

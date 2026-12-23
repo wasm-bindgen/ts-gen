@@ -181,11 +181,13 @@ class Navigator {}
 
 class ServiceWorkerGlobalScope {}
 
+/// The `maybeInit` argument of `Response.json`.
 enum ResponseMaybeInit {
   Response(Response);
   ResponseInit(ResponseInit);
 }
 
+/// The `message` argument of `DurableObject.webSocketMessage`.
 enum DurableObjectMessage {
   Str(str);
   ArrayBuffer(ArrayBuffer);

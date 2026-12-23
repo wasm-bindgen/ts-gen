@@ -30,21 +30,25 @@ module "nested-arrays" {
 
   type Id = str;
 
+  /// The `values` argument of `modes`.
   enum ModesValues {
     @js("a") A;
     @js("b") B;
   }
 
+  /// What `modes` returns.
   enum ModesResult {
     @js("a") A;
     @js("b") B;
   }
 
+  /// The `values` argument of `counts`.
   enum CountsValues {
     1;
     2;
   }
 
+  /// What `counts` returns.
   enum CountsResult {
     1;
     2;

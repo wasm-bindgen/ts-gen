@@ -48,9 +48,11 @@ extern "C" {
     pub fn set_status_text(this: &ResponseInit, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl ResponseInit {
+    #[doc = " Construct a new [`ResponseInit`]."]
     pub fn new() -> ResponseInit {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ResponseInit`]."]
     pub fn builder() -> ResponseInitBuilder {
         ResponseInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -62,6 +64,7 @@ impl Default for ResponseInit {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ResponseInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ResponseInitBuilder {
     inner: ResponseInit,
 }
@@ -74,6 +77,7 @@ impl ResponseInitBuilder {
         self.inner.set_status_text(val);
         self
     }
+    #[doc = " The [`ResponseInit`] built."]
     pub fn build(self) -> ResponseInit {
         self.inner
     }
@@ -92,6 +96,7 @@ extern "C" {
     pub fn locked<R>(this: &ReadableStream<R>) -> bool;
 }
 impl<R: ::wasm_bindgen::convert::IntoWasmAbi> ReadableStream<R> {
+    #[doc = " Construct a new [`ReadableStream`]."]
     pub fn new_typed(locked: bool) -> ReadableStream<R> {
         let inner: ReadableStream<R> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_locked(locked);
@@ -99,6 +104,7 @@ impl<R: ::wasm_bindgen::convert::IntoWasmAbi> ReadableStream<R> {
     }
 }
 impl ReadableStream<JsValue> {
+    #[doc = " Construct a new [`ReadableStream`]."]
     pub fn new(locked: bool) -> Self {
         Self::new_typed(locked)
     }
@@ -286,6 +292,7 @@ extern "C" {
     pub fn colo_js_string(this: &Incoming) -> JsString;
 }
 impl Incoming {
+    #[doc = " Construct a new [`Incoming`]."]
     pub fn new(colo: impl ::wasm_bindgen::JsStringLike) -> Incoming {
         let inner: Incoming = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_colo(colo);
@@ -306,6 +313,7 @@ extern "C" {
     pub fn cache_ttl(this: &Outgoing) -> f64;
 }
 impl Outgoing {
+    #[doc = " Construct a new [`Outgoing`]."]
     pub fn new(cache_ttl: f64) -> Outgoing {
         let inner: Outgoing = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_cache_ttl(cache_ttl);
@@ -330,11 +338,13 @@ extern "C" {
 impl<Meta: ::wasm_bindgen::convert::IntoWasmAbi, Cf: ::wasm_bindgen::convert::IntoWasmAbi>
     Request<Meta, Cf>
 {
+    #[doc = " Construct a new [`Request`]."]
     pub fn new_typed() -> Request<Meta, Cf> {
         JsCast::unchecked_into(js_sys::Object::new())
     }
 }
 impl Request<JsValue, Incoming> {
+    #[doc = " Construct a new [`Request`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
@@ -369,6 +379,7 @@ extern "C" {
     pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Request>;
 }
 pub type CfProperties = Object;
+#[doc = " The `bodyBytes` argument of `Bucket.put`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BucketBodyBytes {
@@ -395,6 +406,7 @@ impl ::core::convert::From<&Vec<f64>> for BucketBodyBytes {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A union written in `RequestInfo`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum RequestInfo {

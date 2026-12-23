@@ -25,6 +25,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "walk")]
     pub fn try_walk(o: &dep::Options) -> Result<Walker, JsValue>;
 }
+#[doc = " Bindings of the `dep` module."]
 pub mod dep {
     #[allow(unused_imports)]
     use super::*;
@@ -39,6 +40,7 @@ pub mod dep {
         pub fn set_depth(this: &Options, val: f64);
     }
     impl Options {
+        #[doc = " Construct a new [`Options`]."]
         pub fn new(depth: f64) -> Options {
             let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_depth(depth);

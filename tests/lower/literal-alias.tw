@@ -84,11 +84,13 @@ type Hourly = Hour;
 
 class ArrayBuffer {}
 
+/// The `line` argument of `Cue`.
 enum CueLine {
   F64(f64);
   AutoKeyword(AutoKeyword);
 }
 
+/// The `snap` argument of `Cue`.
 enum CueSnap {
   @js("auto") Auto;
   @js("public-key") PublicKey;

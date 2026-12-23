@@ -61,62 +61,75 @@ interface CappedAttachment {
   set f(value: CappedAttachmentF);
 }
 
+/// A value of `Placeholder.certPresented`.
 enum PlaceholderCertPresented {
   @js("0") Zero;
 }
 
+/// A value of `Placeholder.certVerified`.
 enum PlaceholderCertVerified {
   @js("NONE") NONE;
 }
 
+/// A value of `Placeholder.certIssuerDN`.
 enum PlaceholderCertIssuerDN {
   @js("") Empty;
 }
 
+/// The `disposition` argument of `Attachment`.
 enum AttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
 
+/// A value of `Attachment.kind`.
 enum AttachmentKind {
   @js("attachment") Attachment;
 }
 
+/// A value of `Part.disposition`.
 enum PartDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
 
+/// The `disposition` argument of `CappedAttachment`.
 enum CappedAttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
 
+/// The `a` argument of `CappedAttachment`.
 enum CappedAttachmentA {
   Str(str);
   F64(f64);
 }
 
+/// The `b` argument of `CappedAttachment`.
 enum CappedAttachmentB {
   Str(str);
   F64(f64);
 }
 
+/// The `c` argument of `CappedAttachment`.
 enum CappedAttachmentC {
   Str(str);
   F64(f64);
 }
 
+/// The `d` argument of `CappedAttachment`.
 enum CappedAttachmentD {
   Str(str);
   F64(f64);
 }
 
+/// The `e` argument of `CappedAttachment`.
 enum CappedAttachmentE {
   Str(str);
   F64(f64);
 }
 
+/// The `f` argument of `CappedAttachment`.
 enum CappedAttachmentF {
   Str(str);
   F64(f64);

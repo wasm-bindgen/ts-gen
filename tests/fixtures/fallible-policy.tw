@@ -26,6 +26,7 @@ class Headers {
   get consumedText(): str throws RangeErr;
   /// Writable property — the setter never catches.
   get label(): str;
+  /// Writable property — the setter never catches.
   set label(value: str);
   /// Static method — same rule as instance methods.
   static parse(raw: str): Headers throws;

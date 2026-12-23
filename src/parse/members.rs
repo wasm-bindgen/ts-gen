@@ -341,17 +341,23 @@ pub(crate) fn try_synthesize_iterable_return(
         body_scope: iter_method_body,
     });
 
-    ctx.synth.push(InterfaceDecl {
-        construct: Vec::new(),
-        call: Vec::new(),
-        name: synth_name.clone(),
-        js_name: synth_name.clone(),
-        type_params: synth_type_params.clone(),
-        extends: Vec::new(),
-        members: vec![iter_method],
-        classification: crate::ir::InterfaceClassification::ClassLike,
-        body_scope,
-    });
+    ctx.synth.push((
+        InterfaceDecl {
+            construct: Vec::new(),
+            call: Vec::new(),
+            name: synth_name.clone(),
+            js_name: synth_name.clone(),
+            type_params: synth_type_params.clone(),
+            extends: Vec::new(),
+            members: vec![iter_method],
+            classification: crate::ir::InterfaceClassification::ClassLike,
+            body_scope,
+        },
+        Some(format!(
+            "What `{parent_name}.{member_name}` returns: {} iterable.",
+            if is_async { "an async" } else { "an" }
+        )),
+    ));
 
     // The return type references the synthesized type with the same
     // type-param instantiation, so callers see `<Parent><member><T>`
@@ -416,6 +422,14 @@ pub(crate) fn convert_formal_params_with_synthesis(
                 &ann.type_annotation,
                 parent_name,
                 &segment,
+                {
+                    let param = raw_param_name.as_deref().unwrap_or("argument");
+                    let of = match member_name {
+                        "Constructor" => format!("new {parent_name}"),
+                        m => format!("{parent_name}.{m}"),
+                    };
+                    format!("The type of the `{param}` argument of `{of}`.")
+                },
                 scope,
                 ctx,
             ) {
@@ -473,7 +487,8 @@ fn convert_return_type_with_synthesis(
     ctx: &mut ParseCtx<'_, '_>,
 ) -> TypeRef {
     let segment = format!("{member_name}Return");
-    try_synthesize_inline_param(ts_type, parent_name, &segment, scope, ctx)
+    let doc = format!("What `{parent_name}.{member_name}` returns.");
+    try_synthesize_inline_param(ts_type, parent_name, &segment, doc, scope, ctx)
         .unwrap_or_else(|| convert_ts_type_scoped(ts_type, scope, ctx))
 }
 
@@ -750,6 +765,7 @@ fn try_synthesize_inline_param(
     ts_type: &TSType<'_>,
     parent_name: &str,
     segment: &str,
+    doc: String,
     scope: ScopeId,
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Option<TypeRef> {
@@ -792,7 +808,7 @@ fn try_synthesize_inline_param(
         segments: vec![iface.name.clone()],
         generic_args: tp_names.into_iter().map(TypeRef::ident).collect(),
     };
-    ctx.synth.push(iface);
+    ctx.synth.push((iface, Some(doc)));
     Some(reference)
 }
 
@@ -971,7 +987,7 @@ fn convert_property_signature_named(
         js_name: js_name.clone(),
         type_ref: type_ref.clone(),
         optional: prop.optional,
-        doc,
+        doc: doc.clone(),
         throws: info.throws(),
     })];
 
@@ -980,7 +996,7 @@ fn convert_property_signature_named(
             scope: parent_scope,
             js_name,
             type_ref,
-            doc: None,
+            doc,
             slice_mode,
         }));
     }
@@ -1358,7 +1374,7 @@ fn convert_class_property_named(
             js_name: js_name.clone(),
             type_ref: type_ref.clone(),
             optional: prop.optional,
-            doc,
+            doc: doc.clone(),
             throws: info.throws(),
         })];
         if !prop.readonly {
@@ -1366,7 +1382,7 @@ fn convert_class_property_named(
                 scope: parent_scope,
                 js_name,
                 type_ref,
-                doc: None,
+                doc,
             }));
         }
         members
@@ -1376,7 +1392,7 @@ fn convert_class_property_named(
             js_name: js_name.clone(),
             type_ref: type_ref.clone(),
             optional: prop.optional,
-            doc,
+            doc: doc.clone(),
             throws: info.throws(),
         })];
         if !prop.readonly {
@@ -1384,7 +1400,7 @@ fn convert_class_property_named(
                 scope: parent_scope,
                 js_name,
                 type_ref,
-                doc: None,
+                doc,
                 slice_mode,
             }));
         }
@@ -1432,14 +1448,14 @@ fn convert_accessor_property_named(
                 js_name: js_name.clone(),
                 type_ref: type_ref.clone(),
                 optional: false,
-                doc,
+                doc: doc.clone(),
                 throws: info.throws(),
             }),
             Member::StaticSetter(StaticSetterMember {
                 scope: parent_scope,
                 js_name,
                 type_ref,
-                doc: None,
+                doc,
             }),
         ]
     } else {
@@ -1449,14 +1465,14 @@ fn convert_accessor_property_named(
                 js_name: js_name.clone(),
                 type_ref: type_ref.clone(),
                 optional: false,
-                doc,
+                doc: doc.clone(),
                 throws: info.throws(),
             }),
             Member::Setter(SetterMember {
                 scope: parent_scope,
                 js_name,
                 type_ref,
-                doc: None,
+                doc,
                 slice_mode: None,
             }),
         ]

@@ -62,6 +62,7 @@ get corner(): Corner2;
 @js(name = "Corner")
 set corner(value: Corner2);
 
+/// The type of `Corner`.
 interface Corner2 {
   @js(object = { origin = origin })
   new(origin: Point);
@@ -152,21 +153,25 @@ class ArrayBuffer {}
 
 interface ArrayBufferView {}
 
+/// What `fields` returns.
 enum FieldsResult {
   Str(str);
   Bool(bool);
 }
 
+/// The `mode` argument of `Flag`.
 enum FlagModeKind {
   @js("on") On;
   @js("off") Off;
 }
 
+/// A union written in `Fields`.
 enum FieldsKind {
   Str(str);
   Bool(bool);
 }
 
+/// A union written in `Modes`.
 enum ModesKind {
   @js("r") R;
   @js("w") W;

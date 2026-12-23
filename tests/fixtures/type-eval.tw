@@ -29,6 +29,7 @@ module "type-eval" {
     new(name: str, fixed: bool);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
@@ -68,6 +69,7 @@ module "type-eval" {
     set label(value: str);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get fixed(): bool;
   }
@@ -77,6 +79,7 @@ module "type-eval" {
     new(name: str);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
@@ -159,6 +162,7 @@ module "type-eval" {
     apply(settings: PartialSettings, mode: NotFast) throws;
     reset(options: PartialOptions) throws;
 
+    /// The type of the `settings` argument of `apply`.
     interface PartialSettings {
       @js(object)
       new();
@@ -205,23 +209,27 @@ module "type-eval" {
     new();
     /// The name.
     get name(): str?;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
     get fixed(): bool?;
   }
 
+  /// The type of the `required` argument of `configure`.
   interface RequiredOptions {
     @js(object = { name = name, size = size, fixed = fixed })
     new(name: str, size: f64, fixed: bool);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get size(): f64;
     set size(value: f64);
     get fixed(): bool;
   }
 
+  /// The type of the `frozen` argument of `configure`.
   interface ReadonlyOptions {
     @js(object = { name = name, fixed = fixed })
     new(name: str, fixed: bool);
@@ -231,26 +239,31 @@ module "type-eval" {
     get fixed(): bool;
   }
 
+  /// The type of the `picked` argument of `configure`.
   interface PickOptionsNameOrSize {
     @js(object = { name = name })
     new(name: str);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
   }
 
+  /// The type of the `omitted` argument of `configure`.
   interface OmitOptionsFixed {
     @js(object = { name = name })
     new(name: str);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
   }
 
+  /// The type of the `unchanged` argument of `configure`.
   interface PickOptionsSize {
     @js(object)
     new();
@@ -258,38 +271,45 @@ module "type-eval" {
     set size(value: f64);
   }
 
+  /// The type of the `picked` argument of `keyed`.
   interface PickOptionsExcludeOptionKeyFixed {
     @js(object = { name = name })
     new(name: str);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
   }
 
+  /// The type of the `loose` argument of `mapped`.
   interface LooseOptions {
     @js(object)
     new();
     /// The name.
     get name(): str?;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
     get fixed(): bool?;
   }
 
+  /// The type of the `strict` argument of `mapped`.
   interface StrictOptions {
     @js(object = { name = name, size = size, fixed = fixed })
     new(name: str, size: f64, fixed: bool);
     /// The name.
     get name(): str;
+    /// The name.
     set name(value: str);
     get size(): f64;
     set size(value: f64);
     get fixed(): bool;
   }
 
+  /// The type of the `flags` argument of `mapped`.
   interface FlagsAOrB {
     @js(object = { a = a, b = b })
     new(a: bool, b: bool);
@@ -299,17 +319,20 @@ module "type-eval" {
     set b(value: bool);
   }
 
+  /// The type of the `patch` argument of `mapped`.
   interface PatchOptions {
     @js(object)
     new();
     /// The name.
     get name(): str?;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
     get fixed(): bool?;
   }
 
+  /// The type of `Holder.partial`.
   interface PartialBox<T> {
     @js(object)
     new();
@@ -319,6 +342,7 @@ module "type-eval" {
     set label(value: str);
   }
 
+  /// The type of the `partial` argument of `extended`.
   interface PartialExtended {
     @js(object)
     new();
@@ -326,12 +350,14 @@ module "type-eval" {
     set extra(value: f64);
     /// The name.
     get name(): str?;
+    /// The name.
     set name(value: str);
     get size(): f64?;
     set size(value: f64);
     get fixed(): bool?;
   }
 
+  /// The type of `Indexed.inline`.
   interface IndexedInline {
     @js(object = { x = x })
     new(x: str);
@@ -351,17 +377,20 @@ module "type-eval" {
 
   type Maybe<T> = T?;
 
+  /// The `unit` argument of `roundTo`.
   enum RoundToUnit {
     @js("minute") Minute;
     @js("second") Second;
   }
 
+  /// The `unit` argument of `pickUnit`.
   enum PickUnitUnit {
     @js("hour") Hour;
     @js("minute") Minute;
     @js("second") Second;
   }
 
+  /// The `some` argument of `plural`.
   enum PluralSome {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -369,6 +398,7 @@ module "type-eval" {
     @js("minutes") Minutes;
   }
 
+  /// A value of `Rounding.PluralU`.
   enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -378,11 +408,13 @@ module "type-eval" {
     @js("seconds") Seconds;
   }
 
+  /// A value of `Rounding.PluralU`.
   enum HourOrHours {
     @js("hour") Hour;
     @js("hours") Hours;
   }
 
+  /// A value of `Rounding.LargestUnit`.
   enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
     @js("auto") Auto;
     @js("hour") Hour;
@@ -393,12 +425,14 @@ module "type-eval" {
     @js("seconds") Seconds;
   }
 
+  /// A value of `Rounding.LargestUnit`.
   enum AutoOrHourOrHours {
     @js("auto") Auto;
     @js("hour") Hour;
     @js("hours") Hours;
   }
 
+  /// The `keys` argument of `extended`.
   enum ExtendedKeys {
     @js("extra") Extra;
     @js("name") Name;

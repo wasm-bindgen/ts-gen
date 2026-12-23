@@ -15,20 +15,24 @@ extern "C" {
     #[doc = " `undefined` takes the default; `null` means \"no label\"."]
     #[wasm_bindgen(method, getter, js_name = "label")]
     pub fn label_js_string(this: &Options) -> Nullable<Option<JsString>>;
+    #[doc = " `undefined` takes the default; `null` means \"no label\"."]
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Options, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "label")]
     fn __set_label_with_null(this: &Options, val: &::wasm_bindgen::JsValue);
 }
 impl Options {
+    #[doc = " `undefined` takes the default; `null` means \"no label\"."]
     pub fn set_label_with_null(&self) {
         self.__set_label_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 impl Options {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new() -> Options {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Options`]."]
     pub fn builder() -> OptionsBuilder {
         OptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -40,18 +44,22 @@ impl Default for Options {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Options`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OptionsBuilder {
     inner: Options,
 }
 impl OptionsBuilder {
+    #[doc = " `undefined` takes the default; `null` means \"no label\"."]
     pub fn label(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_label(val);
         self
     }
+    #[doc = " `undefined` takes the default; `null` means \"no label\"."]
     pub fn label_with_null(self) -> Self {
         self.inner.set_label_with_null();
         self
     }
+    #[doc = " The [`Options`] built."]
     pub fn build(self) -> Options {
         self.inner
     }
@@ -246,6 +254,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "node-nullable", experimental_generic_mono)]
 extern "C" {
+    #[doc = " `lookup` held in a property, typed `string | undefined` though it resolves"]
+    #[doc = " `null` for an unknown key: the awaited value is a `JsOption`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Pending;
@@ -253,6 +263,7 @@ extern "C" {
     pub fn value(this: &Pending) -> Promise<Option<JsString>>;
 }
 impl Pending {
+    #[doc = " Construct a new [`Pending`]."]
     pub fn new(value: &Promise<JsOption<JsString>>) -> Pending {
         let inner: Pending = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);

@@ -40,7 +40,7 @@ struct PopulateCtx<'a, 'docs> {
     /// Synthesized-interface sink threaded through member conversion;
     /// the per-statement orchestration drains this between
     /// declarations.
-    synth: Vec<ir::InterfaceDecl>,
+    synth: Vec<(ir::InterfaceDecl, Option<String>)>,
     /// Borrows of the scope arena, diagnostic collector, and doc
     /// table. Held here so that callers like `populate_statement` can
     /// build a `ParseCtx` reborrow on demand.
@@ -97,10 +97,10 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
     ) -> Vec<ir::TypeDeclaration> {
         self.synth
             .drain(..)
-            .map(|iface| ir::TypeDeclaration {
+            .map(|(iface, doc)| ir::TypeDeclaration {
                 kind: ir::TypeKind::Interface(iface),
                 module_context: module_context.clone(),
-                doc: None,
+                doc,
                 scope_id: scope,
             })
             .collect()

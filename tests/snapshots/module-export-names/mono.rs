@@ -4,6 +4,7 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[doc = " Bindings of the `pc` module."]
 pub mod pc {
     #[allow(unused_imports)]
     use super::*;
@@ -18,6 +19,7 @@ pub mod pc {
         pub fn set_b(this: &Bar, val: f64);
     }
     impl Bar {
+        #[doc = " Construct a new [`Bar`]."]
         pub fn new(b: f64) -> Bar {
             let inner: Bar = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_b(b);
@@ -27,6 +29,7 @@ pub mod pc {
     #[allow(dead_code)]
     pub type Foo = Bar;
 }
+#[doc = " Bindings of the `ns` module."]
 pub mod ns {
     #[allow(unused_imports)]
     use super::*;
@@ -54,6 +57,7 @@ pub mod ns {
         pub fn g(t: &n1::T) -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `plain` module."]
 pub mod plain {
     #[allow(unused_imports)]
     use super::*;
@@ -68,6 +72,7 @@ pub mod plain {
         pub fn create() -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `pure` module."]
 pub mod pure {
     #[allow(unused_imports)]
     use super::*;
@@ -81,6 +86,7 @@ pub mod pure {
         }
     }
 }
+#[doc = " Bindings of the `own` module."]
 pub mod own {
     #[allow(unused_imports)]
     use super::*;
@@ -107,6 +113,7 @@ pub mod own {
         pub use super::make::*;
     }
 }
+#[doc = " Bindings of the `col` module."]
 pub mod col {
     #[allow(unused_imports)]
     use super::*;
@@ -124,6 +131,7 @@ pub mod col {
             pub fn set_n(this: &T, val: f64);
         }
         impl T {
+            #[doc = " Construct a new [`T`]."]
             pub fn new(n: f64) -> T {
                 let inner: T = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_n(n);
@@ -152,6 +160,7 @@ pub mod col {
             pub fn set_m(this: &T, val: impl ::wasm_bindgen::JsStringLike);
         }
         impl T {
+            #[doc = " Construct a new [`T`]."]
             pub fn new(m: impl ::wasm_bindgen::JsStringLike) -> T {
                 let inner: T = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_m(m);
@@ -165,6 +174,7 @@ pub mod col {
         pub fn g(t: &m_2::T) -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `reached` module."]
 pub mod reached {
     #[allow(unused_imports)]
     use super::*;
@@ -182,6 +192,7 @@ pub mod reached {
             pub fn set_t(this: &T, val: f64);
         }
         impl T {
+            #[doc = " Construct a new [`T`]."]
             pub fn new(t: f64) -> T {
                 let inner: T = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_t(t);
@@ -190,6 +201,7 @@ pub mod reached {
         }
     }
 }
+#[doc = " Bindings of the `user` module."]
 pub mod user {
     #[allow(unused_imports)]
     use super::*;

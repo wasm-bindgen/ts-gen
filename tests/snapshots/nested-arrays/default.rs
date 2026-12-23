@@ -200,18 +200,21 @@ extern "C" {
 pub type Row = Array<JsString>;
 #[allow(dead_code)]
 pub type Id = JsString;
+#[doc = " The `values` argument of `modes`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModesValues {
     A = "a",
     B = "b",
 }
+#[doc = " What `modes` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModesResult {
     A = "a",
     B = "b",
 }
+#[doc = " The `values` argument of `counts`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -219,6 +222,7 @@ pub enum CountsValues {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " What `counts` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

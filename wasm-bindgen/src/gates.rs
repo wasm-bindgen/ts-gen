@@ -1700,7 +1700,7 @@ interface Options { @js(object) new(); get limit(): f64?; set limit(value: f64);
 "#;
         let (out, _) = gated(ir);
         // `OptionsBuilder::build` is not `Statement::build`.
-        has(&out, "impl OptionsBuilder { pub fn limit(self, val: f64) -> Self { self.inner.set_limit(val); self } pub fn build(self) -> Options {");
+        has(&out, "impl OptionsBuilder { pub fn limit(self, val: f64) -> Self { self.inner.set_limit(val); self } #[doc = \" The [`Options`] built.\"] pub fn build(self) -> Options {");
         assert_eq!(out.matches("#[cfg(").count(), 6, "{out}");
         // `Option::map` on what `__salt` returns is not `Algo::map`.
         let ir =
@@ -1764,8 +1764,8 @@ interface Opts { @feature("ctor") @deprecated("Set `a`.") @js(object = { a = a }
 @feature("lone") namespace Empty {}
 "#;
         let (out, table) = gated(ir);
-        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[allow(deprecated)] #[deprecated(note = \"Set `a`.\")] pub fn new(a: f64) -> Opts {");
-        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[deprecated(note = \"Set `a`.\")] pub fn builder(a: f64) -> OptsBuilder {");
+        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" Construct a new [`Opts`].\"] #[doc = \"\"] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[allow(deprecated)] #[deprecated(note = \"Set `a`.\")] pub fn new(a: f64) -> Opts {");
+        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" Start building a new [`Opts`].\"] #[doc = \"\"] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[deprecated(note = \"Set `a`.\")] pub fn builder(a: f64) -> OptsBuilder {");
         // A feature of what has no binding is still one of the crate.
         assert_eq!(table, "[features]\nctor = []\nlone = []\n");
     }

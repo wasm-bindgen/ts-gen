@@ -15,6 +15,7 @@ extern "C" {
     pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &DefaultDetails<T>, val: &T);
 }
 impl<T: ::wasm_bindgen::JsGeneric> DefaultDetails<T> {
+    #[doc = " Construct a new [`DefaultDetails`]."]
     pub fn new(value: &T) -> DefaultDetails<T> {
         let inner: DefaultDetails<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);

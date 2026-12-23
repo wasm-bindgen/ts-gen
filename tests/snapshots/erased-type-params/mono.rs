@@ -25,9 +25,11 @@ extern "C" {
         Metadata: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<Metadata: ::wasm_bindgen::convert::IntoWasmAbi> ListKey<Metadata> {
+    #[doc = " Construct a new [`ListKey`]."]
     pub fn new_typed(name: impl ::wasm_bindgen::JsStringLike) -> ListKey<Metadata> {
         Self::builder_typed(name).build()
     }
+    #[doc = " Start building a new [`ListKey`]."]
     pub fn builder_typed(name: impl ::wasm_bindgen::JsStringLike) -> ListKeyBuilder<Metadata> {
         let inner: ListKey<Metadata> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
@@ -35,13 +37,16 @@ impl<Metadata: ::wasm_bindgen::convert::IntoWasmAbi> ListKey<Metadata> {
     }
 }
 impl ListKey<JsValue> {
+    #[doc = " Construct a new [`ListKey`]."]
     pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> Self {
         Self::new_typed(name)
     }
+    #[doc = " Start building a new [`ListKey`]."]
     pub fn builder(name: impl ::wasm_bindgen::JsStringLike) -> ListKeyBuilder<JsValue> {
         Self::builder_typed(name)
     }
 }
+#[doc = " Builds a new [`ListKey`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ListKeyBuilder<Metadata> {
     inner: ListKey<Metadata>,
 }
@@ -50,6 +55,7 @@ impl<Metadata: ::wasm_bindgen::convert::IntoWasmAbi> ListKeyBuilder<Metadata> {
         self.inner.set_metadata(val);
         self
     }
+    #[doc = " The [`ListKey`] built."]
     pub fn build(self) -> ListKey<Metadata> {
         self.inner
     }
@@ -85,6 +91,7 @@ extern "C" {
     );
 }
 impl<Metadata: ::wasm_bindgen::convert::IntoWasmAbi> ListResult<Metadata> {
+    #[doc = " Construct a new [`ListResult`]."]
     pub fn new(
         keys: &[ListKey<Metadata>],
         cursor: impl ::wasm_bindgen::JsStringLike,
@@ -161,6 +168,7 @@ extern "C" {
     pub fn set_typed(this: &Env, val: &Store);
 }
 impl Env {
+    #[doc = " Construct a new [`Env`]."]
     pub fn new(kv: &Store, typed: &Store) -> Env {
         let inner: Env = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kv(kv);
@@ -183,6 +191,7 @@ extern "C" {
     pub fn set_y(this: &Point, val: f64);
 }
 impl Point {
+    #[doc = " Construct a new [`Point`]."]
     pub fn new(x: f64, y: f64) -> Point {
         let inner: Point = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -205,6 +214,7 @@ extern "C" {
         V: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<V: ::wasm_bindgen::convert::IntoWasmAbi> Slot<V> {
+    #[doc = " Construct a new [`Slot`]."]
     pub fn new(value: V) -> Slot<V> {
         let inner: Slot<V> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
@@ -259,6 +269,7 @@ impl Nested {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " The type of `Nested.mapped`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NestedMapped;
@@ -272,6 +283,7 @@ extern "C" {
     pub fn set_y(this: &NestedMapped, val: bool);
 }
 impl NestedMapped {
+    #[doc = " Construct a new [`NestedMapped`]."]
     pub fn new(x: bool, y: bool) -> NestedMapped {
         let inner: NestedMapped = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -279,6 +291,7 @@ impl NestedMapped {
         inner
     }
 }
+#[doc = " A value of `Nested.keys`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NestedKeys {

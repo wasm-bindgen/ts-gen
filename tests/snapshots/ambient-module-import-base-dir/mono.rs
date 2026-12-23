@@ -4,6 +4,7 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[doc = " Bindings of the `lib` module."]
 pub mod lib {
     #[allow(unused_imports)]
     use super::*;

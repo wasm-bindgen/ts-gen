@@ -179,6 +179,7 @@ pub mod shop {
             pub fn set_id(this: &Item, val: impl ::wasm_bindgen::JsStringLike);
         }
         impl Item {
+            #[doc = " Construct a new [`Item`]."]
             pub fn new(id: impl ::wasm_bindgen::JsStringLike) -> Item {
                 let inner: Item = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_id(id);

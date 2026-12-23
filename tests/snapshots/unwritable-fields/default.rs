@@ -25,6 +25,7 @@ extern "C" {
     pub fn set_label(this: &Unsealed, val: &str);
 }
 impl Unsealed {
+    #[doc = " Construct a new [`Unsealed`]."]
     pub fn new(label: &str) -> Unsealed {
         let inner: Unsealed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label(label);

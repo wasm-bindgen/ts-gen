@@ -864,6 +864,7 @@ extern "C" {
 pub type Count = Number;
 #[allow(dead_code)]
 pub type BufferSource = Buffer;
+#[doc = " The `values` argument of `literals`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -871,6 +872,7 @@ pub enum LiteralsValues {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " The `values` argument of `bytes`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BytesValues {
@@ -897,6 +899,7 @@ impl ::core::convert::From<&Vec<f64>> for BytesValues {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `words`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum WordsValues {
@@ -923,6 +926,7 @@ impl ::core::convert::From<&Vec<BigInt>> for WordsValues {
         Self::VecOfBigInt(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `unsigned`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum UnsignedValues {
@@ -949,6 +953,7 @@ impl ::core::convert::From<&Vec<BigInt>> for UnsignedValues {
         Self::VecOfBigInt(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `buffered`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BufferedValues {
@@ -975,6 +980,7 @@ impl ::core::convert::From<&Vec<f64>> for BufferedValues {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `clamped`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ClampedValues {
@@ -1001,6 +1007,7 @@ impl ::core::convert::From<&Vec<f64>> for ClampedValues {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `pixels`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum PixelsValues {
@@ -1038,6 +1045,7 @@ impl ::core::convert::From<&Vec<f64>> for PixelsValues {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `floats`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FloatsValues {
@@ -1064,6 +1072,7 @@ impl ::core::convert::From<&Float64Array> for FloatsValues {
         Self::Float64Array(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `maybeBytes`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MaybeBytesValues {
@@ -1090,6 +1099,7 @@ impl ::core::convert::From<&Vec<f64>> for MaybeBytesValues {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `maybeClamped`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MaybeClampedValues {
@@ -1116,6 +1126,7 @@ impl ::core::convert::From<&Vec<f64>> for MaybeClampedValues {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `bytes` argument of `mixed`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MixedBytes {
@@ -1142,6 +1153,7 @@ impl ::core::convert::From<&Vec<f64>> for MixedBytes {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `data` argument of `mixedGeneric`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MixedGenericData {
@@ -1168,6 +1180,7 @@ impl ::core::convert::From<&Vec<f64>> for MixedGenericData {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `value` argument of `store`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum StoreValue {
@@ -1220,6 +1233,7 @@ impl ::core::convert::From<&Uint8Array> for StoreValue {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `label` argument of `peekAs`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum PeekAsLabel {
@@ -1261,6 +1275,7 @@ impl ::core::convert::From<&Item> for PeekAsLabel {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A JavaScript buffer: an `ArrayBuffer`, or a view of one."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Buffer {

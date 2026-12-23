@@ -20,6 +20,7 @@ extern "C" {
     pub fn set_held(this: &Holds, val: &Later<A>);
 }
 impl Holds {
+    #[doc = " Construct a new [`Holds`]."]
     pub fn new(held: &Later<A>) -> Holds {
         let inner: Holds = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_held(held);
@@ -41,6 +42,7 @@ extern "C" {
         U: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<U: ::wasm_bindgen::convert::IntoWasmAbi> Later<U> {
+    #[doc = " Construct a new [`Later`]."]
     pub fn new(kind: U) -> Later<U> {
         let inner: Later<U> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(kind);

@@ -6,6 +6,7 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " A named codec."]
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Codec;
@@ -48,6 +49,7 @@ extern "C" {
     pub fn set_label(this: &Factory, val: &str);
 }
 impl Factory {
+    #[doc = " Construct a new [`Factory`]."]
     pub fn new(label: &str) -> Factory {
         let inner: Factory = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label(label);
@@ -65,6 +67,7 @@ extern "C" {
     pub fn set_id(this: &Widget, val: f64);
 }
 impl Widget {
+    #[doc = " Construct a new [`Widget`]."]
     pub fn new(id: f64) -> Widget {
         let inner: Widget = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);

@@ -152,31 +152,37 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn ok(this: &Halt) -> Result<bool, JsValue>;
 }
+#[doc = " The `kind` argument of `raise`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KindType {
     Type = "type",
 }
+#[doc = " The `kind` argument of `raise`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KindRange {
     Range = "range",
 }
+#[doc = " The `kind` argument of `read`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KindText {
     Text = "text",
 }
+#[doc = " The `kind` argument of `read`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KindFail {
     Fail = "fail",
 }
+#[doc = " The `kind` argument of `Guard.reject`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KindSoft {
     Soft = "soft",
 }
+#[doc = " The `kind` argument of `Guard.reject`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KindHard {

@@ -118,72 +118,86 @@ module "mono-lists" {
 
   type Tags = arr<str>;
 
+  /// What `getValue` returns.
   enum GetValueResult {
     Str(str);
     BoolArray(arr<bool>);
   }
 
+  /// What `marks` returns.
   enum MarksResult {
     Mark(Mark);
     Str(str);
   }
 
+  /// What `maybeMarks` returns.
   enum MaybeMarksResult {
     Mark(Mark);
     Str(str);
   }
 
+  /// The `values` argument of `describeMarks`.
   enum DescribeMarksValues {
     Mark(Mark);
     Str(str);
   }
 
+  /// The `values` argument of `describeMaybeMarks`.
   enum DescribeMaybeMarksValues {
     Mark(Mark);
     Str(str);
   }
 
+  /// A value of `MarkOptions.marks`.
   enum MarkOptionsMarks {
     Mark(Mark);
     Str(str);
   }
 
+  /// Part of a union: a value of `MarkRoute.to`.
   enum MarkOrStr {
     Mark(Mark);
     Str(str);
   }
 
+  /// A value of `MarkRoute.to`.
   enum MarkRouteTo {
     Mark(Mark);
     Str(str);
     MarkOrStrArray(arr<MarkOrStr>);
   }
 
+  /// The `values` argument of `levels`.
   enum LevelsValues {
     1;
     2;
   }
 
+  /// What `levels` returns.
   enum LevelsResult {
     1;
     2;
   }
 
+  /// The `values` argument of `maybeKinds`.
   enum MaybeKindsValues {
     @js("x") X;
     @js("y") Y;
   }
 
+  /// What `maybeKinds` returns.
   enum MaybeKindsResult {
     @js("x") X;
     @js("y") Y;
   }
 
+  /// A value of `ModeOptions.kinds`.
   enum ModeOptionsKinds {
     @js("x") X;
     @js("y") Y;
   }
 
+  /// A value of `ModeOptions.levels`.
   enum ModeOptionsLevels {
     1;
     2;

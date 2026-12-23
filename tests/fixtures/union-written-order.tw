@@ -33,22 +33,26 @@ enum Count {
   Item(Item);
 }
 
+/// The `swapped` argument of `Layout`.
 enum LayoutSwapped {
   Item(Item);
   @js("auto") Auto;
 }
 
+/// The `again` argument of `Layout`.
 enum LayoutAgain {
   Item(Item);
   @js("auto") Auto;
 }
 
+/// The `counted` argument of `Layout`.
 enum LayoutCounted {
   1;
   Item(Item);
   @fallback Other(F64);
 }
 
+/// The `width` argument of `Layout`.
 enum LayoutWidth {
   2;
   4;

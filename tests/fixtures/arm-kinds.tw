@@ -124,37 +124,44 @@ class Inbox {
 
 inbox(): Inbox throws;
 
+/// The `role` argument of `InputMessage`.
 enum InputMessageRole {
   @js("user") User;
   @js("system") System;
 }
 
+/// The `role` argument of `EasyMessage`.
 enum EasyMessageRole {
   @js("user") User;
   @js("system") System;
   @js("assistant") Assistant;
 }
 
+/// The `content` argument of `EasyMessage`.
 enum EasyMessageContent {
   Str(str);
   InputPartArray(arr<InputPart>);
 }
 
+/// A value of `Flag.tag`.
 enum FlagTag {
   @js("a") A;
 }
 
+/// The `tag` argument of `Size`.
 enum SizeTag {
   @js("a") A;
   @js("b") B;
 }
 
+/// The `tag` argument of `Big`.
 enum BigTag {
   @js("a") A;
   @js("b") B;
   @js("c") C;
 }
 
+/// The `tag` argument of `Label`.
 enum LabelTag {
   @js("a") A;
   @js("b") B;
@@ -162,68 +169,82 @@ enum LabelTag {
   @js("d") D;
 }
 
+/// A value of `Titled.kind`.
 enum TitledKind {
   @js("note") Note;
 }
 
+/// The `kind` argument of `Counted`.
 enum CountedKind {
   @js("note") Note;
   @js("tally") Tally;
 }
 
+/// A value of `Signed.kind`.
 enum SignedKind {
   @js("mail") Mail;
 }
 
+/// The `kind` argument of `Posted`.
 enum PostedKind {
   @js("mail") Mail;
   @js("card") Card;
 }
 
+/// A value of `Draft.kind`.
 enum DraftKind {
   @js("draft") Draft;
 }
 
+/// A value of `Draft.title`.
 enum DraftTitle {
   Str(str);
   F64(f64);
 }
 
+/// The `kind` argument of `Sheet`.
 enum SheetKind {
   @js("draft") Draft;
   @js("sheet") Sheet;
 }
 
+/// What `Inbox.next` returns.
 enum InboxNextResult {
   @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
   EasyMessage(EasyMessage);
 }
 
+/// What `Inbox.last` returns.
 enum InboxLastResult {
   @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
   EasyMessage(EasyMessage);
 }
 
+/// What `Inbox.find` returns.
 enum InboxFindResult {
   @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
   EasyMessage(EasyMessage);
 }
 
+/// What `Inbox.load` returns.
 enum InboxLoadResult {
   @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
   EasyMessage(EasyMessage);
 }
 
+/// What `Inbox.all` returns.
 enum InboxAllResult {
   @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
   EasyMessage(EasyMessage);
 }
 
+/// The `item` argument of `Inbox.send`.
 enum InboxItem {
   @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
   EasyMessage(EasyMessage);
 }
 
+/// What `Inbox.value` returns.
 enum InboxValueResult {
   @js(instance = Flag[value: bool]) Flag(Flag);
   @js(instance = Size[value: f64]) Size(Size);
@@ -231,16 +252,19 @@ enum InboxValueResult {
   Label(Label);
 }
 
+/// What `Inbox.note` returns.
 enum InboxNoteResult {
   @js(instance = Titled[title: str]) Titled(Titled);
   Counted(Counted);
 }
 
+/// What `Inbox.mail` returns.
 enum InboxMailResult {
   Signed(Signed);
   Posted(Posted);
 }
 
+/// What `Inbox.draft` returns.
 enum InboxDraftResult {
   @js(instance = Draft[title: str]) Draft(Draft);
   Sheet(Sheet);

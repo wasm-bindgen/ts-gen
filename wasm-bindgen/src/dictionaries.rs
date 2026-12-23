@@ -213,10 +213,13 @@ struct Factory {
 }
 
 impl Factory {
-    fn doc(&self, verb: &str) -> TokenStream {
+    /// The factory's doc: `verb` with the constants it inlines, or
+    /// `summary` when it inlines none.
+    fn doc(&self, verb: &str, summary: &str) -> TokenStream {
         let mut sections = Vec::new();
-        if !self.inlined.is_empty() {
-            sections.push(format!("{verb} with {}.", join_with_and(&self.inlined)));
+        match self.inlined.is_empty() {
+            true => sections.push(summary.to_string()),
+            false => sections.push(format!("{verb} with {}.", join_with_and(&self.inlined))),
         }
         if self.inlined_documented {
             let bullets = self.inlined_bullets.join("\n");
@@ -224,15 +227,9 @@ impl Factory {
         }
         if !self.argument_bullets.is_empty() {
             let bullets = self.argument_bullets.join("\n");
-            sections.push(match sections.is_empty() {
-                true => bullets,
-                false => format!("## Arguments\n\n{bullets}"),
-            });
+            sections.push(format!("## Arguments\n\n{bullets}"));
         }
-        let doc = match sections.is_empty() {
-            true => quote! {},
-            false => doc(&Some(sections.join("\n\n"))),
-        };
+        let doc = doc(&Some(sections.join("\n\n")));
         let stated = &self.stated;
         quote! { #doc #stated }
     }
@@ -1303,7 +1300,8 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         let path = self.path;
         let loc = self.at.loc(&c.name);
         let id = self.gen.type_ident(&loc);
-        let builder = format!("{}Builder", self.gen.type_name(&loc));
+        let name = self.gen.type_name(&loc);
+        let builder = format!("{name}Builder");
         // A type declared beside it under that name keeps it.
         let module = self.gen.rust_mod_at(self.at);
         let builder = match self.gen.names.declares(&module, &builder) {
@@ -1355,7 +1353,13 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             let open = mentioned.len() < c.tparams.len();
             let new = typed(format!("new{}", f.suffix), open);
             let start = typed(format!("builder{}", f.suffix), open);
-            let (new_doc, builder_doc) = (f.doc("Construct"), f.doc("Start a builder"));
+            let (new_doc, builder_doc) = (
+                f.doc("Construct", &format!("Construct a new [`{name}`].")),
+                f.doc(
+                    "Start a builder",
+                    &format!("Start building a new [`{name}`]."),
+                ),
+            );
             let calls = &f.calls;
             let made = quote! { JsCast::unchecked_into(js_sys::Object::new()) };
             let mut plain = Vec::new();
@@ -1474,7 +1478,9 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 };
                 // As the setter it calls is.
                 let deprecated = self.gen.deprecated(&setter.variant.member.meta);
+                let doc = doc(&f.doc.map(str::to_string));
                 methods.push(quote! {
+                    #doc
                     #deprecated
                     pub fn #method #views (self, #(#pats: #tys),*) -> Self #abi {
                         self.inner.#call(#(#pats),*);
@@ -1501,16 +1507,22 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             return quote! { #factories #(#open_impls)* #default #private };
         }
 
+        let struct_doc = doc(&Some(format!(
+            "Builds a new [`{name}`]: set its optional fields, then [`build`](Self::build) it."
+        )));
+        let build_doc = doc(&Some(format!("The [`{name}`] built.")));
         quote! {
             #factories
             #(#open_impls)*
             #default
             #private
+            #struct_doc
             pub struct #builder #struct_decl {
                 inner: #path,
             }
             impl #decl #builder #args {
                 #(#methods)*
+                #build_doc
                 pub fn build(self) -> #path {
                     self.inner
                 }
@@ -1591,13 +1603,13 @@ mod tests {
         has(
             &out,
             &[
-                "impl Message { pub fn new(from: &str, to: &str) -> Message { Self::builder(from, to).build() }",
-                "pub fn builder(from: &str, to: &str) -> MessageBuilder {
+                "impl Message { #[doc = \" Construct a new [`Message`].\"] pub fn new(from: &str, to: &str) -> Message { Self::builder(from, to).build() }",
+                "#[doc = \" Start building a new [`Message`].\"] pub fn builder(from: &str, to: &str) -> MessageBuilder {
                     let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
                     inner.set_from(from); inner.set_to(to); MessageBuilder { inner } }",
-                "pub struct MessageBuilder { inner: Message, }",
+                "#[doc = \" Builds a new [`Message`]: set its optional fields, then [`build`](Self::build) it.\"] pub struct MessageBuilder { inner: Message, }",
                 "impl MessageBuilder { pub fn text(self, val: &str) -> Self { self.inner.set_text(val); self }
-                    pub fn build(self) -> Message { self.inner } }",
+                    #[doc = \" The [`Message`] built.\"] pub fn build(self) -> Message { self.inner } }",
                 "impl From<Message> for MessageBuilder { fn from(inner: Message) -> Self { Self { inner } } }",
             ],
         );
@@ -1733,9 +1745,9 @@ mod tests {
         has(
             &out,
             &[
-                "impl Point { pub fn new(x: f64) -> Point {
+                "impl Point { #[doc = \" Construct a new [`Point`].\"] pub fn new(x: f64) -> Point {
                     let inner: Point = JsCast::unchecked_into(js_sys::Object::new()); inner.set_x(x); inner } }",
-                "impl Empty { pub fn new() -> Empty { JsCast::unchecked_into(js_sys::Object::new()) } }",
+                "impl Empty { #[doc = \" Construct a new [`Empty`].\"] pub fn new() -> Empty { JsCast::unchecked_into(js_sys::Object::new()) } }",
             ],
         );
         assert!(!out.contains("Builder"), "{out}");
@@ -1867,12 +1879,12 @@ mod tests {
             &erased(ir),
             &[
                 "impl<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric> Holder<T, U> {
-                    pub fn new_typed(value: &T) -> Holder<T, U> { Self::builder_typed(value).build() }",
+                    #[doc = \" Construct a new [`Holder`].\"] pub fn new_typed(value: &T) -> Holder<T, U> { Self::builder_typed(value).build() }",
                 "impl<T: ::wasm_bindgen::JsGeneric> Holder<T, JsString> {
-                    pub fn new(value: &T) -> Self { Self::new_typed(value) }
-                    pub fn builder(value: &T) -> HolderBuilder<T, JsString> { Self::builder_typed(value) } }",
+                    #[doc = \" Construct a new [`Holder`].\"] pub fn new(value: &T) -> Self { Self::new_typed(value) }
+                    #[doc = \" Start building a new [`Holder`].\"] pub fn builder(value: &T) -> HolderBuilder<T, JsString> { Self::builder_typed(value) } }",
                 "pub struct HolderBuilder<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric> {",
-                "impl Bag<JsValue> { pub fn new() -> Self { Self::new_typed() }",
+                "impl Bag<JsValue> { #[doc = \" Construct a new [`Bag`].\"] pub fn new() -> Self { Self::new_typed() }",
                 "impl<T: ::wasm_bindgen::JsGeneric> Default for Bag<T> { fn default() -> Self { Self::new_typed() } }",
             ],
         );
@@ -1881,7 +1893,7 @@ mod tests {
             &[
                 "T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::RefIntoWasmAbi,
                  U: ::wasm_bindgen::convert::IntoWasmAbi, > Holder<T, U> {
-                    pub fn new_typed(value: T) -> Holder<T, U>",
+                    #[doc = \" Construct a new [`Holder`].\"] pub fn new_typed(value: T) -> Holder<T, U>",
                 "impl<T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::RefIntoWasmAbi>
                     Holder<T, String> {",
                 "pub struct HolderBuilder<T, U> { inner: Holder<T, U>, }",
@@ -2182,9 +2194,9 @@ mod tests {
             &out,
             &[
                 "pub type J<T = Undefined, U = JsValue>;",
-                "impl J<Undefined, JsValue> { pub fn new() -> Self {",
+                "impl J<Undefined, JsValue> { #[doc = \" Construct a new [`J`].\"] pub fn new() -> Self {",
                 "pub type K<T = JsOption<Number>>;",
-                "impl K<JsOption<Number>> { pub fn new() -> Self {",
+                "impl K<JsOption<Number>> { #[doc = \" Construct a new [`K`].\"] pub fn new() -> Self {",
             ],
         );
     }

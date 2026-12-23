@@ -16,6 +16,7 @@ use oxc_ast::ast::*;
 
 use crate::ir::{TypeRef, Width};
 use crate::parse::ctx::ParseCtx;
+use crate::parse::docs::DocComments;
 use crate::parse::scope::{Binding, ScopeArena, ScopeId};
 use crate::util::diagnostics::DiagnosticCollector;
 use crate::util::naming::to_snake_case;
@@ -33,7 +34,7 @@ use crate::util::naming::to_snake_case;
 pub fn convert_ts_type(ts_type: &TSType<'_>, diag: &mut DiagnosticCollector) -> TypeRef {
     let mut scratch = ScopeArena::new();
     let root = scratch.create_root();
-    convert_ts_type_with_arena(ts_type, root, &mut scratch, diag)
+    convert_ts_type_with_arena(ts_type, root, &mut scratch, diag, None)
 }
 
 /// Convert an oxc `TSType` to our IR `TypeRef`, with a lexical scope
@@ -50,7 +51,7 @@ pub fn convert_ts_type_scoped(
     scope: ScopeId,
     ctx: &mut ParseCtx<'_, '_>,
 ) -> TypeRef {
-    convert_ts_type_with_arena(ts_type, scope, ctx.scopes, ctx.diag)
+    convert_ts_type_with_arena(ts_type, scope, ctx.scopes, ctx.diag, Some(ctx.docs))
 }
 
 /// Internal: walk a `TSType` against a raw scope-arena handle.
@@ -63,6 +64,7 @@ pub(crate) fn convert_ts_type_with_arena(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> TypeRef {
     let ts_type = ts_type.without_parenthesized();
 
@@ -83,11 +85,11 @@ pub(crate) fn convert_ts_type_with_arena(
         TSType::TSIntrinsicKeyword(_) => TypeRef::Any,
 
         // === Type reference (named type, generic instantiation) ===
-        TSType::TSTypeReference(type_ref) => convert_type_reference(type_ref, scope, scopes, diag),
+        TSType::TSTypeReference(type_ref) => convert_type_reference(type_ref, scope, scopes, diag, docs),
 
         // === Array types ===
         TSType::TSArrayType(arr) => {
-            let inner = convert_ts_type_with_arena(&arr.element_type, scope, scopes, diag);
+            let inner = convert_ts_type_with_arena(&arr.element_type, scope, scopes, diag, docs);
             TypeRef::Array(Box::new(inner))
         }
 
@@ -96,7 +98,7 @@ pub(crate) fn convert_ts_type_with_arena(
             let types: Vec<TypeRef> = union_type
                 .types
                 .iter()
-                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
+                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag, docs))
                 .collect();
             TypeRef::union(types)
         }
@@ -106,7 +108,7 @@ pub(crate) fn convert_ts_type_with_arena(
             let types: Vec<TypeRef> = inter
                 .types
                 .iter()
-                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
+                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag, docs))
                 .collect();
             // An inline object type beside a primitive or a type parameter
             // only brands it (`T & { __brand: B }`).
@@ -138,14 +140,14 @@ pub(crate) fn convert_ts_type_with_arena(
             let types: Vec<TypeRef> = tuple
                 .element_types
                 .iter()
-                .map(|elem| convert_tuple_element(elem, scope, scopes, diag))
+                .map(|elem| convert_tuple_element(elem, scope, scopes, diag, docs))
                 .collect();
             TypeRef::Tuple(types)
         }
 
         // === Function types ===
         TSType::TSFunctionType(func) => {
-            let sig = convert_function_type(func, scope, scopes, diag);
+            let sig = convert_function_type(func, scope, scopes, diag, docs);
             TypeRef::Function(sig)
         }
 
@@ -154,7 +156,7 @@ pub(crate) fn convert_ts_type_with_arena(
 
         // === Type literal (object type) ===
         TSType::TSTypeLiteral(lit) => {
-            inline_object(lit, scope, scopes, diag).unwrap_or_else(|| {
+            inline_object(lit, scope, scopes, diag, docs).unwrap_or_else(|| {
                 if !lit.members.is_empty() {
                     diag.warn(
                         "Inline object types other than properties alone or one index signature are not supported, reading as an untyped value",
@@ -190,11 +192,11 @@ pub(crate) fn convert_ts_type_with_arena(
             };
             TypeRef::Mapped(Box::new(crate::ir::MappedType {
                 key: mapped.key.name.to_string(),
-                keys: convert_ts_type_with_arena(&mapped.constraint, scope, scopes, diag),
+                keys: convert_ts_type_with_arena(&mapped.constraint, scope, scopes, diag, docs),
                 value: mapped
                     .type_annotation
                     .as_ref()
-                    .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag)),
+                    .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag, docs)),
                 optional: modifier(mapped.optional),
                 readonly: modifier(mapped.readonly),
             }))
@@ -210,7 +212,7 @@ pub(crate) fn convert_ts_type_with_arena(
                 types: t
                     .types
                     .iter()
-                    .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
+                    .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag, docs))
                     .collect(),
             }
         }
@@ -218,9 +220,9 @@ pub(crate) fn convert_ts_type_with_arena(
         TSType::TSIndexedAccessType(access) => {
             let object = match &access.object_type {
                 TSType::TSTypeLiteral(lit) => {
-                    TypeRef::ObjectLiteral(object_props(lit, scope, scopes, diag))
+                    TypeRef::ObjectLiteral(object_props(lit, scope, scopes, diag, docs))
                 }
-                other => convert_ts_type_with_arena(other, scope, scopes, diag),
+                other => convert_ts_type_with_arena(other, scope, scopes, diag, docs),
             };
             // An erased parameter key stays a reference, so evaluation
             // reads it at its bound's keys (`M[K]`, `K extends keyof M`).
@@ -232,7 +234,7 @@ pub(crate) fn convert_ts_type_with_arena(
                 {
                     TypeRef::ident(r.type_name.to_string())
                 }
-                other => convert_ts_type_with_arena(other, scope, scopes, diag),
+                other => convert_ts_type_with_arena(other, scope, scopes, diag, docs),
             };
             TypeRef::IndexedAccess(Box::new(object), Box::new(index))
         }
@@ -243,10 +245,10 @@ pub(crate) fn convert_ts_type_with_arena(
         TSType::TSTypeOperatorType(op) => {
             match op.operator {
                 TSTypeOperatorOperator::Readonly | TSTypeOperatorOperator::Unique => {
-                    convert_ts_type_with_arena(&op.type_annotation, scope, scopes, diag)
+                    convert_ts_type_with_arena(&op.type_annotation, scope, scopes, diag, docs)
                 }
                 TSTypeOperatorOperator::Keyof => TypeRef::KeyOf(Box::new(
-                    convert_ts_type_with_arena(&op.type_annotation, scope, scopes, diag),
+                    convert_ts_type_with_arena(&op.type_annotation, scope, scopes, diag, docs),
                 )),
             }
         }
@@ -263,21 +265,21 @@ pub(crate) fn convert_ts_type_with_arena(
 
         // TSNamedTupleMember is also a direct variant of TSType via inherit_variants
         TSType::TSNamedTupleMember(member) => {
-            convert_tuple_element(&member.element_type, scope, scopes, diag)
+            convert_tuple_element(&member.element_type, scope, scopes, diag, docs)
         }
 
         TSType::TSParenthesizedType(paren) => {
-            convert_ts_type_with_arena(&paren.type_annotation, scope, scopes, diag)
+            convert_ts_type_with_arena(&paren.type_annotation, scope, scopes, diag, docs)
         }
 
         // JSDoc types
         TSType::JSDocNullableType(nullable) => {
             // JSDoc `?T` / `T?` is `T | null`.
-            let inner = convert_ts_type_with_arena(&nullable.type_annotation, scope, scopes, diag);
+            let inner = convert_ts_type_with_arena(&nullable.type_annotation, scope, scopes, diag, docs);
             TypeRef::union([inner, TypeRef::Null])
         }
         TSType::JSDocNonNullableType(non_nullable) => {
-            convert_ts_type_with_arena(&non_nullable.type_annotation, scope, scopes, diag)
+            convert_ts_type_with_arena(&non_nullable.type_annotation, scope, scopes, diag, docs)
         }
         TSType::JSDocUnknownType(_) => TypeRef::Any,
     }
@@ -309,6 +311,7 @@ fn convert_type_reference(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> TypeRef {
     let (head, segments) = collect_type_name_path(&type_ref.type_name);
 
@@ -318,7 +321,7 @@ fn convert_type_reference(
         .map(|args| {
             args.params
                 .iter()
-                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
+                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag, docs))
                 .collect()
         })
         .unwrap_or_default();
@@ -498,23 +501,24 @@ fn convert_tuple_element(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> TypeRef {
     match elem {
         TSTupleElement::TSNamedTupleMember(member) => {
-            convert_tuple_element(&member.element_type, scope, scopes, diag)
+            convert_tuple_element(&member.element_type, scope, scopes, diag, docs)
         }
         TSTupleElement::TSRestType(rest) => {
-            convert_ts_type_with_arena(&rest.type_annotation, scope, scopes, diag)
+            convert_ts_type_with_arena(&rest.type_annotation, scope, scopes, diag, docs)
         }
         // An optional element reads as `T | undefined`; a tuple has no
         // declaration to hold the `?`.
         TSTupleElement::TSOptionalType(opt) => {
-            let inner = convert_ts_type_with_arena(&opt.type_annotation, scope, scopes, diag);
+            let inner = convert_ts_type_with_arena(&opt.type_annotation, scope, scopes, diag, docs);
             TypeRef::union([inner, TypeRef::Undefined])
         }
         // All remaining variants are TSType variants flattened by inherit_variants!
         other => match other.as_ts_type() {
-            Some(ts_type) => convert_ts_type_with_arena(ts_type, scope, scopes, diag),
+            Some(ts_type) => convert_ts_type_with_arena(ts_type, scope, scopes, diag, docs),
             None => {
                 diag.warn("Unsupported tuple element type");
                 TypeRef::Any
@@ -528,6 +532,7 @@ fn object_props(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> Vec<crate::ir::ObjectProp> {
     lit.members
         .iter()
@@ -543,6 +548,7 @@ fn object_props(
                                 scope,
                                 scopes,
                                 diag,
+                                docs,
                             ),
                             return_type: Box::new(method.return_type.as_ref().map_or(
                                 TypeRef::Void,
@@ -552,12 +558,14 @@ fn object_props(
                                         scope,
                                         scopes,
                                         diag,
+                                        docs,
                                     )
                                 },
                             )),
                         }),
                         optional: true,
                         readonly: false,
+                        doc: prop_doc(docs, method.span.start),
                     })
                 }
                 _ => return None,
@@ -565,13 +573,20 @@ fn object_props(
             Some(crate::ir::ObjectProp {
                 name: crate::parse::members::property_key_name(&prop.key)?,
                 type_ref: prop.type_annotation.as_ref().map_or(TypeRef::Any, |ann| {
-                    convert_ts_type_with_arena(&ann.type_annotation, scope, scopes, diag)
+                    convert_ts_type_with_arena(&ann.type_annotation, scope, scopes, diag, docs)
                 }),
                 optional: prop.optional,
                 readonly: prop.readonly,
+                doc: prop_doc(docs, prop.span.start),
             })
         })
         .collect()
+}
+
+/// The JSDoc of an inline object type's member at `span_start`, unless it
+/// held only tags.
+fn prop_doc(docs: Option<&DocComments<'_>>, span_start: u32) -> Option<String> {
+    docs?.for_span(span_start).filter(|d| !d.trim().is_empty())
 }
 
 /// The name of an inline object type's member that reads as a property: a
@@ -599,9 +614,10 @@ fn inline_object(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> Option<TypeRef> {
     if let Some(call) = lone_call_signature(&lit.members) {
-        let sig = convert_call_signature(call, scope, scopes, diag);
+        let sig = convert_call_signature(call, scope, scopes, diag, docs);
         return Some(TypeRef::Function(sig));
     }
     if let [TSSignature::TSIndexSignature(idx)] = lit.members.as_slice() {
@@ -610,9 +626,15 @@ fn inline_object(
             scope,
             scopes,
             diag,
+            docs,
         );
-        let value =
-            convert_ts_type_with_arena(&idx.type_annotation.type_annotation, scope, scopes, diag);
+        let value = convert_ts_type_with_arena(
+            &idx.type_annotation.type_annotation,
+            scope,
+            scopes,
+            diag,
+            docs,
+        );
         return Some(TypeRef::generic("Record", vec![key, value]));
     }
     let mut names = std::collections::HashSet::new();
@@ -621,7 +643,7 @@ fn inline_object(
             .members
             .iter()
             .all(|m| inline_prop_name(m).is_some_and(|name| names.insert(name)));
-    props_only.then(|| TypeRef::ObjectLiteral(object_props(lit, scope, scopes, diag)))
+    props_only.then(|| TypeRef::ObjectLiteral(object_props(lit, scope, scopes, diag, docs)))
 }
 
 /// Convert a `TSFunctionType` to our IR `FunctionSig`.
@@ -636,6 +658,7 @@ fn convert_function_type(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> crate::ir::FunctionSig {
     function_sig(
         func.type_parameters.as_ref(),
@@ -644,6 +667,7 @@ fn convert_function_type(
         scope,
         scopes,
         diag,
+        docs,
     )
 }
 
@@ -669,6 +693,7 @@ pub(crate) fn convert_call_signature(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> crate::ir::FunctionSig {
     function_sig(
         None,
@@ -677,6 +702,7 @@ pub(crate) fn convert_call_signature(
         scope,
         scopes,
         diag,
+        docs,
     )
 }
 
@@ -687,6 +713,7 @@ fn function_sig(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> crate::ir::FunctionSig {
     let inner_scope = if type_parameters.is_some() {
         let child = scopes.create_child(scope);
@@ -697,9 +724,9 @@ fn function_sig(
         scope
     };
 
-    let params = convert_formal_params_with_arena(params, inner_scope, scopes, diag);
+    let params = convert_formal_params_with_arena(params, inner_scope, scopes, diag, docs);
     let return_type = return_type.map_or(TypeRef::Any, |ann| {
-        convert_ts_type_with_arena(&ann.type_annotation, inner_scope, scopes, diag)
+        convert_ts_type_with_arena(&ann.type_annotation, inner_scope, scopes, diag, docs)
     });
 
     crate::ir::FunctionSig {
@@ -715,7 +742,7 @@ pub fn convert_formal_params_scoped(
     scope: ScopeId,
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Vec<crate::ir::Param> {
-    convert_formal_params_with_arena(params, scope, ctx.scopes, ctx.diag)
+    convert_formal_params_with_arena(params, scope, ctx.scopes, ctx.diag, Some(ctx.docs))
 }
 
 pub(crate) fn convert_formal_params_with_arena(
@@ -723,6 +750,7 @@ pub(crate) fn convert_formal_params_with_arena(
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
+    docs: Option<&DocComments<'_>>,
 ) -> Vec<crate::ir::Param> {
     let mut result = Vec::new();
     for (i, param) in params.items.iter().enumerate() {
@@ -738,7 +766,7 @@ pub(crate) fn convert_formal_params_with_arena(
         let type_ref = param
             .type_annotation
             .as_ref()
-            .map(|ann| convert_ts_type_with_arena(&ann.type_annotation, scope, scopes, diag))
+            .map(|ann| convert_ts_type_with_arena(&ann.type_annotation, scope, scopes, diag, docs))
             .unwrap_or(TypeRef::Any);
 
         result.push(crate::ir::Param {
@@ -757,7 +785,7 @@ pub(crate) fn convert_formal_params_with_arena(
         let type_ref = rest
             .type_annotation
             .as_ref()
-            .map(|ann| convert_ts_type_with_arena(&ann.type_annotation, scope, scopes, diag))
+            .map(|ann| convert_ts_type_with_arena(&ann.type_annotation, scope, scopes, diag, docs))
             .unwrap_or(TypeRef::Array(Box::new(TypeRef::Any)));
 
         result.push(crate::ir::Param {

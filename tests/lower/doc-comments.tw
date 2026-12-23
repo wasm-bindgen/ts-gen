@@ -1,0 +1,77 @@
+ir 1;
+
+interface Options {
+  @js(object)
+  new();
+  /// Which backend to use.
+  ///
+  /// Defaults to `"vector"`.
+  ///
+  /// ## Example
+  ///
+  /// `"hybrid"`
+  ///
+  /// ## See also
+  ///
+  /// * <https://example.com/backends>
+  get backend(): str?;
+  /// Which backend to use.
+  ///
+  /// Defaults to `"vector"`.
+  ///
+  /// ## Example
+  ///
+  /// `"hybrid"`
+  ///
+  /// ## See also
+  ///
+  /// * <https://example.com/backends>
+  set backend(value: str);
+  @deprecated("Use `backend` instead.")
+  get index(): str?;
+  @deprecated("Use `backend` instead.")
+  set index(value: str);
+  /// Retrieval settings.
+  get retrieval(): OptionsRetrieval?;
+  /// Retrieval settings.
+  set retrieval(value: OptionsRetrieval);
+}
+
+class Search {
+  run(options: Options) throws;
+  query(input: SearchInput) throws;
+}
+
+/// The type of the `input` argument of `Search.query`.
+interface SearchInput {
+  @js(object = { text = text })
+  new(text: str);
+  /// The text searched for.
+  get text(): str;
+  /// The text searched for.
+  set text(value: str);
+}
+
+/// The type of `filters` in `Options.retrieval`.
+interface OptionsRetrievalFilters {
+  @js(object)
+  new();
+  /// The lowest score kept.
+  get min(): f64?;
+  /// The lowest score kept.
+  set min(value: f64);
+}
+
+/// The type of `Options.retrieval`.
+interface OptionsRetrieval {
+  @js(object)
+  new();
+  /// How many results to return.
+  get limit(): f64?;
+  /// How many results to return.
+  set limit(value: f64);
+  /// Score filters.
+  get filters(): OptionsRetrievalFilters?;
+  /// Score filters.
+  set filters(value: OptionsRetrievalFilters);
+}

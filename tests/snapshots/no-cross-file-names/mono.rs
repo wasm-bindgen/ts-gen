@@ -24,6 +24,7 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn b() -> Result<(), JsValue>;
 }
+#[doc = " Bindings of the `no-cross-file-names-dep` module."]
 pub mod no_cross_file_names_dep {
     #[allow(unused_imports)]
     use super::*;

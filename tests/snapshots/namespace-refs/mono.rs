@@ -18,6 +18,7 @@ pub mod cloudflare {
         pub fn id_js_string(this: &Stub) -> JsString;
     }
     impl Stub {
+        #[doc = " Construct a new [`Stub`]."]
         pub fn new(id: impl ::wasm_bindgen::JsStringLike) -> Stub {
             let inner: Stub = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_id(id);
@@ -44,6 +45,7 @@ pub mod cloudflare {
         pub fn port(this: &Socket) -> f64;
     }
     impl Socket {
+        #[doc = " Construct a new [`Socket`]."]
         pub fn new(port: f64) -> Socket {
             let inner: Socket = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_port(port);
@@ -70,6 +72,7 @@ pub mod storage {
         pub fn region_js_string(this: &Stub) -> JsString;
     }
     impl Stub {
+        #[doc = " Construct a new [`Stub`]."]
         pub fn new(region: impl ::wasm_bindgen::JsStringLike) -> Stub {
             let inner: Stub = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_region(region);
@@ -112,6 +115,7 @@ extern "C" {
     pub fn connect_with_storage_stub(this: &Context, target: &storage::Stub)
         -> Result<(), JsValue>;
 }
+#[doc = " The `target` argument of `Context.connect`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ContextTarget {

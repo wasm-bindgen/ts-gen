@@ -81,9 +81,11 @@ extern "C" {
     pub fn set_variant<T>(this: &EvaluationDetails<T>, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> EvaluationDetails<T> {
+    #[doc = " Construct a new [`EvaluationDetails`]."]
     pub fn new(flag_key: impl ::wasm_bindgen::JsStringLike, value: T) -> EvaluationDetails<T> {
         Self::builder(flag_key, value).build()
     }
+    #[doc = " Start building a new [`EvaluationDetails`]."]
     pub fn builder(
         flag_key: impl ::wasm_bindgen::JsStringLike,
         value: T,
@@ -94,6 +96,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> EvaluationDetails<T> {
         EvaluationDetailsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`EvaluationDetails`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct EvaluationDetailsBuilder<T> {
     inner: EvaluationDetails<T>,
 }
@@ -102,6 +105,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> EvaluationDetailsBuilder<T> {
         self.inner.set_variant(val);
         self
     }
+    #[doc = " The [`EvaluationDetails`] built."]
     pub fn build(self) -> EvaluationDetails<T> {
         self.inner
     }
@@ -136,6 +140,7 @@ extern "C" {
         B: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<A: ::wasm_bindgen::convert::IntoWasmAbi, B: ::wasm_bindgen::convert::IntoWasmAbi> Pair<A, B> {
+    #[doc = " Construct a new [`Pair`]."]
     pub fn new(first: A, second: B) -> Pair<A, B> {
         let inner: Pair<A, B> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_first(first);
@@ -162,12 +167,14 @@ extern "C" {
         T: ::wasm_bindgen::convert::RefIntoWasmAbi;
 }
 impl TypedArrayOptions {
+    #[doc = " Construct a new [`TypedArrayOptions`]."]
     pub fn new<T: ::js_sys::TypedArray>(value: &T) -> TypedArrayOptions
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi,
     {
         Self::builder(value).build()
     }
+    #[doc = " Start building a new [`TypedArrayOptions`]."]
     pub fn builder<T: ::js_sys::TypedArray>(value: &T) -> TypedArrayOptionsBuilder
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi,
@@ -177,6 +184,7 @@ impl TypedArrayOptions {
         TypedArrayOptionsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`TypedArrayOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct TypedArrayOptionsBuilder {
     inner: TypedArrayOptions,
 }
@@ -188,6 +196,7 @@ impl TypedArrayOptionsBuilder {
         self.inner.set_extra(val);
         self
     }
+    #[doc = " The [`TypedArrayOptions`] built."]
     pub fn build(self) -> TypedArrayOptions {
         self.inner
     }

@@ -1349,6 +1349,13 @@ implemented for what takes one: `clicks(button.as_ref())`.
   ancestor of itself, by an interface that extends the class
   implementing it.
 
+Each item carries its IR doc as `#[doc]` lines: the `pub type` of a
+class or interface, an enum (a string enum's arms state none), an alias,
+and each binding, a setter's included. A module's doc is its
+namespace's, or for a `module "<spec>"` block ``Bindings of the
+`cloudflare:email` module.``, and the module its scheme names
+``Bindings of the `cloudflare:` modules.``
+
 ## Interfaces (class-like vs dictionary)
 
 An interface is class-like or a dictionary by what the IR states for it
@@ -1813,10 +1820,16 @@ used elsewhere when JSDoc is rendered to Rust:
 * A summary sentence naming each literal the factory fills in itself
   (these don't appear as parameters): ``Construct with `disposition:
   "inline"`.``, and ``Start a builder with …`` on a `builder*` variant.
+  A factory that fills in none says ``Construct a new [`T`].`` or
+  ``Start building a new [`T`].``
 * `## Inlined fields` — bullets `` `field_name: literal_value` `` with
   the field's JSDoc, when one of those literals' fields has any.
 * The caller-supplied fields with JSDoc, as bullets `` `field_name` ``
-  in signature order, under `## Arguments` when a section precedes them.
+  in signature order, under `## Arguments`.
+
+The builder says ``Builds a new [`T`]: set its optional fields, then
+[`build`](Self::build) it.``, each of its methods has the doc of the
+field it sets, and `build` says ``The [`T`] built.``
 
 For example:
 

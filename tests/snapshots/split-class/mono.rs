@@ -25,9 +25,11 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn arrival() -> Result<late::Late, JsValue>;
 }
+#[doc = " Bindings of the `cloudflare:` modules."]
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `cloudflare:email` module."]
     pub mod email {
         #[allow(unused_imports)]
         use super::*;
@@ -53,9 +55,11 @@ pub mod cloudflare {
         }
     }
 }
+#[doc = " Bindings of the `msg:` modules."]
 pub mod msg {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `msg:a` module."]
     pub mod a {
         #[allow(unused_imports)]
         use super::*;
@@ -72,6 +76,7 @@ pub mod msg {
             pub fn from_js_string(this: &Msg) -> JsString;
         }
     }
+    #[doc = " Bindings of the `msg:b` module."]
     pub mod b {
         #[allow(unused_imports)]
         use super::*;
@@ -86,6 +91,7 @@ pub mod msg {
             pub fn set_other(this: &Msg, val: f64);
         }
         impl Msg {
+            #[doc = " Construct a new [`Msg`]."]
             pub fn new(other: f64) -> Msg {
                 let inner: Msg = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_other(other);
@@ -99,6 +105,7 @@ pub mod msg {
         }
     }
 }
+#[doc = " Bindings of the `late` module."]
 pub mod late {
     #[allow(unused_imports)]
     use super::*;

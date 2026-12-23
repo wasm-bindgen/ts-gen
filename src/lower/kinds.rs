@@ -58,6 +58,8 @@ struct Site {
     /// `Owner.member`, and a parameter after its callable
     /// (`Owner.member.param`).
     at: String,
+    /// The JS names the site is written with, for the doc of its enum.
+    said: Said,
 }
 
 /// The name the source writes for what the IR names `name`.
@@ -75,6 +77,30 @@ fn located(owner: Option<&str>, anchor: &str) -> String {
         Some(owner) if owner != anchor => format!("{owner}.{anchor}"),
         _ => anchor.to_string(),
     }
+}
+
+/// The JS names of a [`Site`], as its owner, member and anchor are before
+/// they're cased for a name. Prose only: it tells no site from another,
+/// so it never splits the uses one enum serves.
+#[derive(Clone, Debug, Default)]
+struct Said {
+    owner: Option<String>,
+    member: Option<String>,
+    anchor: String,
+    /// A parameter, of `member` or of the function `owner`.
+    param: bool,
+}
+
+impl PartialEq for Said {
+    fn eq(&self, _: &Said) -> bool {
+        true
+    }
+}
+
+impl Eq for Said {}
+
+impl std::hash::Hash for Said {
+    fn hash<H: std::hash::Hasher>(&self, _: &mut H) {}
 }
 
 /// What a use is to its owner.
@@ -97,6 +123,12 @@ impl Site {
             alias: false,
             role: Role::Value,
             nested: false,
+            said: Said {
+                owner: owner.map(String::from),
+                member: None,
+                anchor: anchor.to_string(),
+                param: false,
+            },
             at: located(owner, anchor),
         }
     }
@@ -106,6 +138,29 @@ impl Site {
         Site {
             at: located(owner, anchor),
             ..self
+        }
+    }
+
+    /// The doc of the enum a union written here declares: where it's
+    /// written, in its JS names.
+    fn doc(&self) -> String {
+        let Said {
+            owner,
+            member,
+            anchor,
+            param,
+        } = &self.said;
+        let at = match (owner, member, self.role, param) {
+            (_, _, Role::Own, _) => format!("What `{anchor}` returns"),
+            (Some(o), _, Role::Result, _) => format!("What `{o}.{anchor}` returns"),
+            (Some(o), Some(m), Role::Value, _) => format!("The `{anchor}` argument of `{o}.{m}`"),
+            (Some(o), None, Role::Value, true) => format!("The `{anchor}` argument of `{o}`"),
+            (Some(o), None, Role::Value, false) => format!("A value of `{o}.{anchor}`"),
+            (None, ..) => format!("A union written in `{anchor}`"),
+        };
+        match self.nested {
+            true => format!("Part of a union: {}.", lower_first(&at)),
+            false => format!("{at}."),
         }
     }
 
@@ -123,10 +178,13 @@ impl Site {
 
     /// The parameter `name` of the method `member`.
     fn param(owner: Option<&str>, member: Option<&str>, name: &str) -> Site {
-        Site {
+        let mut site = Site {
             member: member.map(names::pascal),
             ..Site::new(owner, name)
-        }
+        };
+        site.said.member = member.map(String::from);
+        site.said.param = true;
+        site
     }
 
     /// The names it asks for, the first it can have being its union's.
@@ -164,6 +222,10 @@ impl Site {
             role: Role::Value,
             nested: false,
             at: name.to_string(),
+            said: Said {
+                anchor: name.to_string(),
+                ..Said::default()
+            },
         }
     }
 
@@ -183,6 +245,15 @@ impl Site {
             Role::Result => suffixed(&format!("{owner}{}", self.anchor), "Result"),
             Role::Own => suffixed(owner, "Result"),
         })
+    }
+}
+
+/// `What x returns` → `what x returns`.
+fn lower_first(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) => c.to_lowercase().chain(chars).collect(),
+        None => String::new(),
     }
 }
 
@@ -726,7 +797,20 @@ impl<'a> Pass<'a> {
         let wrote = source(&m.meta, name);
         let (owner, of) = owner.unzip();
         let property = matches!(m.kind, abi::MemberKind::Get(_) | abi::MemberKind::Set(_));
-        let own = Site::new(owner, name).wrote(of, wrote);
+        // The names a doc says are the source's: `connect` of `_connect`.
+        let says = |mut site: Site| {
+            if site.said.anchor == name {
+                site.said.anchor = wrote.to_string();
+            }
+            if site.said.owner.as_deref() == Some(name) && owner.is_none() {
+                site.said.owner = Some(wrote.to_string());
+            }
+            if site.said.member.as_deref() == Some(name) {
+                site.said.member = Some(wrote.to_string());
+            }
+            site
+        };
+        let own = says(Site::new(owner, name)).wrote(of, wrote);
         let mut out = m.clone();
         out.tparams = self.tparams(&m.tparams, &own, &inner);
         for p in &mut out.params {
@@ -736,7 +820,7 @@ impl<'a> Pass<'a> {
                 false => {
                     let method = matches!(m.kind, abi::MemberKind::Method(_));
                     let member = owner.filter(|_| method).map(|_| name);
-                    let site = Site::param(owner.or(Some(name)), member, &p.name);
+                    let site = says(Site::param(owner.or(Some(name)), member, &p.name));
                     let at = of.into_iter().chain([wrote, &p.name]);
                     Site {
                         at: at.collect::<Vec<_>>().join("."),
@@ -748,7 +832,7 @@ impl<'a> Pass<'a> {
         }
         let result = match property {
             true => own,
-            false => Site::result(owner, name).wrote(of, wrote),
+            false => says(Site::result(owner, name)).wrote(of, wrote),
         };
         out.result = self.fix(&m.result, &inner, &result);
         out
@@ -1003,7 +1087,10 @@ impl<'a> Pass<'a> {
         let arms = self.arms(&arms, cx, &site.within());
         if self.rewriting && !self.enums.contains_key(&name) {
             match self.declare(&name, &arms) {
-                Some(e) => _ = self.enums.insert(name.clone(), e),
+                Some(mut e) => {
+                    e.meta.doc.get_or_insert_with(|| site.doc());
+                    self.enums.insert(name.clone(), e);
+                }
                 None => return abi::Type::Any,
             }
         }

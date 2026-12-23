@@ -46,17 +46,20 @@ namespace Shapes {
   pickAny(kind: f64): PickAnyResult throws;
   pickOrText(kind: f64): PickOrTextResult throws;
 
+  /// What `pick` returns.
   enum PickResult {
     Ticket(Ticket);
     RoundingOptions(RoundingOptions);
   }
 
+  /// What `pickAny` returns.
   enum PickAnyResult {
     Ticket(Ticket);
     RoundingOptions(RoundingOptions);
     Init(Init);
   }
 
+  /// What `pickOrText` returns.
   enum PickOrTextResult {
     RoundingOptions(RoundingOptions);
     Str(str);
@@ -92,6 +95,7 @@ module "shape-checks" {
     set b(value: str);
   }
 
+  /// A value of `Choice.kind`.
   enum ChoiceKind {
     @js("a") A;
     @js("b") B;

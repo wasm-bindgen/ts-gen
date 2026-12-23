@@ -12,6 +12,7 @@ class SE {
   init(type: str, bubbles: bool?, key: str?, oldValue: str?, url: SeUrl?, area: C) throws;
 }
 
+/// The `url` argument of `SE.init`.
 enum SeUrl {
   Str(str);
   C(C);

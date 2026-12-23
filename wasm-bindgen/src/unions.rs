@@ -702,7 +702,12 @@ impl<'a> Gen<'a> {
     }
 
     /// The item of the enum `arms` under the name `id`.
-    pub(crate) fn enum_item(&self, id: &syn::Ident, arms: &Arms) -> TokenStream {
+    pub(crate) fn enum_item(
+        &self,
+        id: &syn::Ident,
+        arms: &Arms,
+        doc: &Option<String>,
+    ) -> TokenStream {
         let variants = arms.variants.iter().map(|v| {
             let name = ident(&v.name);
             match (&v.ty, &v.payload) {
@@ -719,7 +724,9 @@ impl<'a> Gen<'a> {
         });
         let mut attrs = vec![quote! { private }];
         attrs.extend(arms.fallback.then(|| quote! { fallback }));
+        let doc = crate::callables::doc(doc);
         quote! {
+            #doc
             #[wasm_bindgen(#(#attrs),*)]
             #[derive(Clone, Debug)]
             pub enum #id {
@@ -783,7 +790,8 @@ impl<'a> Gen<'a> {
         let mut table = self.unions.borrow_mut();
         let name = table.declare(&rustify(Kind::Type, &shared::arm_name(&Type::Buffer)));
         let id = ident(&name);
-        table.buffer = Some((name, self.enum_item(&id, &arms)));
+        let doc = Some("A JavaScript buffer: an `ArrayBuffer`, or a view of one.".to_string());
+        table.buffer = Some((name, self.enum_item(&id, &arms, &doc)));
         Ok(quote! { #id })
     }
 

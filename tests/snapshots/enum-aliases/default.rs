@@ -89,6 +89,7 @@ extern "C" {
     pub fn set_kind(this: &Api, val: Kind);
 }
 impl Api {
+    #[doc = " Construct a new [`Api`]."]
     pub fn new(version: Version, flags: Flags, kind: Kind) -> Api {
         let inner: Api = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_version(version);

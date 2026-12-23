@@ -19,11 +19,13 @@ module "x:shapes" {
 
   type Id = str;
 
+  /// Part of a union: what `list` returns.
   enum AOrB {
     A(A);
     B(B);
   }
 
+  /// What `list` returns.
   enum ListResult {
     StrArray(arr<str>);
     Future(future<AOrB>);

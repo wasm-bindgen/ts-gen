@@ -33,41 +33,48 @@ namespace Inner {
     StrArray(arr<str>);
   }
 
+  /// The `g` argument of `grade`.
   enum GradeG {
     0;
     1;
     2;
   }
 
+  /// What `grade` returns.
   enum GradeResult {
     0;
     1;
     2;
   }
 
+  /// The `g` argument of `Dial`.
   enum DialG {
     0;
     1;
     2;
   }
 
+  /// A value of `Dial.start`.
   enum DialStart {
     0;
     1;
     2;
   }
 
+  /// The `grade` argument of `Graded`.
   enum GradedGrade {
     0;
     1;
     2;
   }
 
+  /// The `v` argument of `value`.
   enum ValueV {
     Str(str);
     F64(f64);
   }
 
+  /// The `value` argument of `Valued`.
   enum ValuedValue {
     Str(str);
     F64(f64);
@@ -104,18 +111,21 @@ namespace Fine {
     set grade(value: GradedGrade);
   }
 
+  /// The `g` argument of `grade`.
   enum GradeG {
     0;
     5;
     10;
   }
 
+  /// What `grade` returns.
   enum GradeResult {
     0;
     5;
     10;
   }
 
+  /// The `grade` argument of `Graded`.
   enum GradedGrade {
     0;
     5;
@@ -148,16 +158,19 @@ namespace Steep {
     @js("top") Top;
   }
 
+  /// The `l` argument of `level`.
   enum LevelL {
     0;
     7;
   }
 
+  /// What `level` returns.
   enum LevelResult {
     0;
     7;
   }
 
+  /// The `level` argument of `Levelled`.
   enum LevelledLevel {
     0;
     7;
@@ -184,11 +197,13 @@ namespace Coarse {
   grade(): GradeResult throws;
   wide(): WideResult throws;
 
+  /// What `grade` returns.
   enum GradeResult {
     0;
     50;
   }
 
+  /// What `wide` returns.
   enum WideResult {
     0;
     100;
@@ -214,17 +229,20 @@ namespace Mixed {
     set grade(value: GradedGrade);
   }
 
+  /// What `grade` returns.
   enum GradeResult {
     0;
     9;
   }
 
+  /// What `root` returns.
   enum RootResult {
     0;
     1;
     2;
   }
 
+  /// The `grade` argument of `Graded`.
   enum GradedGrade {
     0;
     1;
@@ -241,11 +259,13 @@ namespace Near {
     @js("any") Any;
   }
 
+  /// The `r` argument of `range`.
   enum RangeR {
     0;
     1;
   }
 
+  /// What `range` returns.
   enum RangeResult {
     0;
     1;
@@ -268,16 +288,19 @@ namespace Far {
     @js("any") Any;
   }
 
+  /// The `r` argument of `range`.
   enum RangeR {
     0;
     9;
   }
 
+  /// What `range` returns.
   enum RangeResult {
     0;
     9;
   }
 
+  /// The `range` argument of `Ranged`.
   enum RangedRange {
     0;
     9;
@@ -303,11 +326,13 @@ namespace Fi {
       set grade(value: GradedGrade);
     }
 
+    /// What `grade` returns.
     enum GradeResult {
       0;
       3;
     }
 
+    /// The `grade` argument of `Graded`.
     enum GradedGrade {
       0;
       3;
@@ -333,6 +358,7 @@ namespace Deep {
 
   grade(): GradeResult throws;
 
+  /// What `grade` returns.
   enum GradeResult {
     0;
     4;
@@ -354,6 +380,7 @@ namespace Engine {
     set gear(value: GearedGear);
   }
 
+  /// The `gear` argument of `Geared`.
   enum GearedGear {
     0;
     1;
@@ -375,6 +402,7 @@ namespace Runner {
     set pace(value: PacedPace);
   }
 
+  /// The `pace` argument of `Paced`.
   enum PacedPace {
     0;
     2;
@@ -425,55 +453,65 @@ enum Tone {
   @js("off") Off;
 }
 
+/// The `g` argument of `grade`.
 enum GradeG {
   0;
   1;
   2;
 }
 
+/// What `grade` returns.
 enum GradeResult {
   0;
   1;
   2;
 }
 
+/// The `grade` argument of `Graded`.
 enum GradedGrade {
   0;
   1;
   2;
 }
 
+/// The `v` argument of `value`.
 enum ValueV {
   Str(str);
   F64(f64);
 }
 
+/// The `l` argument of `level`.
 enum LevelL {
   0;
   1;
 }
 
+/// What `level` returns.
 enum LevelResult {
   0;
   1;
 }
 
+/// The `level` argument of `Levelled`.
 enum LevelledLevel {
   0;
   1;
 }
 
+/// The `v` argument of `other`.
 enum OtherV {
   Str(str);
   Bool(bool);
 }
 
+/// The `t` argument of `tone`.
 enum ToneT {
   @js("soft") Soft;
   @js("loud") Loud;
   @js(true) True;
 }
 
+/// What `toned` returns.
 enum TonedResult {
   @js("soft") Soft;
   @js("loud") Loud;

@@ -55,6 +55,7 @@ extern "C" {
     #[doc = " Writable property — the setter never catches."]
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &Headers) -> String;
+    #[doc = " Writable property — the setter never catches."]
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Headers, val: &str);
     #[doc = " Static method — same rule as instance methods."]

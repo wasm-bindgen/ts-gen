@@ -39,33 +39,40 @@ module "module-arms" {
   fail(key: str): FailResult throws;
   abort(key: str): AbortResult throws;
 
+  /// A value of `Square.kind`.
   enum SquareKind {
     @js("square") Square;
   }
 
+  /// A value of `Polygon.kind`.
   enum PolygonKind {
     @js("square") Square;
     @js("triangle") Triangle;
   }
 
+  /// A value of `Denied.reason`.
   enum DeniedReason {
     @js("denied") Denied;
   }
 
+  /// A value of `Aborted.name`.
   enum AbortedName {
     @js("AbortError") AbortError;
   }
 
+  /// What `draw` returns.
   enum DrawResult {
     @js(instance = Square[side: f64]) Square(Square);
     Polygon(Polygon);
   }
 
+  /// What `fail` returns.
   enum FailResult {
     Denied(Denied);
     Hazard(Hazard);
   }
 
+  /// What `abort` returns.
   enum AbortResult {
     Aborted(Aborted);
     Error(Error);
@@ -109,27 +116,33 @@ module "module-arms/solids" {
   cast(key: str): CastResult throws;
   lay(key: str): LayResult throws;
 
+  /// A value of `Cube.kind`.
   enum CubeKind {
     @js("cube") Cube;
   }
 
+  /// A value of `Tile.kind`.
   enum TileKind {
     @js("tile") Tile;
   }
 
+  /// A value of `Cracked.reason`.
   enum CrackedReason {
     @js("cracked") Cracked;
   }
 
+  /// A value of `Brick.kind`.
   enum BrickKind {
     @js("brick") Brick;
   }
 
+  /// A value of `Block.kind`.
   enum BlockKind {
     @js("brick") Brick;
     @js("slab") Slab;
   }
 
+  /// What `cast` returns.
   enum CastResult {
     Cube(Cube);
     Tile(Tile);
@@ -137,6 +150,7 @@ module "module-arms/solids" {
     Solid(Solid);
   }
 
+  /// What `lay` returns.
   enum LayResult {
     @js(instance = Brick[weight: f64]) Brick(Brick);
     Block(Block);

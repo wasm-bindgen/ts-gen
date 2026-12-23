@@ -47,6 +47,7 @@ impl O {
     }
 }
 impl O {
+    #[doc = " Construct a new [`O`]."]
     pub fn new(a: L, c: Oc, d: Od) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -54,6 +55,7 @@ impl O {
         inner.set_d(d);
         inner
     }
+    #[doc = " Construct a new [`O`]."]
     pub fn new_with_d_null(a: L, c: Oc) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -61,6 +63,7 @@ impl O {
         inner.set_d_with_null();
         inner
     }
+    #[doc = " Construct a new [`O`]."]
     pub fn new_with_c_null(a: L, d: Od) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -68,6 +71,7 @@ impl O {
         inner.set_d(d);
         inner
     }
+    #[doc = " Construct a new [`O`]."]
     pub fn new_with_c_null_and_d_null(a: L) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -75,6 +79,7 @@ impl O {
         inner.set_d_with_null();
         inner
     }
+    #[doc = " Construct a new [`O`]."]
     pub fn new_with_a_null(c: Oc, d: Od) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_with_null();
@@ -82,6 +87,7 @@ impl O {
         inner.set_d(d);
         inner
     }
+    #[doc = " Construct a new [`O`]."]
     pub fn new_with_a_null_and_d_null(c: Oc) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_with_null();
@@ -89,6 +95,7 @@ impl O {
         inner.set_d_with_null();
         inner
     }
+    #[doc = " Construct a new [`O`]."]
     pub fn new_with_a_null_and_c_null(d: Od) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_with_null();
@@ -96,6 +103,7 @@ impl O {
         inner.set_d(d);
         inner
     }
+    #[doc = " Construct a new [`O`]."]
     pub fn new_with_a_null_and_c_null_and_d_null() -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_with_null();
@@ -104,6 +112,7 @@ impl O {
         inner
     }
 }
+#[doc = " The `c` argument of `O`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Oc {
@@ -111,6 +120,7 @@ pub enum Oc {
     Medium = "medium",
     High = "high",
 }
+#[doc = " The `d` argument of `O`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Od {

@@ -27,9 +27,11 @@ extern "C" {
         T: ::wasm_bindgen::convert::RefIntoWasmAbi;
 }
 impl SendOptions {
+    #[doc = " Construct a new [`SendOptions`]."]
     pub fn new() -> SendOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`SendOptions`]."]
     pub fn builder() -> SendOptionsBuilder {
         SendOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -41,6 +43,7 @@ impl Default for SendOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`SendOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SendOptionsBuilder {
     inner: SendOptions,
 }
@@ -56,6 +59,7 @@ impl SendOptionsBuilder {
         self.inner.set_payload(val);
         self
     }
+    #[doc = " The [`SendOptions`] built."]
     pub fn build(self) -> SendOptions {
         self.inner
     }

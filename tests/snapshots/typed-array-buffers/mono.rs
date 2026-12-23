@@ -65,12 +65,14 @@ extern "C" {
     pub fn set_bytes_with_slice(this: &Frame, #[wasm_bindgen(slice = "copy")] val: &[u64]);
 }
 impl Frame {
+    #[doc = " Construct a new [`Frame`]."]
     pub fn new<T: ::js_sys::TypedArray>(payload: &T) -> Frame
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi,
     {
         Self::builder(payload).build()
     }
+    #[doc = " Start building a new [`Frame`]."]
     pub fn builder<T: ::js_sys::TypedArray>(payload: &T) -> FrameBuilder
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi,
@@ -80,6 +82,7 @@ impl Frame {
         FrameBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Frame`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct FrameBuilder {
     inner: Frame,
 }
@@ -92,6 +95,7 @@ impl FrameBuilder {
         self.inner.set_bytes_with_slice(val);
         self
     }
+    #[doc = " The [`Frame`] built."]
     pub fn build(self) -> Frame {
         self.inner
     }
@@ -101,6 +105,7 @@ impl From<Frame> for FrameBuilder {
         Self { inner }
     }
 }
+#[doc = " The `data` argument of `pair`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum PairData {

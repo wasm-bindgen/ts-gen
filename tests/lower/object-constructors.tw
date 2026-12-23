@@ -406,6 +406,7 @@ interface Tagged {
   set type(value: TaggedType);
 }
 
+/// The type of `Cost.cost`.
 interface CostCostPer {
   @js(object)
   new();
@@ -413,6 +414,7 @@ interface CostCostPer {
   set per(value: f64);
 }
 
+/// The type of `Cost.cost`.
 interface CostCostTotal {
   @js(object)
   new();
@@ -435,37 +437,44 @@ class Uint8Array {}
 
 class ArrayBuffer {}
 
+/// A value of `Reader.mode`.
 enum ReaderMode {
   @js("byob") Byob;
 }
 
+/// The `from` argument of `Email`.
 enum EmailFrom {
   Str(str);
   Address(Address);
 }
 
+/// The `to` argument of `Email`.
 enum EmailTo {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// The `cost` argument of `Cost`.
 enum CostCost {
   CostCostPer(CostCostPer);
   CostCostTotal(CostCostTotal);
   Str(str);
 }
 
+/// The `role` argument of `AgentMemoryMessage`.
 enum AgentMemoryMessageRole {
   @js("system") System;
   @js("user") User;
   @js("assistant") Assistant;
 }
 
+/// The `by` argument of `Scale`.
 enum ScaleBy {
   -1;
   2;
 }
 
+/// The `digit` argument of `Digit`.
 enum DigitDigit {
   @js("d0") D0;
   @js("d1") D1;
@@ -479,98 +488,117 @@ enum DigitDigit {
   @js("d9") D9;
 }
 
+/// The `side` argument of `Corner`.
 enum CornerSide {
   @js("left") Left;
   @js("right") Right;
 }
 
+/// The `edge` argument of `Corner`.
 enum CornerEdge {
   @js("top") Top;
   @js("bottom") Bottom;
 }
 
+/// The `sep` argument of `Sep`.
 enum SepSep {
   @js("a-b") AB;
   @js("a b") AB2;
 }
 
+/// The `disposition` argument of `Disposition`.
 enum DispositionDisposition {
   @js("inline") Inline;
   @fallback Other(Str);
 }
 
+/// The `to` argument of `Either`.
 enum EitherTo {
   Address(Address);
   Email(Email);
   @js("all") All;
 }
 
+/// The `mode` argument of `Mixed`.
 enum MixedMode {
   @js(true) True;
   @js("x") X;
   @js("y") Y;
 }
 
+/// The `size` argument of `Sized`.
 enum SizedSize {
   Size(Size);
   F64(f64);
 }
 
+/// A value of `Disc.kind`.
 enum DiscKind {
   @js("a") A;
   @js("b") B;
 }
 
+/// The `content` argument of `Attachment`.
 enum AttachmentContent {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
+/// A value of `Attachment.disposition`.
 enum AttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
 
+/// A value of `Status.code`.
 enum StatusCode {
   200;
   404;
 }
 
+/// A value of `Part.type`.
 enum PartType {
   @js("text") Text;
   @js("bytes") Bytes;
   @js("none") None;
 }
 
+/// A value of `Part.data`.
 enum PartData {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
+/// The `level` argument of `Shape`.
 enum ShapeLevel {
   @js("low") Low;
   @js("high") High;
 }
 
+/// A value of `Shape.kind`.
 enum ShapeKind {
   @js("a") A;
   @js("b") B;
 }
 
+/// A value of `Params.stream`.
 enum ParamsStream {
   @js(true) True;
 }
 
+/// A value of `Tag.tag-name`.
 enum TagTagName {
   @js("a") A;
   @js("b") B;
 }
 
+/// A value of `Tagged.kind`.
 enum TaggedKind {
   @js("a") A;
   @js("b") B;
 }
 
+/// A value of `Tagged.type`.
 enum TaggedType {
   @js("x") X;
   @js("y") Y;

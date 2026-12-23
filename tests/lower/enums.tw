@@ -277,28 +277,33 @@ class ReadableStream {}
 
 interface ArrayBufferView {}
 
+/// The `where` argument of `align`.
 enum AlignWhere {
   @js("start") Start;
   @js("end") End;
 }
 
+/// The `c` argument of `retry`.
 enum RetryC {
   1;
   2;
   3;
 }
 
+/// What `ratio` returns.
 enum RatioResult {
   0.5;
   1;
 }
 
+/// A value of `Region.code`.
 enum RegionCode {
   @js("a") A;
   @js("b") B;
   @js("z") Z;
 }
 
+/// A value of `Region.pair`.
 enum RegionPair {
   @js("a") A;
   @js("b") B;
@@ -306,81 +311,95 @@ enum RegionPair {
   @js("z") Z;
 }
 
+/// A union written in `zone`.
 enum ZoneKind {
   @js("a") A;
   @js("b") B;
   @js("z") Z;
 }
 
+/// A value of `Zones.zone`.
 enum ZonesZone {
   @js("a") A;
   @js("b") B;
   @js("z") Z;
 }
 
+/// The `grade` argument of `Scale`.
 enum ScaleGrade {
   0;
   1;
   2;
 }
 
+/// A value of `Scale.maybe`.
 enum ScaleMaybe {
   0;
   1;
   2;
 }
 
+/// A value of `Timer.span`.
 enum TimerSpan {
   @js("minute") Minute;
   @fallback Other(Str);
 }
 
+/// The `g` argument of `grade`.
 enum GradeG {
   0;
   1;
   2;
 }
 
+/// What `grade` returns.
 enum GradeResult {
   0;
   1;
   2;
 }
 
+/// The `s` argument of `spanned`.
 enum SpannedS {
   @js("minute") Minute;
   @fallback Other(Str);
 }
 
+/// What `spanned` returns.
 enum SpannedResult {
   @js("minute") Minute;
   @fallback Other(Str);
 }
 
+/// The `tone` argument of `Mix`.
 enum MixTone {
   @js("soft") Soft;
   @js("loud") Loud;
   @js(true) True;
 }
 
+/// The `r` argument of `rank`.
 enum RankR {
   1;
   2;
   @js(true) True;
 }
 
+/// What `ranked` returns.
 enum RankedResult {
   1;
   2;
   @js(true) True;
 }
 
+/// The `t` argument of `tint`.
 enum TintT {
   @js("warm") Warm;
   @js("cool") Cool;
   @fallback Other(Str);
 }
 
+/// What `tinted` returns.
 enum TintedResult {
   @js("warm") Warm;
   @js("cool") Cool;
@@ -388,39 +407,46 @@ enum TintedResult {
   @fallback Other(Str);
 }
 
+/// The `grade` argument of `Marks`.
 enum MarksGrade {
   0;
   5;
   10;
 }
 
+/// The `span` argument of `Marks`.
 enum MarksSpan {
   @js("week") Week;
   @fallback Other(Str);
 }
 
+/// The `g` argument of `marks`.
 enum MarksG {
   0;
   5;
   10;
 }
 
+/// The `s` argument of `marks`.
 enum MarksS {
   @js("week") Week;
   @fallback Other(Str);
 }
 
+/// The `m` argument of `speed`.
 enum SpeedM {
   @js("fast") Fast;
   @js("slow") Slow;
   @fallback Other(Str);
 }
 
+/// The `hint` argument of `speed`.
 enum SpeedHint {
   @js("x") X;
   @fallback Other(Str);
 }
 
+/// What `tier` returns.
 enum TierResult {
   @js("lo") Lo;
   @js("hi") Hi;
@@ -428,6 +454,7 @@ enum TierResult {
   @fallback Other(Str);
 }
 
+/// What `openStatus` returns.
 enum OpenStatusResult {
   200;
   -1;
@@ -436,80 +463,95 @@ enum OpenStatusResult {
   @fallback Other(F64);
 }
 
+/// The `format` argument of `CompressionStream`.
 enum CompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
   @js("deflate-raw") DeflateRaw;
 }
 
+/// The `format` argument of `DecompressionStream`.
 enum DecompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
   @js("deflate-raw") DeflateRaw;
 }
 
+/// A value of `Canvas.fit`.
 enum CanvasFit {
   @js("cover") Cover;
   @js("contain") Contain;
 }
 
+/// A value of `Canvas.crop`.
 enum CanvasCrop {
   @js("cover") Cover;
   @js("contain") Contain;
 }
 
+/// A value of `Canvas.quality`.
 enum CanvasQuality {
   1;
   2;
   3;
 }
 
+/// A value of `Canvas.hint`.
 enum CanvasHint {
   @js("auto") Auto;
   @fallback Other(Str);
 }
 
+/// The `mode` argument of `Canvas.draw`.
 enum CanvasDrawMode {
   @js("fill") Fill;
   @js("stroke") Stroke;
 }
 
+/// What `Canvas.draw` returns.
 enum CanvasDrawResult {
   @js("done") Done;
   @js("queued") Queued;
 }
 
+/// The `mode` argument of `Canvas.clear`.
 enum CanvasClearMode {
   @js("all") All;
   @js("dirty") Dirty;
 }
 
+/// The `mode` argument of `paint`.
 enum PaintMode {
   @js("fill") Fill;
   @js("stroke") Stroke;
 }
 
+/// What `paint` returns.
 enum PaintResult {
   @js("done") Done;
   @js("queued") Queued;
 }
 
+/// A union written in `theme`.
 enum ThemeKind {
   @js("light") Light;
   @js("dark") Dark;
 }
 
+/// The `hidden` argument of `Shape`.
 enum ShapeHidden {
   Bool(bool);
   @js("until-found") UntilFound;
 }
 
+/// The `size` argument of `Shape`.
 enum ShapeSize {
   F64(f64);
   @js("auto") Auto;
   ReadableStream(ReadableStream);
 }
 
+/// The `fill` argument of `Shape`.
 enum ShapeFill {
   @js("none") None;
   Buffer(buffer);
@@ -517,21 +559,25 @@ enum ShapeFill {
   @fallback Other(Str);
 }
 
+/// The `to` argument of `pad`.
 enum PadTo {
   F64(f64);
   Str(str);
 }
 
+/// The `of` argument of `span`.
 enum SpanOf {
   ReadableStream(ReadableStream);
   @js("all") All;
 }
 
+/// The `of` argument of `unspan`.
 enum UnspanOf {
   @js("all") All;
   ReadableStream(ReadableStream);
 }
 
+/// What `levelOrNumber` returns.
 enum LevelOrNumberResult {
   F64(f64);
   Level(Level);

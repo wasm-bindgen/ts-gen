@@ -1360,6 +1360,7 @@ namespace Temporal {
     get toStringTag(): PlainMonthDayToStringTag;
   }
 
+  /// The type of the `date_like` argument of `PlainDate.with`.
   interface PartialDateLikeObject {
     @js(object)
     new();
@@ -1377,6 +1378,7 @@ namespace Temporal {
     set day(value: f64);
   }
 
+  /// The type of the `date_time_like` argument of `PlainDateTime.with`.
   interface PartialDateTimeLikeObject {
     @js(object)
     new();
@@ -1406,6 +1408,7 @@ namespace Temporal {
     set nanosecond(value: f64);
   }
 
+  /// The type of the `zoned_date_time_like` argument of `ZonedDateTime.with`.
   interface PartialZonedDateTimeLikeObject {
     @js(object)
     new();
@@ -1437,6 +1440,7 @@ namespace Temporal {
     set nanosecond(value: f64);
   }
 
+  /// The type of the `year_month_like` argument of `PlainYearMonth.with`.
   interface PartialYearMonthLikeObject {
     @js(object)
     new();
@@ -1531,6 +1535,7 @@ namespace Temporal {
     Str(str);
   }
 
+  /// A value of `DisambiguationOptions.disambiguation`.
   enum DisambiguationOptionsDisambiguation {
     @js("compatible") Compatible;
     @js("earlier") Earlier;
@@ -1538,16 +1543,19 @@ namespace Temporal {
     @js("reject") Reject;
   }
 
+  /// A value of `OverflowOptions.overflow`.
   enum OverflowOptionsOverflow {
     @js("constrain") Constrain;
     @js("reject") Reject;
   }
 
+  /// The `direction` argument of `TransitionOptions`.
   enum TransitionOptionsDirection {
     @js("next") Next;
     @js("previous") Previous;
   }
 
+  /// A value of `RoundingOptions.PluralizeUnits`.
   enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More {
     @js("year") Year;
     @js("month") Month;
@@ -1571,6 +1579,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `RoundingOptions.PluralizeUnits`.
   enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -1586,6 +1595,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `RoundingOptions.PluralizeUnits`.
   enum DayOrHourOrMinuteOrSecondOrMillisecondOr9More {
     @js("day") Day;
     @js("hour") Hour;
@@ -1603,6 +1613,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `RoundingOptions.PluralizeUnits`.
   enum YearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
     @js("year") Year;
     @js("month") Month;
@@ -1614,6 +1625,7 @@ namespace Temporal {
     @js("days") Days;
   }
 
+  /// A value of `RoundingOptions.PluralizeUnits`.
   enum YearOrMonthOrYearsOrMonths {
     @js("year") Year;
     @js("month") Month;
@@ -1621,6 +1633,7 @@ namespace Temporal {
     @js("months") Months;
   }
 
+  /// A value of `RoundingOptions.roundingMode`.
   enum RoundingOptionsRoundingMode {
     @js("ceil") Ceil;
     @js("floor") Floor;
@@ -1633,6 +1646,7 @@ namespace Temporal {
     @js("halfEven") HalfEven;
   }
 
+  /// A value of `RoundingOptionsWithLargestUnit.LargestUnit`.
   enum AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More {
     @js("auto") Auto;
     @js("year") Year;
@@ -1657,6 +1671,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `RoundingOptionsWithLargestUnit.LargestUnit`.
   enum AutoOrYearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
     @js("auto") Auto;
     @js("year") Year;
@@ -1669,6 +1684,7 @@ namespace Temporal {
     @js("days") Days;
   }
 
+  /// A value of `RoundingOptionsWithLargestUnit.LargestUnit`.
   enum AutoOrHourOrMinuteOrSecondOrMillisecondOr8More {
     @js("auto") Auto;
     @js("hour") Hour;
@@ -1685,6 +1701,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `RoundingOptionsWithLargestUnit.LargestUnit`.
   enum AutoOrYearOrMonthOrYearsOrMonths {
     @js("auto") Auto;
     @js("year") Year;
@@ -1693,6 +1710,7 @@ namespace Temporal {
     @js("months") Months;
   }
 
+  /// A value of `ToStringRoundingOptions.PluralizeUnits`.
   enum MinuteOrSecondOrMillisecondOrMicrosecondOr6More {
     @js("minute") Minute;
     @js("second") Second;
@@ -1706,6 +1724,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `ToStringRoundingOptions.PluralizeUnits`.
   enum SecondOrMillisecondOrMicrosecondOrNanosecondOr4More {
     @js("second") Second;
     @js("millisecond") Millisecond;
@@ -1717,6 +1736,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `ToStringRoundingOptions.roundingMode`.
   enum ToStringRoundingOptionsRoundingMode {
     @js("ceil") Ceil;
     @js("floor") Floor;
@@ -1729,6 +1749,7 @@ namespace Temporal {
     @js("halfEven") HalfEven;
   }
 
+  /// A value of `ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits`.
   enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
     @js("auto") Auto;
     0;
@@ -1743,6 +1764,7 @@ namespace Temporal {
     9;
   }
 
+  /// A value of `PlainDateToStringOptions.calendarName`.
   enum PlainDateToStringOptionsCalendarName {
     @js("auto") Auto;
     @js("always") Always;
@@ -1750,10 +1772,12 @@ namespace Temporal {
     @js("critical") Critical;
   }
 
+  /// A value of `PlainDate.toStringTag`.
   enum PlainDateToStringTag {
     @js("Temporal.PlainDate") TemporalPlainDate;
   }
 
+  /// The `roundTo` argument of `PlainTime.round`.
   enum PlainTimeRoundTo {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -1769,10 +1793,12 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `PlainTime.toStringTag`.
   enum PlainTimeToStringTag {
     @js("Temporal.PlainTime") TemporalPlainTime;
   }
 
+  /// The `roundTo` argument of `PlainDateTime.round`.
   enum PlainDateTimeRoundTo {
     @js("day") Day;
     @js("hour") Hour;
@@ -1790,21 +1816,25 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `PlainDateTime.toStringTag`.
   enum PlainDateTimeToStringTag {
     @js("Temporal.PlainDateTime") TemporalPlainDateTime;
   }
 
+  /// A value of `ZonedDateTimeToStringOptions.offset`.
   enum ZonedDateTimeToStringOptionsOffset {
     @js("auto") Auto;
     @js("never") Never;
   }
 
+  /// A value of `ZonedDateTimeToStringOptions.timeZoneName`.
   enum ZonedDateTimeToStringOptionsTimeZoneName {
     @js("auto") Auto;
     @js("never") Never;
     @js("critical") Critical;
   }
 
+  /// A value of `ZonedDateTimeFromOptions.offset`.
   enum ZonedDateTimeFromOptionsOffset {
     @js("use") Use;
     @js("ignore") Ignore;
@@ -1812,6 +1842,7 @@ namespace Temporal {
     @js("reject") Reject;
   }
 
+  /// The `roundTo` argument of `ZonedDateTime.round`.
   enum ZonedDateTimeRoundTo {
     @js("day") Day;
     @js("hour") Hour;
@@ -1829,20 +1860,24 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// The `direction` argument of `ZonedDateTime.getTimeZoneTransition`.
   enum ZonedDateTimeDirection {
     @js("next") Next;
     @js("previous") Previous;
   }
 
+  /// A value of `ZonedDateTime.toStringTag`.
   enum ZonedDateTimeToStringTag {
     @js("Temporal.ZonedDateTime") TemporalZonedDateTime;
   }
 
+  /// A value of `DurationRelativeToOptions.relativeTo`.
   enum DurationRelativeToOptionsRelativeTo {
     ZonedDateTimeLike(ZonedDateTimeLike);
     PlainDateLike(PlainDateLike);
   }
 
+  /// The `roundTo` argument of `Duration.round`.
   enum DurationRoundTo {
     @js("day") Day;
     @js("hour") Hour;
@@ -1860,6 +1895,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// The `totalOf` argument of `Duration.total`.
   enum DurationTotalOf {
     @js("day") Day;
     @js("hour") Hour;
@@ -1877,10 +1913,12 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `Duration.toStringTag`.
   enum DurationToStringTag {
     @js("Temporal.Duration") TemporalDuration;
   }
 
+  /// The `roundTo` argument of `Instant.round`.
   enum InstantRoundTo {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -1896,14 +1934,17 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  /// A value of `Instant.toStringTag`.
   enum InstantToStringTag {
     @js("Temporal.Instant") TemporalInstant;
   }
 
+  /// A value of `PlainYearMonth.toStringTag`.
   enum PlainYearMonthToStringTag {
     @js("Temporal.PlainYearMonth") TemporalPlainYearMonth;
   }
 
+  /// A value of `PlainMonthDay.toStringTag`.
   enum PlainMonthDayToStringTag {
     @js("Temporal.PlainMonthDay") TemporalPlainMonthDay;
   }

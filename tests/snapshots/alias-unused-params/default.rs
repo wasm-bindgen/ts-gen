@@ -15,6 +15,7 @@ extern "C" {
     pub fn set_l(this: &Local, val: &str);
 }
 impl Local {
+    #[doc = " Construct a new [`Local`]."]
     pub fn new(l: &str) -> Local {
         let inner: Local = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_l(l);
@@ -42,6 +43,7 @@ extern "C" {
     );
 }
 impl<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric> Pair<A, B> {
+    #[doc = " Construct a new [`Pair`]."]
     pub fn new(a: &A, b: &B) -> Pair<A, B> {
         let inner: Pair<A, B> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -87,6 +89,7 @@ extern "C" {
     pub fn set_top(this: &Inner, val: &str);
 }
 impl Inner {
+    #[doc = " Construct a new [`Inner`]."]
     pub fn new(top: &str) -> Inner {
         let inner: Inner = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_top(top);
@@ -107,6 +110,7 @@ pub mod ns {
         pub fn set_ns(this: &Inner, val: f64);
     }
     impl Inner {
+        #[doc = " Construct a new [`Inner`]."]
         pub fn new(ns: f64) -> Inner {
             let inner: Inner = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_ns(ns);
@@ -177,6 +181,7 @@ pub mod cf {
         pub fn set_e(this: &Env, val: &str);
     }
     impl Env {
+        #[doc = " Construct a new [`Env`]."]
         pub fn new(e: &str) -> Env {
             let inner: Env = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_e(e);

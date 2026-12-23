@@ -131,6 +131,7 @@ module "literal-overloads" {
     lock(): str throws;
   }
 
+  /// The type of the `reader` argument of `Store.open`.
   @js(instance = [mode = "byob"])
   interface StoreReader {
     @js(object = { mode = "byob" })
@@ -141,6 +142,7 @@ module "literal-overloads" {
     set size(value: f64);
   }
 
+  /// The type of the `options` argument of `Store.getReader`.
   @js(instance = [mode = "byob"])
   interface StoreOptions {
     @js(object = { mode = "byob" })
@@ -149,6 +151,7 @@ module "literal-overloads" {
     set mode(value: StoreOptionsMode);
   }
 
+  /// The type of the `how` argument of `Store.lock`.
   @js(instance = [mode = "exclusive"])
   interface StoreHow {
     @js(object = { mode = "exclusive" })
@@ -173,204 +176,251 @@ module "literal-overloads" {
     parseImage(options: GetOptions<Any>?): f64 throws;
   }
 
+  /// The `type` argument of `KVNamespace.get`.
   enum TypeText {
     @js("text") Text;
   }
 
+  /// The `type` argument of `KVNamespace.get`.
   enum TypeJson {
     @js("json") Json;
   }
 
+  /// The `type` argument of `KVNamespace.get`.
   enum TypeArrayBuffer {
     @js("arrayBuffer") ArrayBuffer;
   }
 
+  /// The `type` argument of `KVNamespace.get`.
   enum TypeStream {
     @js("stream") Stream;
   }
 
+  /// The `kind` argument of `KVNamespace.mode`.
   enum KVNamespaceKind {
     @js("fast") Fast;
     @js("safe") Safe;
   }
 
+  /// The `name` argument of `Headers.getAll`.
   enum HeadersName {
     @js("Set-Cookie") SetCookie;
   }
 
+  /// The `mode` argument of `Lone.open`.
   enum LoneMode {
     @js("r") R;
   }
 
+  /// The `whence` argument of `Lone.seek`.
   enum LoneWhence {
     @js("start") Start;
   }
 
+  /// The `a` argument of `Lone.both`.
   enum LoneA {
     @js("x") X;
   }
 
+  /// The `b` argument of `Lone.both`.
   enum LoneB {
     @js("y") Y;
   }
 
+  /// The `kind` argument of `Lone.load`.
   enum LoneLoadKind {
     @js("blob") Blob;
   }
 
+  /// The `kind` argument of `Lone.spread`.
   enum LoneSpreadKind {
     @js("all") All;
   }
 
+  /// The `how` argument of `Lone.close`.
   enum LoneHow {
     @js("now") Now;
   }
 
+  /// The `name` argument of `Lone.get`.
   enum LoneGetName {
     @js("a") A;
   }
 
+  /// The `name` argument of `Lone.find`.
   enum LoneFindName {
     @js("b") B;
   }
 
+  /// The `kind` argument of `Lone.reset`.
   enum LoneResetKind {
     @js("hard") Hard;
   }
 
+  /// The `data` argument of `Lone.write`.
   enum LoneWriteData {
     @js("eof") Eof;
     ArrayBuffer(ArrayBuffer);
   }
 
+  /// The `action` argument of `Lone.act`.
   enum ActionPdf {
     @js("pdf") Pdf;
   }
 
+  /// The `action` argument of `Lone.act`.
   enum ActionPng {
     @js("png") Png;
   }
 
+  /// The `format` argument of `Lone.put`.
   enum LoneFormat {
     @js("raw") Raw;
   }
 
+  /// The `data` argument of `Lone.put`.
   enum LonePutData {
     Str(str);
     F64(f64);
   }
 
+  /// The `kind` argument of `Lone.read`.
   enum LoneReadKind {
     @js("all") All;
   }
 
+  /// The `kind` argument of `LoneClass`.
   enum LoneClassKind {
     @js("only") Only;
   }
 
+  /// The `kind` argument of `loneFree`.
   enum LoneFreeKind {
     @js("only") Only;
   }
 
+  /// The `format` argument of `SubtleCrypto.exportKey`.
   enum SubtleCryptoExportKeyFormat {
     @js("jwk") Jwk;
   }
 
+  /// The `format` argument of `SubtleCrypto.exportKey`.
   enum SubtleCryptoFormat {
     @js("raw") Raw;
     @js("pkcs8") Pkcs8;
     @js("spki") Spki;
   }
 
+  /// The `format` argument of `SubtleCrypto.describe`.
   enum FormatJwk {
     @js("jwk") Jwk;
   }
 
+  /// The `format` argument of `SubtleCrypto.describe`.
   enum FormatRaw {
     @js("raw") Raw;
   }
 
+  /// The `kind` argument of `KVStore.put`.
   enum KVStoreKind {
     @js("a") A;
     @js("b") B;
   }
 
+  /// The `kind` argument of `Picker.pick`.
   enum PickerKind {
     @js("a") A;
     @js("b") B;
   }
 
+  /// The `kind` argument of `Clash.mode`.
   enum ClashModeKind {
     @js("x") X;
     @js("y") Y;
   }
 
+  /// The `kind` argument of `Clash.f`.
   enum ClashFKind {
     @js("a") A;
     @js("b") B;
   }
 
+  /// The `m` argument of `Repeats.tag`.
   enum AOrB {
     @js("a") A;
     @js("b") B;
   }
 
+  /// The `m` argument of `Repeats.tag`.
   enum BOrC {
     @js("b") B;
     @js("c") C;
   }
 
+  /// The `kind` argument of `Boxed`.
   enum BoxedKind {
     @js("a") A;
     @js("b") B;
   }
 
+  /// The `kind` argument of `pickFree`.
   enum PickFreeKind {
     @js("a") A;
     @js("b") B;
   }
 
+  /// The `kind` argument of `Opener`.
   enum OpenerKind {
     @js("a") A;
     @js("b") B;
   }
 
+  /// A value of `StoreReader.mode`.
   enum StoreReaderMode {
     @js("byob") Byob;
   }
 
+  /// A value of `StoreOptions.mode`.
   enum StoreOptionsMode {
     @js("byob") Byob;
   }
 
+  /// A value of `StoreHow.mode`.
   enum StoreHowMode {
     @js("exclusive") Exclusive;
   }
 
+  /// The `ns` argument of `Markup.create`.
   enum NsHttpWwwW3Org1999Xhtml {
     @js("http://www.w3.org/1999/xhtml") HttpWwwW3Org1999Xhtml;
   }
 
+  /// The `ns` argument of `Markup.create`.
   enum NsHttpWwwW3Org2000Svg {
     @js("http://www.w3.org/2000/svg") HttpWwwW3Org2000Svg;
   }
 
+  /// The `type` argument of `Markup.accept`.
   enum TypeTextPlain {
     @js("text/plain") TextPlain;
   }
 
+  /// The `type` argument of `Markup.accept`.
   enum TypeABC {
     @js("a.b:c") ABC;
   }
 
+  /// The `type` argument of `Markup.accept`.
   enum TypeEmpty {
     @js("") Empty;
   }
 
+  /// The `type` argument of `Markup.accept`.
   enum TypeStar {
     @js("*") Star;
   }
 
+  /// The `type` argument of `Markup.accept`.
   enum TypeMinus {
     @js("-") Minus;
   }

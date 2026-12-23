@@ -99,15 +99,18 @@ extern "C" {
     pub fn set_digits(this: &Options, val: Digits);
 }
 impl Options {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new(repeat: Repeat) -> Options {
         Self::builder(repeat).build()
     }
+    #[doc = " Start building a new [`Options`]."]
     pub fn builder(repeat: Repeat) -> OptionsBuilder {
         let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_repeat(repeat);
         OptionsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Options`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OptionsBuilder {
     inner: Options,
 }
@@ -116,6 +119,7 @@ impl OptionsBuilder {
         self.inner.set_digits(val);
         self
     }
+    #[doc = " The [`Options`] built."]
     pub fn build(self) -> Options {
         self.inner
     }

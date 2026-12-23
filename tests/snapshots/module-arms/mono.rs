@@ -93,27 +93,32 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn abort(key: impl ::wasm_bindgen::JsStringLike) -> Result<AbortResult, JsValue>;
 }
+#[doc = " A value of `Square.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SquareKind {
     Square = "square",
 }
+#[doc = " A value of `Polygon.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PolygonKind {
     Square = "square",
     Triangle = "triangle",
 }
+#[doc = " A value of `Denied.reason`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeniedReason {
     Denied = "denied",
 }
+#[doc = " A value of `Aborted.name`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AbortedName {
     AbortError = "AbortError",
 }
+#[doc = " What `draw` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DrawResult {
@@ -141,6 +146,7 @@ impl ::core::convert::From<&Polygon> for DrawResult {
         Self::Polygon(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `fail` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FailResult {
@@ -167,6 +173,7 @@ impl ::core::convert::From<&Hazard> for FailResult {
         Self::Hazard(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `abort` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AbortResult {
@@ -196,6 +203,7 @@ impl ::core::convert::From<&Error> for AbortResult {
 pub mod module_arms {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `module-arms/solids` module."]
     pub mod solids {
         #[allow(unused_imports)]
         use super::*;
@@ -263,32 +271,38 @@ pub mod module_arms {
             #[wasm_bindgen(catch)]
             pub fn lay(key: impl ::wasm_bindgen::JsStringLike) -> Result<LayResult, JsValue>;
         }
+        #[doc = " A value of `Cube.kind`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum CubeKind {
             Cube = "cube",
         }
+        #[doc = " A value of `Tile.kind`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum TileKind {
             Tile = "tile",
         }
+        #[doc = " A value of `Cracked.reason`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum CrackedReason {
             Cracked = "cracked",
         }
+        #[doc = " A value of `Brick.kind`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum BrickKind {
             Brick = "brick",
         }
+        #[doc = " A value of `Block.kind`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum BlockKind {
             Brick = "brick",
             Slab = "slab",
         }
+        #[doc = " What `cast` returns."]
         #[wasm_bindgen(private)]
         #[derive(Clone, Debug)]
         pub enum CastResult {
@@ -337,6 +351,7 @@ pub mod module_arms {
                 Self::Solid(::core::clone::Clone::clone(value))
             }
         }
+        #[doc = " What `lay` returns."]
         #[wasm_bindgen(private)]
         #[derive(Clone, Debug)]
         pub enum LayResult {

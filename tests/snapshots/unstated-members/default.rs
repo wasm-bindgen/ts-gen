@@ -15,6 +15,7 @@ extern "C" {
     pub fn set_name(this: &Named, val: &str);
 }
 impl Named {
+    #[doc = " Construct a new [`Named`]."]
     pub fn new(name: &str) -> Named {
         let inner: Named = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);

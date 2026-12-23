@@ -12,6 +12,7 @@ interface Handlers {
   new();
   /// Called per chunk.
   get chunk(): (fn(Chunk) -> future<unit>?)?;
+  /// Called per chunk.
   set chunk(value: fn(Chunk) -> future<unit>?);
   get end(): fn()?;
   set end(value: fn());

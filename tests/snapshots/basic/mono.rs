@@ -20,6 +20,7 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " Represents an error from a DOM operation."]
     # [wasm_bindgen (extends = Object , js_name = "DOMException")]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DomException;
@@ -49,6 +50,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " The Response interface of the Fetch API represents the response to a request."]
     # [wasm_bindgen (extends = Object , extends = Body)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Response;
@@ -170,6 +172,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " Provides methods to read the body of a request or response."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Body;
@@ -210,6 +213,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " Options for constructing a Response."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInit;
@@ -238,9 +242,11 @@ extern "C" {
     pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
 }
 impl ResponseInit {
+    #[doc = " Construct a new [`ResponseInit`]."]
     pub fn new() -> ResponseInit {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ResponseInit`]."]
     pub fn builder() -> ResponseInitBuilder {
         ResponseInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -252,6 +258,7 @@ impl Default for ResponseInit {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ResponseInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ResponseInitBuilder {
     inner: ResponseInit,
 }
@@ -280,6 +287,7 @@ impl ResponseInitBuilder {
         self.inner.set_headers_with_record(val);
         self
     }
+    #[doc = " The [`ResponseInit`] built."]
     pub fn build(self) -> ResponseInit {
         self.inner
     }
@@ -574,9 +582,11 @@ impl ::core::convert::From<&Object<JsString>> for HeadersInit {
         Self::Record(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " Bindings of the `cloudflare:` modules."]
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `cloudflare:sockets` module."]
     pub mod sockets {
         #[allow(unused_imports)]
         use super::*;
@@ -633,9 +643,11 @@ pub mod cloudflare {
             pub fn set_allow_half_open(this: &SocketOptions, val: bool);
         }
         impl SocketOptions {
+            #[doc = " Construct a new [`SocketOptions`]."]
             pub fn new() -> SocketOptions {
                 Self::builder().build()
             }
+            #[doc = " Start building a new [`SocketOptions`]."]
             pub fn builder() -> SocketOptionsBuilder {
                 SocketOptionsBuilder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -647,6 +659,7 @@ pub mod cloudflare {
                 Self::new()
             }
         }
+        #[doc = " Builds a new [`SocketOptions`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct SocketOptionsBuilder {
             inner: SocketOptions,
         }
@@ -659,6 +672,7 @@ pub mod cloudflare {
                 self.inner.set_allow_half_open(val);
                 self
             }
+            #[doc = " The [`SocketOptions`] built."]
             pub fn build(self) -> SocketOptions {
                 self.inner
             }
@@ -700,6 +714,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
 }
+#[doc = " The `maybeInit` argument of `Response.json`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseMaybeInit {
@@ -726,6 +741,7 @@ impl ::core::convert::From<&ResponseInit> for ResponseMaybeInit {
         Self::ResponseInit(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `message` argument of `DurableObject.webSocketMessage`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DurableObjectMessage {

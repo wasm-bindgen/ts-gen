@@ -341,9 +341,11 @@ extern "C" {
     pub fn set_date_time(this: &FormatSettings, val: &::js_sys::Intl::DateTimeFormatOptions);
 }
 impl FormatSettings {
+    #[doc = " Construct a new [`FormatSettings`]."]
     pub fn new() -> FormatSettings {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`FormatSettings`]."]
     pub fn builder() -> FormatSettingsBuilder {
         FormatSettingsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -355,6 +357,7 @@ impl Default for FormatSettings {
         Self::new()
     }
 }
+#[doc = " Builds a new [`FormatSettings`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct FormatSettingsBuilder {
     inner: FormatSettings,
 }
@@ -375,6 +378,7 @@ impl FormatSettingsBuilder {
         self.inner.set_date_time(val);
         self
     }
+    #[doc = " The [`FormatSettings`] built."]
     pub fn build(self) -> FormatSettings {
         self.inner
     }

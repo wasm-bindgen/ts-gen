@@ -147,8 +147,13 @@ pub fn interface_from_signatures(
                     "`@throws` on the call signature of `{name}` is not supported, skipping"
                 ));
             }
-            let sig =
-                crate::parse::types::convert_call_signature(sig, body_scope, ctx.scopes, ctx.diag);
+            let sig = crate::parse::types::convert_call_signature(
+                sig,
+                body_scope,
+                ctx.scopes,
+                ctx.diag,
+                Some(ctx.docs),
+            );
             call.push(ir::CallSignature { sig, doc });
             &[]
         }

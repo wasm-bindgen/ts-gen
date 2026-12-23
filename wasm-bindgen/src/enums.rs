@@ -274,7 +274,9 @@ impl<'a> Gen<'a> {
         let deprecated = lib
             .is_none()
             .then(|| crate::callables::deprecated_doc(&e.meta));
+        let enum_doc = crate::callables::doc(&e.meta.doc);
         quote! {
+            #enum_doc
             #deprecated
             #[wasm_bindgen(#(#attrs),*)]
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -310,13 +312,14 @@ impl<'a> Gen<'a> {
         {
             // A lib's deprecation is its crate's to state.
             let deprecated = self.deprecated(&e.meta).filter(|_| lib.is_none());
-            return quote! { #deprecated pub type #id = #one; };
+            let doc = crate::callables::doc(&e.meta.doc);
+            return quote! { #doc #deprecated pub type #id = #one; };
         }
         // The macro converts the enum, so it says so in its doc.
         let deprecated = lib
             .is_none()
             .then(|| crate::callables::deprecated_doc(&e.meta));
-        let item = self.enum_item(id, &variants);
+        let item = self.enum_item(id, &variants, &e.meta.doc);
         let conversions = conversions(id, &variants);
         quote! { #deprecated #item #conversions }
     }

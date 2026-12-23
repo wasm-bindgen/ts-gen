@@ -41,11 +41,13 @@ module "grades" {
     grade(): GradeResult throws;
     outer(): OuterResult throws;
 
+    /// What `grade` returns.
     enum GradeResult {
       0;
       7;
     }
 
+    /// What `outer` returns.
     enum OuterResult {
       0;
       5;
@@ -70,12 +72,14 @@ module "grades" {
 
   rate(): RateResult throws;
 
+  /// What `grade` returns.
   enum GradeResult {
     0;
     5;
     10;
   }
 
+  /// What `rate` returns.
   enum RateResult {
     0;
     3;
@@ -124,27 +128,32 @@ module "other" {
 
   rate(): RateResult throws;
 
+  /// What `grade` returns.
   enum GradeResult {
     0;
     9;
   }
 
+  /// What `global` returns.
   enum GlobalResult {
     0;
     1;
     2;
   }
 
+  /// What `level` returns.
   enum LevelResult {
     0;
     3;
   }
 
+  /// What `rootLevel` returns.
   enum RootLevelResult {
     0;
     1;
   }
 
+  /// What `rate` returns.
   enum RateResult {
     0;
     4;
@@ -153,12 +162,14 @@ module "other" {
   export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
 }
 
+/// What `grade` returns.
 enum GradeResult {
   0;
   1;
   2;
 }
 
+/// What `level` returns.
 enum LevelResult {
   0;
   1;

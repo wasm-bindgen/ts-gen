@@ -47,18 +47,21 @@ module "mixed-literal-factory" {
     set mode(value: OptionalMode);
   }
 
+  /// The `mode` argument of `BoolOrStrings`.
   enum BoolOrStringsMode {
     @js(true) True;
     @js("x") X;
     @js("y") Y;
   }
 
+  /// The `mode` argument of `NumberOrStrings`.
   enum NumberOrStringsMode {
     0;
     @js("x") X;
     @js("y") Y;
   }
 
+  /// The `mode` argument of `Mixed`.
   enum MixedMode {
     @js("x") X;
     @js("y") Y;
@@ -67,17 +70,20 @@ module "mixed-literal-factory" {
     @js(false) False;
   }
 
+  /// The `level` argument of `Level`.
   enum LevelLevel {
     0;
     1;
     2;
   }
 
+  /// The `mode` argument of `Open`.
   enum OpenMode {
     @js("x") X;
     @fallback Other(Str);
   }
 
+  /// A value of `Optional.mode`.
   enum OptionalMode {
     @js("x") X;
     @js("y") Y;
