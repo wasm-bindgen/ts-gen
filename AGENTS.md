@@ -187,7 +187,8 @@ Four layers:
      layered on it: what TypeScript doesn't write is stated on the parse,
      joined by name. The WebIDL of `dom/webref-<version>/` gives each
      `number` its width, on the alias a typedef is or on the member, and
-     drops the `new` of an interface it gives no constructor.
+     each constant the width its `const` states, on the class that has
+     it. It drops the `new` of an interface it gives no constructor.
      `dom/throws.txt` lists what throws, vetted by hand: a method, a
      function or a constructor it doesn't name never throws, and one that
      returns a promise is left to reject it. A property's read and its

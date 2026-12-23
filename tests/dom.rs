@@ -59,11 +59,14 @@ enum Slot {
     ConstructorArgument {
         name: String,
     },
+    Constant {
+        name: String,
+    },
     /// A site of no name, as what it is.
     Unnamed(&'static str),
 }
 
-const CONSTANT: &str = "a constant, a numeric literal in TypeScript";
+const UNHELD: &str = "a constant whose value its width doesn't hold";
 const INDEX_KEY: &str = "an index signature's key, which lowers as `u32`";
 const INDEX_VALUE: &str = "an index signature's value";
 const ITERATION: &str = "an iterable, maplike or setlike declaration";
@@ -108,8 +111,23 @@ struct Idl {
 }
 
 /// The typed sites, typedefs and interfaces of every `.idl` file of `dir`.
-/// All that reads weedle's AST is here.
 fn read_idl(dir: &Path) -> Idl {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "idl"))
+        .collect();
+    files.sort();
+    let files = files.iter().map(|path| {
+        let file = path.file_name().unwrap().to_string_lossy().into_owned();
+        (file, std::fs::read_to_string(path).unwrap())
+    });
+    parse_idl(&files.collect::<Vec<_>>())
+}
+
+/// The typed sites, typedefs and interfaces of `files`, each a name and
+/// its WebIDL. All that reads weedle's AST is here.
+fn parse_idl(files: &[(String, String)]) -> Idl {
     use weedle::argument::{Argument, ArgumentList};
     use weedle::attribute::{ExtendedAttribute, ExtendedAttributeList, IdentifierOrString};
     use weedle::dictionary::DictionaryMember;
@@ -272,7 +290,8 @@ fn read_idl(dir: &Path) -> Idl {
             for m in members {
                 match m {
                     InterfaceMember::Const(c) => {
-                        self.site(Slot::Unnamed(CONSTANT), constant(&c.const_type))
+                        let name = c.identifier.0.to_string();
+                        self.site(Slot::Constant { name }, constant(&c.const_type))
                     }
                     InterfaceMember::Attribute(a) => {
                         let is_static =
@@ -317,7 +336,8 @@ fn read_idl(dir: &Path) -> Idl {
             for m in members {
                 match m {
                     MixinMember::Const(c) => {
-                        self.site(Slot::Unnamed(CONSTANT), constant(&c.const_type))
+                        let name = c.identifier.0.to_string();
+                        self.site(Slot::Constant { name }, constant(&c.const_type))
                     }
                     MixinMember::Attribute(a) => {
                         self.property(a.identifier.0, false, &a.type_.type_)
@@ -335,7 +355,8 @@ fn read_idl(dir: &Path) -> Idl {
             for m in members {
                 match m {
                     NamespaceMember::Const(c) => {
-                        self.site(Slot::Unnamed(CONSTANT), constant(&c.const_type))
+                        let name = c.identifier.0.to_string();
+                        self.site(Slot::Constant { name }, constant(&c.const_type))
                     }
                     NamespaceMember::Attribute(a) => {
                         self.property(a.identifier.0, false, &a.type_.type_)
@@ -393,12 +414,6 @@ fn read_idl(dir: &Path) -> Idl {
         })
     }
 
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|e| e == "idl"))
-        .collect();
-    files.sort();
     let mut idl = Idl {
         sites: Vec::new(),
         typedefs: BTreeMap::new(),
@@ -409,9 +424,7 @@ fn read_idl(dir: &Path) -> Idl {
     };
     // A partial states no `[LegacyNamespace]`: its interface's does.
     let mut namespaces: BTreeMap<String, String> = BTreeMap::new();
-    for path in &files {
-        let src = std::fs::read_to_string(path).unwrap();
-        let file = path.file_name().unwrap().to_string_lossy().into_owned();
+    for (file, src) in files {
         let mut rest = src.as_str();
         loop {
             let (after, definitions) =
@@ -652,6 +665,9 @@ fn shape(ty: &Ty, typedefs: &BTreeMap<String, Ty>, depth: usize) -> Shape {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Key {
     Constructor,
+    /// A static property of one numeric literal, or one of a variable
+    /// that is an object of them.
+    Constant(String),
     StaticProperty(String),
     StaticMethod(String),
     Property(String),
@@ -662,6 +678,9 @@ impl Key {
     fn is(&self, m: &Member) -> bool {
         match (self, m) {
             (Key::Constructor, Member::Constructor(_)) => true,
+            (Key::Constant(n), Member::StaticGetter(g)) => {
+                g.js_name == *n && matches!(g.type_ref, TypeRef::NumberLiteral(..))
+            }
             (Key::StaticProperty(n), Member::StaticGetter(g)) => g.js_name == *n,
             (Key::StaticProperty(n), Member::StaticSetter(s)) => s.js_name == *n,
             (Key::StaticMethod(n), Member::StaticMethod(m)) => m.js_name == *n,
@@ -675,7 +694,7 @@ impl Key {
     fn is_static(&self) -> bool {
         matches!(
             self,
-            Key::Constructor | Key::StaticProperty(_) | Key::StaticMethod(_)
+            Key::Constructor | Key::Constant(_) | Key::StaticProperty(_) | Key::StaticMethod(_)
         )
     }
 }
@@ -696,7 +715,11 @@ impl Target {
             None => String::new(),
             Some(Key::Constructor) => ".constructor".to_string(),
             Some(
-                Key::StaticProperty(n) | Key::StaticMethod(n) | Key::Property(n) | Key::Method(n),
+                Key::Constant(n)
+                | Key::StaticProperty(n)
+                | Key::StaticMethod(n)
+                | Key::Property(n)
+                | Key::Method(n),
             ) => format!(".{n}"),
         };
         let parameter = self.parameter.as_ref().map(|p| format!("({p})"));
@@ -711,6 +734,7 @@ impl Target {
             (None, None) if variable => "variable",
             (None, None) => "function return",
             (Some(Key::Constructor), _) => "constructor parameter",
+            (Some(Key::Constant(_)), _) => "constant",
             (Some(Key::StaticMethod(_)), Some(_)) => "static method parameter",
             (Some(Key::StaticMethod(_)), None) => "static method return",
             (Some(Key::Method(_)), Some(_)) => "method parameter",
@@ -778,6 +802,13 @@ fn types<'d>(
             _ => Vec::new(),
         };
     };
+    let kind = match (kind, key) {
+        (TypeKind::Variable(v), Key::Constant(name)) => {
+            let named = v.constants.iter_mut().filter(|g| g.js_name == *name);
+            return named.map(|g| &mut g.type_ref).collect();
+        }
+        (kind, _) => kind,
+    };
     let members = members_mut(kind).into_iter().flatten();
     members
         .filter(|m| key.is(m))
@@ -813,6 +844,8 @@ struct Dom {
     aliases: HashMap<String, TypeRef>,
     /// The aliases given a scalar, as their typedef states it.
     widths: BTreeMap<String, AbiScalar>,
+    /// The classes and interfaces that descend from each.
+    descendants: HashMap<String, Vec<String>>,
 }
 
 impl Dom {
@@ -845,6 +878,7 @@ impl Dom {
             names: BTreeMap::new(),
             aliases: HashMap::new(),
             widths: BTreeMap::new(),
+            descendants: HashMap::new(),
         };
         let namespaces = module.types.iter().filter_map(|id| {
             let TypeKind::Namespace(n) = &gctx.get_type(*id).kind else {
@@ -856,6 +890,14 @@ impl Dom {
         let top = module.types.iter().filter(|id| !nested.contains(id));
         let top: Vec<TypeId> = top.copied().collect();
         walk(gctx, &top, "", &mut dom);
+        let classes = dom.names.keys().filter(|p| dom.class(gctx, p).is_ok());
+        let mut descendants: HashMap<String, Vec<String>> = HashMap::new();
+        for path in classes {
+            for ancestor in dom.ancestors(gctx, path) {
+                descendants.entry(ancestor).or_default().push(path.clone());
+            }
+        }
+        dom.descendants = descendants;
         dom
     }
 
@@ -957,6 +999,7 @@ impl Dom {
     ) -> Result<Vec<Target>, &'static str> {
         let (key, parameter) = match &site.slot {
             Slot::Unnamed(why) => return Err(why),
+            Slot::Constant { name } => return self.constants(gctx, site, name),
             Slot::Property { name, is_static } => match is_static {
                 true => (Key::StaticProperty(name.clone()), None),
                 false => (Key::Property(name.clone()), None),
@@ -1016,6 +1059,44 @@ impl Dom {
         }
     }
 
+    /// The constants of `lib.dom.d.ts` a WebIDL constant is: the static
+    /// of its interface and of each that descends from it, as one that
+    /// includes its mixin does, or the property of the object of
+    /// constants a callback interface is.
+    fn constants(
+        &self,
+        gctx: &GlobalContext,
+        site: &Site,
+        name: &str,
+    ) -> Result<Vec<Target>, &'static str> {
+        let key = Key::Constant(name.to_string());
+        let container = &site.container;
+        let target = |path: &String| Target {
+            path: path.clone(),
+            key: Some(key.clone()),
+            parameter: None,
+        };
+        let descendants = self.descendants.get(container).into_iter().flatten();
+        let declares = |path: &&String| {
+            let class = self.class(gctx, path).ok();
+            let members = class.and_then(|id| members(&gctx.get_type(id).kind));
+            members.is_some_and(|members| members.iter().any(|m| key.is(m)))
+        };
+        let classes = std::iter::once(container).chain(descendants);
+        let mut targets: Vec<Target> = classes.filter(declares).map(target).collect();
+        let object = self.one(
+            gctx,
+            container,
+            |k| matches!(k, TypeKind::Variable(v) if v.constants.iter().any(|g| g.js_name == name)),
+        );
+        targets.extend(object.is_ok().then(|| target(container)));
+        match (targets.is_empty(), self.names.contains_key(container)) {
+            (false, _) => Ok(targets),
+            (true, true) => Err(NO_MEMBER),
+            (true, false) => Err(UNDECLARED),
+        }
+    }
+
     /// As `TypeRef::with_abi_scalar` reads a type, down to its leaf.
     fn reach(&self, ty: &TypeRef, depth: usize) -> Reach {
         if let Some((core, _)) = ty.split_empties() {
@@ -1066,7 +1147,8 @@ enum Outcome {
 }
 
 /// Gives each number of `lib.dom.d.ts` the width its WebIDL site states:
-/// an alias as its typedef does, and what TypeScript writes `number`.
+/// an alias as its typedef does, what TypeScript writes `number`, and a
+/// constant, the literal of its value.
 /// `notes` is what was given one, and what wasn't by why.
 fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<String>) {
     let mut typedefs: BTreeMap<&str, usize> = BTreeMap::new();
@@ -1131,11 +1213,18 @@ fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<St
         }
     };
     let (mut by_scalar, mut by_kind) = (BTreeMap::new(), BTreeMap::new());
+    let mut constants: BTreeMap<&str, usize> = BTreeMap::new();
     let mut disagreements = Vec::new();
     for (target, claims) in &claims {
         let narrow = claims.iter().filter(|c| c.1.is_some()).map(|c| c.0);
+        let constant = matches!(target.key, Some(Key::Constant(_)));
+        let variable = |k: &TypeKind| matches!(k, TypeKind::Variable(_));
         let id = match &target.key {
-            Some(_) => dom.class(gctx, &target.path).ok(),
+            Some(_) => (dom.class(gctx, &target.path).ok()).or_else(|| {
+                dom.one(gctx, &target.path, variable)
+                    .ok()
+                    .filter(|_| constant)
+            }),
             None => dom.names[&target.path].iter().copied().find(|id| {
                 let kind = &gctx.get_type(*id).kind;
                 matches!(kind, TypeKind::Function(_) | TypeKind::Variable(_))
@@ -1167,12 +1256,18 @@ fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<St
         };
         let mut outcome = Outcome::Skip(NO_PARAMETER);
         for ty in types {
-            let next = match dom.reach(ty, 0) {
+            // A constant is the literal of its value.
+            let reach = match (constant, &*ty) {
+                (true, TypeRef::NumberLiteral(..)) => Reach::Number,
+                _ => dom.reach(ty, 0),
+            };
+            let next = match reach {
                 Reach::Number => match ty.with_abi_scalar(scalar) {
                     Some(narrowed) => {
                         *ty = narrowed;
                         Outcome::Set
                     }
+                    None if constant => Outcome::Skip(UNHELD),
                     None => Outcome::Skip(UNREACHED),
                 },
                 Reach::Alias(name, s) if s == scalar => Outcome::Alias(name),
@@ -1192,17 +1287,21 @@ fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<St
                 outcome = next;
             }
         }
-        if outcome == Outcome::Set {
+        if outcome == Outcome::Set && constant {
+            *constants.entry(scalar.as_str()).or_default() += 1;
+        } else if outcome == Outcome::Set {
             *by_scalar.entry(scalar.as_str()).or_default() += 1;
             *by_kind.entry(target.kind(variable, count)).or_default() += 1;
         }
         narrow.for_each(|site| settle(site, outcome.clone()));
     }
 
-    let mut set = 0;
+    let (mut set, mut set_constants) = (0, 0);
     let mut covered: BTreeMap<String, usize> = BTreeMap::new();
-    for outcome in outcomes.into_iter().flatten() {
-        match outcome {
+    for (site, outcome) in idl.sites.iter().zip(outcomes) {
+        match outcome.unwrap_or(Outcome::Skip("")) {
+            Outcome::Skip("") => {}
+            Outcome::Set if matches!(site.slot, Slot::Constant { .. }) => set_constants += 1,
             Outcome::Set => set += 1,
             Outcome::Alias(name) => *covered.entry(name).or_default() += 1,
             Outcome::Skip(why) => *skipped.entry(why).or_default() += 1,
@@ -1243,6 +1342,11 @@ fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<St
         tally(&by_scalar),
     ));
     notes.push(format!("        {}", tally(&by_kind)));
+    notes.push(format!(
+        "{:>6}  constants ({}), for {set_constants} sites of the WebIDL",
+        constants.values().sum::<usize>(),
+        tally(&constants),
+    ));
     notes.push("Sites of the WebIDL narrower than `double` with no width, by why:".into());
     let mut skipped: Vec<(&str, usize)> = skipped.into_iter().collect();
     skipped.sort_by_key(|(why, n)| (std::cmp::Reverse(*n), *why));
@@ -1724,6 +1828,56 @@ fn an_accessor_a_class_has_of_an_interface_throws_as_the_interfaces_does() {
     let text = ts_gen_abi::text::print(&ir);
     let stated = "get a(): str;\n  set a(value: str) throws;\n  get b(): str throws;";
     assert_eq!(text.matches(stated).count(), 2, "{text}");
+}
+
+#[test]
+fn a_constant_has_the_width_its_webidl_states() {
+    let idl = "typedef unsigned long GLenum;
+        interface Node {
+          const unsigned short ELEMENT_NODE = 1;
+          const long long BIG = 2;
+          const octet WIDE = 256;
+        };
+        interface mixin Base { const GLenum DEPTH = 0x100; };
+        interface Context {};
+        Context includes Base;
+        callback interface NodeFilter { const unsigned short FILTER_ACCEPT = 1; };";
+    let idl = parse_idl(&[("dom.idl".into(), idl.into())]);
+    let src = "interface Node { readonly ELEMENT_NODE: 1; readonly BIG: 2; readonly WIDE: 256; }
+        declare var Node: {
+          prototype: Node;
+          readonly ELEMENT_NODE: 1;
+          readonly BIG: 2;
+          readonly WIDE: 256;
+        };
+        interface Base { readonly DEPTH: 0x100; }
+        interface Context extends Base {}
+        declare var Context: { prototype: Context; readonly DEPTH: 0x100 };
+        type NodeFilter = (node: Node) => number;
+        declare var NodeFilter: { readonly FILTER_ACCEPT: 1 };";
+    let (module, mut gctx) = ts_gen::parse_source(src, None).unwrap();
+    let mut dom = Dom::index(&module, &gctx);
+    let mut notes = Vec::new();
+    widths(&idl, &mut dom, &mut gctx, &mut notes);
+    let ir = ts_gen_abi::text::print(&ts_gen::lower::lower(&module, &gctx).ir);
+    for constant in [
+        "static const ELEMENT_NODE: u16 = 1;",
+        // A `long long` is a JS number, and 256 is no `octet`.
+        "static const BIG: f64 = 2;",
+        "static const WIDE: f64 = 256;",
+        // A mixin's, on the class that includes it.
+        "static const DEPTH: u32 = 256;",
+        "const FILTER_ACCEPT: u16 = 1;",
+    ] {
+        assert!(ir.contains(constant), "no `{constant}` in:\n{ir}");
+    }
+    let notes = notes.join("\n");
+    for note in [
+        "     3  constants (u16 2, u32 1), for 3 sites of the WebIDL",
+        "     1  a constant whose value its width doesn't hold",
+    ] {
+        assert!(notes.contains(note), "no `{note}` in:\n{notes}");
+    }
 }
 
 #[test]
