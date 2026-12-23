@@ -912,7 +912,7 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
                             name: i.name.clone(),
                             js_name: i.name,
                             type_params: i.type_params,
-                            extends: i.extends.into_iter().next(),
+                            extends: i.extends,
                             is_abstract: false,
                             members: i.members,
                             body_scope: i.body_scope,
@@ -933,7 +933,7 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
                     name: v.js_name.clone(),
                     js_name: v.js_name.clone(),
                     type_params: vec![],
-                    extends: None,
+                    extends: Vec::new(),
                     is_abstract: false,
                     members: vec![],
                     body_scope: decl.scope_id,
@@ -1019,7 +1019,7 @@ fn absorb_instance_interfaces(gctx: &mut GlobalContext, module: &mut Module) {
         if !matches!(decl.module_context, ModuleContext::Module(_)) {
             continue;
         }
-        let Some(Heritage { type_ref, scope }) = &class.extends else {
+        let Some(Heritage { type_ref, scope }) = class.extends.first() else {
             continue;
         };
         let Some(public) = type_ref.as_ident() else {
@@ -1057,7 +1057,7 @@ fn absorb_instance_interfaces(gctx: &mut GlobalContext, module: &mut Module) {
             unreachable!()
         };
         merge_members(&mut class.members, iface.members, Declared::Later);
-        class.extends = iface.extends.into_iter().next();
+        class.extends = iface.extends;
         if class.type_params.is_empty() {
             class.type_params = iface.type_params;
             class.body_scope = iface.body_scope;
@@ -1316,6 +1316,16 @@ pub fn member_key(member: &crate::ir::Member) -> MemberKey {
     }
 }
 
+/// The parents of a declaration merged into another, after its own: a
+/// class keeps every parent of the interfaces merged into it.
+fn merge_parents(into: &mut Vec<crate::ir::Heritage>, from: &[crate::ir::Heritage]) {
+    for parent in from {
+        if !into.contains(parent) {
+            into.push(parent.clone());
+        }
+    }
+}
+
 /// Merge declarations with the same name AND the same module context:
 /// - Interface + Interface → merge members (TypeScript declaration merging)
 /// - Interface + Class → merge interface members into class (var+interface pattern)
@@ -1374,9 +1384,7 @@ fn merge_class_pairs(
                             iface.members.clone(),
                             Declared::Earlier,
                         );
-                        if new_class.extends.is_none() {
-                            new_class.extends = iface.extends.first().cloned();
-                        }
+                        merge_parents(&mut new_class.extends, &iface.extends);
                         if new_class.type_params.is_empty() {
                             new_class.type_params = iface.type_params.clone();
                             new_class.body_scope = iface.body_scope;
@@ -1415,9 +1423,7 @@ fn merge_class_pairs(
                             iface_decl.members.clone(),
                             Declared::Later,
                         );
-                        if class.extends.is_none() {
-                            class.extends = iface_decl.extends.first().cloned();
-                        }
+                        merge_parents(&mut class.extends, &iface_decl.extends);
                         if class.type_params.is_empty() {
                             class.type_params = iface_decl.type_params.clone();
                             class.body_scope = iface_decl.body_scope;
@@ -1444,12 +1450,7 @@ fn merge_class_pairs(
                                 existing.call.push(call.clone());
                             }
                         }
-                        // Merge extends
-                        for ext in &iface_decl.extends {
-                            if !existing.extends.contains(ext) {
-                                existing.extends.push(ext.clone());
-                            }
-                        }
+                        merge_parents(&mut existing.extends, &iface_decl.extends);
                     }
                     docs::merge_stated(&mut result[existing_idx].doc, &decl.doc);
                     continue;
@@ -1544,7 +1545,7 @@ mod tests {
             name: name.to_string(),
             js_name: name.to_string(),
             type_params: vec![],
-            extends: None,
+            extends: Vec::new(),
             is_abstract: false,
             members,
             body_scope: ScopeId::DUMMY,
@@ -2160,7 +2161,7 @@ mod tests {
             let TypeKind::Class(bar) = &gctx.get_type(bars[0]).kind else {
                 panic!("{i}: Bar is a class");
             };
-            assert_eq!(bar.extends, None, "{i}");
+            assert!(bar.extends.is_empty(), "{i}");
             let mut members: Vec<String> = bar
                 .members
                 .iter()
@@ -2184,7 +2185,7 @@ mod tests {
             panic!("{name} is a class in {src}");
         };
         let type_params = class.type_params.iter().map(|p| p.name.clone()).collect();
-        let parent = class.extends.as_ref().map(|h| h.type_ref.clone());
+        let parent = class.extends.first().map(|h| h.type_ref.clone());
         let members = class
             .members
             .iter()

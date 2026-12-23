@@ -1530,6 +1530,7 @@ impl<'a> Lowerer<'a> {
                     default: None,
                 }],
                 extends: Vec::new(),
+                implements: Vec::new(),
                 members: callables::index_members(
                     key,
                     abi::Type::Nullable(Box::new(value.clone()), false),
@@ -1570,6 +1571,7 @@ impl<'a> Lowerer<'a> {
                 name,
                 tparams: names::stub_tparams(arity),
                 extends: Vec::new(),
+                implements: Vec::new(),
                 members: Vec::new(),
             }));
         }

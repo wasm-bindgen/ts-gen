@@ -14,8 +14,12 @@ import tw:js/global foo(): ()
 import tw:js/global foo.baz(): ()
 
 ## Classes and interfaces
+import tw:js/global Body#text(): (externref) -> (externref)
+  enum err: slots (externref); TypeError=1[0] Error=-1[0]
+  future future<str>: take (i32, i32) error (i32, externref)
 import tw:js/global Response.new(str): (i32, i32) -> (externref)
 import tw:js/global Response#get:status(): (externref) -> (i32)
+import tw:js/global Response#text(): (externref) -> (externref)
 
 ## `instance`
 import tw:js/global AbortError#get:name(): (externref) -> (i32, i32)

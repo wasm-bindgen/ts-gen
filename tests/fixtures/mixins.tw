@@ -1,0 +1,172 @@
+// ts-gen-wasm-bindgen --lib-name mixins --export mixins
+ir 1;
+
+module "mixins" {
+  interface Clickable {
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(): f64 throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(times: f64): f64 throws RangeErr;
+    get onclick(): fn(f64)!;
+    set onclick(value: fn(f64)!);
+    on(event: ClickableEvent, times: f64): str throws;
+    on(event: str): str throws;
+  }
+
+  interface Labelled<T> {
+    get label(): T;
+    set label(value: T);
+    describe(): str throws;
+    relabel(label: T): Labelled<T> throws;
+  }
+
+  @js(instance = [title])
+  interface Titled extends Labelled<Str> {
+    get title(): str;
+  }
+
+  interface Hoverable {
+    describe(): str throws;
+    hover(): bool throws;
+  }
+
+  class Widget {
+    new(id: str) throws;
+    get id(): str;
+  }
+
+  class Button extends Widget implements Clickable, Titled {
+    new(id: str) throws;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(): f64 throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(times: f64): f64 throws RangeErr;
+    get onclick(): fn(f64)!;
+    set onclick(value: fn(f64)!);
+    on(event: ButtonEvent, times: f64): str throws;
+    on(event: str): str throws;
+    get title(): str;
+    get label(): str;
+    set label(value: str);
+    describe(): str throws;
+    relabel(label: str): Button throws;
+  }
+
+  class Link extends Widget implements Clickable, Labelled<F64> {
+    new(href: str) throws;
+    get href(): str;
+    describe(): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(): f64 throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(times: f64): f64 throws RangeErr;
+    get onclick(): fn(f64)!;
+    set onclick(value: fn(f64)!);
+    on(event: LinkEvent, times: f64): str throws;
+    on(event: str): str throws;
+    get label(): f64;
+    set label(value: f64);
+    relabel(label: f64): Link throws;
+  }
+
+  class Toggle extends Widget implements Clickable {
+    new(id: str) throws;
+    get checked(): bool;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(): f64 throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(times: f64): f64 throws RangeErr;
+    get onclick(): fn(f64)!;
+    set onclick(value: fn(f64)!);
+    on(event: ToggleEvent, times: f64): str throws;
+    on(event: str): str throws;
+  }
+
+  class Surface implements Clickable, Labelled<Str> {
+    new() throws;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(): f64 throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError`
+    click(times: f64): f64 throws RangeErr;
+    get onclick(): fn(f64)!;
+    set onclick(value: fn(f64)!);
+    on(event: SurfaceEvent, times: f64): str throws;
+    on(event: str): str throws;
+    get label(): str;
+    set label(value: str);
+    describe(): str throws;
+    relabel(label: str): Surface throws;
+  }
+
+  class IconButton extends Button implements Clickable, Hoverable {
+    new(id: str, icon: str) throws;
+    get icon(): str;
+    describe(): str throws;
+    hover(): bool throws;
+  }
+
+  class Chip extends Widget implements Labelled<Str>, Hoverable {
+    new(id: str) throws;
+    get label(): str;
+    set label(value: str);
+    describe(): str throws;
+    relabel(label: str): Chip throws;
+    hover(): bool throws;
+  }
+
+  class ClickError extends RangeError {
+    new(clicks: f64) throws;
+    get clicks(): f64;
+  }
+
+  clicks(target: Clickable): f64 throws;
+
+  enum RangeErr {
+    @js(instance = RangeError) RangeError(Str);
+    @fallback Error(Str);
+  }
+
+  enum ClickableEvent {
+    @js("click") Click;
+  }
+
+  enum ButtonEvent {
+    @js("click") Click;
+  }
+
+  enum LinkEvent {
+    @js("click") Click;
+  }
+
+  enum ToggleEvent {
+    @js("click") Click;
+  }
+
+  enum SurfaceEvent {
+    @js("click") Click;
+  }
+
+  export { Widget, Button, Link, Toggle, Surface, IconButton, Chip, ClickError, clicks, Clickable, Labelled, Titled, Hoverable };
+}
+
+class RangeError {}

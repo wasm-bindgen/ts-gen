@@ -102,6 +102,32 @@ impl Overload {
     }
 }
 
+/// The interfaces a class implements.
+#[derive(Default)]
+struct Implemented<'a> {
+    /// As the IR names them.
+    implements: Vec<abi::TypeRef>,
+    /// As the source does, whose members the class is given.
+    of: Vec<&'a Heritage>,
+    /// The class it extends, as the source names it.
+    inherited: Vec<&'a Heritage>,
+}
+
+/// The property of an object an instance member is, by its JS name; none
+/// for a static and a constructor.
+fn slot(m: &Member) -> Option<String> {
+    match m {
+        Member::Getter(g) => Some(g.js_name.clone()),
+        Member::Setter(s) => Some(s.js_name.clone()),
+        Member::Method(m) => Some(m.js_name.clone()),
+        Member::IndexSignature(_) => Some("[index]".into()),
+        Member::Constructor(_)
+        | Member::StaticGetter(_)
+        | Member::StaticSetter(_)
+        | Member::StaticMethod(_) => None,
+    }
+}
+
 /// What a member is, for building it from variants.
 #[derive(Clone)]
 pub(crate) enum Form {
@@ -110,7 +136,7 @@ pub(crate) enum Form {
     Set(String),
 }
 
-impl Lowerer<'_> {
+impl<'a> Lowerer<'a> {
     fn this_type(
         &self,
         id: TypeId,
@@ -163,11 +189,7 @@ impl Lowerer<'_> {
         if let Some(own) = signature.filter(|own| !own.is_empty()) {
             cx.subst = std::rc::Rc::new(self.ctor_tparams(own, &cx, false));
         }
-        let extends = c
-            .extends
-            .iter()
-            .filter_map(|h| self.parent(&h.type_ref, &cx.at(h.scope)))
-            .collect();
+        let (extends, implemented) = self.heritage(id, &cx);
         let members = c
             .members
             .iter()
@@ -177,9 +199,20 @@ impl Lowerer<'_> {
         for m in members {
             self.member(m, &c.members, &cx, &mut out);
         }
-        for m in self.symbol_members(id, &c.js_name) {
-            self.member(&m, &[], &cx, &mut out);
+        let keyed = self.symbol_members(id, &c.js_name);
+        for m in &keyed {
+            self.member(m, &[], &cx, &mut out);
         }
+        // What the class it extends has, it has by its prototype chain.
+        let mut seen = HashSet::from([id]);
+        for h in &implemented.inherited {
+            self.inherits(h, &mut seen, 0);
+        }
+        let mut taken: HashSet<String> = c.members.iter().chain(&keyed).filter_map(slot).collect();
+        for h in &implemented.of {
+            self.implement(h, &cx, &mut seen, &mut taken, &mut out, 0);
+        }
+        let implements = implemented.implements;
         symbol_keys(&mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let out = out.into_iter().map(|o| o.member).collect();
@@ -190,8 +223,181 @@ impl Lowerer<'_> {
             export: false,
             name: self.info[&id].name.clone(),
             tparams,
-            extends,
+            extends: extends.into_iter().collect(),
+            implements,
             members: out,
+        }
+    }
+
+    /// The declaration a parent names, through the aliases that take no
+    /// arguments, with the arguments it's named at and where they're
+    /// written.
+    fn heritage_decl(&self, h: &'a Heritage) -> Option<(TypeId, &'a [TypeRef], ScopeId)> {
+        let gctx = self.gctx;
+        let (mut t, mut scope) = (&h.type_ref, h.scope);
+        for _ in 0..16 {
+            let TypeRef::Reference {
+                segments,
+                generic_args,
+            } = t
+            else {
+                return None;
+            };
+            let cx = Tcx::new(scope, &Place::default(), "");
+            let id = match segments.as_slice() {
+                // A class's `extends` holds a qualified name as one segment.
+                [one] if one.contains('.') => {
+                    let segments: Vec<String> = one.split('.').map(String::from).collect();
+                    self.resolve_id(&segments, &cx)
+                }
+                _ => self.resolve_id(segments, &cx),
+            };
+            let id = id.filter(|id| !gctx.builtin_type_ids.contains(id))?;
+            match &gctx.get_type(id).kind {
+                TypeKind::TypeAlias(a) if a.type_params.is_empty() => {
+                    (t, scope) = (&a.target, a.body_scope);
+                }
+                _ => return Some((id, generic_args, scope)),
+            }
+        }
+        None
+    }
+
+    /// The parents of the class `id` (IR.md §4): the class it extends, the
+    /// first of them that isn't an interface, and the interfaces it
+    /// implements, the rest. A second class is left out, as a class has
+    /// one prototype chain, and so is an interface of a `with` lib, whose
+    /// members the class isn't given.
+    fn heritage(&mut self, id: TypeId, cx: &Tcx) -> (Option<abi::TypeRef>, Implemented<'a>) {
+        let gctx = self.gctx;
+        let TypeKind::Class(c) = &gctx.get_type(id).kind else {
+            return Default::default();
+        };
+        let mut parents = Vec::new();
+        for h in &c.extends {
+            let Some(r) = self.parent(&h.type_ref, &cx.at(h.scope)) else {
+                continue;
+            };
+            let declared = self
+                .heritage_decl(h)
+                .map(|(id, ..)| &gctx.get_type(id).kind);
+            let kind = match declared {
+                Some(TypeKind::Class(_)) => Some(abi::ClassKind::Class),
+                Some(TypeKind::Interface(_)) => Some(abi::ClassKind::Interface),
+                Some(_) => None,
+                None => self.names_lib(h),
+            };
+            parents.push((h, r, kind, declared.is_some()));
+        }
+        let interface = Some(abi::ClassKind::Interface);
+        let base = parents
+            .iter()
+            .position(|(_, _, kind, _)| *kind != interface);
+        let mut out = Implemented::default();
+        let mut extends = None;
+        for (n, (h, r, kind, declared)) in parents.into_iter().enumerate() {
+            if Some(n) == base {
+                extends = Some(r);
+                out.inherited.push(h);
+            } else if kind != interface {
+                self.warn(format!(
+                    "`{}` extends `{}` after another class: a class has one prototype chain, so it is left out",
+                    c.js_name,
+                    h.type_ref.format_ts()
+                ));
+            } else if !declared {
+                self.warn(format!(
+                    "`{}` implements `{}`, an interface of a lib: its members aren't the class's, so it is left out",
+                    c.js_name,
+                    h.type_ref.format_ts()
+                ));
+            } else if !out.implements.contains(&r) {
+                out.implements.push(r);
+                out.of.push(h);
+            }
+        }
+        (extends, out)
+    }
+
+    /// The parent `h` and all it extends, into `seen`.
+    fn inherits(&self, h: &'a Heritage, seen: &mut HashSet<TypeId>, depth: usize) {
+        let gctx = self.gctx;
+        let Some((id, ..)) = self.heritage_decl(h) else {
+            return;
+        };
+        if depth > 32 || !seen.insert(id) {
+            return;
+        }
+        let parents = match &gctx.get_type(id).kind {
+            TypeKind::Class(c) => &c.extends,
+            TypeKind::Interface(i) => &i.extends,
+            _ => return,
+        };
+        for parent in parents {
+            self.inherits(parent, seen, depth + 1);
+        }
+    }
+
+    /// The members of the interface `h` names, and of what it extends, as
+    /// those of the class that implements it (IR.md §4): read in the
+    /// interface's scope at the arguments it's implemented at, and written
+    /// where the class is. A declaration in `seen` has given its own, or
+    /// the class has them by its prototype chain. A name in `taken` is the
+    /// class's own, or an earlier interface's: one declaration gives all a
+    /// name's overloads.
+    fn implement(
+        &mut self,
+        h: &'a Heritage,
+        cx: &Tcx,
+        seen: &mut HashSet<TypeId>,
+        taken: &mut HashSet<String>,
+        out: &mut Vec<Overload>,
+        depth: usize,
+    ) {
+        let gctx = self.gctx;
+        let Some((id, args, scope)) = self.heritage_decl(h) else {
+            return;
+        };
+        if depth > 32 || !seen.insert(id) {
+            return;
+        }
+        let (js_name, type_params, body_scope, members, parents) = match &gctx.get_type(id).kind {
+            TypeKind::Interface(i) => (
+                &i.js_name,
+                &i.type_params,
+                i.body_scope,
+                &i.members,
+                &i.extends,
+            ),
+            TypeKind::Class(c) => (
+                &c.js_name,
+                &c.type_params,
+                c.body_scope,
+                &c.members,
+                &c.extends,
+            ),
+            _ => return,
+        };
+        let mut subst = self.bind(type_params, args, body_scope, &cx.at(scope), None);
+        subst.retain(|name, _| type_params.iter().any(|p| p.name == *name));
+        let pcx = Tcx {
+            scope: body_scope,
+            owner: Some(js_name.clone()),
+            subst: std::rc::Rc::new(subst),
+            ..cx.clone()
+        };
+        let keyed = self.symbol_members(id, js_name);
+        let mut named = Vec::new();
+        for m in members.iter().chain(&keyed) {
+            let Some(name) = slot(m) else { continue };
+            if !taken.contains(&name) {
+                self.member(m, members, &pcx, out);
+            }
+            named.push(name);
+        }
+        taken.extend(named);
+        for parent in parents {
+            self.implement(parent, &pcx, seen, taken, out, depth + 1);
         }
     }
 
@@ -213,10 +419,11 @@ impl Lowerer<'_> {
                 .map(|p| (p.name.clone(), abi::Type::Any))
                 .collect(),
         );
-        let extends = c
+        let extends: Vec<abi::TypeRef> = c
             .extends
-            .iter()
-            .filter_map(|h| self.parent(&h.type_ref, &cx.at(h.scope)))
+            .first()
+            .and_then(|h| self.parent(&h.type_ref, &cx.at(h.scope)))
+            .into_iter()
             .collect();
         let mut out = Vec::new();
         for m in &c.members {
@@ -227,7 +434,7 @@ impl Lowerer<'_> {
         // An instance of a class with an imported base is constructed
         // through JS (`tw:new`), by a declared constructor. A base-less one
         // is constructed natively.
-        if c.extends.is_some()
+        if !extends.is_empty()
             && !members
                 .iter()
                 .any(|m| matches!(m.kind, abi::MemberKind::New(_)))
@@ -248,6 +455,7 @@ impl Lowerer<'_> {
             name: c.name.clone(),
             tparams: Vec::new(),
             extends,
+            implements: Vec::new(),
             members,
         }
     }
@@ -314,6 +522,7 @@ impl Lowerer<'_> {
             name: self.info[&id].name.clone(),
             tparams,
             extends,
+            implements: Vec::new(),
             members: out,
         }
     }
@@ -527,7 +736,7 @@ impl Lowerer<'_> {
         match &self.gctx.get_type(id).kind {
             TypeKind::Class(c) => {
                 names(&c.members, out);
-                if let Some(parent) = &c.extends {
+                for parent in &c.extends {
                     self.declared_by(parent, seen, out);
                 }
             }
@@ -795,6 +1004,7 @@ impl Lowerer<'_> {
             name: self.info[&id].name.clone(),
             tparams,
             extends: Vec::new(),
+            implements: Vec::new(),
             members: out,
         }
     }

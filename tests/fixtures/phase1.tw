@@ -38,8 +38,9 @@ namespace NodeJS {
   }
 }
 
-class Stream extends NodeJS.EventEmitter {
+class Stream implements NodeJS.EventEmitter {
   pipe(destination: Stream): Stream throws;
+  on(event: str, listener: fn() -> Any): Stream throws;
 }
 
 class Counter {

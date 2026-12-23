@@ -70,7 +70,7 @@ impl Pass<'_> {
         match &mut kind {
             TypeKind::Class(c) => {
                 self.type_params(&mut c.type_params, c.body_scope);
-                if let Some(parent) = &mut c.extends {
+                for parent in &mut c.extends {
                     parent.type_ref = self.ty(&parent.type_ref, parent.scope);
                 }
                 self.members(&mut c.members);

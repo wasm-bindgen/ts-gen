@@ -428,7 +428,7 @@ impl<'a> Reach<'_, 'a> {
                     let cx = cx.with_class(c);
                     if before.is_none() {
                         self.tparams(&c.tparams, &cx);
-                        for parent in &c.extends {
+                        for parent in c.extends.iter().chain(&c.implements) {
                             self.ty(&Type::Named(parent.clone()), &cx);
                         }
                         for (element, t) in c.assoc.iter().flat_map(|a| &a.rows) {

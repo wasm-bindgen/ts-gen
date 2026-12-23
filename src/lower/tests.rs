@@ -492,7 +492,7 @@ fn split_interface_lowers_alike_wherever_its_var_falls() {
 
 interface Ev {}
 
-class ME<T = Any> extends Ev {
+class ME<T = Any> implements Ev {
   new(data: T) throws;
   get data(): T;
   more() throws;
@@ -6068,11 +6068,11 @@ fn a_construct_signatures_instance_reads_its_type_parameter_as_the_constructor_d
          declare const bounded: { new <U extends Shape>(value: U): Stub<U> };
          declare const boxed: { new <T>(value: T): { value: T; get(): T } };");
     assert!(
-        out.contains("class rpcStub extends Stub<Any> {\n  new(value: Any) throws;\n}"),
+        out.contains("class rpcStub implements Stub<Any> {\n  new(value: Any) throws;\n  get value(): Any;\n  set value(value: Any);\n}"),
         "{out}"
     );
     assert!(
-        out.contains("class bounded extends Stub<Shape> {\n  new(value: Shape) throws;\n}"),
+        out.contains("class bounded implements Stub<Shape> {\n  new(value: Shape) throws;\n  get value(): Shape;\n  set value(value: Shape);\n}"),
         "{out}"
     );
     assert!(
@@ -7415,4 +7415,234 @@ declare namespace C { function make(): C; }
         &["  @feature(\"extra\")", "  static make(): C throws;"],
     );
     assert!(!out.contains("namespace"), "{out}");
+}
+
+/// The declaration of the class `name` in `text`, to its closing brace.
+fn class_of<'t>(text: &'t str, name: &str) -> &'t str {
+    let at = [" ", "<"]
+        .iter()
+        .find_map(|after| text.find(&format!("class {name}{after}")))
+        .unwrap_or_else(|| panic!("no class {name} in\n{text}"));
+    let end = text[at..].find("\n}").unwrap();
+    &text[at..at + end + 2]
+}
+
+const CTOR: &str = "{ prototype: C; new (): C }";
+
+#[test]
+fn a_class_extends_its_first_class_and_implements_the_rest() {
+    // TypeScript writes a class and a mixin alike, and in any order.
+    let text = ir(&format!(
+        "interface Mixin {{ mix(): void; }}
+         interface Other {{ readonly other: string; }}
+         declare class Base {{ base(): void; }}
+         interface C extends Mixin, Base, Other {{ own(): void; }}
+         declare var C: {CTOR};"
+    ));
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C extends Base implements Mixin, Other {\n  new() throws;\n  own() throws;\n  mix() throws;\n  get other(): str;\n}"
+    );
+    // No parent is a class.
+    let text = ir(&format!(
+        "interface Mixin {{ mix(): void; }}
+         interface C extends Mixin {{}}
+         declare var C: {CTOR};"
+    ));
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C implements Mixin {\n  new() throws;\n  mix() throws;\n}"
+    );
+    // A class declaration's parent comes before those of an interface
+    // merged into it.
+    let text = ir("interface Mixin { mix(): void; }
+         declare class Base {}
+         interface C extends Mixin {}
+         declare class C extends Base {}");
+    assert!(
+        text.contains("class C extends Base implements Mixin {"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_second_class_is_left_out() {
+    let (module, gctx) = crate::parse_source(
+        &format!(
+            "declare class A {{ a(): void; }}
+             declare class B {{ b(): void; }}
+             interface C extends A, B {{}}
+             declare var C: {CTOR};"
+        ),
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C extends A {\n  new() throws;\n}"
+    );
+    assert!(
+        lowered.diagnostics.iter().any(|d| d
+            == "`C` extends `B` after another class: a class has one prototype chain, so it is left out"),
+        "{:?}",
+        lowered.diagnostics
+    );
+}
+
+#[test]
+fn a_name_is_taken_from_one_declaration() {
+    // The class's own, then the first interface to name it: every
+    // overload of the name, and none of another's.
+    let text = ir(&format!(
+        "interface First {{ go(a: string): void; go(a: string, b: number): void; both: string; }}
+         interface Second {{ go(n: boolean): void; both: number; second(): void; own(n: number): void; }}
+         interface C extends First, Second {{ own(): string; }}
+         declare var C: {CTOR};"
+    ));
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C implements First, Second {\n  new() throws;\n  own(): str throws;\n  go(a: str) throws;\n  go(a: str, b: f64) throws;\n  get both(): str;\n  set both(value: str);\n  second() throws;\n}"
+    );
+}
+
+#[test]
+fn an_implemented_interfaces_arguments_are_its_members() {
+    let text = ir(&format!(
+        "interface Box<T, U = boolean> {{ value: T; map(f: (value: T) => U): this; of<T>(value: T): T; }}
+         interface Deep<V> extends Box<V[]> {{ deep: V; }}
+         interface C<X> extends Deep<X>, Box<string, number> {{}}
+         declare var C: {CTOR};"
+    ));
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C<X> implements Deep<X>, Box<Str, F64> {\n  new() throws;\n  get deep(): X;\n  set deep(value: X);\n  get value(): arr<X>;\n  set value(value: arr<X>);\n  map(f: fn(arr<X>) -> bool): C<X> throws;\n  of<T>(value: T): T throws;\n}"
+    );
+}
+
+#[test]
+fn what_the_class_it_extends_has_is_not_copied() {
+    let text = ir(&format!(
+        "interface Mixin {{ mix(): void; }}
+         interface More extends Mixin {{ more(): void; }}
+         declare class Base {{}}
+         interface Base extends Mixin {{}}
+         interface Mid extends Base {{}}
+         declare var Mid: {{ prototype: Mid; new (): Mid }};
+         interface C extends Mid, Mixin, More {{}}
+         declare var C: {CTOR};"
+    ));
+    assert_eq!(
+        class_of(&text, "Base"),
+        "class Base implements Mixin {\n  mix() throws;\n}"
+    );
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C extends Mid implements Mixin, More {\n  new() throws;\n  more() throws;\n}"
+    );
+}
+
+#[test]
+fn an_annotation_holds_on_each_copy() {
+    let text = ir(&format!(
+        "interface Mixin {{
+           /** @throws {{TypeError}} */
+           parse(text: string): number;
+           /** @tw-abi u8 */
+           readonly level: number;
+         }}
+         interface C extends Mixin {{}}
+         declare var C: {CTOR};"
+    ));
+    let class = class_of(&text, "C");
+    assert!(
+        class.contains("parse(text: str): f64 throws TypeErr;"),
+        "{text}"
+    );
+    assert!(class.contains("get level(): u8;"), "{text}");
+}
+
+#[test]
+fn a_copy_is_written_where_the_class_is() {
+    let text = ir("declare namespace a {
+           interface Item {}
+           interface Mixin { item(): Item; }
+         }
+         declare namespace b {
+           interface Item {}
+           interface C extends a.Mixin {}
+           var C: { prototype: C; new (): C };
+         }");
+    assert!(
+        text.contains(
+            "  class C implements a.Mixin {\n    new() throws;\n    item(): a.Item throws;\n  }"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_lib_root_has_the_members_of_an_interface_the_lib_leaves_out() {
+    let (module, gctx) = crate::parse_source(
+        &format!(
+            "interface Mixin {{ mix(): void; }}
+             interface C extends Mixin {{}}
+             declare var C: {CTOR};"
+        ),
+        None,
+    )
+    .unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: vec!["C".to_string()],
+        }),
+        ..Options::default()
+    };
+    let text = printed(&lower_with(&module, &gctx, &opts));
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C implements Mixin {\n  new() throws;\n  mix() throws;\n}"
+    );
+    assert!(text.contains("interface Mixin {}"), "{text}");
+}
+
+#[test]
+fn a_libs_class_is_extended_and_its_interface_left_out() {
+    let (module, gctx) = crate::parse_source(
+        "interface Mixin { mix(): void; }
+         declare class Base { base(): void; }",
+        None,
+    )
+    .unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: ["Mixin", "Base"].map(String::from).to_vec(),
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    let (module, gctx) = crate::parse_source(
+        &format!("interface C extends Mixin, Base {{}} declare var C: {CTOR};"),
+        None,
+    )
+    .unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let text = ts_gen_abi::text::print(&lowered.ir);
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C extends Base {\n  new() throws;\n}"
+    );
+    assert!(
+        lowered.diagnostics.iter().any(|d| d
+            == "`C` implements `Mixin`, an interface of a lib: its members aren't the class's, so it is left out"),
+        "{:?}",
+        lowered.diagnostics
+    );
 }

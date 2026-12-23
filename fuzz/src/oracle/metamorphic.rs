@@ -235,7 +235,7 @@ fn types(items: &mut [Decl], f: &mut dyn FnMut(&mut Type, &[String])) {
             Decl::Class(c) => {
                 let scope = names(&[], &c.tparams);
                 tparams(&mut c.tparams, &scope, f);
-                for parent in &mut c.extends {
+                for parent in c.extends.iter_mut().chain(&mut c.implements) {
                     parent.args.iter_mut().for_each(|t| f(t, &scope));
                 }
                 for a in &mut c.assoc {

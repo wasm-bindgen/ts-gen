@@ -672,10 +672,10 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
             Some(other @ ast::TSType::TSTypeReference(_)) => {
                 let parent = convert_ts_type_scoped(other, scope, &mut self.parse_ctx());
                 if parent.as_ident() != Some(name) {
-                    c.extends = Some(ir::Heritage {
+                    c.extends = vec![ir::Heritage {
                         type_ref: parent,
                         scope,
-                    });
+                    }];
                     c.body_scope = scope;
                 }
             }
@@ -703,7 +703,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 name: name.to_string(),
                 js_name: name.to_string(),
                 type_params: vec![],
-                extends: None,
+                extends: Vec::new(),
                 is_abstract: false,
                 members,
                 body_scope: dcx.scope,

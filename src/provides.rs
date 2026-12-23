@@ -393,7 +393,7 @@ impl Members<'_> {
                         })
                         .cloned()
                         .collect(),
-                    c.extends.iter().cloned().collect(),
+                    c.extends.clone(),
                 ),
                 _ => continue,
             };

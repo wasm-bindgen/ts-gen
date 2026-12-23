@@ -288,7 +288,7 @@ fn register_type(
                 name: name_str.clone(),
                 js_name: name_str.clone(),
                 type_params: vec![],
-                extends: None,
+                extends: Vec::new(),
                 is_abstract: false,
                 members: vec![],
                 body_scope: scope,

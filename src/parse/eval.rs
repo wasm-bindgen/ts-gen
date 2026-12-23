@@ -1726,7 +1726,7 @@ impl<'g> Eval<'g> {
         }
         let (members, extends): (&[Member], Vec<crate::ir::Heritage>) = match &*kind {
             TypeKind::Interface(i) => (&i.members, i.extends.clone()),
-            TypeKind::Class(c) => (&c.members, c.extends.iter().cloned().collect()),
+            TypeKind::Class(c) => (&c.members, c.extends.clone()),
             TypeKind::TypeAlias(a) => {
                 let target = a.target.clone();
                 return self.shape(&target, body_scope, &bound_env, dest, place);

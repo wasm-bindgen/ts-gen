@@ -76,7 +76,7 @@ impl<T: ::wasm_bindgen::JsGeneric> From<MessageEventInit<T>> for MessageEventIni
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MessageEvent<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -113,6 +113,8 @@ extern "C" {
         r#type: &str,
         bubbles: bool,
     ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T: ::wasm_bindgen::JsGeneric>(this: &MessageEvent<T>) -> String;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -259,7 +261,7 @@ impl<R: ::wasm_bindgen::JsGeneric> ReadableStream<R> {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Leading<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -278,10 +280,12 @@ extern "C" {
     pub fn close<T: ::wasm_bindgen::JsGeneric>(this: &Leading<T>);
     #[wasm_bindgen(method, catch, js_name = "close")]
     pub fn try_close<T: ::wasm_bindgen::JsGeneric>(this: &Leading<T>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T: ::wasm_bindgen::JsGeneric>(this: &Leading<T>) -> String;
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Renamed<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -292,10 +296,12 @@ extern "C" {
     pub fn more<T: ::wasm_bindgen::JsGeneric>(this: &Renamed<T>);
     #[wasm_bindgen(method, catch, js_name = "more")]
     pub fn try_more<T: ::wasm_bindgen::JsGeneric>(this: &Renamed<T>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T: ::wasm_bindgen::JsGeneric>(this: &Renamed<T>) -> String;
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Plain;
     #[wasm_bindgen(constructor, catch)]
@@ -306,10 +312,12 @@ extern "C" {
     pub fn more(this: &Plain);
     #[wasm_bindgen(method, catch, js_name = "more")]
     pub fn try_more(this: &Plain) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_(this: &Plain) -> String;
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Named<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -320,13 +328,15 @@ extern "C" {
     pub fn more<T: ::wasm_bindgen::JsGeneric>(this: &Named<T>);
     #[wasm_bindgen(method, catch, js_name = "more")]
     pub fn try_more<T: ::wasm_bindgen::JsGeneric>(this: &Named<T>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T: ::wasm_bindgen::JsGeneric>(this: &Named<T>) -> String;
 }
 pub mod streams {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = super :: Event , extends = Object , js_namespace = "Streams")]
+        # [wasm_bindgen (extends = Object , extends = super :: Event , js_namespace = "Streams")]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Chunk<T: ::wasm_bindgen::JsGeneric = JsValue>;
         #[wasm_bindgen(constructor, js_namespace = "Streams", catch)]
@@ -337,6 +347,8 @@ pub mod streams {
         pub fn more<T: ::wasm_bindgen::JsGeneric>(this: &Chunk<T>);
         #[wasm_bindgen(method, catch, js_name = "more")]
         pub fn try_more<T: ::wasm_bindgen::JsGeneric>(this: &Chunk<T>) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "type")]
+        pub fn type_<T: ::wasm_bindgen::JsGeneric>(this: &Chunk<T>) -> String;
     }
 }
 #[wasm_bindgen(private)]

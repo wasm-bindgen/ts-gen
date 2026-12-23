@@ -208,7 +208,7 @@ impl Names<'_> {
                     let cx = cx.with_class(c);
                     self.meta(&c.meta, &cx);
                     self.tparams(&c.tparams, &cx);
-                    for parent in &c.extends {
+                    for parent in c.extends.iter().chain(&c.implements) {
                         self.path(&parent.path, &cx);
                         parent.args.iter().for_each(|t| self.ty(t, &cx));
                     }

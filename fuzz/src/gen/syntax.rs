@@ -139,6 +139,13 @@ impl Syntax<'_, '_> {
             extends: (0..self.src.count(2))
                 .map(|_| self.typeref(false))
                 .collect(),
+            // The text reads `implements` of a class alone.
+            implements: match kind {
+                ClassKind::Class => (0..self.src.count(2))
+                    .map(|_| self.typeref(false))
+                    .collect(),
+                ClassKind::Interface => Vec::new(),
+            },
             assoc: (0..self.src.count(1))
                 .map(|_| Assoc {
                     meta: self.meta(),

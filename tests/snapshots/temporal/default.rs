@@ -565,7 +565,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = DateTimeLikeObject , extends = Object , is_type_of = { timeZone })]
+        # [wasm_bindgen (extends = DateTimeLikeObject , extends = DateLikeObject , extends = TimeLikeObject , extends = Object , is_type_of = { timeZone })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeLikeObject;
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
@@ -3611,7 +3611,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = ToStringRoundingOptionsWithFractionalSeconds , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = ToStringRoundingOptionsWithFractionalSeconds , extends = ToStringRoundingOptions < JsString > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainTimeToStringOptions;
     }
@@ -5240,7 +5240,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = PlainDateToStringOptions , extends = PlainTimeToStringOptions , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = PlainDateToStringOptions , extends = PlainTimeToStringOptions , extends = ToStringRoundingOptionsWithFractionalSeconds < JsString > , extends = ToStringRoundingOptions < JsString > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainDateTimeToStringOptions;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
@@ -7168,7 +7168,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = PlainDateTimeToStringOptions , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = PlainDateTimeToStringOptions , extends = PlainDateToStringOptions , extends = PlainTimeToStringOptions , extends = ToStringRoundingOptionsWithFractionalSeconds < JsString > , extends = ToStringRoundingOptions < JsString > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeToStringOptions;
         #[wasm_bindgen(method, getter)]
@@ -8910,7 +8910,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = DurationRelativeToOptions , extends = RoundingOptionsWithLargestUnit , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = DurationRelativeToOptions , extends = RoundingOptionsWithLargestUnit < JsString > , extends = RoundingOptions < JsString > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationRoundingOptions;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
@@ -9030,7 +9030,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = ToStringRoundingOptionsWithFractionalSeconds , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = ToStringRoundingOptionsWithFractionalSeconds , extends = ToStringRoundingOptions < JsString > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationToStringOptions;
     }
@@ -9894,7 +9894,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = PlainTimeToStringOptions , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = PlainTimeToStringOptions , extends = ToStringRoundingOptionsWithFractionalSeconds < JsString > , extends = ToStringRoundingOptions < JsString > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type InstantToStringOptions;
         #[wasm_bindgen(method, getter, js_name = "timeZone")]

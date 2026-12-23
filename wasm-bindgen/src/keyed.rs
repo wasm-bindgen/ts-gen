@@ -363,7 +363,10 @@ impl<'a> Gen<'a> {
                 _ => continue,
             };
             let cx = class.map_or(cx.clone(), |c| cx.with_class(c));
-            for e in class.iter().flat_map(|c| &c.extends) {
+            for e in class
+                .iter()
+                .flat_map(|c| c.extends.iter().chain(&c.implements))
+            {
                 given(&Type::Named(e.clone()), &cx);
             }
             for m in members {

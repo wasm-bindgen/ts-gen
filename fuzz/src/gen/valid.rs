@@ -297,6 +297,8 @@ struct World {
     optional: Vec<(usize, usize)>,
     /// Each recursive alias an enum's arm holds, with the enum.
     holders: Vec<(usize, usize)>,
+    /// Each class written so far, with the classes it extends, in order.
+    filled: Vec<(Class, Vec<usize>)>,
 }
 
 impl World {
@@ -395,20 +397,94 @@ fn named(path: Path, args: Vec<Type>) -> Type {
 
 /// `t` with each path in it as `path` has it.
 fn repathed(t: &Type, path: &dyn Fn(&Path) -> Path) -> Type {
-    let list = |ts: &[Type]| ts.iter().map(|t| repathed(t, path)).collect();
+    placed(t, &BTreeMap::new(), path)
+}
+
+/// `t` with each type parameter of `args` as its argument, and each other
+/// path in it as `path` has it.
+fn placed(t: &Type, args: &BTreeMap<String, Type>, path: &dyn Fn(&Path) -> Path) -> Type {
+    let list = |ts: &[Type]| ts.iter().map(|t| placed(t, args, path)).collect();
     t.map(&|t| match t {
-        Type::Named(r) => Some(named(path(&r.path), list(&r.args))),
-        Type::Future(value, error) => {
-            Some(Type::Future(Box::new(repathed(value, path)), path(error)))
+        Type::Named(r) => {
+            let arg = match r.path.segments.as_slice() {
+                [name] if r.path.base == Base::Lexical && r.args.is_empty() => args.get(name),
+                _ => None,
+            };
+            Some(match arg {
+                Some(arg) => arg.clone(),
+                None => named(path(&r.path), list(&r.args)),
+            })
         }
+        Type::Future(value, error) => Some(Type::Future(
+            Box::new(placed(value, args, path)),
+            path(error),
+        )),
         Type::Fn(f) => Some(Type::Fn(Box::new(FnType {
             params: list(&f.params),
             rest: f.rest,
-            result: repathed(&f.result, path),
+            result: placed(&f.result, args, path),
             throws: f.throws.as_ref().map(path),
         }))),
         _ => None,
     })
+}
+
+/// The property of an instance a member is (§4): its symbol's, or its JS
+/// name. A static and a constructor are none.
+fn slot(m: &Member) -> Option<String> {
+    if m.is_static || matches!(m.kind, MemberKind::New(_)) {
+        return None;
+    }
+    let js = &m.meta.attrs.js;
+    match js.symbol() {
+        Some(symbol) => Some(format!("@@{symbol}")),
+        None => js.rename().or(m.kind.name()).map(str::to_string),
+    }
+}
+
+/// `m`, a member of an interface, as a class implementing it declares it:
+/// [`placed`]. A type parameter of its own that takes a declaration's name
+/// is `M`, which no argument names.
+fn conformed(m: &Member, args: &BTreeMap<String, Type>, path: &dyn Fn(&Path) -> Path) -> Member {
+    let (mut m, mut args) = (m.clone(), args.clone());
+    for p in &mut m.tparams {
+        if p.name != "M" && p.name != "K" {
+            args.insert(
+                std::mem::replace(&mut p.name, "M".into()),
+                Type::named(["M"]),
+            );
+        }
+    }
+    let place = |t: &Type| placed(t, &args, path);
+    for p in &mut m.tparams {
+        p.bound = p.bound.take().map(|b| match b {
+            Bound::Subtype(t) => Bound::Subtype(place(&t)),
+            Bound::KeyOf(t) => Bound::KeyOf(place(&t)),
+            Bound::In(ts) => Bound::In(ts.iter().map(place).collect()),
+        });
+        p.default = p.default.as_ref().map(place);
+    }
+    for p in &mut m.params {
+        p.ty = place(&p.ty);
+    }
+    m.result = place(&m.result);
+    m.throws = m.throws.as_ref().map(path);
+    m
+}
+
+/// Whether an export can be `m`, which was written as an import: it has no
+/// view and no `@once` callback, and its template reads through no
+/// parameter (§7).
+fn incoming(m: &Member) -> bool {
+    let view = |t: &Type| {
+        let mut view = false;
+        t.walk(&mut |t| view |= matches!(t, Type::View { .. }));
+        view
+    };
+    let through = |e: &Expr| matches!(e, Expr::Ref { path, .. } if path.len() > 1);
+    let outgoing = |p: &Param| p.once || p.unshared || view(&p.ty);
+    let template = m.meta.attrs.js.args();
+    !m.params.iter().any(outgoing) && !template.is_some_and(|es| es.iter().any(through))
 }
 
 fn meta() -> Meta {
@@ -1324,6 +1400,7 @@ impl Valid<'_, '_> {
             name: self.world.classes[c].name.clone(),
             tparams: Vec::new(),
             extends: Vec::new(),
+            implements: Vec::new(),
             assoc: Vec::new(),
             members,
         }
@@ -1374,10 +1451,90 @@ impl Valid<'_, '_> {
         JsEntry::Instance(preds)
     }
 
+    /// Whether `t`, an argument an interface is implemented at, stands
+    /// wherever its type parameter is written: under an empty, as an
+    /// element and a bounded argument, and in an alias's arguments, which
+    /// take no alias and no payload enum.
+    fn stands(&self, t: &Type, scope: &[String]) -> bool {
+        let param = |r: &TypeRef| match r.path.segments.as_slice() {
+            [name] => r.path.base == Base::Lexical && scope.contains(name),
+            _ => false,
+        };
+        // Each declaration has a name of its own.
+        let declared = |r: &TypeRef| {
+            let name = r.path.segments.last();
+            let alias = |a: &AliasSig| Some(&a.name) == name;
+            let payload = |e: &EnumSig| {
+                Some(&e.name) == name && matches!(e.shape, Shape::Payload | Shape::Apart)
+            };
+            !self.world.aliases.iter().any(alias) && !self.world.enums.iter().any(payload)
+        };
+        let mut stands = matches!(
+            t,
+            Type::Any | Type::StrBox | Type::Scalar(_) | Type::Named(_)
+        );
+        t.walk(&mut |t| {
+            stands &= match t {
+                Type::Unit => false,
+                Type::Named(r) => param(r) || declared(r),
+                _ => true,
+            }
+        });
+        stands
+    }
+
+    /// The instance members of the interface `p` at `args`, and of what it
+    /// extends, for a class of the type parameters `scope` to declare
+    /// (§4): each that is a property `has` lacks, with the arguments
+    /// written in. An argument that doesn't stand where a member writes
+    /// its parameter is `Any`, as the parameter erased.
+    fn conform(
+        &self,
+        p: usize,
+        args: &[Type],
+        scope: &[String],
+        (seen, has): (&mut Vec<usize>, &mut Vec<String>),
+        out: &mut Vec<Member>,
+    ) {
+        if seen.contains(&p) {
+            return;
+        }
+        seen.push(p);
+        let (class, parents) = &self.world.filled[p];
+        let own: Vec<String> = class.tparams.iter().map(|p| p.name.clone()).collect();
+        let args: BTreeMap<String, Type> = own.iter().cloned().zip(args.iter().cloned()).collect();
+        // What else a member names, it names past a type parameter of the
+        // class (§4).
+        let path = |p: &Path| match p.segments.as_slice() {
+            [name] if p.base == Base::Lexical && scope.contains(name) => {
+                Path::rooted([name.as_str()])
+            }
+            _ => p.clone(),
+        };
+        // Overloads are one property.
+        let had = has.clone();
+        for m in &class.members {
+            if let Some(slot) = slot(m).filter(|s| !had.contains(s)) {
+                has.push(slot);
+                out.push(conformed(m, &args, &path));
+            }
+        }
+        for (parent, r) in parents.iter().zip(&class.extends) {
+            let erased = |t: &Type| match self.stands(t, &own) {
+                true => placed(t, &args, &path),
+                false => Type::Any,
+            };
+            let args: Vec<Type> = r.args.iter().map(erased).collect();
+            self.conform(*parent, &args, scope, (seen, has), out);
+        }
+    }
+
     fn class(&mut self, c: usize) -> Class {
         let sig = &self.world.classes[c];
         if sig.map {
-            return self.map(c);
+            let map = self.map(c);
+            self.world.filled.push((map.clone(), Vec::new()));
+            return map;
         }
         let (kind, export, home) = (sig.kind, sig.export, sig.home);
         let name = sig.name.clone();
@@ -1390,22 +1547,31 @@ impl Valid<'_, '_> {
             false => Role::Import,
         };
         // Parents are imported classes declared before this one, so the
-        // hierarchy has no cycle. An exported class extends at most one,
-        // and no interface (§17).
-        let mut extends = Vec::new();
+        // hierarchy has no cycle. A class extends one class, an exported
+        // one too (§17), and implements the interfaces (§4).
+        let (mut extends, mut bases) = (Vec::new(), Vec::new());
+        let mut interfaces: Vec<(usize, TypeRef)> = Vec::new();
         for _ in 0..self.src.count(if export { 1 } else { 2 }) {
             if c == 0 {
                 break;
             }
             let p = self.src.below(c);
             let parent = &self.world.classes[p];
-            if parent.export || export && parent.kind != ClassKind::Class {
+            if parent.export {
                 continue;
             }
-            if let Type::Named(r) = self.class_ref(p, &scope) {
-                if !extends.contains(&r) {
-                    extends.push(r);
+            let implemented = kind == ClassKind::Class && parent.kind == ClassKind::Interface;
+            let Type::Named(r) = self.class_ref(p, &scope) else {
+                continue;
+            };
+            if implemented {
+                if !interfaces.iter().any(|(_, i)| *i == r) {
+                    interfaces.push((p, r));
                 }
+            } else if !extends.contains(&r) && (kind == ClassKind::Interface || extends.is_empty())
+            {
+                extends.push(r);
+                bases.push(p);
             }
         }
         // A module's unexported declaration has no JS value to construct
@@ -1461,6 +1627,32 @@ impl Valid<'_, '_> {
         }
         self.shadow.clear();
         self.owner = None;
+        // A class has the properties of the classes above it, and declares
+        // those of what it implements. This takes nothing from the source.
+        let mut has: Vec<String> = members.iter().filter_map(slot).collect();
+        let mut above = bases.first().filter(|_| kind == ClassKind::Class);
+        while let Some(&p) = above {
+            let (parent, higher) = &self.world.filled[p];
+            has.extend(parent.members.iter().filter_map(slot));
+            above = higher.first();
+        }
+        let (mut seen, mut implements) = (Vec::new(), Vec::new());
+        for (p, r) in interfaces {
+            let erased = |t: &Type| match self.stands(t, &scope) {
+                true => t.clone(),
+                false => Type::Any,
+            };
+            let args: Vec<Type> = r.args.iter().map(erased).collect();
+            let (mut visited, mut had, mut declared) = (seen.clone(), has.clone(), Vec::new());
+            self.conform(p, &args, &scope, (&mut visited, &mut had), &mut declared);
+            // An exported class's members are exports.
+            if export && !declared.iter().all(incoming) {
+                continue;
+            }
+            (seen, has) = (visited, had);
+            members.extend(declared);
+            implements.push(r);
+        }
         // An imported class or interface may state its own test (§4).
         let meta = match !export && self.next.is_multiple_of(5) {
             true => {
@@ -1470,16 +1662,19 @@ impl Valid<'_, '_> {
             }
             false => meta(),
         };
-        Class {
+        let class = Class {
             meta,
             kind,
             export,
             name,
             tparams,
             extends,
+            implements,
             assoc: Vec::new(),
             members,
-        }
+        };
+        self.world.filled.push((class.clone(), bases));
+        class
     }
 
     fn enumeration(&mut self, e: usize) -> Enum {

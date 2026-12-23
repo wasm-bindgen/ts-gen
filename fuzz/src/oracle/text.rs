@@ -132,6 +132,7 @@ const WORDS: &[&str] = &[
     "interface",
     "enum",
     "extends",
+    "implements",
     "static",
     "get",
     "set",

@@ -59,10 +59,13 @@ pub fn convert_class_decl(
         .iter()
         .flat_map(|elem| convert_class_element(elem, Some(&name), body_scope, ctx))
         .collect();
-    let extends = extends.map(|type_ref| ir::Heritage {
-        type_ref,
-        scope: body_scope,
-    });
+    let extends = extends
+        .map(|type_ref| ir::Heritage {
+            type_ref,
+            scope: body_scope,
+        })
+        .into_iter()
+        .collect();
 
     Some(ir::ClassDecl {
         name,

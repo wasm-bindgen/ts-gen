@@ -506,6 +506,7 @@ fn slots(ty: &Type) -> Decl {
         name: "Slots".into(),
         tparams: Vec::new(),
         extends: Vec::new(),
+        implements: Vec::new(),
         assoc: Vec::new(),
         members: vec![
             element(JsEntry::Index, "observe", observe, Type::Unit),

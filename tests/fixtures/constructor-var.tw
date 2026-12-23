@@ -19,9 +19,10 @@ interface Socket {
   get readable(): bool;
 }
 
-class TcpSocket extends Socket {
+class TcpSocket implements Socket {
   new(address: str) throws;
   static get defaultPort(): f64;
+  get readable(): bool;
 }
 
 class Registry {

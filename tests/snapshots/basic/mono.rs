@@ -49,7 +49,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Body , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Body)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Response;
     #[wasm_bindgen(constructor, catch)]
@@ -103,12 +103,15 @@ extern "C" {
         url: impl ::wasm_bindgen::JsStringLike,
         status: f64,
     ) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , catch)]
-    pub fn json(any: &JsValue) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn json_with_response(any: &JsValue, maybe_init: &Response) -> Result<Response, JsValue>;
+    pub fn json_static(any: &JsValue) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn json_with_maybe_init(
+    pub fn json_static_with_response(
+        any: &JsValue,
+        maybe_init: &Response,
+    ) -> Result<Response, JsValue>;
+    # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
+    pub fn json_static_with_maybe_init(
         any: &JsValue,
         maybe_init: &ResponseInit,
     ) -> Result<Response, JsValue>;
@@ -132,6 +135,38 @@ extern "C" {
     pub fn url_js_string(this: &Response) -> JsString;
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &Response) -> Option<ReadableStream>;
+    #[wasm_bindgen(method, getter, js_name = "bodyUsed")]
+    pub fn body_used(this: &Response) -> bool;
+    #[doc = " Returns the body as an ArrayBuffer."]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
+    pub async fn array_buffer(this: &Response) -> Result<ArrayBuffer, JsValue>;
+    #[doc = " Returns the body as an ArrayBuffer."]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
+    pub fn array_buffer_promise(this: &Response) -> Promise<ArrayBuffer>;
+    #[wasm_bindgen(method, catch)]
+    pub async fn text(this: &Response) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "text")]
+    pub async fn text_js_string(this: &Response) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "text")]
+    pub fn text_promise(this: &Response) -> Promise<JsString>;
+    #[wasm_bindgen(method, catch)]
+    pub async fn json(this: &Response) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "json")]
+    pub fn json_promise(this: &Response) -> Promise;
+    #[wasm_bindgen(method, catch, js_name = "json")]
+    pub async fn json_typed<T>(this: &Response) -> Result<T, JsValue>
+    where
+        T: ::wasm_bindgen::convert::FromWasmAbi + 'static;
+    #[wasm_bindgen(method, catch, js_name = "json")]
+    pub fn json_typed_promise<T>(this: &Response) -> Promise<T>;
+    #[wasm_bindgen(method, catch)]
+    pub async fn blob(this: &Response) -> Result<Blob, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "blob")]
+    pub fn blob_promise(this: &Response) -> Promise<Blob>;
+    #[wasm_bindgen(method, catch, js_name = "formData")]
+    pub async fn form_data(this: &Response) -> Result<FormData, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "formData")]
+    pub fn form_data_promise(this: &Response) -> Promise<FormData>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

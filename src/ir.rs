@@ -961,8 +961,10 @@ pub struct ClassDecl {
     /// Original JS name (may differ from Rust name after case conversion).
     pub js_name: String,
     pub type_params: Vec<TypeParam>,
-    /// Immediate parent class.
-    pub extends: Option<Heritage>,
+    /// Its parents, in order: a class declaration's own, then those of
+    /// each interface merged into it. The lowering says which is the
+    /// class it extends, and the rest it implements.
+    pub extends: Vec<Heritage>,
     pub is_abstract: bool,
     pub members: Vec<Member>,
     /// Scope inside this class's body — child of the enclosing scope,

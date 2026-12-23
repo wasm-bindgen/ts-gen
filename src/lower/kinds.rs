@@ -635,7 +635,7 @@ impl<'a> Pass<'a> {
                 let site = Site::new(None, &c.name).wrote(None, wrote);
                 let mut out = c.clone();
                 out.tparams = self.tparams(&c.tparams, &site, &inner);
-                for r in &mut out.extends {
+                for r in out.extends.iter_mut().chain(&mut out.implements) {
                     r.args = r.args.iter().map(|t| self.arg(t, &inner, &site)).collect();
                 }
                 for a in &mut out.assoc {

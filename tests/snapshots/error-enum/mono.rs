@@ -16,7 +16,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = DomException , extends = Object)]
+    # [wasm_bindgen (extends = DomException , extends = Error , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QuotaError;
     #[wasm_bindgen(method, getter)]

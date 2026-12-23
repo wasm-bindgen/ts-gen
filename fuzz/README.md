@@ -58,7 +58,12 @@ text has no spelling for.
 from the validator's code: it declares every name first, then fills each
 declaration with types that only refer to what its position allows.
 A type parameter may take a declaration's name, which a path of one
-segment then names (§4). A unit arm's literal is a string, a boolean or
+segment then names (§4). A class extends one class and implements
+interfaces, an exported class too, and declares each property they and
+what they extend have that it and the classes above it lack, with the
+interface's type arguments written in, or `Any` for one that doesn't
+stand wherever a member writes its parameter (§4). A unit arm's literal
+is a string, a boolean or
 an integer, each once in an enum and its bases (§8). A carrier enum
 stands as a payload, an element
 and the parameter that tells two overloads apart (§7). An import's

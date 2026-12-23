@@ -1725,7 +1725,7 @@ mod tests {
         has(
             &out,
             &[
-                "extends = Base , extends = Side , extends = Object ,",
+                "extends = Base , extends = Side < Number > , extends = Object ,",
                 "pub fn s(this: &Child) -> Option<f64>;",
                 "pub fn set_s(this: &Child, val: f64);",
                 "impl ChildBuilder { pub fn a(self, val: &str) -> Self { self.inner.set_a(val); self }

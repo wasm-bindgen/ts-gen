@@ -2238,7 +2238,7 @@ impl Lowerer<'_> {
     /// An alias's or declaration's parameters bound to the arguments a use
     /// gives, or their defaults. `decl` names the declaration, whose
     /// literal-only parameters take a literal alone as an enum.
-    fn bind(
+    pub(crate) fn bind(
         &mut self,
         params: &[TypeParam],
         args: &[TypeRef],

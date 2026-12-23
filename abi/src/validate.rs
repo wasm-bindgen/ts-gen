@@ -735,6 +735,17 @@ impl<'a> Validator<'a> {
                 );
             }
         }
+        if c.kind == ClassKind::Class {
+            self.heritage(c, &ccx);
+        } else if !c.implements.is_empty() {
+            self.err(
+                span,
+                format!(
+                    "`interface {}` implements: a class does, and an interface extends",
+                    c.name
+                ),
+            );
+        }
         if let Some(preds) = c.meta.attrs.js.instance() {
             let what = format!("`{}`", c.name);
             if c.export {
@@ -757,6 +768,81 @@ impl<'a> Validator<'a> {
             self.member(m, Some(c), role, &ccx, false);
         }
         self.properties(&c.members, &ccx);
+    }
+
+    /// A class's parents (§4): the one class it extends, and the
+    /// interfaces it implements, whose members it has.
+    fn heritage(&self, c: &'a Class, cx: &Context<'a>) {
+        let span = c.meta.span;
+        let kind = |r: &TypeRef| match self.symbols.head(&Type::Named(r.clone()), cx) {
+            Type::Named(r) => match self.symbols.resolve(&r.path, cx) {
+                Some(Target::Decl(_, TypeDecl::Class(p))) => Some(p.kind),
+                _ => None,
+            },
+            _ => None,
+        };
+        if c.extends.len() > 1 {
+            self.err(
+                span,
+                format!(
+                    "`class {}` extends {} classes: it extends one, and implements interfaces",
+                    c.name,
+                    c.extends.len()
+                ),
+            );
+        }
+        for e in &c.extends {
+            if kind(e) == Some(ClassKind::Interface) {
+                self.err(
+                    span,
+                    format!(
+                        "`class {}` extends the interface `{}`, which it implements",
+                        c.name,
+                        path(&e.path)
+                    ),
+                );
+            }
+        }
+        for i in &c.implements {
+            self.ty(&Type::Named(i.clone()), Pos::Inner, cx, span);
+            if kind(i) != Some(ClassKind::Interface) {
+                self.err(
+                    span,
+                    format!(
+                        "`class {}` implements `{}`, which is no interface",
+                        c.name,
+                        path(&i.path)
+                    ),
+                );
+            }
+        }
+        if c.implements.is_empty() {
+            return;
+        }
+        let mut has: HashSet<String> = c.members.iter().filter_map(crate::keyed::slot).collect();
+        let mut seen = HashSet::new();
+        for e in &c.extends {
+            let mut own = |m: &Member| has.extend(crate::keyed::slot(m));
+            crate::keyed::inherited(&self.symbols, &e.path, cx, false, &mut seen, &mut own);
+        }
+        for i in &c.implements {
+            let mut missing = Vec::new();
+            let mut need = |m: &Member| {
+                missing.extend(crate::keyed::slot(m).filter(|s| !has.contains(s)));
+            };
+            let mut seen = HashSet::new();
+            crate::keyed::inherited(&self.symbols, &i.path, cx, true, &mut seen, &mut need);
+            if let Some(first) = missing.first() {
+                self.err(
+                    span,
+                    format!(
+                        "`class {}` implements `{}` and has no `{first}`: it declares each member of an interface it implements",
+                        c.name,
+                        path(&i.path),
+                    ),
+                );
+            }
+        }
     }
 
     /// A getter and a setter of one JS name are one field (§6): at most
@@ -895,12 +981,6 @@ impl<'a> Validator<'a> {
         let span = c.meta.span;
         if cx.module.is_some() {
             self.err(span, "a `module` block describes imports; it can't export");
-        }
-        if c.extends.len() > 1 {
-            self.err(
-                span,
-                format!("`export class {}` may extend one imported class", c.name),
-            );
         }
         let Some(parent) = c.extends.first() else {
             return;

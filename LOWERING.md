@@ -747,11 +747,89 @@ extends Fetcher { readonly id: string }` has no constructor.
 
 Multiple interface declarations with the same name + module context merge:
 their members union, their `extends` lists merge. An interface also merges
-into a same-named class; two classes, or an interface and a type alias or
+into a same-named class, its parents [the class's](#a-classs-parents) after
+the class's own; two classes, or an interface and a type alias or
 enum, don't (see [Duplicate identifiers](#duplicate-identifiers)). As in
 TypeScript, a method's overloads accumulate across the merged declarations
 (see [overloads](#overloads-and-parameters)), while a property,
 getter or setter declared again stays one member.
+
+### A class's parents
+
+A JS object has one prototype chain, and an interface is no object: a
+WebIDL mixin's members are installed on the prototype of each class that
+includes it. TypeScript writes both as `extends`, and a class of the IR
+tells them apart ([IR.md §4](IR.md#classes-and-interfaces)): it extends
+the one class, and implements the interfaces, whose members it is given
+as its own.
+
+```ts
+interface Clickable { click(): void; onclick: (() => void) | null; }
+interface Labelled<T> { label: T; relabel(label: T): this; }
+declare class Widget { readonly id: string; }
+
+interface Button extends Widget, Clickable, Labelled<string> {}
+declare var Button: { prototype: Button; new (id: string): Button };
+```
+
+```
+class Button extends Widget implements Clickable, Labelled<Str> {
+  new(id: str) throws;
+  click() throws;
+  get onclick(): fn()!;
+  set onclick(value: fn()!);
+  get label(): str;
+  set label(value: str);
+  relabel(label: str): Button throws;
+}
+```
+
+* **The class it extends is the first parent that is a class**, wherever
+  TypeScript lists it: a `class`, a constructor `var` with its
+  interface, or a `with` lib's class. `interface Toggle extends
+  Clickable, Widget` is `class Toggle extends Widget implements
+  Clickable`. A class declaration's own `extends` comes before the
+  parents of an interface merged into it.
+  * With no class among them it extends nothing: `interface Surface
+    extends Clickable, Labelled<string>` is `class Surface implements
+    Clickable, Labelled<Str>`. So is a class declaration whose parent
+    the input declares as an interface alone, `declare class Response
+    extends Body` over `interface Body`, and a constructor `var` whose
+    instance is one ([below](#var-x--new-t--patterns)).
+  * A second class is left out, with a warning: a class has one
+    prototype chain. `interface FontFaceSet extends EventTarget,
+    Set<FontFace>` is `class FontFaceSet extends EventTarget`.
+* **The members of each interface it implements are its own**, after
+  those it declares, in the order implemented: the interface's, then
+  those of each parent the interface extends, a class's included.
+  Each is read in the interface's scope and written where the class is,
+  so a type it names is a path from the class (`a.Item`), TypeScript's
+  `this` is the class, and a union of its own is the class's enum
+  ([Declared and named](#declared-and-named)).
+  * **A name is one declaration's**, as [a utility's](#type-level-evaluation)
+    is: the class's own where it declares it, else the first interface
+    to name it, with every overload that interface gives the name and
+    none of a later one's. `interface Link extends Clickable,
+    Hoverable { describe(): string }` has its own `describe` whichever
+    of them declares one, and `Clickable`'s `on` overloads without
+    `Hoverable`'s.
+  * **An interface's type parameters are the arguments it is
+    implemented at**: `Labelled<string>`'s `label: T` is `get label():
+    str;`, and a default stands for an argument left out.
+  * **What the class it extends has is not copied again.** The members
+    of an interface that class implements, or extends through an
+    interface, are the class's by its prototype chain: with `Button`
+    above, `interface IconButton extends Button, Clickable, Hoverable`
+    is `class IconButton extends Button implements Clickable, Hoverable`
+    with `Hoverable`'s members alone.
+  * **What is stated of a member holds on each copy**: its
+    [`@throws`](#throws-jsdoc), its [`@tw-abi`](#tw-abi-jsdoc) width,
+    and what an [`--annotate`](#--annotate-side-files) file or an
+    [`--attr`](#--attr-annotations) states of the interface's member.
+* An interface of a `with` lib is not implemented, with a warning: its
+  members are in the lib's IR, and the class isn't given them.
+* An interface keeps the parents it extends, and a provided class
+  (`--provides`) its first alone.
 
 ### An interface told from what it extends
 
@@ -1529,7 +1607,8 @@ A variable typed by an inline object literal is a class even without a
 same-named interface when the literal has constructor shape (a `new`
 signature or a `prototype` member). The construct signature's return
 type then describes the instance: an inline literal supplies the
-instance members, a named type becomes the parent:
+instance members, and a named type is the parent, [extended or
+implemented](#a-classs-parents) as any other:
 
 ```ts
 declare const WebSocketPair: { new (): { 0: WebSocket; 1: WebSocket } };
@@ -1543,8 +1622,9 @@ class WebSocketPair {
   set "0"(value: WebSocket);
   …
 }
-class TcpSocket extends Socket {
+class TcpSocket implements Socket {
   new(address: str) throws;
+  get readable(): bool;
 }
 ```
 
@@ -1569,8 +1649,9 @@ A constructor variable with no instance interface is a class without
 parameters, so there is none to bind. The signature's parameter reads as
 its default, else the class or interface it is bounded by, else `Any`,
 in the constructor and wherever the result names it: `declare const
-Sealed: { new <T>(value: T): Slot<T> }` is `class Sealed extends
-Slot<Any> { new(value: Any) throws; }`, and an inline instance's `{
+Sealed: { new <T>(value: T): Slot<T> }` over `interface Slot<T> { value:
+T }` is `class Sealed implements Slot<Any> { new(value: Any) throws; get
+value(): Any; set value(value: Any); }`, and an inline instance's `{
 value: T }` is `get value(): Any;`.
 
 ## Module-scoped constructor variables
@@ -3579,6 +3660,9 @@ are:
   * Construct signatures returning anything but a class or interface:
     the value keeps its getter.
   * An unevaluated TS `enum`.
+  * A parent of a class after [the class it
+    extends](#a-classs-parents) that is a class too, and one that is an
+    interface of a `with` lib.
   * A type alias's own declaration (`type Name = type;`, IR.md §3), when
     its type has no IR form (a conditional type), holds no value
     (`never`, `void`), is a union over its own type parameters (an enum

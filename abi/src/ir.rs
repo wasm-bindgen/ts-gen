@@ -158,8 +158,12 @@ pub struct Class {
     pub export: bool,
     pub name: String,
     pub tparams: Vec<TypeParam>,
-    /// Ordered; the first parent is primary.
+    /// A class's one parent, a class: its prototype chain. An interface's
+    /// parents, in order.
     pub extends: Vec<TypeRef>,
+    /// The interfaces a class conforms to, in order: it declares their
+    /// members (§4). Empty on an interface.
+    pub implements: Vec<TypeRef>,
     pub assoc: Vec<Assoc>,
     pub members: Vec<Member>,
 }

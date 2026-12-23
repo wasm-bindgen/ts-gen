@@ -207,6 +207,57 @@ fn elements_are_accessed_each_way() {
     assert_eq!(reached, (6, 2, true), "{ways:?}, by {keys:?}");
 }
 
+/// A class implements interfaces (§4): at type arguments, one that
+/// extends another, one whose members it declares, which an exported class
+/// does too, and one with a property the class has from the class above it.
+#[test]
+fn classes_implement_interfaces() {
+    use ts_gen_abi::ir::{Class, Decl};
+    fn classes<'a>(items: &'a [Decl], out: &mut Vec<&'a Class>) {
+        for d in items {
+            match d {
+                Decl::Class(c) => out.push(c),
+                Decl::Namespace(n) => classes(&n.items, out),
+                Decl::Module(m) => classes(&m.items, out),
+                _ => {}
+            }
+        }
+    }
+    let mut reached = [false; 5];
+    for seed in 0..2000 {
+        let bytes = seed_bytes(seed);
+        let ir = valid::ir(&mut Source::new(&bytes));
+        let mut found = Vec::new();
+        classes(&ir.items, &mut found);
+        // Each declaration has a name of its own, and each member too.
+        let named = |r: &ts_gen_abi::ir::TypeRef| {
+            let name = r.path.segments.last();
+            *found.iter().find(|c| Some(&c.name) == name).unwrap()
+        };
+        let has = |c: &Class, m| c.members.iter().any(|own| own.kind == m);
+        for c in &found {
+            for i in &c.implements {
+                let interface = named(i);
+                let instance = interface.members.iter().filter(|m| !m.is_static);
+                let (declared, inherited): (Vec<_>, Vec<_>) =
+                    instance.partition(|m| has(c, m.kind.clone()));
+                let above = c.extends.first().map(named);
+                let reaches = [
+                    !i.args.is_empty(),
+                    !interface.extends.is_empty(),
+                    !declared.is_empty(),
+                    c.export && !declared.is_empty(),
+                    above.is_some_and(|p| inherited.iter().any(|m| has(p, m.kind.clone()))),
+                ];
+                for (reached, reaches) in reached.iter_mut().zip(reaches) {
+                    *reached |= reaches;
+                }
+            }
+        }
+    }
+    assert_eq!(reached, [true; 5]);
+}
+
 /// Each mutation finds a site in some valid IR, and the validator rejects
 /// what it leaves, for the mutation's rule.
 #[test]

@@ -84,7 +84,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> From<MessageEventInit<T>>
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MessageEvent<T = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -117,6 +117,10 @@ extern "C" {
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: bool,
     ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T>(this: &MessageEvent<T>) -> String;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type__js_string<T>(this: &MessageEvent<T>) -> JsString;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -254,7 +258,7 @@ impl<R> ReadableStream<R> {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Leading<T = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -273,10 +277,14 @@ extern "C" {
     pub fn reset<T>(this: &Leading<T>) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn close<T>(this: &Leading<T>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T>(this: &Leading<T>) -> String;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type__js_string<T>(this: &Leading<T>) -> JsString;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Renamed<T = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -289,10 +297,14 @@ extern "C" {
         T: ::wasm_bindgen::convert::FromWasmAbi;
     #[wasm_bindgen(method, catch)]
     pub fn more<T>(this: &Renamed<T>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T>(this: &Renamed<T>) -> String;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type__js_string<T>(this: &Renamed<T>) -> JsString;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Plain;
     #[wasm_bindgen(constructor, catch)]
@@ -301,10 +313,14 @@ extern "C" {
     pub fn id(this: &Plain) -> f64;
     #[wasm_bindgen(method, catch)]
     pub fn more(this: &Plain) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_(this: &Plain) -> String;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type__js_string(this: &Plain) -> JsString;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Event)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Named<T = JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -317,13 +333,17 @@ extern "C" {
         T: ::wasm_bindgen::convert::FromWasmAbi;
     #[wasm_bindgen(method, catch)]
     pub fn more<T>(this: &Named<T>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type_<T>(this: &Named<T>) -> String;
+    #[wasm_bindgen(method, getter, js_name = "type")]
+    pub fn type__js_string<T>(this: &Named<T>) -> JsString;
 }
 pub mod streams {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = super :: Event , extends = Object , js_namespace = "Streams")]
+        # [wasm_bindgen (extends = Object , extends = super :: Event , js_namespace = "Streams")]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Chunk<T = JsValue>;
         #[wasm_bindgen(constructor, js_namespace = "Streams", catch)]
@@ -336,6 +356,10 @@ pub mod streams {
             T: ::wasm_bindgen::convert::FromWasmAbi;
         #[wasm_bindgen(method, catch)]
         pub fn more<T>(this: &Chunk<T>) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "type")]
+        pub fn type_<T>(this: &Chunk<T>) -> String;
+        #[wasm_bindgen(method, getter, js_name = "type")]
+        pub fn type__js_string<T>(this: &Chunk<T>) -> JsString;
     }
 }
 #[wasm_bindgen(private)]

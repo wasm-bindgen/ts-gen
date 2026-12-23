@@ -1,9 +1,9 @@
 //! Type-level keys (§13): literal types, `K in keyof M` and `M[K]`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::ir::*;
-use crate::resolve::{Context, Symbols, Target, TypeDecl};
+use crate::resolve::{Context, Location, Symbols, Target, TypeDecl};
 
 /// The type a literal type's value has.
 pub fn base(l: &Literal) -> Type {
@@ -170,7 +170,7 @@ pub fn values(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Vec<Type>
 }
 
 /// The classes and interfaces the one at `class`, written in `cx`,
-/// extends, nearest first, each by its [`Symbols::absolute_path`].
+/// extends or implements, nearest first, each by its [`Symbols::absolute_path`].
 pub fn ancestors(sym: &Symbols<'_>, class: &Path, cx: &Context<'_>) -> Vec<Path> {
     let mut out = Vec::new();
     let mut level = vec![(class.clone(), sym.absolute_path(class, cx))];
@@ -189,7 +189,7 @@ pub fn ancestors(sym: &Symbols<'_>, class: &Path, cx: &Context<'_>) -> Vec<Path>
                 continue;
             };
             let inner = inner.with_class(c);
-            for parent in &c.extends {
+            for parent in c.extends.iter().chain(&c.implements) {
                 next.push(sym.absolute_path(&parent.path, &inner));
             }
         }
@@ -205,6 +205,50 @@ pub fn ancestors(sym: &Symbols<'_>, class: &Path, cx: &Context<'_>) -> Vec<Path>
         level = next.into_iter().map(|p| (p.clone(), p)).collect();
     }
     out
+}
+
+/// The property of an object an instance member is, by its JS name or
+/// its well-known symbol's (`@@iterator`); `None` for a static and a
+/// constructor.
+pub fn slot(m: &Member) -> Option<String> {
+    if m.is_static || matches!(m.kind, MemberKind::New(_)) {
+        return None;
+    }
+    let js = &m.meta.attrs.js;
+    match js.symbol() {
+        Some(symbol) => Some(format!("@@{symbol}")),
+        None => js.rename().or(m.kind.name()).map(String::from),
+    }
+}
+
+/// Each member of the class or interface `path` names in `cx`, and of
+/// what it extends, to `each`: a class's are its own, which include those
+/// of what it implements (§4). `through` is whether an interface's
+/// parents are followed, and a class's always are. One in `seen` has
+/// given its own.
+pub fn inherited(
+    sym: &Symbols<'_>,
+    path: &Path,
+    cx: &Context<'_>,
+    through: bool,
+    seen: &mut HashSet<(Option<usize>, Location)>,
+    each: &mut impl FnMut(&Member),
+) {
+    let (Some((loc, TypeDecl::Class(c))), Some(inside)) =
+        (sym.resolve_decl(path, cx), sym.inside(path, cx))
+    else {
+        return;
+    };
+    if seen.len() > 4096 || !seen.insert((sym.lib_of(path, cx), loc)) {
+        return;
+    }
+    c.members.iter().for_each(&mut *each);
+    if c.kind == ClassKind::Class || through {
+        let inside = inside.with_class(c);
+        for parent in &c.extends {
+            inherited(sym, &parent.path, &inside, through, seen, each);
+        }
+    }
 }
 
 /// The types `t` is over the keys its indexes leave open; `false` when an

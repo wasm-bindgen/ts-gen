@@ -348,6 +348,10 @@ fn each_type_position_reaches() {
     assert_eq!(types("interface root { get a(): A; }"), ["type A"]);
     assert_eq!(types("class root extends A {}"), ["type A"]);
     assert_eq!(
+        types("interface I {}\nclass root implements I {}"),
+        ["type I"]
+    );
+    assert_eq!(
         types("class Box<T> {}\nroot(): Box<A>;"),
         ["type A", "type Box"]
     );

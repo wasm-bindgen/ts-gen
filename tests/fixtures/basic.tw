@@ -19,7 +19,7 @@ class DOMException {
 }
 
 /// The Response interface of the Fetch API represents the response to a request.
-class Response extends Body {
+class Response implements Body {
   new() throws;
   new(body: BodyInit) throws;
   new(body: BodyInit?, init: ResponseInit) throws;
@@ -38,6 +38,13 @@ class Response extends Body {
   get ok(): bool;
   get url(): str;
   get body(): ReadableStream!;
+  get bodyUsed(): bool;
+  /// Returns the body as an ArrayBuffer.
+  arrayBuffer(): future<ArrayBuffer>;
+  text(): future<str>;
+  json<T>(): future<T>;
+  blob(): future<Blob>;
+  formData(): future<FormData>;
 }
 
 /// Provides methods to read the body of a request or response.

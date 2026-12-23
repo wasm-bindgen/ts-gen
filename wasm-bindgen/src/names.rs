@@ -446,7 +446,8 @@ impl<'a> Gen<'a> {
     /// crate declares: a memberless class the external map or `js_sys`
     /// knows by name.
     pub(crate) fn stands_for_external(&self, c: &Class, loc: &Location) -> bool {
-        c.members.is_empty() && c.extends.is_empty() && self.external_of(loc).is_some()
+        let bare = c.members.is_empty() && c.extends.is_empty() && c.implements.is_empty();
+        bare && self.external_of(loc).is_some()
     }
 
     /// The path that names the type at `loc` from `at`. `lib` is the lib
@@ -691,7 +692,8 @@ mod tests {
         let out = crate::rust(ir, &GenerateOptions::new());
         for item in [
             "use JsValue as ArrayIterator;",
-            "# [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]",
+            // What it extends is still an ancestor, after the `Deref`.
+            "# [wasm_bindgen (extends = Object , extends = Iterator < T > , is_type_of = JsValue :: is_object)]",
             "pub fn keys<T: ::wasm_bindgen::JsGeneric>(this: &Entries<T>) -> ArrayIterator;",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");

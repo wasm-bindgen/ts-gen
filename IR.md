@@ -117,7 +117,7 @@ copies the string into the language's carrier.
   or an exponent (`0.5`, `-2.5e-7`, `1e21`) is a number that is no safe
   integer, and any other is an integer: `1.0` is an error, written `1`.
 * Keywords are contextual: `ir lib with namespace class interface enum
-  extends static get set new export module throws mut fn as in`. A keyword is still a name
+  extends implements static get set new export module throws mut fn as in`. A keyword is still a name
   where a name is expected: `get(name: str)` is a method named `get`.
 * **Built-in type names** are reserved: `unit`, `never`, `bool`, `i8`, `u8`,
   `i16`, `u16`, `i32`, `u32`, `i53`, `u53`, `i64`, `u64`, `f16`, `f32`,
@@ -524,22 +524,56 @@ its `module` block or rooted.
   unchecked cast in the language.
 * `interface` is **structural**. It never gets a check, and casts to it are
   free and unchecked, unless it has an `instance` (below).
-* `extends A, B` is an ordered list, and the first parent is primary (Rust
-  generators use it for `Deref`).
-  * Upcasting along `extends` is free.
-  * A class may extend interfaces, and an interface may extend classes.
+* A class **extends** one parent at most, and it is a class: its
+  prototype chain, which `instanceof` follows. More than one, or an
+  interface, is a validation error.
+* A class **implements** interfaces, an ordered list: each of its values
+  is one of each. An interface has no prototype to inherit from, so the
+  class declares their members itself, as JS has them on the class's
+  prototype.
+  * A member is the property it is in JS: an instance member's JS name,
+    or its well-known symbol (§6). For each one an interface it
+    implements has, its own or that of anything the interface extends,
+    the class has a member of that property, which it declares or a
+    class it extends does. A class that has none is a validation error.
+    A static and a constructor are the interface's alone.
+  * The class's member is its own, of any form and types: an interface
+    states that the property is there. So `implements` adds no member
+    to a class, and a generator binds what the class declares.
+  * `implements I<T>` names the interface at its arguments, which the
+    class's members are written at: `get value(): str;` for `Box<Str>`'s
+    `get value(): T;`.
+* An interface **extends** classes and interfaces, an ordered list. It
+  implements nothing.
+* Upcasting along `extends` and `implements` is free.
 * `:` is only ever a type annotation or a carrier. It never means
   inheritance.
 
 ```ts
-class Response extends Body {
+interface Body {
+  text(): future<str>;
+}
+
+class Response extends Message implements Body {
   new(body: str);
   get status(): u16;
+  text(): future<str>;
 }
 ```
 
 `Response` values are `externref`. `("tw:instanceof", "Response")` checks
-them. Passing a `Response` where a `Body` is expected needs no conversion.
+them. Passing a `Response` where a `Message` or a `Body` is expected
+needs no conversion, and `text` is `Response`'s own.
+
+```ts invalid
+interface Body {
+  text(): future<str>;
+}
+
+class Response implements Body {
+  get status(): u16;
+}
+```
 
 ### `instance`
 
@@ -3973,7 +4007,7 @@ export class Counter extends DurableObject {
 * An exported class may extend an imported class, or nothing. In the IR an
   imported class is only its members, so `extends` means the prototype
   chain plus the inherited imported members applying to the instance (a free
-  upcast).
+  upcast). An interface it implements is one whose members it exports.
 * The bridge realizes it as a real JS class:
 
   ```js
@@ -4304,11 +4338,12 @@ attr        = "@js" "(" jsentry ("," jsentry)* ","? ")" | "@fallback" | "@once"
 decl        = namespace | class | interface | enum | alias | module | member
 alias       = "type" name tparams? "=" type ";"
 namespace   = "export"? "namespace" name "{" item* "}"
-class       = "export"? "class" name tparams? extends? "{" (doc* attr* (assoc | member))* "}"
+class       = "export"? "class" name tparams? extends? implements? "{" (doc* attr* (assoc | member))* "}"
 interface   = "interface" name tparams? extends? "{" (doc* attr* (assoc | member))* "}"
 assoc       = "type" name "=" "match" ident "{" row ("," row)* ","? "}" ";"
 row         = type "=>" type
 extends     = "extends" typeref ("," typeref)*
+implements  = "implements" typeref ("," typeref)*
 enum        = "enum" name (":" inttype | "extends" path ("," path)*)? "{" (arm | doc* attr* "static" member)* "}"
 arm         = doc* attr* (name | number) ("(" type ("," type)* ")")? ("=" (int | "." (name | number)))? ";"
 module      = "module" string "{" item* exportlist? "}"
