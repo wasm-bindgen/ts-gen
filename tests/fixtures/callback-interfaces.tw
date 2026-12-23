@@ -1,0 +1,81 @@
+// ts-gen-wasm-bindgen --lib-name callback-interfaces --export callback-interfaces
+// parse (x1) warning: Call signature on `Labelled` is not supported, skipping
+// parse (x1) warning: Call signature on `Identity` is not supported, skipping
+// parse (x1) warning: Call signature on `Visitor` is not supported, skipping
+// parse (x1) warning: Call signature on `Tagged` is not supported, skipping
+ir 1;
+
+module "callback-interfaces" {
+  interface ListenerObject {
+    handleEvent(event: TickEvent) throws;
+  }
+
+  interface Labelled {
+    @js(object = { label = label })
+    new(label: str);
+    get label(): str;
+    set label(value: str);
+  }
+
+  interface Tagged {
+    @js(object = { tag = tag })
+    new(tag: str);
+    get tag(): str;
+    set tag(value: str);
+  }
+
+  interface Visitor {}
+
+  interface Identity {}
+
+  class TickEvent {
+    get count(): f64;
+  }
+
+  class Ticker {
+    new() throws;
+    requestFrame(callback: FrameCallback): f64 throws;
+    get onframe(): FrameCallback!;
+    set onframe(value: FrameCallback!);
+    addListener(listener: TickerListener) throws;
+    /// Read back, a function is told from an object.
+    listener(index: f64): TickerListenerResult throws;
+    log(logger: Logger) throws;
+    probe(probe: Probe, value: Any): Any throws;
+    finish(done: Done) throws;
+    /// Runs what is registered, and returns the count of ticks.
+    tick(time: f64): f64 throws;
+  }
+
+  fold(items: arr<f64>, reducer: Reducer<f64, str>, initial: str): str throws;
+  labelled(): Labelled throws;
+  tagged(tag: str): Tagged throws;
+  /// An object that counts the events it handles.
+  counter(): ListenerObject throws;
+  counted(counter: ListenerObject): f64 throws;
+
+  /// Called with the time of a frame.
+  type FrameCallback = fn(f64);
+
+  type Listener = fn(TickEvent);
+
+  type Logger = fn(...arr<str>);
+
+  type Probe = fn(Any) -> Any;
+
+  type Done = fn(f64);
+
+  type Reducer<T, A> = fn(A, T) -> A;
+
+  enum TickerListener {
+    Listener(Listener);
+    ListenerObject(ListenerObject);
+  }
+
+  enum TickerListenerResult {
+    Listener(Listener);
+    ListenerObject(ListenerObject);
+  }
+
+  export { TickEvent, Ticker, fold, labelled, tagged, counter, counted, FrameCallback, Reducer, Listener, ListenerObject, Logger, Probe, Done, Labelled, Tagged, Visitor, Identity };
+}

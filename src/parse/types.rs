@@ -495,13 +495,18 @@ fn inline_prop_name(member: &TSSignature<'_>) -> Option<String> {
 }
 
 /// An inline object type the IR producer can name: properties only, as an
-/// [`TypeRef::ObjectLiteral`], or a lone index signature, as a `Record`.
+/// [`TypeRef::ObjectLiteral`], a lone index signature, as a `Record`, or
+/// a lone call signature, as the function type it writes.
 fn inline_object(
     lit: &TSTypeLiteral<'_>,
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
 ) -> Option<TypeRef> {
+    if let Some(call) = lone_call_signature(&lit.members) {
+        let sig = convert_call_signature(call, scope, scopes, diag);
+        return Some(TypeRef::Function(sig));
+    }
     if let [TSSignature::TSIndexSignature(idx)] = lit.members.as_slice() {
         let key = convert_ts_type_with_arena(
             &idx.parameter.type_annotation.type_annotation,
@@ -535,18 +540,70 @@ fn convert_function_type(
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
 ) -> crate::ir::FunctionSig {
-    let inner_scope = if func.type_parameters.is_some() {
+    function_sig(
+        func.type_parameters.as_ref(),
+        &func.params,
+        Some(&func.return_type),
+        scope,
+        scopes,
+        diag,
+    )
+}
+
+/// The call signature that is all an object type's body declares: `{ (x:
+/// T): R }` is the function type `(x: T) => R`. Not one with type
+/// parameters of its own, which nothing binds.
+pub(crate) fn lone_call_signature<'a, 'b>(
+    members: &'a [TSSignature<'b>],
+) -> Option<&'a TSCallSignatureDeclaration<'b>> {
+    match members {
+        [TSSignature::TSCallSignatureDeclaration(call)] if call.type_parameters.is_none() => {
+            Some(call)
+        }
+        _ => None,
+    }
+}
+
+/// The function type a call signature writes, read as
+/// [`convert_function_type`] reads `(x: T) => R`. A result left off is
+/// `any`.
+pub(crate) fn convert_call_signature(
+    call: &TSCallSignatureDeclaration<'_>,
+    scope: ScopeId,
+    scopes: &mut ScopeArena,
+    diag: &mut DiagnosticCollector,
+) -> crate::ir::FunctionSig {
+    function_sig(
+        None,
+        &call.params,
+        call.return_type.as_deref(),
+        scope,
+        scopes,
+        diag,
+    )
+}
+
+fn function_sig(
+    type_parameters: Option<&oxc_allocator::Box<'_, TSTypeParameterDeclaration<'_>>>,
+    params: &FormalParameters<'_>,
+    return_type: Option<&TSTypeAnnotation<'_>>,
+    scope: ScopeId,
+    scopes: &mut ScopeArena,
+    diag: &mut DiagnosticCollector,
+) -> crate::ir::FunctionSig {
+    let inner_scope = if type_parameters.is_some() {
         let child = scopes.create_child(scope);
-        let mut type_params = convert_type_params(func.type_parameters.as_ref(), diag);
+        let mut type_params = convert_type_params(type_parameters, diag);
         scopes.bind_type_params(child, &mut type_params);
         child
     } else {
         scope
     };
 
-    let params = convert_formal_params_with_arena(&func.params, inner_scope, scopes, diag);
-    let return_type =
-        convert_ts_type_with_arena(&func.return_type.type_annotation, inner_scope, scopes, diag);
+    let params = convert_formal_params_with_arena(params, inner_scope, scopes, diag);
+    let return_type = return_type.map_or(TypeRef::Any, |ann| {
+        convert_ts_type_with_arena(&ann.type_annotation, inner_scope, scopes, diag)
+    });
 
     crate::ir::FunctionSig {
         params,

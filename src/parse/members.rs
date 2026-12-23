@@ -335,6 +335,7 @@ pub(crate) fn try_synthesize_iterable_return(
 
     ctx.synth.push(InterfaceDecl {
         construct: Vec::new(),
+        call: Vec::new(),
         name: synth_name.clone(),
         js_name: synth_name.clone(),
         type_params: synth_type_params.clone(),
@@ -504,7 +505,7 @@ pub(crate) enum InlineShape<'a, 'b> {
 /// codegen instead).
 pub(crate) fn inline_shape<'a, 'b>(ts_type: &'a TSType<'b>) -> Option<InlineShape<'a, 'b>> {
     match ts_type {
-        TSType::TSTypeLiteral(literal) => Some(InlineShape::Literal(literal)),
+        TSType::TSTypeLiteral(_) => shape_literal(ts_type).map(InlineShape::Literal),
         TSType::TSUnionType(union) if all_type_literals(&union.types) => {
             Some(InlineShape::Union(type_literals(&union.types)))
         }
@@ -516,7 +517,7 @@ pub(crate) fn inline_shape<'a, 'b>(ts_type: &'a TSType<'b>) -> Option<InlineShap
             for t in &inter.types {
                 let t = t.without_parenthesized();
                 match t {
-                    TSType::TSTypeLiteral(lit) => literals.push(&**lit),
+                    TSType::TSTypeLiteral(_) => literals.push(shape_literal(t)?),
                     TSType::TSTypeReference(_) => parents.push(t),
                     TSType::TSUnionType(union) if all_type_literals(&union.types) => {
                         unions.push(type_literals(&union.types))
@@ -643,6 +644,7 @@ pub(crate) fn synthesize_inline(
     Some(SynthesizedInline {
         iface: InterfaceDecl {
             construct: Vec::new(),
+            call: Vec::new(),
             name: name.clone(),
             js_name: name,
             type_params,
@@ -793,7 +795,7 @@ fn try_synthesize_inline_param(
     Some(reference)
 }
 
-fn member_type_refs(member: &Member) -> Vec<&TypeRef> {
+pub(crate) fn member_type_refs(member: &Member) -> Vec<&TypeRef> {
     match member {
         Member::Getter(g) => vec![&g.type_ref],
         Member::Setter(s) => vec![&s.type_ref],
@@ -819,17 +821,24 @@ fn member_type_refs(member: &Member) -> Vec<&TypeRef> {
 /// Return true when every entry in a union is a type literal — the
 /// signal for "this is an anonymous-interface union we can merge."
 fn all_type_literals(types: &[TSType<'_>]) -> bool {
-    !types.is_empty() && types.iter().all(|t| matches!(t, TSType::TSTypeLiteral(_)))
+    !types.is_empty() && types.iter().all(|t| shape_literal(t).is_some())
 }
 
 fn type_literals<'a, 'b>(types: &'a [TSType<'b>]) -> Vec<&'a TSTypeLiteral<'b>> {
-    types
-        .iter()
-        .filter_map(|t| match t {
-            TSType::TSTypeLiteral(lit) => Some(&**lit),
-            _ => None,
-        })
-        .collect()
+    types.iter().filter_map(shape_literal).collect()
+}
+
+/// The object literal a type writes. One call signature alone is a
+/// function type, with no shape to hoist.
+fn shape_literal<'a, 'b>(ts_type: &'a TSType<'b>) -> Option<&'a TSTypeLiteral<'b>> {
+    match ts_type {
+        TSType::TSTypeLiteral(lit)
+            if crate::parse::types::lone_call_signature(&lit.members).is_none() =>
+        {
+            Some(lit)
+        }
+        _ => None,
+    }
 }
 
 /// Convert a `TSSignature` (interface body member) to our IR
@@ -867,13 +876,21 @@ pub fn convert_ts_signature(
             vec![]
         }
         TSSignature::TSCallSignatureDeclaration(_) => {
-            ctx.diag.warn(format!(
-                "Call signature on `{}` is not supported, skipping",
-                parent.unwrap_or("<anonymous>")
-            ));
+            skip_call_signature(parent.unwrap_or("<anonymous>"), ctx.diag);
             vec![]
         }
     }
+}
+
+/// A call signature is bound only as the function type of an interface
+/// that declares nothing else (`classify::function_interfaces`).
+pub(crate) fn skip_call_signature(
+    owner: &str,
+    diag: &mut crate::util::diagnostics::DiagnosticCollector,
+) {
+    diag.warn(format!(
+        "Call signature on `{owner}` is not supported, skipping"
+    ));
 }
 
 /// Convert a `ClassElement` (class body member) to our IR `Member`(s).

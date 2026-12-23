@@ -1,0 +1,6 @@
+{
+  "name": "callback-interfaces",
+  "private": true,
+  "type": "module",
+  "main": "index.js"
+}

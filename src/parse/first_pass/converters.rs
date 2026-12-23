@@ -132,7 +132,25 @@ pub fn interface_from_signatures(
     let parent = name.clone();
     let body_scope = create_interface_body_scope(&mut type_params, parent_scope, ctx);
     let mut construct = Vec::new();
+    let mut call = Vec::new();
     let mut members: Vec<ir::Member> = Vec::new();
+    // A call signature alone may be all the interface declares, which is
+    // known once its declarations have merged.
+    let signatures = match crate::parse::types::lone_call_signature(signatures) {
+        Some(sig) => {
+            let (doc, info) = ctx.docs.info_for_span(sig.span.start).unzip();
+            if info.is_some_and(|info| !info.throws.is_empty() || info.nothrow) {
+                ctx.diag.warn(format!(
+                    "`@throws` on the call signature of `{name}` is not supported, skipping"
+                ));
+            }
+            let sig =
+                crate::parse::types::convert_call_signature(sig, body_scope, ctx.scopes, ctx.diag);
+            call.push(ir::CallSignature { sig, doc });
+            &[]
+        }
+        None => signatures,
+    };
     for sig in signatures {
         match sig {
             ast::TSSignature::TSConstructSignatureDeclaration(ctor) => {
@@ -158,6 +176,7 @@ pub fn interface_from_signatures(
         extends,
         members,
         construct,
+        call,
         classification,
         body_scope,
     }

@@ -194,6 +194,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
                     extends: Vec::new(),
                     members,
                     construct: Vec::new(),
+                    call: Vec::new(),
                     body_scope,
                 })
             }
@@ -659,6 +660,7 @@ impl<'g> Eval<'g> {
                 extends: Vec::new(),
                 members,
                 construct: Vec::new(),
+                call: Vec::new(),
                 body_scope: scope,
             }));
         }
@@ -2441,31 +2443,41 @@ fn idents(ty: &TypeRef, out: &mut Vec<String>) {
 
 /// Calls `f` with the path and arguments of each reference in `ty`, one
 /// in another's arguments after it.
-fn references(ty: &TypeRef, f: &mut impl FnMut(&[String], &[TypeRef])) {
-    match ty {
-        TypeRef::Reference {
+pub(crate) fn references(ty: &TypeRef, f: &mut impl FnMut(&[String], &[TypeRef])) {
+    each_type(ty, &mut |ty| {
+        if let TypeRef::Reference {
             segments,
             generic_args,
-        } => {
+        } = ty
+        {
             f(segments, generic_args);
-            generic_args.iter().for_each(|a| references(a, f));
         }
-        TypeRef::Array(e) | TypeRef::KeyOf(e) => references(e, f),
-        TypeRef::Union(u) => u.members().iter().for_each(|m| references(m, f)),
-        TypeRef::Intersection(v) | TypeRef::Tuple(v) => v.iter().for_each(|m| references(m, f)),
+    });
+}
+
+/// Calls `f` with `ty` and each type written in it, the outer first.
+pub(crate) fn each_type(ty: &TypeRef, f: &mut impl FnMut(&TypeRef)) {
+    f(ty);
+    match ty {
+        TypeRef::Reference { generic_args, .. } => {
+            generic_args.iter().for_each(|a| each_type(a, f))
+        }
+        TypeRef::Array(e) | TypeRef::KeyOf(e) => each_type(e, f),
+        TypeRef::Union(u) => u.members().iter().for_each(|m| each_type(m, f)),
+        TypeRef::Intersection(v) | TypeRef::Tuple(v) => v.iter().for_each(|m| each_type(m, f)),
         TypeRef::Function(sig) => {
-            sig.params.iter().for_each(|p| references(&p.type_ref, f));
-            references(&sig.return_type, f);
+            sig.params.iter().for_each(|p| each_type(&p.type_ref, f));
+            each_type(&sig.return_type, f);
         }
         TypeRef::IndexedAccess(o, i) => {
-            references(o, f);
-            references(i, f);
+            each_type(o, f);
+            each_type(i, f);
         }
         TypeRef::Mapped(m) => {
-            references(&m.keys, f);
-            m.value.iter().for_each(|v| references(v, f));
+            each_type(&m.keys, f);
+            m.value.iter().for_each(|v| each_type(v, f));
         }
-        TypeRef::ObjectLiteral(props) => props.iter().for_each(|p| references(&p.type_ref, f)),
+        TypeRef::ObjectLiteral(props) => props.iter().for_each(|p| each_type(&p.type_ref, f)),
         _ => {}
     }
 }

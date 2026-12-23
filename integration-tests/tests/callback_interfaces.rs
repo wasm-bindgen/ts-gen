@@ -1,0 +1,138 @@
+#![cfg(target_arch = "wasm32")]
+
+// An interface whose only member is a call signature is the function type
+// it writes, so a Rust closure is passed for one with no cast, and JS calls
+// it: as a parameter, a property and a union arm, generic or not.
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use js_sys::{Function, JsString, Number};
+use wasm_bindgen::closure::Closure;
+use wasm_bindgen::JsValue;
+use wasm_bindgen_test::*;
+
+use ts_gen_integration_tests::callback_interfaces::*;
+
+fn frame(seen: &Rc<Cell<f64>>) -> Closure<dyn FnMut(Number)> {
+    let seen = seen.clone();
+    Closure::new(move |time: Number| seen.set(time.value_of()))
+}
+
+#[wasm_bindgen_test]
+fn parameter_takes_a_closure() {
+    let ticker = Ticker::new().unwrap();
+    let seen = Rc::new(Cell::new(0.0));
+    let frame = frame(&seen);
+    ticker.request_frame(FrameCallback::closure_ref(&frame));
+    assert_eq!(ticker.tick(16.5), 1.0);
+    assert_eq!(seen.get(), 16.5);
+}
+
+#[wasm_bindgen_test]
+fn property_takes_a_closure() {
+    let ticker = Ticker::new().unwrap();
+    assert!(ticker.onframe().is_none());
+    let seen = Rc::new(Cell::new(0.0));
+    let frame = frame(&seen);
+    ticker.set_onframe(FrameCallback::closure_ref(&frame));
+    assert!(ticker.onframe().is_some());
+    ticker.tick(33.0);
+    assert_eq!(seen.get(), 33.0);
+    ticker.set_onframe_with_null();
+    ticker.tick(50.0);
+    assert_eq!(seen.get(), 33.0);
+}
+
+#[wasm_bindgen_test]
+fn union_arm_takes_a_closure() {
+    let ticker = Ticker::new().unwrap();
+    let counts = Rc::new(RefCell::new(Vec::new()));
+    let listener = Closure::<dyn FnMut(TickEvent)>::new({
+        let counts = counts.clone();
+        move |event: TickEvent| counts.borrow_mut().push(event.count())
+    });
+    ticker.add_listener(Listener::closure_ref(&listener));
+    ticker.tick(0.0);
+    ticker.tick(0.0);
+    assert_eq!(*counts.borrow(), [1.0, 2.0]);
+}
+
+// Read back, the function arm is told from the object arm.
+#[wasm_bindgen_test]
+fn union_read_tells_a_function_from_an_object() {
+    let ticker = Ticker::new().unwrap();
+    let listener = Closure::<dyn FnMut(TickEvent)>::new(|_: TickEvent| {});
+    ticker.add_listener(Listener::closure_ref(&listener));
+    ticker.add_listener_with_listener_object(&counter());
+    ticker.tick(0.0);
+    assert!(matches!(
+        ticker.listener(0.0),
+        TickerListenerResult::Function(_)
+    ));
+    match ticker.listener(1.0) {
+        TickerListenerResult::ListenerObject(object) => assert_eq!(counted(&object), 1.0),
+        other => panic!("an object reads as {other:?}"),
+    }
+}
+
+#[wasm_bindgen_test]
+fn generic_interface_takes_a_closure_at_its_arguments() {
+    let reducer =
+        Closure::<dyn FnMut(JsString, Number) -> JsString>::new(|acc: JsString, item: Number| {
+            JsString::from(format!("{acc}{}", item.value_of()))
+        });
+    let folded = fold(
+        &[1.0, 2.0, 3.0],
+        Reducer::<Number, JsString>::closure_ref(&reducer),
+        ">",
+    );
+    assert_eq!(folded, ">123");
+}
+
+#[wasm_bindgen_test]
+fn type_literal_takes_a_closure() {
+    let ticker = Ticker::new().unwrap();
+    ticker.tick(0.0);
+    let seen = Rc::new(Cell::new(0.0));
+    let done = frame(&seen);
+    ticker.finish(Done::closure_ref(&done));
+    assert_eq!(seen.get(), 1.0);
+}
+
+// A rest parameter and an all-`any` signature are the untyped `Function`.
+#[wasm_bindgen_test]
+fn untyped_signatures_take_any_closure() {
+    let ticker = Ticker::new().unwrap();
+    let parts = Rc::new(RefCell::new(Vec::new()));
+    let logger = Closure::<dyn FnMut(JsValue, JsValue)>::new({
+        let parts = parts.clone();
+        move |a: JsValue, b: JsValue| parts.borrow_mut().extend([a.as_string(), b.as_string()])
+    });
+    ticker.log(Function::closure_ref(&logger));
+    assert_eq!(
+        *parts.borrow(),
+        [Some("tick".to_string()), Some("0".to_string())]
+    );
+
+    let probe = Closure::<dyn FnMut(JsValue) -> JsValue>::new(|value: JsValue| value);
+    assert_eq!(
+        ticker.probe(Function::closure_ref(&probe), &JsValue::from(7)),
+        7
+    );
+}
+
+// A call signature beside another member is skipped, so the interface
+// stays one.
+#[wasm_bindgen_test]
+fn mixed_interface_keeps_its_members() {
+    assert_eq!(labelled().label(), "labelled");
+}
+
+// An interface that extends one inherits the call signature, which is
+// skipped with its parent: its own members are read off a function JS
+// returns, and build the object Rust makes.
+#[wasm_bindgen_test]
+fn extending_interface_keeps_its_members() {
+    assert_eq!(tagged("js").tag(), "js");
+    assert_eq!(Tagged::new("rust").tag(), "rust");
+}

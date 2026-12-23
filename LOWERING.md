@@ -975,6 +975,126 @@ is a dictionary). The methods stay methods to call:
 * where one is generic or overloaded, which a function type can't spell;
   the interface then stays class-like as a whole.
 
+### Call signatures
+
+WebIDL declares a callback as a function, and TypeScript writes one as
+an interface whose only member is a call signature. An interface that
+declares one call signature and nothing else is the function type that
+signature writes, so it lowers as the [alias](#type-aliases) of it,
+generic as the interface is:
+
+```ts
+interface FrameRequestCallback {
+  (time: DOMHighResTimeStamp): void;
+}
+interface TransformerTransformCallback<I, O> {
+  (chunk: I, controller: TransformStreamDefaultController<O>): void | PromiseLike<void>;
+}
+interface Window {
+  requestAnimationFrame(callback: FrameRequestCallback): number;
+}
+```
+
+```
+interface Window {
+  requestAnimationFrame(callback: FrameRequestCallback): f64 throws;
+}
+
+type FrameRequestCallback = fn(f64);
+
+type TransformerTransformCallback<I, O> = fn(I, TransformStreamDefaultController<O>) -> future<unit>?;
+```
+
+A use of it reads as a use of `type FrameRequestCallback = (time:
+DOMHighResTimeStamp) => void` does, as a parameter, a property or the
+arm of a union. The signature reads as that function type does, so a
+`this` parameter is no argument (`(this: Window, ev: Event): any` is
+`fn(Event) -> Any`) and a result left off is `any`. Its JSDoc is the
+alias's where the interface has none of its own, and a `@throws` on it
+is dropped with a warning.
+
+An object type literal that is one call signature, `{ (time: number):
+void }`, is the same function type wherever it is written, so a `var`
+typed by one is a function: `declare var debug: { (message: string):
+void }` is `debug(message: str) throws;`. Beside an interface of the
+var's name, the order the two are declared in says which they are, as
+it did before a call signature was read:
+
+```ts
+interface Before { a: string }
+declare var Before: { (x: number): Before };
+
+declare var After: { (x: number): After };
+interface After { a: string }
+```
+
+```
+interface Before {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+  set a(value: str);
+}
+
+@js(name = "Before")
+before(x: f64): Before throws;
+
+class After {
+  get a(): str;
+  set a(value: str);
+}
+```
+
+The interface declared first is the type and the var a function that
+returns it. Declared after the var, it merges with it into a class
+whose static side the literal is, and a call signature there is dropped
+with "Call signatures on a class static side are not supported".
+
+That is said of the whole interface, once its declarations have merged,
+in one file or several. A signature declared again is one signature
+where the two are identical, whatever their parameters are named. A
+call signature beside anything else is dropped with a warning, and the
+interface stays the interface of what else it declares:
+
+* beside another member, a construct signature or a second call
+  signature (overloads, which one function type can't spell), declared
+  in the same block or in another. As for any interface declared in
+  blocks, the first says how the whole is classified: `interface F {
+  (x: number): void }` before `interface F { label: string }` has no
+  object constructor, and after it has `new(label: str)`;
+* on an interface that `extends` another;
+* inherited from a function type. An interface that extends one, an
+  interface of one call signature or an alias written as a function
+  type, has that call signature beside what else it is, so the parent is
+  dropped with the warning: `interface Ext extends FrameRequestCallback
+  { tag: string }` is the dictionary of `tag`, and with no member of its
+  own the empty interface. An intersection with an interface of one call
+  signature is hoisted as the interface extending it
+  ([Intersections](#intersections)), and reads the same way: `type
+  Tagged = FrameRequestCallback & { tag: string }` is the dictionary of
+  `tag`. With an alias written as a function type it isn't hoisted, and
+  [reads as the function type alone](#intersections-take-their-most-specific-member);
+* with type parameters of its own (`<T>(x: T): T`), which an alias of a
+  function type has nowhere to declare;
+* reaching its own interface, in its own types or through the aliases
+  they name: `interface Visitor { (node: string, children: Visitor[]):
+  void }`, or `interface Ping { (pong: Pong): void }` beside `interface
+  Pong { (ping: Ping): void }`. A class or another interface between
+  ends the cycle, being a type of its own, unless an indexed access
+  reads a member of it: `interface Handler { (next: Ctx["next"]): void
+  }` reaches itself where `Ctx` has `next: Handler`. The check is of
+  what is written, so it also skips what an inline object type, a union
+  alias or a `keyof` would have kept apart. A recursive alias of a function type is
+  valid IR ([IR.md §3](IR.md#type-aliases)), and it is what `type Next =
+  (next: Next) => void` lowers to, but the Rust generator has no spelling
+  for one yet: a Rust type alias can't name itself, so that alias
+  generates Rust that doesn't compile. An interface isn't made one until
+  it does;
+* on an interface that a class, or the class of a
+  [constructor `var`](#var-x--new-t--patterns), takes as its instance
+  side, and on a static side, with a construct signature beside it or
+  without.
+
 ## Anonymous interface synthesis
 
 An inline `{ … }` type — or a union or intersection built from `{ … }`
@@ -2920,8 +3040,8 @@ are:
     declaration. Any other value named as an alias is renamed (below),
     as is this one where the alias has no declaration.
 
-  A dropped member, property, index signature or construct signature has
-  no declaration in the IR. An overload set of which only some were
+  A dropped member, property, index signature, construct signature or
+  call signature has no declaration in the IR. An overload set of which only some were
   dropped keeps the rest.
 * **Requiring nothing**
   * A dictionary whose constructors IR.md §7 leaves open keeps
