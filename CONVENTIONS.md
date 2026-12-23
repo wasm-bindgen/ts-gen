@@ -1100,7 +1100,7 @@ constructor.
 A class extends one class and implements interfaces
 ([IR.md §4](IR.md#classes-and-interfaces)). Each type a value of it is
 in the IR is a wasm-bindgen `extends =`, an upcast in one step (`AsRef`,
-`From`, `JsCast::upcast`), listed once:
+`From`, `Upcast::upcast` and `upcast_into`), listed once:
 
 1. the classes of its chain, nearest first: the class it extends, the
    class that extends, and so on;
@@ -1167,9 +1167,21 @@ implemented for what takes one: `clicks(button.as_ref())`.
   them is bound, an interface over std's `IteratorObject<T>`, the first
   is `Object` and the ancestors follow it: `extends = Object, extends =
   Iterator<T>`.
+* **An ancestor beyond its own parents that no crate declares is left
+  out**, without the error a parent of its own gets: std's
+  `IteratorObject` extends `Disposable`, which `js_sys` lacks, and that
+  is nothing the input names for `--external` to map.
+* **An upcast is by the shape the IR states, not a test of the value.**
+  A class that implements an interface that extends a class lists that
+  class too, whether or not it is on its prototype chain: `class Cross
+  extends Other implements Mixed` over `interface Mixed extends Widget`
+  lists `extends = Other, extends = Mixed, extends = Widget`, and has
+  `Widget`'s members as its own. `dyn_into::<Widget>()` is the test.
 * An interface lists what it extends the same way, parents first and
   theirs after: `interface Named extends Tagged` over `interface Tagged
-  extends Base` is `extends = Tagged, extends = Base`.
+  extends Base` is `extends = Tagged, extends = Base`. A type is no
+  ancestor of itself, by an interface that extends the class
+  implementing it.
 
 ## Interfaces (class-like vs dictionary)
 
