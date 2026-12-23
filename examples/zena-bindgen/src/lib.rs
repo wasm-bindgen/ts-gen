@@ -88,9 +88,9 @@
 //! What the IR states `@deprecated` says so in its doc comment, as the
 //! `@deprecated` tag Zena's doc comments take, with its note: a class,
 //! an enum and its arms, a function and a member, a property by its
-//! getter's. A setter has no doc comment, and an alias, a namespace and
-//! a module block no declaration. `@feature` is not read: every
-//! declaration is bound, whatever its features.
+//! getter's, a constant. A setter has no doc comment, and an alias, a
+//! namespace and a module block no declaration. `@feature` is not read:
+//! every declaration is bound, whatever its features.
 //!
 //! What has no Zena form yet is left out with a `// skipped` line and
 //! listed in [`Output::skipped`]: type parameters anywhere but whole
@@ -108,7 +108,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write;
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{as_type, location, Keyed, Role};
+use ts_gen_abi::key::{as_type, location, Constant, Declared, Keyed, Owner, Role};
 use ts_gen_abi::layout::{
     ArmLayout, EnumLayout, Flow, FnLayout, Host, Kind, Layouts, Lend, Origin, Pos, Repr,
     ScalarNull, Shape, Storage, ValType,
@@ -696,10 +696,18 @@ fn pass(
             None => k,
         })
         .collect();
+    let constant = |d| match d {
+        Declared::Const(c) => Some(c),
+        Declared::Call(_) => None,
+    };
+    g.consts = (layouts.keys.declared().into_iter())
+        .filter_map(constant)
+        .collect();
     g.enums()?;
     g.held = g.held(&members);
     g.classes(&members)?;
     g.functions(&members)?;
+    g.constants();
     g.declare_enums();
     let classes = std::mem::take(&mut g.declared);
     let unbound = std::mem::take(&mut g.unbound);
@@ -739,6 +747,7 @@ impl<'a> Gen<'a> {
             arm: None,
             held: HashSet::new(),
             whole: HashSet::new(),
+            consts: Vec::new(),
             unbound: HashSet::new(),
             enum_decls: Vec::new(),
             enum_refs: HashSet::new(),
@@ -835,6 +844,8 @@ struct Gen<'a> {
     /// Members that take their enums whole, by key: an arm overload of
     /// theirs was skipped ([`Gen::unbound`]).
     whole: HashSet<String>,
+    /// The IR's constants, which are no members with a key.
+    consts: Vec<Constant<'a>>,
     /// Members left to their arm overloads, by key, one of which was
     /// skipped: the arm is reached only through the enum.
     unbound: HashSet<String>,
@@ -2069,6 +2080,20 @@ impl<'a> Gen<'a> {
             _ => own.into_iter().map(|k| (k, None)).collect(),
         };
         let ctor_names = self.ctor_names(&own);
+        // A constant is a static field, which shares the class's namespace
+        // with its methods and named constructors. An instantiation reads
+        // its class's.
+        let mut statics: HashSet<String> = HashSet::new();
+        if spec.is_none() {
+            let mut taken = reserved.clone();
+            taken.extend(ctor_names.values().map(|n| ident(n)));
+            let of = |k: &&Constant| matches!(k.owner, Some(Owner::Class(o)) if std::ptr::eq(o, c));
+            for k in self.consts.iter().filter(of) {
+                let zname = unique(&mut taken, ident(k.name));
+                emit_const(&mut body, "  ", "static", &zname, k);
+                statics.insert(zname);
+            }
+        }
         let alone = left_to_arms(&own);
         for (k, arm) in own {
             self.arm = arm;
@@ -2255,6 +2280,7 @@ impl<'a> Gen<'a> {
                         );
                     }
                 }
+                MemberKind::Const(..) => unreachable!("a constant has no key"),
             }
         }
         self.arm = None;
@@ -2288,7 +2314,7 @@ impl<'a> Gen<'a> {
             );
         }
         // Names that are one identifier in Zena (`$_`, `$+`) take numbered ones.
-        let mut accessor_names: [HashSet<String>; 2] = Default::default();
+        let mut accessor_names = [HashSet::new(), statics];
         for ((_, n), a) in accessors {
             let is_static = a.is_static;
             let zname = unique(&mut accessor_names[usize::from(is_static)], ident(&n));
@@ -2641,6 +2667,24 @@ impl<'a> Gen<'a> {
             }
         }
         names
+    }
+
+    /// The constants no class of the bindings holds, each a `let`: those
+    /// of the top level, and under its name those of a namespace or an
+    /// enum, which are no Zena scopes, and of an exported class, which is
+    /// the app's. They are named after the functions, which keep theirs.
+    fn constants(&mut self) {
+        for k in std::mem::take(&mut self.consts) {
+            let owner = match k.owner {
+                Some(Owner::Class(c)) if !c.export => continue,
+                owner => owner.map(|o| o.name()),
+            };
+            let scope = k.cx.namespace.iter().map(|s| s.as_ref());
+            let path: Vec<&str> = scope.chain(owner).chain([k.name]).collect();
+            let name = unique(&mut self.used, ident(&path.join("_")));
+            emit_const(&mut self.funcs, "", "export let", &name, &k);
+            self.funcs.push('\n');
+        }
     }
 
     fn functions(&mut self, members: &[Keyed<'a>]) -> anyhow::Result<()> {
@@ -5266,6 +5310,36 @@ struct Accessor {
     /// Parameter name and type, body, and whether it takes no value (a
     /// constant-argument setter like `set signalWithNull()`).
     sets: Vec<(String, String, String, bool)>,
+}
+
+/// A constant (IR.md §6) as `head name: T = value;`: a `let`, or a class's
+/// static field. Its value is a literal of its type, a float's written out
+/// in full, since Zena reads no exponent.
+fn emit_const(out: &mut String, pad: &str, head: &str, name: &str, k: &Constant<'_>) {
+    let float = |s| matches!(s, Scalar::F16 | Scalar::F32 | Scalar::F64);
+    let value = match (k.ty, k.value) {
+        (Type::Scalar(Scalar::Bool), _) => None,
+        (Type::Scalar(s), Literal::Int(n)) if float(*s) => Some(format!("{n}.0")),
+        (Type::Scalar(_), Literal::Int(n)) => Some(n.to_string()),
+        (Type::Scalar(s), Literal::Float(f)) if float(*s) => {
+            let digits = f.0.to_string();
+            let point = if digits.contains('.') { "" } else { ".0" };
+            Some(digits + point)
+        }
+        _ => None,
+    };
+    let (Type::Scalar(s), Some(value)) = (k.ty, value) else {
+        let _ = writeln!(
+            out,
+            "{pad}// skipped const {}: no number of a number type",
+            k.name
+        );
+        return;
+    };
+    if let Some(d) = doc_of(&k.member.meta) {
+        push_doc(out, pad, &d);
+    }
+    let _ = writeln!(out, "{pad}{head} {name}: {} = {value};", scalar(*s));
 }
 
 /// A way to reach an accessor: its parameters, result and access.

@@ -6,19 +6,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
-use ts_gen_abi::ir::{Arm, Base, Decl, Enum, Ir, Path, Type};
-use ts_gen_abi::key::{Keys, Role};
+use ts_gen_abi::ir::{Arm, Base, Decl, Enum, Ir, Literal, Member, MemberKind, Module, Path, Type};
+use ts_gen_abi::json::Json;
+use ts_gen_abi::key::{self, Keys, Role};
 use ts_gen_abi::layout::{self, Layouts, Signature};
 use ts_gen_abi::profile::{Profile, Results};
+use ts_gen_abi::resolve::Location;
 use ts_gen_abi::{json, text, union};
 use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
+use crate::oracle::names::{field, string};
 use crate::{gaps, lang, stage, Failure, Oracle, Source};
 
 pub const LAYOUT: Oracle = Oracle {
     name: "layout-total",
-    about: "a valid IR has a layout for every member, and for the variant each arm of a parameter's enum derives, and a JSON lowering, under any profile",
+    about: "a valid IR has a layout for every member, and for the variant each arm of a parameter's enum derives, and a JSON lowering with each constant as declared, under any profile",
     check: layout,
     cost: 4,
 };
@@ -60,7 +63,14 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
             &input,
         ));
     }
-    json::lower(&ir, &profile).pretty();
+    let lowered = json::lower(&ir, &profile);
+    lowered.pretty();
+    if let Some(what) = misstated(&ir, &lowered) {
+        return Err(Failure::new(
+            format!("the JSON doesn't have a constant as declared\n{what}"),
+            &input,
+        ));
+    }
     match unexpanded(&ir) {
         Some((key, what)) => Err(Failure::new(
             format!("a parameter isn't taken as §7 has it\n{what}\n\nin {key}"),
@@ -68,6 +78,135 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
         )),
         None => Ok(()),
     }
+}
+
+/// What the JSON says of a constant (§6), and nothing more: where it is
+/// declared, its type and its value, and the features and the deprecation
+/// it states. It has nothing of a call.
+fn stated(m: &Member, owner: Option<&str>, module: Option<&Module>, namespace: &[String]) -> Json {
+    let MemberKind::Const(name, value) = &m.kind else {
+        unreachable!("a constant")
+    };
+    let str = |s: &str| Json::Str(s.to_string());
+    let opt = |s: Option<String>| s.map_or(Json::Null, Json::Str);
+    let spec = module.map(|m| m.spec.clone());
+    let owner = owner.map(|owner| {
+        let mut path = namespace.to_vec();
+        path.push(owner.to_string());
+        key::location(&Location {
+            module: spec.clone(),
+            path,
+        })
+    });
+    let ty = match &m.result {
+        Type::Scalar(s) => s.name().to_string(),
+        t => text::print_type(t),
+    };
+    let value = match value {
+        Literal::Int(n) => Json::Int(*n),
+        Literal::Float(n) => Json::Float(*n),
+        _ => Json::Null,
+    };
+    let attrs = &m.meta.attrs;
+    let features = Json::Arr(attrs.feature.iter().map(|f| str(f)).collect());
+    let deprecated = attrs.deprecated.as_ref().map(|d| {
+        let note = ("note".to_string(), opt(d.note.clone()));
+        Json::Obj([note].into())
+    });
+    let fields = [
+        ("owner", opt(owner)),
+        ("scope", opt(spec)),
+        (
+            "namespace",
+            Json::Arr(namespace.iter().map(|n| str(n)).collect()),
+        ),
+        ("kind", str("const")),
+        ("name", str(name)),
+        ("static", Json::Bool(m.is_static)),
+        ("type", Json::Str(ty)),
+        ("value", value),
+        ("doc", opt(m.meta.doc.clone())),
+    ];
+    let stated = [
+        (!attrs.feature.is_empty()).then_some(("features", features)),
+        deprecated.map(|d| ("deprecated", d)),
+    ];
+    let fields = fields.into_iter().chain(stated.into_iter().flatten());
+    Json::Obj(fields.map(|(k, v)| (k.to_string(), v)).collect())
+}
+
+/// The constants of `items` in the IR's order, each as [`stated`]. A
+/// module's declaration that its export list doesn't name has no JS
+/// value (§5), so its statics are left out.
+fn constants(items: &[Decl], module: Option<&Module>, namespace: &[String], out: &mut Vec<Json>) {
+    // By the name the export list has: a namespace's, for what is in one.
+    let exported = |name: &String| {
+        let top = namespace.first().unwrap_or(name);
+        let names = |m: &Module| m.exports.iter().flatten().any(|e| e.name == *top);
+        module.is_none_or(names)
+    };
+    for d in items {
+        let (owner, members) = match d {
+            Decl::Namespace(n) => {
+                let inner: Vec<String> = namespace.iter().chain([&n.name]).cloned().collect();
+                constants(&n.items, module, &inner, out);
+                continue;
+            }
+            Decl::Module(m) => {
+                constants(&m.items, Some(m), &[], out);
+                continue;
+            }
+            Decl::Class(c) => (Some(&c.name), &c.members[..]),
+            Decl::Enum(e) => (Some(&e.name), &e.members[..]),
+            Decl::Member(m) => (None, std::slice::from_ref(m)),
+            Decl::Alias(_) => continue,
+        };
+        for m in members {
+            let MemberKind::Const(name, _) = &m.kind else {
+                continue;
+            };
+            if exported(owner.unwrap_or(name)) {
+                let owner = owner.map(String::as_str);
+                out.push(stated(m, owner, module, namespace));
+            }
+        }
+    }
+}
+
+/// How the JSON's constants differ from the IR's: the first that does.
+/// A number's text reads back as the number, too.
+fn misstated(ir: &Ir, lowered: &Json) -> Option<String> {
+    let mut declared = Vec::new();
+    constants(&ir.items, None, &[], &mut declared);
+    let members = match field(lowered, "members") {
+        Some(Json::Arr(members)) => &members[..],
+        _ => &[],
+    };
+    let listed = members
+        .iter()
+        .filter(|m| string(m, "kind") == Some("const"));
+    let listed: Vec<&Json> = listed.collect();
+    for at in 0..declared.len().max(listed.len()) {
+        let show = |j: Option<&Json>| j.map_or("nothing\n".to_string(), Json::pretty);
+        let (want, has) = (declared.get(at), listed.get(at).copied());
+        if want != has {
+            return Some(format!("it has\n{}for\n{}", show(has), show(want)));
+        }
+        let value = want.and_then(|j| field(j, "value"))?;
+        let text = value.pretty();
+        let reads = match value {
+            Json::Int(n) => text.trim().parse() == Ok(*n),
+            Json::Float(n) => text
+                .trim()
+                .parse()
+                .is_ok_and(|f: f64| f.to_bits() == n.0.to_bits()),
+            _ => false,
+        };
+        if !reads {
+            return Some(format!("its value is written `{}`", text.trim()));
+        }
+    }
+    None
 }
 
 /// Each enum of `items` by its name, which is the enum's own in a

@@ -140,7 +140,7 @@ impl<'a> Gen<'a> {
         let method = !m.is_static && !matches!(m.kind, MemberKind::New(_));
         let mut fresh = self.fresh(&scope, v, method);
         let named = v.args.iter().map(|a| a.name.as_str());
-        let named = self.names.params(named);
+        let named = self.names.params(&self.rust_mod_at(at), named);
         for (a, id) in v.args.iter().zip(named) {
             let slot = match &a.arm.given {
                 Given::Param(ty) => {
@@ -608,6 +608,8 @@ impl<'a> Gen<'a> {
                     asyncness: false,
                 })])
             }
+            // A constant is no callable: its container declares it.
+            (MemberKind::Const(..), _) => Ok(Vec::new()),
         }
     }
 

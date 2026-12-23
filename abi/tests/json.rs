@@ -21,6 +21,23 @@ fn dir() -> std::path::PathBuf {
 
 /// A strict JSON reader, enough to check the output parses.
 fn check(s: &str) {
+    /// `-?int(.digits)?([eE][+-]?digits)?`, as JSON writes a number.
+    fn number(t: &str) -> bool {
+        let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+        let (mantissa, exp) = match t.split_once(['e', 'E']) {
+            Some((m, e)) => (m, Some(e.strip_prefix(['+', '-']).unwrap_or(e))),
+            None => (t, None),
+        };
+        let (int, fraction) = match mantissa.split_once('.') {
+            Some((i, f)) => (i, Some(f)),
+            None => (mantissa, None),
+        };
+        let int = int.strip_prefix('-').unwrap_or(int);
+        digits(int)
+            && (int == "0" || !int.starts_with('0'))
+            && fraction.is_none_or(digits)
+            && exp.is_none_or(digits)
+    }
     fn ws(b: &[u8], i: &mut usize) {
         while *i < b.len() && b" \n\r\t".contains(&b[*i]) {
             *i += 1;
@@ -77,7 +94,7 @@ fn check(s: &str) {
                 }
                 let t = std::str::from_utf8(&b[start..*i]).unwrap();
                 assert!(
-                    ["true", "false", "null"].contains(&t) || t.parse::<i64>().is_ok(),
+                    ["true", "false", "null"].contains(&t) || number(t),
                     "bad literal {t}"
                 );
             }
@@ -1144,6 +1161,177 @@ fn an_enums_static_member_names_its_owner() {
                 "{of_enum} {field}"
             );
         }
+    }
+}
+
+/// A constant states its features and its deprecation as a member does:
+/// each only where it has one.
+#[test]
+fn a_constant_states_its_features_and_its_deprecation() {
+    let ir = text::parse(
+        "ir 1;\n@feature(\"dom\")\nclass Node {\n  /// An element.\n  @feature(\"nodes\", \"a b\")\n  @deprecated(\"Use `nodeType`.\")\n  static const ELEMENT_NODE: u16 = 1;\n  static const TEXT_NODE: u16 = 3;\n}\nnamespace ns {\n  @deprecated\n  const HALF: f32 = 0.5;\n}\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    let str = |s: &str| Json::Str(s.into());
+    let fields = |fs: &[(&str, Json)]| {
+        Json::Obj(fs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect())
+    };
+    let out = json::lower(&ir, &Profile::all_host());
+    check(&out.pretty());
+    let Json::Arr(ms) = at(&out, "members") else {
+        panic!("no members")
+    };
+    // The class's feature is the class's alone.
+    assert_eq!(
+        ms[0],
+        fields(&[
+            ("owner", str("Node")),
+            ("scope", Json::Null),
+            ("namespace", Json::Arr(Vec::new())),
+            ("kind", str("const")),
+            ("name", str("ELEMENT_NODE")),
+            ("static", Json::Bool(true)),
+            ("type", str("u16")),
+            ("value", Json::Int(1)),
+            ("doc", str("An element.")),
+            ("features", Json::Arr(vec![str("nodes"), str("a b")])),
+            ("deprecated", fields(&[("note", str("Use `nodeType`."))])),
+        ])
+    );
+    let stated = |m: &Json| {
+        let Json::Obj(fs) = m else { panic!() };
+        let of = |k: &str| fs.iter().find(|(f, _)| f == k).map(|(_, v)| v.clone());
+        (of("features"), of("deprecated"))
+    };
+    assert_eq!(stated(&ms[1]), (None, None));
+    assert_eq!(
+        stated(&ms[2]),
+        (None, Some(fields(&[("note", Json::Null)])))
+    );
+}
+
+/// A constant is a member with its name, its type and its value, where it
+/// is declared among the others, and nothing of a call.
+#[test]
+fn a_constant_is_a_member_without_a_key() {
+    let ir = text::parse(
+        "ir 1;\n\nclass Node {\n  get nodeType(): u16;\n  /// An element.\n  static const ELEMENT_NODE: u16 = 1;\n  static make(): Node;\n}\n\nnamespace ns {\n  const HALF: f32 = 0.5;\n  const HUGE: f64 = 1e21;\n  const LEAST: i64 = -9223372036854775808;\n}\n\nenum Filter {\n  @js(\"a\") Accept;\n  static const \"filter-accept\": f64 = 1;\n}\n\nmodule \"m\" {\n  namespace n {\n    const LEVEL: i8 = -3;\n  }\n  export { n };\n}\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    let str = |s: &str| Json::Str(s.into());
+    let fields = |fs: &[(&str, Json)]| {
+        Json::Obj(fs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect())
+    };
+    let float = |n: f64| Json::Float(ts_gen_abi::ir::Float::new(n).unwrap());
+    for profile in [
+        Profile::all_host(),
+        Profile::all_linear(),
+        Profile::all_gc(),
+    ] {
+        let out = json::lower(&ir, &profile);
+        check(&out.pretty());
+        let Json::Arr(ms) = at(&out, "members") else {
+            panic!("no members")
+        };
+        let kinds: Vec<&Json> = ms.iter().map(|m| at(m, "kind")).collect();
+        let kind = [
+            "get", "const", "method", "const", "const", "const", "const", "const",
+        ];
+        assert_eq!(
+            kinds,
+            kind.iter()
+                .map(|k| str(k))
+                .collect::<Vec<_>>()
+                .iter()
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            ms[1],
+            fields(&[
+                ("owner", str("Node")),
+                ("scope", Json::Null),
+                ("namespace", Json::Arr(Vec::new())),
+                ("kind", str("const")),
+                ("name", str("ELEMENT_NODE")),
+                ("static", Json::Bool(true)),
+                ("type", str("u16")),
+                ("value", Json::Int(1)),
+                ("doc", str("An element.")),
+            ])
+        );
+        let rest = [
+            (
+                Json::Null,
+                None,
+                vec!["ns"],
+                "HALF",
+                false,
+                "f32",
+                float(0.5),
+            ),
+            (
+                Json::Null,
+                None,
+                vec!["ns"],
+                "HUGE",
+                false,
+                "f64",
+                float(1e21),
+            ),
+            (
+                Json::Null,
+                None,
+                vec!["ns"],
+                "LEAST",
+                false,
+                "i64",
+                Json::Int(i64::MIN),
+            ),
+            (
+                str("Filter"),
+                None,
+                vec![],
+                "filter-accept",
+                true,
+                "f64",
+                Json::Int(1),
+            ),
+            (
+                Json::Null,
+                Some("m"),
+                vec!["n"],
+                "LEVEL",
+                false,
+                "i8",
+                Json::Int(-3),
+            ),
+        ];
+        for (m, (owner, scope, ns, name, is_static, ty, value)) in ms[3..].iter().zip(rest) {
+            assert_eq!(
+                *m,
+                fields(&[
+                    ("owner", owner),
+                    ("scope", scope.map_or(Json::Null, str)),
+                    ("namespace", Json::Arr(ns.into_iter().map(str).collect())),
+                    ("kind", str("const")),
+                    ("name", str(name)),
+                    ("static", Json::Bool(is_static)),
+                    ("type", str(ty)),
+                    ("value", value),
+                    ("doc", Json::Null),
+                ])
+            );
+        }
+    }
+    let out = json::lower(&ir, &Profile::all_host()).pretty();
+    for line in [
+        "\"value\": 0.5,",
+        "\"value\": 1e21,",
+        "\"value\": -9223372036854775808,",
+    ] {
+        assert!(out.contains(line), "{line}: {out}");
     }
 }
 

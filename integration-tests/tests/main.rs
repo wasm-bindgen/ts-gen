@@ -80,6 +80,7 @@ mod node_nullable_strict_mono;
 mod node_url_rename;
 mod nullability;
 mod nullability_mono;
+mod numeric_consts;
 mod optional_methods;
 mod optional_reads;
 mod optional_reads_mono;

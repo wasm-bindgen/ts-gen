@@ -1,6 +1,7 @@
 //! Small `.d.ts` texts, over the declarations and types whose lowering
-//! turns on `null` and `undefined` (IR.md §9, LOWERING.md), and the
-//! tag that says how a call fails: `@throws` (§16).
+//! turns on `null` and `undefined` (IR.md §9, LOWERING.md), the tag that
+//! says how a call fails: `@throws` (§16), and the readonly numeric
+//! literals that are constants (§6, LOWERING.md, "Constants").
 //!
 //! This is the producer's input, and through it the Rust generator's, so
 //! every text is one TypeScript accepts: a name is declared before it's
@@ -173,6 +174,22 @@ const PRIMITIVES: &[&str] = &["string", "number", "boolean", "bigint"];
 /// The last two aren't identifiers, however they're cased.
 const LITERALS: &[&str] = &["a", "b", "c-d", "1x", "", "e:f/g", "h.i"];
 
+/// A numeric literal, as a constant's type is written, with the scalars
+/// that hold it exactly, which a `@tw-abi` tag can state of it.
+pub const NUMBERS: &[(&str, &[&str])] = &[
+    ("1", &["u8", "i8", "u16", "i32", "u53", "f16", "f32"]),
+    ("0", &["u8", "u32", "i64"]),
+    ("-1", &["i8", "i16", "i32", "i53", "f32"]),
+    ("0.5", &["f16", "f32", "f64"]),
+    ("-0.1", &["f64"]),
+    ("0x8000", &["u16", "i32", "u32"]),
+    ("4294967295", &["u32", "u64", "f64"]),
+    ("4294967296", &["u53", "i64"]),
+    ("9007199254740991", &["u53", "i53"]),
+    ("1e3", &["u16", "f32"]),
+    ("1e21", &["f64"]),
+];
+
 /// What a type's union holds, read through the aliases, utility types
 /// and indexed accesses it names.
 #[derive(Default)]
@@ -310,18 +327,21 @@ const ERRORS: &[&str] = &[
 
 /// The members of `siblings` that are deprecated, each by its own doc
 /// (LOWERING.md, "Deprecation"): with no note and with one of two lines,
-/// a property, and one overload of two.
+/// a property, one overload of two, and a constant with a note and with
+/// none.
 const DEPRECATED: &[&str] = &[
     "/** @deprecated */ dep(): void;",
     "/**\n * @deprecated Use `dep`:\n *   it stays.\n */\ndep_n(): void;",
     "/** @deprecated */ dep_p: number;",
     "/** @deprecated */ dep_o(x: string): void;",
     "dep_o(x: number): void;",
+    "/** @deprecated */ static readonly DEP_K: 1;",
+    "/** @deprecated Use `FEAT_K`. */ static readonly DEP_KN: 2;",
 ];
 
 /// The members of `siblings` with a feature, under their tags' lines
-/// (LOWERING.md, "Features"): one, two with one stated again, and a
-/// property's.
+/// (LOWERING.md, "Features"): one, two with one stated again, a
+/// property's and a constant's.
 const FEATURED: &[(&[&str], &str)] = &[
     (&["@tw-feature f1"], "feat(): void;"),
     (
@@ -329,6 +349,10 @@ const FEATURED: &[(&[&str], &str)] = &[
         "feat_two(): void;",
     ),
     (&["@tw-feature f2"], "feat_p: number;"),
+    (
+        &["@tw-feature f2", "@tw-feature f1"],
+        "static readonly FEAT_K: 3;",
+    ),
 ];
 
 /// The features `featured` states, each a name `cargo` takes
@@ -424,7 +448,9 @@ pub fn file(src: &mut Source, target: For) -> String {
 /// `@tw-feature` or two on a declaration, `A` and the base ones too, and
 /// on a member, a class or an interface that extends one declared
 /// before it, whose features its own then enables, and a result of
-/// bytes, which several members read through one private helper. It
+/// bytes, which several members read through one private helper. A
+/// constant states them as a member does, and a `@deprecated` at times,
+/// as does the object or the interface a static side's are of. It
 /// draws for these, so it is not the text `file` writes of the same
 /// bytes.
 pub fn featured(src: &mut Source, target: For) -> String {
@@ -952,19 +978,81 @@ impl<'s, 'a> Dts<'s, 'a> {
     }
 
     fn decl(&mut self) -> String {
-        let kinds = if self.namespace.is_some() { 4 } else { 6 };
+        let kinds = if self.namespace.is_some() { 5 } else { 8 };
         let (kind, spare) = self.below_and(kinds);
         match kind {
             0 => self.function_decl(later(spare)),
             1 => self.class_decl(),
             2 => self.interface_decl(),
             3 => self.var_decl(),
-            4 => self.namespace_decl(),
+            4 => self.const_decl(),
+            5 => self.namespace_decl(),
+            6 => self.static_side(),
             _ => {
                 self.declare_alias();
                 String::new()
             }
         }
+    }
+
+    /// A numeric literal, and the doc comment before its declaration: at
+    /// times the `@tw-abi` of a scalar that holds it and, under
+    /// `featured`, a `@deprecated` and the features it states.
+    fn number(&mut self) -> (&'static str, String) {
+        let (literal, scalars) = *self.src.pick(NUMBERS);
+        let mut lines = Vec::new();
+        if self.src.chance(96) {
+            lines.push(format!("@tw-abi {}", self.src.pick(scalars)));
+        }
+        if self.features > 0 && self.src.chance(64) {
+            let noted = ["@deprecated", "@deprecated Use another."];
+            lines.push(self.src.pick(&noted).to_string());
+        }
+        (literal, self.comment(lines))
+    }
+
+    /// `declare const k1: 3;`: a constant of the top level, or of the
+    /// namespace being written.
+    fn const_decl(&mut self) -> String {
+        let name = self.member("k");
+        let (literal, tag) = self.number();
+        format!("{tag}{}const {name}: {literal};", self.declare())
+    }
+
+    /// `static readonly k1: 4;`: a constant of a class.
+    fn static_constant(&mut self) -> String {
+        let name = self.member("k");
+        let (literal, tag) = self.number();
+        format!("{tag}static readonly {name}: {literal};")
+    }
+
+    /// An interface and the `declare var` of its constructor, as
+    /// `lib.dom.d.ts` writes a class: each constant is on the variable,
+    /// and at times on the interface too, as a WebIDL constant is. Or
+    /// the variable alone, an object of constants. Under `featured` the
+    /// interface, or the object, states features as a declaration does.
+    fn static_side(&mut self) -> String {
+        let object = self.src.chance(64);
+        let name = self.fresh(if object { "O" } else { "I" });
+        let (mut instance, mut statics) = (String::new(), String::new());
+        for _ in 0..1 + self.src.count(3) {
+            let constant = self.member("k");
+            let (literal, tag) = self.number();
+            if self.src.flip() {
+                let _ = writeln!(instance, "  readonly {constant}: {literal};");
+            }
+            for line in format!("{tag}readonly {constant}: {literal};").lines() {
+                let _ = writeln!(statics, "  {line}");
+            }
+        }
+        let doc = self.comment(Vec::new());
+        if object {
+            return format!("{doc}declare var {name}: {{\n{statics}}};");
+        }
+        self.classes.push((name.clone(), false));
+        format!(
+            "{doc}interface {name} {{\n{instance}}}\ndeclare var {name}: {{\n  prototype: {name};\n  new (): {name};\n{statics}}};"
+        )
     }
 
     /// `declare function f1(...): T;`, once per overload, of a `Promise`
@@ -1037,9 +1125,9 @@ impl<'s, 'a> Dts<'s, 'a> {
         let declare = self.declare();
         let mut out = format!("{doc}{declare}class {name}{tparams}{parent} {{\n");
         for _ in 0..self.src.count(5) {
-            let (kind, spare) = self.below_and(8);
+            let (kind, spare) = self.below_and(9);
             // A static member is outside the class's type parameter.
-            let is_static = matches!(kind, 3 | 4);
+            let is_static = matches!(kind, 3 | 4 | 8);
             let tparam = (generic && !is_static).then_some("T");
             let member = self.scoped(tparam, |g| match kind {
                 0 => g.method("", false, later(spare)),
@@ -1049,7 +1137,8 @@ impl<'s, 'a> Dts<'s, 'a> {
                 4 => g.property("static ").1,
                 5 => g.accessors(spare),
                 6 => g.overloads(spare),
-                _ => g.method("", true, later(spare)),
+                7 => g.method("", true, later(spare)),
+                _ => g.static_constant(),
             });
             for line in member.lines() {
                 let _ = writeln!(out, "  {line}");

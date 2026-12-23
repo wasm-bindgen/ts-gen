@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ts_gen_fuzz::oracle::growth::{case, check};
+use ts_gen_fuzz::oracle::growth::{case, check, names};
 
 fn cases(dir: &str) -> Vec<(String, String, String)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
@@ -47,4 +47,29 @@ fn open_additions_still_rename() {
             "{name} renames nothing now: move it to tests/growth/"
         );
     }
+}
+
+/// A constant has no key (IR.md §6): it's named by where it's declared,
+/// as its type and value, so two of them share no name.
+#[test]
+fn constants_are_named() {
+    let cases = cases("tests/growth");
+    let (_, base, _) = cases.iter().find(|c| c.0 == "constants.d.ts").unwrap();
+    let names = names(base).unwrap();
+    let constants = names
+        .iter()
+        .filter(|(name, _)| name.starts_with("ir const "));
+    let constants: Vec<String> = constants
+        .map(|(name, value)| format!("{name}: {value}"))
+        .collect();
+    assert_eq!(
+        constants,
+        [
+            "ir const null [\"Usage\"] null \"MAP_READ\": \"f64\" = 1",
+            "ir const null [] \"Shape\" \"KIND\": \"u16\" = 7",
+            "ir const null [] \"Shape\" \"SIDES\": \"f64\" = 4",
+            "ir const null [] null \"VERSION\": \"f64\" = 3",
+        ]
+    );
+    assert!(names.keys().all(|name| !name.contains("shared")));
 }

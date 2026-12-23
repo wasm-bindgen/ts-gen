@@ -59,11 +59,14 @@ What it binds:
   panic;
 * exports: a function, which calls the one of its name in the module that
   declares the bindings (`export namespace util { len(s: str): u32; }`
-  calls `super::util::len`).
+  calls `super::util::len`);
+* constants: a `pub const` of the value, in the `impl` of its class or
+  in the module of its namespace (`static const DIMENSIONS: u8 = 2;` is
+  `Point::DIMENSIONS`). It has no import: the bridge has nothing for one.
 
-Every other member is skipped, and reported on stderr: generics, enums,
-sequences, callbacks, futures, exported classes, a lib's classes and
-classes in a namespace or a `module` block.
+Every other member is skipped, and reported on stderr: generics, enums
+and their constants, sequences, callbacks, futures, exported classes, a
+lib's classes and classes in a namespace or a `module` block.
 
 `cargo test -p rust-bridge-experiment` snapshots the bindings of
 `tests/fixtures/*.tw`, builds [tests/app](tests/app) over them for

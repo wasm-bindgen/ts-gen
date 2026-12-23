@@ -136,8 +136,9 @@ impl<'a> Gen<'a> {
             }
         }
         let snake = |n: &str| rustify(Kind::Value, n);
-        let constructs = |m: &Member| matches!(m.kind, MemberKind::New(_));
-        let taken = (c.members.iter()).any(|m| !constructs(m) && snake(&js_name(m)) == "new");
+        // A constant of the name is `NEW`.
+        let named = |m: &Member| !matches!(m.kind, MemberKind::New(_) | MemberKind::Const(..));
+        let taken = (c.members.iter()).any(|m| named(m) && snake(&js_name(m)) == "new");
         let mut out = Vec::new();
         for set in sets {
             let Some((path, named)) = value(set[0]) else {

@@ -17,6 +17,9 @@
 //! * members: the member forms, `@js` entries where they apply,
 //!   colliding keys, and a setter of every property with a getter that
 //!   takes what the getter reads;
+//! * constants: a number that its number type holds, a static of a class,
+//!   an interface or an enum, with no attribute of a call, in nothing
+//!   exported, and the one property of its name;
 //! * `@js(args)`, `@js(super)` and `@js(object)`: one expression, with
 //!   each parameter supplied at most once and, outside `super`, read;
 //!   known names, a trailing spread of a sequence, `p? {..}` on a
@@ -244,15 +247,24 @@ impl<'a> Validator<'a> {
         }
         for d in items {
             let Decl::Member(m) = d else { continue };
-            let (MemberKind::Method(name) | MemberKind::Get(name) | MemberKind::Set(name)) =
-                &m.kind
+            let (MemberKind::Method(name)
+            | MemberKind::Get(name)
+            | MemberKind::Set(name)
+            | MemberKind::Const(name, _)) = &m.kind
             else {
                 continue;
             };
             if types.contains_key(name.as_str()) {
+                let renamed = match m.kind {
+                    MemberKind::Const(..) => {
+                        "a constant takes no `@js(name = ...)`, so it's a getter under another name"
+                            .into()
+                    }
+                    _ => format!("the value takes another name, with `@js(name = \"{name}\")`"),
+                };
                 self.err(
                     m.meta.span,
-                    format!("`{name}` is both a type and a value here; the value takes another name, with `@js(name = \"{name}\")`"),
+                    format!("`{name}` is both a type and a value here; {renamed}"),
                 );
             }
         }
@@ -273,7 +285,7 @@ impl<'a> Validator<'a> {
                 }
                 Decl::Module(m) => self.module(m, cx),
                 Decl::Class(c) => self.class(c, cx, exported),
-                Decl::Enum(e) => self.enum_(e, cx),
+                Decl::Enum(e) => self.enum_(e, cx, exported),
                 Decl::Alias(a) => self.alias(a, cx),
                 Decl::Member(m) => {
                     if m.export && cx.module.is_some() {
@@ -289,7 +301,7 @@ impl<'a> Validator<'a> {
                     };
                     if m.export
                         && cx.namespace.is_empty()
-                        && !matches!(m.kind, MemberKind::Method(_))
+                        && !matches!(m.kind, MemberKind::Method(_) | MemberKind::Const(..))
                     {
                         self.err(
                             m.meta.span,
@@ -297,6 +309,9 @@ impl<'a> Validator<'a> {
                         );
                     }
                     self.member(m, None, role, cx, false);
+                    if exported {
+                        self.exported_constant(m, None, cx);
+                    }
                 }
             }
         }
@@ -766,6 +781,9 @@ impl<'a> Validator<'a> {
         };
         for m in &c.members {
             self.member(m, Some(c), role, &ccx, false);
+            if c.export || exported {
+                self.exported_constant(m, Some(c), cx);
+            }
         }
         self.properties(&c.members, &ccx);
     }
@@ -812,6 +830,28 @@ impl<'a> Validator<'a> {
         }
     }
 
+    /// What is exported holds no constant (§6): its every member is an
+    /// export (§17), and a constant is nothing the language provides.
+    /// `m` is a member of an exported class, or of anything in an
+    /// exported namespace.
+    fn exported_constant(&self, m: &Member, owner: Option<&Class>, cx: &Context<'_>) {
+        let MemberKind::Const(name, _) = &m.kind else {
+            return;
+        };
+        // Its own `export` is an error already.
+        if m.export {
+            return;
+        }
+        let within = match owner {
+            Some(c) if c.export => format!("class `{}`", c.name),
+            _ => format!("namespace `{}`", cx.namespace.join(".")),
+        };
+        self.err(
+            m.meta.span,
+            format!("`export` marks what the language provides, and the constant `{name}` in the exported {within} is a value"),
+        );
+    }
+
     /// A getter and a setter of one JS name are one field (§6): at most
     /// one setter, which takes what the getter reads, less `undefined`
     /// (§9). A setter of a constant takes no value, and is no field's.
@@ -820,14 +860,8 @@ impl<'a> Validator<'a> {
         members: impl IntoIterator<Item = &'m Member> + Clone,
         cx: &Context<'_>,
     ) {
-        let js = |m: &Member| {
-            m.meta
-                .attrs
-                .js
-                .rename()
-                .or(m.kind.name())
-                .map(str::to_owned)
-        };
+        self.constants(members.clone());
+        let js = |m: &Member| js_name(m).map(str::to_owned);
         let mut seen = HashSet::new();
         for s in members.clone() {
             let MemberKind::Set(_) = &s.kind else {
@@ -868,6 +902,39 @@ impl<'a> Validator<'a> {
                         member_label(s),
                     ),
                 );
+            }
+        }
+    }
+
+    /// A constant member is the one property of its JS name (§6), among
+    /// the statics or among the rest: no other constant, getter or setter
+    /// has it.
+    fn constants<'m>(&self, members: impl IntoIterator<Item = &'m Member> + Clone) {
+        for (i, c) in members.clone().into_iter().enumerate() {
+            let MemberKind::Const(name, _) = &c.kind else {
+                continue;
+            };
+            let named = |m: &Member| {
+                m.is_static == c.is_static
+                    && m.meta.attrs.js.symbol().is_none()
+                    && js_name(m) == Some(name)
+            };
+            for (j, other) in members.clone().into_iter().enumerate() {
+                match other.kind {
+                    _ if !named(other) => {}
+                    MemberKind::Const(..) if j < i => self.err(
+                        c.meta.span,
+                        format!("the constant `{name}` is declared twice"),
+                    ),
+                    MemberKind::Get(_) | MemberKind::Set(_) => self.err(
+                        other.meta.span,
+                        format!(
+                            "the property `{name}` is a constant, and has `{}` too: a constant is the one property of its name",
+                            member_label(other)
+                        ),
+                    ),
+                    _ => {}
+                }
             }
         }
     }
@@ -968,7 +1035,7 @@ impl<'a> Validator<'a> {
         }
     }
 
-    fn enum_(&self, e: &'a Enum, cx: &Context<'a>) {
+    fn enum_(&self, e: &'a Enum, cx: &Context<'a>, exported: bool) {
         let span = e.meta.span;
         for m in &e.members {
             if !m.is_static {
@@ -978,7 +1045,11 @@ impl<'a> Validator<'a> {
                 );
             }
             self.member(m, None, Pos::ImportParam, cx, true);
+            if exported {
+                self.exported_constant(m, None, cx);
+            }
         }
+        self.constants(&e.members);
         self.builtin_name(span, &e.name);
         let mut p = cx
             .namespace
@@ -1212,6 +1283,9 @@ impl<'a> Validator<'a> {
                 format!("`static` applies to class members, not `{label}`"),
             );
         }
+        if let MemberKind::Const(name, value) = &m.kind {
+            return self.constant(m, name, value, owner);
+        }
         match &m.kind {
             MemberKind::New(_) if owner.is_none() => {
                 self.err(span, "a constructor must be inside a class or interface")
@@ -1290,6 +1364,77 @@ impl<'a> Validator<'a> {
             self.throws(t, &mcx, span);
         }
         self.member_js(m, owner, &mcx, role == Pos::ExportParam);
+    }
+
+    /// A constant (§6) is a value, and no call: a number that its type,
+    /// a number scalar, holds, and a static where it has an owner.
+    fn constant(&self, m: &Member, name: &str, value: &Literal, owner: Option<&Class>) {
+        let span = m.meta.span;
+        if let Some(c) = owner.filter(|_| !m.is_static) {
+            self.err(
+                span,
+                format!(
+                    "a constant of a class or interface is `static`; `{name}` of `{}` isn't",
+                    c.name
+                ),
+            );
+        }
+        if m.export {
+            self.err(
+                span,
+                format!("`export` marks what the language provides, and the constant `{name}` is a value"),
+            );
+        }
+        if !m.meta.attrs.js.is_empty() {
+            self.err(
+                span,
+                format!("the constant `{name}` takes no `@js(...)`: it is a value, and no call"),
+            );
+        }
+        if m.meta.attrs.fallback {
+            self.err(span, "`@fallback` goes on an enum arm");
+        }
+        if m.meta.attrs.once {
+            self.err(span, "`@once` goes inline on a callback parameter");
+        }
+        self.annotated(&m.meta);
+        if !m.tparams.is_empty() || !m.params.is_empty() || m.throws.is_some() {
+            self.err(
+                span,
+                format!("the constant `{name}` has no parameters, type parameters or `throws`"),
+            );
+        }
+        let number = matches!(value, Literal::Int(_) | Literal::Float(_));
+        if !number {
+            self.err(
+                span,
+                format!(
+                    "the constant `{name}` has the value `{}`: a constant is a number",
+                    crate::text::literal(value)
+                ),
+            );
+        }
+        match &m.result {
+            Type::Scalar(s) if *s != Scalar::Bool => {
+                if number && !s.holds(value) {
+                    self.err(
+                        span,
+                        format!(
+                            "the constant `{name}` is a `{}`, which doesn't hold `{}`: a constant's value is exactly a value of its type",
+                            s.name(),
+                            crate::text::literal(value)
+                        ),
+                    );
+                }
+            }
+            t => self.err(
+                span,
+                format!(
+                    "the constant `{name}` has the type `{}`: a constant is a number scalar, `i8` to `u64`, `i53`, `u53`, `f16`, `f32` or `f64`",
+                    crate::text::print_type(t)
+                ),
+            ),
+        }
     }
 
     /// A rest parameter (§7) is the last one, a sequence whose elements JS
@@ -2062,7 +2207,8 @@ impl<'a> Validator<'a> {
             MemberKind::New(None) => is_static && seg == "new",
             MemberKind::New(Some(n)) => is_static && seg == format!("new:{n}"),
             MemberKind::Method(n) | MemberKind::Get(n) => m.is_static == is_static && n == seg,
-            MemberKind::Set(_) => false,
+            // A template reads a call's result, which a constant has none of.
+            MemberKind::Set(_) | MemberKind::Const(..) => false,
         });
         if let Some(m) = found {
             return Some((m, cx.with_class(class)));
@@ -2493,7 +2639,13 @@ fn member_label(m: &Member) -> String {
         MemberKind::Set(n) => format!("set {n}"),
         MemberKind::New(None) => "new".into(),
         MemberKind::New(Some(n)) => format!("new {n}"),
+        MemberKind::Const(n, _) => format!("const {n}"),
     }
+}
+
+/// The name JS has for a member: its `@js(name = ...)`, else its own.
+fn js_name(m: &Member) -> Option<&str> {
+    m.meta.attrs.js.rename().or(m.kind.name())
 }
 
 fn param_type<'a>(m: &'a Member, name: &str) -> Option<&'a Type> {

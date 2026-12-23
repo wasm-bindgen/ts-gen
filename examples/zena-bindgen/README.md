@@ -16,6 +16,13 @@ zena-bindgen <input.tw> [-o <out.zena>] [--entry <entry.zena> <bindings> <app>] 
 The bindings need the Zena compiler fork (`guybedford/zena`) with templated
 `@external` names, `@export` and `@spelling`.
 
+A constant of the IR (`static const ELEMENT_NODE: u16 = 1;`) is a
+value of the bindings, with no `@external` behind it: a `static` field
+of its class's extension class, or an exported `let` named as a function
+of its namespace or enum would be (`GPUBufferUsage_MAP_READ`). Zena reads
+no exponent, so a float is written out in full. A deprecated one says so
+in its doc comment, as any member does.
+
 [example](example) is a Cloudflare Worker written in Zena over the
 generator's output for workers-types.
 

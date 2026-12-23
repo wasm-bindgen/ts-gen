@@ -1093,7 +1093,9 @@ fn non_object_target(ts_type: &ast::TSType<'_>) -> Option<ir::TypeRef> {
         T::TSUndefinedKeyword(_) | T::TSVoidKeyword(_) => ir::TypeRef::Undefined,
         T::TSLiteralType(lit) => match &lit.literal {
             ast::TSLiteral::StringLiteral(s) => ir::TypeRef::StringLiteral(s.value.to_string()),
-            ast::TSLiteral::NumericLiteral(n) => ir::TypeRef::NumberLiteral(n.value),
+            ast::TSLiteral::NumericLiteral(n) => {
+                ir::TypeRef::NumberLiteral(n.value, ir::Width::default())
+            }
             ast::TSLiteral::BooleanLiteral(b) => ir::TypeRef::BooleanLiteral(b.value),
             _ => return None,
         },

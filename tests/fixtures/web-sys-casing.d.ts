@@ -46,7 +46,8 @@ type GPUSize = "1D" | "2D";
 // An arm is cased as a type is, and `""` is `Empty`.
 type VideoPixelFormat = "BGRA" | "I420A" | "no-referrer" | "NOT_FOUND" | "";
 
-// A name made up of a constant's keeps the boundaries of its words.
+// A constant is its words in upper case, and a name made up of a
+// property's keeps the boundaries of its words.
 declare class Node {
   static readonly ELEMENT_NODE: 1;
   readonly MAX_COMBINED_UNIFORM_BLOCKS: 2 | 3;
@@ -77,3 +78,13 @@ type Pair<TKey, T_VALUE> = [TKey, T_VALUE];
 type Maybe<t> = t | null;
 declare function on(h: Handler<string>): Pair<string, number>;
 declare function maybe(): Maybe<string>;
+
+// One cased as a name the output spells bare is numbered past it, and
+// an alias drops the one its type doesn't name.
+type Listed<array> = Element[];
+type Later<PROMISE> = () => Promise<Element>;
+type Items<array> = array[];
+declare class Bag<array> {
+  items(): array[];
+  pick<promise>(x: promise): Promise<promise>;
+}

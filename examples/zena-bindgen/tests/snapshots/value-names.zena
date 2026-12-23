@@ -5,10 +5,6 @@ import { Option, Some, None, none, some } from 'zena:core';
 
 function __tw_entered(): void {}
 
-export enum Filter2Skip {
-  _1 = 1,
-}
-
 export extension class Cloudflare on externref {
   version: String {
     get {
@@ -71,15 +67,6 @@ export extension class Reply on externref {
     }
   }
   new(text: String) : super(__Reply_new(text));
-}
-
-export extension class Filter2 on externref {
-  SKIP: Filter2Skip {
-    get {
-      return __Filter2_SKIP((this as externref));
-    }
-  }
-  new() : super(__Filter2_new());
 }
 
 @spelling("\"remote\".Item")
@@ -156,12 +143,6 @@ declare function __Reply_new(p0: String): externref;
 @external("tw:js/global", "Reply#get:text()", "tw")
 declare function __Reply_text(p0: externref): String;
 
-@external("tw:js/global", "Filter2.new()", "tw")
-declare function __Filter2_new(): externref;
-
-@external("tw:js/global", "Filter2#get:SKIP()", "tw")
-declare function __Filter2_SKIP(p0: externref): Filter2Skip;
-
 @external("remote", "Item.new(f64)", "tw")
 declare function __Item_new(p0: f64): externref;
 
@@ -182,12 +163,6 @@ declare function __url2(p0: URL): void;
 
 @external("tw:js/global", "make(f64)", "tw, throws:err")
 declare function __make(p0: f64): Make;
-
-@external("tw:js/global", "get:filter()", "tw")
-declare function __filter(): Filter2;
-
-@external("tw:js/global", "set:filter(Filter2)", "tw")
-declare function __filter2(p0: Filter2): void;
 
 @external("tw:js/global", "walk(fn(f64)->f64)", "tw, throws:err")
 declare function __walk(p0: anyref): void;
@@ -242,14 +217,6 @@ export function make(n: f64): Make {
   return __make(n);
 }
 
-export function filter(): Filter2 {
-  return __filter();
-}
-
-export function filterWithValue(value: Filter2): void {
-  __filter2(value);
-}
-
 export function walk(filter: (a0: f64) => f64): void {
   __walk((filter as anyref));
 }
@@ -286,3 +253,5 @@ export function tally(): f64 {
 export function item(): Item {
   return __item();
 }
+
+export let Filter_SKIP: f64 = 1.0;

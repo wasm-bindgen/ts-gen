@@ -14,7 +14,7 @@
 
 use oxc_ast::ast::*;
 
-use crate::ir::TypeRef;
+use crate::ir::{TypeRef, Width};
 use crate::parse::ctx::ParseCtx;
 use crate::parse::scope::{Binding, ScopeArena, ScopeId};
 use crate::util::diagnostics::DiagnosticCollector;
@@ -395,6 +395,103 @@ pub(crate) fn collect_type_name_path(type_name: &TSTypeName<'_>) -> (String, Vec
     }
 }
 
+/// Notes the names in the path of each `typeof` type query of `program`,
+/// wherever it is written: a walk of the file, so that no conversion of
+/// a type has to hand them on. A query names a value by another name
+/// through an alias, so the walk notes those too: a renamed import or
+/// export, a default one, and an `import F = A.B`.
+pub(crate) fn note_type_queries(program: &Program<'_>, scopes: &mut ScopeArena) {
+    struct Queries<'s>(&'s mut ScopeArena);
+
+    /// Whether `ty` is a type query, or an indexed access into one.
+    fn indexes_query(ty: &TSType<'_>) -> bool {
+        match ty {
+            TSType::TSParenthesizedType(paren) => indexes_query(&paren.type_annotation),
+            TSType::TSIndexedAccessType(access) => indexes_query(&access.object_type),
+            TSType::TSTypeQuery(_) => true,
+            _ => false,
+        }
+    }
+
+    impl<'a> oxc_ast_visit::Visit<'a> for Queries<'_> {
+        fn visit_ts_type_query(&mut self, query: &TSTypeQuery<'a>) {
+            match &query.expr_name {
+                // `typeof import("m").a.b` reads `a` of the module.
+                TSTypeQueryExprName::TSImportType(import) => {
+                    let mut qualifier = import.qualifier.as_ref();
+                    while let Some(q) = qualifier {
+                        qualifier = match q {
+                            TSImportTypeQualifier::Identifier(id) => {
+                                self.0.note_queried([id.name.to_string()]);
+                                None
+                            }
+                            TSImportTypeQualifier::QualifiedName(name) => {
+                                self.0.note_queried([name.right.name.to_string()]);
+                                Some(&name.left)
+                            }
+                        };
+                    }
+                }
+                name => {
+                    if let Some(name) = name.as_ts_type_name() {
+                        let (head, rest) = collect_type_name_path(name);
+                        self.0.note_queried(std::iter::once(head).chain(rest));
+                    }
+                }
+            }
+            oxc_ast_visit::walk::walk_ts_type_query(self, query);
+        }
+
+        // `(typeof globalThis)["a"]` reads `a` as `typeof globalThis.a` does.
+        fn visit_ts_indexed_access_type(&mut self, access: &TSIndexedAccessType<'a>) {
+            if let TSType::TSLiteralType(index) = &access.index_type {
+                if let TSLiteral::StringLiteral(name) = &index.literal {
+                    if indexes_query(&access.object_type) {
+                        self.0.note_queried([name.value.to_string()]);
+                    }
+                }
+            }
+            oxc_ast_visit::walk::walk_ts_indexed_access_type(self, access);
+        }
+
+        fn visit_import_specifier(&mut self, import: &ImportSpecifier<'a>) {
+            (self.0).note_alias(&import.local.name, [import.imported.name().to_string()]);
+        }
+
+        fn visit_import_default_specifier(&mut self, import: &ImportDefaultSpecifier<'a>) {
+            self.0
+                .note_alias(&import.local.name, ["default".to_string()]);
+        }
+
+        fn visit_export_specifier(&mut self, export: &ExportSpecifier<'a>) {
+            (self.0).note_alias(&export.exported.name(), [export.local.name().to_string()]);
+        }
+
+        fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
+            if let ExportDefaultDeclarationKind::Identifier(id) = &export.declaration {
+                self.0.note_alias("default", [id.name.to_string()]);
+            }
+            oxc_ast_visit::walk::walk_export_default_declaration(self, export);
+        }
+
+        fn visit_ts_import_equals_declaration(&mut self, import: &TSImportEqualsDeclaration<'a>) {
+            let path = match &import.module_reference {
+                TSModuleReference::IdentifierReference(id) => vec![id.name.to_string()],
+                TSModuleReference::QualifiedName(name) => {
+                    let (head, mut rest) = collect_type_name_path(&name.left);
+                    rest.insert(0, head);
+                    rest.push(name.right.name.to_string());
+                    rest
+                }
+                TSModuleReference::ExternalModuleReference(_) => Vec::new(),
+            };
+            self.0.note_alias(&import.id.name, path);
+        }
+    }
+
+    oxc_ast_visit::Visit::visit_program(&mut Queries(scopes), program);
+}
+
 /// Convert a tuple element to a `TypeRef`.
 fn convert_tuple_element(
     elem: &TSTupleElement<'_>,
@@ -702,14 +799,14 @@ pub(crate) fn binding_pattern_name(pattern: &BindingPattern<'_>) -> Option<Strin
 fn convert_literal_type(lit: &TSLiteralType<'_>, _diag: &mut DiagnosticCollector) -> TypeRef {
     match &lit.literal {
         TSLiteral::BooleanLiteral(b) => TypeRef::BooleanLiteral(b.value),
-        TSLiteral::NumericLiteral(n) => TypeRef::NumberLiteral(n.value),
+        TSLiteral::NumericLiteral(n) => TypeRef::NumberLiteral(n.value, Width::default()),
         TSLiteral::StringLiteral(s) => TypeRef::StringLiteral(s.value.to_string()),
         TSLiteral::BigIntLiteral(_) => TypeRef::BigInt,
         TSLiteral::TemplateLiteral(_) => TypeRef::String,
         // `-` is the only prefix operator TypeScript allows in a literal type.
         TSLiteral::UnaryExpression(u) => match &u.argument {
             Expression::NumericLiteral(n) if u.operator == UnaryOperator::UnaryNegation => {
-                TypeRef::NumberLiteral(-n.value)
+                TypeRef::NumberLiteral(-n.value, Width::default())
             }
             Expression::BigIntLiteral(_) => TypeRef::BigInt,
             _ => TypeRef::Number,
@@ -741,7 +838,7 @@ pub(crate) fn primitive(t: &TypeRef) -> bool {
             | TypeRef::BigInt
             | TypeRef::Symbol
             | TypeRef::StringLiteral(_)
-            | TypeRef::NumberLiteral(_)
+            | TypeRef::NumberLiteral(..)
             | TypeRef::BooleanLiteral(_)
     )
 }

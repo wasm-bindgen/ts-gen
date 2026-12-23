@@ -30,6 +30,13 @@ class Database {
   @feature("open")
   @deprecated("Use the constructor.")
   static open(name: str): Database;
+  /// The most it holds.
+  @feature("limits")
+  @deprecated("Use `size`.")
+  static const MAX_SIZE: u32 = 1024;
+  @deprecated
+  static const PAGES: u16 = 16;
+  static const PAGE_SIZE: u16 = 4096;
 }
 
 @feature("db")
@@ -48,6 +55,10 @@ namespace Tools {
   @deprecated
   format(query: str): str;
   check(query: str): bool;
+  @feature("format")
+  @deprecated("Lines wrap.")
+  const WIDTH: u8 = 80;
+  const INDENT: u8 = 2;
 
   @feature("format")
   @deprecated("Use `Mode`.")
@@ -86,6 +97,9 @@ type RowId = f64;
 enum Mode {
   @js("read") @deprecated("Use `Write`.") Read;
   @js("write") Write;
+  @feature("mode")
+  @deprecated("Count the arms.")
+  static const MODES: u8 = 2;
 }
 
 @feature("level")
@@ -123,3 +137,9 @@ write(value: Value);
 write(value: Value, flush: bool);
 @deprecated("Use `write`:\n\tit takes a \"$value\" too.")
 flush();
+/// The revision.
+@feature("version")
+@deprecated("Use `version`.")
+const REVISION: f64 = 3;
+@deprecated
+const EPOCH: i32 = -1;

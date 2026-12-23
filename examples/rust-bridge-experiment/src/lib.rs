@@ -13,8 +13,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
-use ts_gen_abi::ir::{Decl, Ir, MemberKind, Scalar};
-use ts_gen_abi::key::{Keyed, Role};
+use ts_gen_abi::ir::{Decl, Ir, Literal, MemberKind, Scalar, Type};
+use ts_gen_abi::key::{Constant, Declared, Keyed, Owner, Role};
 use ts_gen_abi::layout::{Host, Kind, Layouts, Pos, Position, ValType};
 use ts_gen_abi::profile::Profile;
 use ts_gen_abi::protocol;
@@ -63,16 +63,25 @@ pub fn generate(ir: &Ir, libs: &[&Ir]) -> Output {
         exported: 0,
         skipped: Vec::new(),
     };
-    for k in l.keys.members() {
-        let bound = match &k.role {
-            Role::Import(module) => g.import(&k, module),
-            Role::Export => g.export(&k),
+    for d in l.keys.declared() {
+        let (key, bound) = match &d {
+            Declared::Call(k) => {
+                let bound = match &k.role {
+                    Role::Import(module) => g.import(k, module),
+                    Role::Export => g.export(k),
+                };
+                (k.key.clone(), bound)
+            }
+            // A constant has no key: it is skipped by its path.
+            Declared::Const(c) => {
+                let scope = c.cx.namespace.iter().copied();
+                let path: Vec<&str> = scope.chain(c.owner.map(|o| o.name())).collect();
+                let key = format!("const {}", [path.as_slice(), &[c.name]].concat().join("."));
+                (key, g.constant(c))
+            }
         };
         if let Err(reason) = bound {
-            g.skipped.push(Skipped {
-                key: k.key.clone(),
-                reason,
-            });
+            g.skipped.push(Skipped { key, reason });
         }
     }
 
@@ -392,6 +401,7 @@ impl<'a> Gen<'a> {
             MemberKind::Set(n) => format!("set_{}", snake(n)),
             MemberKind::New(None) => "new".into(),
             MemberKind::New(Some(n)) => format!("new_{}", snake(n)),
+            MemberKind::Const(..) => unreachable!("a constant has no key"),
         };
         let scope = match owner {
             Some(c) => c.to_string(),
@@ -469,6 +479,46 @@ impl<'a> Gen<'a> {
             None => {
                 let mut at = &mut self.root;
                 for n in &k.cx.namespace {
+                    at = at.mods.entry(ident(&snake(n))).or_default();
+                }
+                at.items.push_str(&f);
+            }
+        }
+        Ok(())
+    }
+
+    /// A constant is a `pub const` of its type, in its class's `impl` or
+    /// its namespace's module: no import, and nothing to call.
+    fn constant(&mut self, c: &Constant<'a>) -> Result<(), String> {
+        let owner = match c.owner {
+            Some(Owner::Class(o)) if c.cx.module.is_none() && c.cx.namespace.is_empty() => self
+                .classes
+                .get(o.name.as_str())
+                .copied()
+                .map(Some)
+                .ok_or(format!("`{}` isn't bound", o.name))?,
+            Some(Owner::Class(o)) => return Err(format!("`{}` isn't at the top level", o.name)),
+            Some(Owner::Enum(e)) => return Err(format!("the enum `{}` isn't bound", e.name)),
+            None => None,
+        };
+        let (ty, value) = match c.ty {
+            Type::Scalar(s) => literal(*s, c.value).map(|v| (scalar(*s), v)),
+            _ => None,
+        }
+        .ok_or("it isn't a number of a number type")?;
+        let scope = match owner {
+            Some(c) => c.to_string(),
+            None => format!("::{}", c.cx.namespace.join("::")),
+        };
+        let name = self.claim(&scope, &ident(&snake(c.name).to_uppercase()));
+        let mut f = String::from("\n");
+        docs(&mut f, c.member.meta.doc.as_deref());
+        let _ = writeln!(f, "pub const {name}: {ty} = {value};");
+        match owner {
+            Some(c) => self.impls.entry(c).or_default().push_str(&f),
+            None => {
+                let mut at = &mut self.root;
+                for n in &c.cx.namespace {
                     at = at.mods.entry(ident(&snake(n))).or_default();
                 }
                 at.items.push_str(&f);
@@ -580,6 +630,17 @@ fn scalar(s: Scalar) -> &'static str {
     }
 }
 
+/// A constant's value as a literal of its scalar's Rust type.
+fn literal(s: Scalar, value: &Literal) -> Option<String> {
+    let float = matches!(s, Scalar::F16 | Scalar::F32 | Scalar::F64);
+    match value {
+        Literal::Int(n) if float => Some(format!("{n}.0")),
+        Literal::Int(n) if s != Scalar::Bool => Some(n.to_string()),
+        Literal::Float(f) if float => Some(f.to_string()),
+        _ => None,
+    }
+}
+
 fn docs(out: &mut String, doc: Option<&str>) {
     for line in doc.into_iter().flat_map(str::lines) {
         let _ = writeln!(out, "/// {line}");
@@ -673,5 +734,44 @@ mod tests {
         assert!(out.rust.contains("pub fn n(&self) -> u32"));
         let skipped: Vec<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
         assert_eq!(skipped, ["A#later()"]);
+    }
+
+    /// A constant is a `pub const` holding its value: nothing is imported
+    /// for it, and one of what isn't bound is skipped by its path.
+    #[test]
+    fn constants() {
+        let ir = ts_gen_abi::text::parse(
+            "ir 1;\n\
+             class A {\n  static const I8_MIN: i8 = -128;\n  static const \"max-age\": u53 = 9007199254740991;\n  \
+             static const I64_MIN: i64 = -9223372036854775808;\n  static const U64_MAX: u64 = 9223372036854775807;\n  \
+             static const HALF: f16 = 0.5;\n  static const F32_MAX: f32 = 3.4028234663852886e38;\n  \
+             static const WHOLE: f64 = 3;\n  static const LARGE: f64 = 1e21;\n  static const LEAST: f64 = 5e-324;\n}\n\
+             enum E { @js(\"a\") A; static const ONE: u8 = 1; }\n\
+             namespace n { const mapRead: u32 = 4294967295; class B { static const TWO: u8 = 2; } }\n\
+             const VERSION: f64 = -1;\n\
+             module \"m\" { const LEVEL: i32 = -2147483648; export { LEVEL }; }\n",
+        )
+        .unwrap();
+        ts_gen_abi::validate::validate(&ir).unwrap();
+        let out = generate(&ir, &[]);
+        for line in [
+            "    pub const I8_MIN: i8 = -128;",
+            "    pub const MAX_AGE: u64 = 9007199254740991;",
+            "    pub const I64_MIN: i64 = -9223372036854775808;",
+            "    pub const U64_MAX: u64 = 9223372036854775807;",
+            "    pub const HALF: f32 = 0.5;",
+            "    pub const F32_MAX: f32 = 3.4028234663852886e38;",
+            "    pub const WHOLE: f64 = 3.0;",
+            "    pub const LARGE: f64 = 1e21;",
+            "    pub const LEAST: f64 = 5e-324;",
+            "    pub const MAP_READ: u32 = 4294967295;",
+            "\npub const VERSION: f64 = -1.0;",
+            "\npub const LEVEL: i32 = -2147483648;",
+        ] {
+            assert!(out.rust.contains(line), "no `{line}` in:\n{}", out.rust);
+        }
+        assert!(!out.rust[..out.rust.find("pub mod rt").unwrap()].contains("extern"));
+        let skipped: Vec<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
+        assert_eq!(skipped, ["const E.ONE", "const n.B.TWO"]);
     }
 }

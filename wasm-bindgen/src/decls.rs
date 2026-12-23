@@ -17,7 +17,7 @@ use crate::generics::Reading;
 use crate::names::{cased, ident, js_namespace_attr, needs_js_name, At};
 use crate::naming::{rustify, Kind};
 use crate::overloads::{js_name, Variant};
-use crate::scopes::{Key, Naming, Scope};
+use crate::scopes::{Key, Naming, Scope, Value};
 use crate::types::Pos;
 use crate::wrappers::Binding;
 use crate::Gen;
@@ -270,6 +270,11 @@ impl<'a> Gen<'a> {
                 }
                 // An `export` is the language's to define: nothing imports it.
                 Decl::Member(m) if m.export => {}
+                Decl::Member(m) if matches!(m.kind, MemberKind::Const(..)) => {
+                    if self.surface.value(&at.loc(m.kind.name().unwrap_or(""))) {
+                        self.constants(m, at, root);
+                    }
+                }
                 Decl::Member(m) => {
                     if !self.surface.value(&at.loc(m.kind.name().unwrap_or(""))) {
                         continue;
@@ -348,10 +353,10 @@ impl<'a> Gen<'a> {
         for form in self.forms(m, at) {
             let module = at.module.map(Into::into);
             let setter = matches!(m.kind, MemberKind::Set(_));
-            let variable = setter || matches!(m.kind, MemberKind::Get(_));
-            let key = Key::Value(module, self.js_namespace(at), form.js, variable);
+            let value = Value::of(m);
+            let key = Key::Value(module, self.js_namespace(at), form.js, value);
             // A redeclared variable is bound once.
-            if variable && !scope.first(&key, setter) {
+            if value == Value::Variable && !scope.first(&key, setter) {
                 continue;
             }
             // Each binding of a function stands in a block of its own.
@@ -371,6 +376,45 @@ impl<'a> Gen<'a> {
                 twins.extend(twin.map(Entry::Item));
             }
             root.at(&path).entries.extend(twins);
+        }
+    }
+
+    /// The constant `m` of `at`, a module's, into `root`: a `pub const`
+    /// under each name its module exports it by.
+    pub(crate) fn constants(&self, m: &Member, at: &At<'_>, root: &mut Mod) {
+        let path = self.rust_mod_at(at);
+        let scope = self.names.values(&path);
+        for form in self.forms(m, at) {
+            let module = at.module.map(Into::into);
+            let key = Key::Value(module, self.js_namespace(at), form.js, Value::Const);
+            let Some(name) = scope.constant(&key) else {
+                continue;
+            };
+            let item = self.constant(m, &name, None, at);
+            root.at(&path).entries.push(Entry::Item(item));
+        }
+    }
+
+    /// The constant `m` as a `pub const` named `name`: its value is the
+    /// IR's, so it has no import.
+    fn constant(&self, m: &Member, name: &str, class: Option<&Class>, at: &At<'_>) -> TokenStream {
+        let bound = match (&m.kind, &m.result) {
+            (MemberKind::Const(_, value), Type::Scalar(s)) => crate::types::constant(*s, value),
+            _ => None,
+        };
+        let Some((ty, value)) = bound else {
+            let (of, form) = site(m, class, at);
+            let why = "a constant that is no number of a number type";
+            self.skipped(&of, form, why, false);
+            return quote! {};
+        };
+        let doc = self.documented(&m.meta);
+        let features = crate::gates::feature_attr(&m.meta.attrs.feature);
+        let name = ident(name);
+        quote! {
+            #features
+            #doc
+            pub const #name: #ty = #value;
         }
     }
 
@@ -662,8 +706,11 @@ impl<'a> Gen<'a> {
         // its members are declared here, before the type's own.
         let inherited = self.inherited(c, &cx);
         let kept = |m: &&Member| held.keeps(m) && !is_object_new(m);
-        let own = c.members.iter().filter(kept).map(|m| inherited.own(m));
-        let own: Vec<&Member> = own.collect();
+        // A constant is no member of the extern block.
+        let constant = |m: &&Member| matches!(m.kind, MemberKind::Const(..));
+        let (constants, own): (Vec<&Member>, Vec<&Member>) =
+            c.members.iter().filter(kept).partition(constant);
+        let own: Vec<&Member> = own.into_iter().map(|m| inherited.own(m)).collect();
         let beyond = inherited.beyond.iter().filter(|m| !redeclared(&own, m));
         let declared: Vec<&Member> = beyond.chain(own.iter().copied()).collect();
         // A constructor running another JS value stands outside the type.
@@ -678,6 +725,13 @@ impl<'a> Gen<'a> {
         };
         let reached = inherited.first.iter().filter(|m| !redeclared(&own, m));
         let scope = Scope::of_members(declared.iter().copied(), reached, generated);
+        let names = scope.constants(&constants);
+        let constants = constants.iter().zip(&names);
+        let constants = constants.map(|(m, name)| self.constant(m, name, Some(c), at));
+        let constants: Vec<TokenStream> = constants.filter(|c| !c.is_empty()).collect();
+        // Of the bare type, which is the generic one at its defaults, so
+        // that `Type::NAME` names it as it does a static function.
+        let constants = (!constants.is_empty()).then(|| quote! { impl #id { #(#constants)* } });
         let mut setters = Vec::new();
         let bounded = c.tparams.iter().map(|p| {
             let abi = match self.options.experimental_generic_mono {
@@ -747,7 +801,7 @@ impl<'a> Gen<'a> {
             }
         });
         let traits = self.family_traits(&loc, &cx, at);
-        quote! { #block #deref #iterable #wrappers #factories #traits #display #reexport #(#aliases)* }
+        quote! { #block #constants #deref #iterable #wrappers #factories #traits #display #reexport #(#aliases)* }
     }
 }
 
@@ -980,6 +1034,126 @@ mod tests {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
         assert!(!out.contains("set_kept") && !out.contains("inner"), "{out}");
+    }
+
+    /// Whether `out` has `item`, however each is laid out.
+    #[track_caller]
+    fn has(out: &str, item: &str) {
+        let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(flat(out).contains(&flat(item)), "no `{item}` in:\n{out}");
+    }
+
+    fn mono() -> GenerateOptions {
+        GenerateOptions::new()
+            .experimental_generic_mono(true)
+            .fallible(true)
+    }
+
+    const CONSTANTS: &str = "ir 1;\nclass Node {\n  /// An element.\n  static const ELEMENT_NODE: u16 = 1;\n  static make(): Node;\n  static const TIMEOUT_IGNORED: f64 = -1;\n}\n\
+        interface Shape { static const SIDES: u8 = 4; get width(): f64; }\n\
+        namespace GPUBufferUsage {\n  /// Mapped to read.\n  const MAP_READ: u32 = 1;\n  run();\n}\n\
+        /// The version.\nconst VERSION: f64 = 3;\ntake(s: Shape);";
+
+    #[test]
+    fn a_constant_is_a_pub_const_where_its_containers_statics_are() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(CONSTANTS, &options);
+            has(
+                &out,
+                "impl Node { #[doc = \" An element.\"] pub const ELEMENT_NODE: u16 = 1; pub const TIMEOUT_IGNORED: f64 = -1.0; }",
+            );
+            has(&out, "impl Shape { pub const SIDES: u8 = 4; }");
+            has(
+                &out,
+                "pub mod gpu_buffer_usage { #[allow(unused_imports)] use super::*; #[doc = \" Mapped to read.\"] pub const MAP_READ: u32 = 1;",
+            );
+            has(
+                &out,
+                "#[doc = \" The version.\"] pub const VERSION: f64 = 3.0;",
+            );
+            assert_eq!(warnings(CONSTANTS, &options), "");
+        }
+    }
+
+    #[test]
+    fn a_constant_has_no_import() {
+        let out = rust(CONSTANTS, &GenerateOptions::new());
+        for name in [
+            "ELEMENT_NODE",
+            "TIMEOUT_IGNORED",
+            "SIDES",
+            "MAP_READ",
+            "VERSION",
+        ] {
+            assert_eq!(out.matches(name).count(), 1, "{name} in:\n{out}");
+            let snake = name.to_lowercase();
+            let imported = [format!("fn {snake}"), format!("static {snake}")];
+            assert!(
+                !imported.iter().any(|i| out.contains(i)),
+                "{snake} in:\n{out}"
+            );
+        }
+        let block = "#[wasm_bindgen]\nextern \"C\" {\n    # [wasm_bindgen (extends = Object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Node;\n    # [wasm_bindgen (static_method_of = Node)]\n    pub fn make() -> Node;\n}\nimpl Node {";
+        assert!(out.contains(block), "{out}");
+    }
+
+    #[test]
+    fn a_constant_of_a_module_is_under_each_name_it_is_exported_by() {
+        let ir = "ir 1;\nmodule \"m\" {\n  const LEVEL: f64 = 0.5;\n  export { LEVEL, LEVEL as depth };\n}\nconst GLOBAL: u8 = 2;";
+        let options = GenerateOptions::new().roots(vec![crate::Root::Module("m".into())]);
+        let out = rust(ir, &options);
+        has(
+            &out,
+            "pub mod m { #[allow(unused_imports)] use super::*; pub const LEVEL: f64 = 0.5; pub const DEPTH: f64 = 0.5; }",
+        );
+        assert!(!out.contains("GLOBAL"), "{out}");
+    }
+
+    #[test]
+    fn a_constant_is_held_as_a_static_getter_is() {
+        let ir = "ir 1;\nclass Node { static const A: u8 = 1; static get a(): u8; }\n\
+            class User { static const B: u8 = 2; get node(): Node; }\n\
+            const C: u8 = 3;\nconst D: u8 = 4;\nnamespace ns { const E: u8 = 5; }";
+        let root = |name: &str| crate::Root::Decl(ts_gen_abi::ir::Path::rooted([name]));
+        let out = rust(
+            ir,
+            &GenerateOptions::new().roots(vec![root("User"), root("C")]),
+        );
+        has(&out, "pub type Node;");
+        has(&out, "impl User { pub const B: u8 = 2; }");
+        has(&out, "pub const C: u8 = 3;");
+        for dropped in ["A:", "fn a()", "D:", "E:"] {
+            assert!(!out.contains(dropped), "`{dropped}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_constant_of_a_generic_class_is_of_the_bare_type() {
+        let ir = "ir 1;\nclass Holder<T> { static const LIMIT: u32 = 7; static count(): f64; get value(): T; }";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            has(&out, "impl Holder { pub const LIMIT: u32 = 7; }");
+        }
+    }
+
+    #[test]
+    fn a_redeclared_constant_is_emitted_once() {
+        let ir =
+            "ir 1;\nnamespace N { const LIMIT: u8 = 1; }\nnamespace N { const LIMIT: u8 = 1; }";
+        let out = rust(ir, &GenerateOptions::new());
+        assert_eq!(out.matches("pub const LIMIT").count(), 1, "{out}");
+    }
+
+    #[test]
+    fn a_constant_that_is_no_number_of_its_type_is_skipped() {
+        let ir = "ir 1;\nclass C { static const A: str = 1; static const B: u8 = 0.5; static const D: bool = 1; }\nnamespace ns { const E: i8 = 128; }";
+        let out = rust(ir, &GenerateOptions::new());
+        assert!(!out.contains("const"), "{out}");
+        let said = warnings(ir, &GenerateOptions::new());
+        let lines = ["C.A", "C.B", "C.D", "ns.E"].map(|of| {
+            format!("`{of}`: no binding for a constant that is no number of a number type; skipped")
+        });
+        assert_eq!(said, lines.join("\n"));
     }
 
     #[test]

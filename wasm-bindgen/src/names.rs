@@ -11,6 +11,7 @@ use ts_gen_abi::surface::Root;
 
 use crate::externals::{ExternalMap, JS_SYS_RESERVED, WEB_SYS_DEFAULTS};
 use crate::naming::{self, rustify, Kind};
+use crate::scopes::Value;
 use crate::Gen;
 
 /// Prelude names the generated code spells bare, Rust's and the two of
@@ -157,7 +158,9 @@ pub(crate) fn js_namespace_attr(ns: &[String]) -> Option<TokenStream> {
     }
 }
 
-fn reserved(name: &str) -> bool {
+/// Whether the output spells `name` bare as another crate's: a type of
+/// the `js_sys` glob import or a name of a prelude.
+pub(crate) fn reserved(name: &str) -> bool {
     JS_SYS_RESERVED.contains(&name) || RUST_PRELUDE_RESERVED.contains(&name)
 }
 
@@ -193,10 +196,10 @@ pub(crate) fn externalised(
         let Decl::Module(m) = d else { continue };
         let names = modules.entry(&m.spec).or_default();
         for d in &m.items {
-            // A function or variable is known by its Rust name, once for
-            // its overloads and its setter.
+            // A function, variable or constant is known by its Rust name,
+            // once for its overloads and its setter.
             let name = match d {
-                Decl::Member(m) => m.kind.name().map(|n| rustify(Kind::Value, n)),
+                Decl::Member(m) => m.kind.name().map(|n| rustify(Value::of(m).kind(), n)),
                 d => d.name().map(Into::into),
             };
             let repeated = |n: &String| matches!(d, Decl::Member(_)) && names.contains(n);
@@ -314,13 +317,14 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// Whether the path [`Gen::external_of`] has for `loc` is made from
-    /// the type's Rust name: by a mapping of its module or of its
-    /// namespace, which give it the name its own bindings number it to.
+    /// Whether a mapping of its module or of its namespace covers the
+    /// type at `loc`, which give a type the name its own bindings number
+    /// it to. A mapping of the type itself gives it another path, and
+    /// leaves it its name there, which the others are numbered past.
     pub(crate) fn named_by_mapping(&self, loc: &Location) -> bool {
         match (&loc.module, loc.path.as_slice()) {
-            (Some(m), [ns @ .., name]) if ns.is_empty() || self.externalised.contains(m) => {
-                self.externals.names_in_module(name, m)
+            (Some(m), [ns @ .., _]) if ns.is_empty() || self.externalised.contains(m) => {
+                self.externals.names_in_module(m)
             }
             (None, [_, _, ..]) => self.externals.names_in_namespace(&loc.path.join(".")),
             _ => false,
@@ -593,6 +597,68 @@ mod tests {
         }
     }
 
+    /// The names the bindings of `root` in `ir`, generated with no
+    /// mapping, declare its types under, in the IR's order.
+    fn provided(ir: &str, root: Option<&str>) -> Vec<String> {
+        let (out, _) = generate(ir, "", root.as_slice());
+        let types = out.split("pub type ").skip(1);
+        types
+            .map(|t| t.split_once(';').unwrap().0.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn a_stub_mapped_by_its_own_name_claims_its_name_in_its_module() {
+        let ir = "ir 1;\nmodule \"node:url\" { class XMLDoc {} class XmlDoc {} export { XMLDoc, XmlDoc }; }\nmodule \"app\" { take(u: \"node:url\".XMLDoc, v: \"node:url\".XmlDoc); export { take }; }";
+        let provided = provided(ir, Some("node:url"));
+        assert_eq!(provided, ["XmlDoc2", "XmlDoc"]);
+        let used = |name: &String| format!("use ::node_sys::url::{name};");
+        let (upper, lower) = (used(&provided[0]), used(&provided[1]));
+        // The module's mapping alone names both as the module does.
+        let out = consumer(ir, "node:*=::node_sys::*");
+        for item in [&upper, &lower, "pub fn take(u: &XmlDoc2, v: &XmlDoc);"] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        // A mapping of one gives it another path, and the other the
+        // name the module declares it under still.
+        let out = consumer(ir, "XmlDoc=::legacy::Doc,node:*=::node_sys::*");
+        for item in [
+            &upper,
+            "use ::legacy::Doc as XmlDoc;",
+            "pub fn take(u: &XmlDoc2, v: &XmlDoc);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains(&lower), "{out}");
+        let out = consumer(ir, "XMLDoc=::legacy::Doc,node:*=::node_sys::*");
+        for item in [
+            &lower,
+            "use ::legacy::Doc as XmlDoc2;",
+            "pub fn take(u: &XmlDoc2, v: &XmlDoc);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains(&upper), "{out}");
+    }
+
+    #[test]
+    fn a_stub_mapped_by_its_own_path_claims_its_name_in_its_namespace() {
+        let ir = "ir 1;\nnamespace Geo { class HTMLPoint {} class HtmlPoint {} }\nmodule \"app\" { take(a: Geo.HTMLPoint, b: Geo.HtmlPoint); export { take }; }";
+        let provided = provided(ir, None);
+        assert_eq!(provided, ["HtmlPoint2", "HtmlPoint"]);
+        let named = |name: &String| format!("&::geo::{name}");
+        let (upper, lower) = (named(&provided[0]), named(&provided[1]));
+        let takes = |out: &str, a: &str, b: &str| {
+            let take = format!("pub fn take(a: {a}, b: {b});");
+            assert!(out.contains(&take), "no `{take}` in:\n{out}");
+        };
+        takes(&consumer(ir, "Geo.*=::geo::*"), &upper, &lower);
+        let one = "Geo.HtmlPoint=::legacy::Point,Geo.*=::geo::*";
+        takes(&consumer(ir, one), &upper, "&::legacy::Point");
+        let other = "Geo.HTMLPoint=::legacy::Point,Geo.*=::geo::*";
+        takes(&consumer(ir, other), "&::legacy::Point", &lower);
+    }
+
     #[test]
     fn a_mapped_modules_type_moved_aside_is_named_as_it_is_declared() {
         // `Object_` is re-exported as `Object`; a prelude's name is not.
@@ -782,10 +848,10 @@ mod tests {
 
     #[test]
     fn a_module_an_external_covers_in_part_is_warned_of() {
-        let ir = "ir 1;\nmodule \"m\" { class Foo {} class Bar {} doIt(); doIt(n: f64); get maxDepth(): f64; export { Foo, Bar, doIt, maxDepth }; }";
+        let ir = "ir 1;\nmodule \"m\" { class Foo {} class Bar {} doIt(); doIt(n: f64); get maxDepth(): f64; const maxSize: u8 = 1; export { Foo, Bar, doIt, maxDepth, maxSize }; }";
         let (out, diagnostics) = generate(ir, "Foo=::other::Foo", &["m"]);
         let partial = "module \"m\" partially externalised; emitting bindings for unresolved \
-                       types: Bar, do_it, max_depth";
+                       types: Bar, do_it, max_depth, MAX_SIZE";
         assert_eq!(diagnostics.warnings, [partial]);
         assert!(
             out.contains("pub type Bar;") && !out.contains("pub type Foo;"),

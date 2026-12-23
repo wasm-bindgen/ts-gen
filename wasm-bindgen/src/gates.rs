@@ -1768,6 +1768,69 @@ interface Opts { @feature("ctor") @deprecated("Set `a`.") @js(object = { a = a }
         assert_eq!(table, "[features]\nkv = []\nx = []\n");
     }
 
+    const CONSTANTS: &str = r#"ir 1;
+@feature("dom") class Node {
+  /// An element.
+  static const ELEMENT_NODE: u16 = 1;
+  @feature("text") @deprecated("Use `nodeType`.") static const TEXT_NODE: u16 = 3;
+}
+interface Plain { @feature("extra") static const A: u8 = 1; @deprecated static const B: u8 = 2; get n(): f64; }
+@feature("gpu") namespace Usage { const MAP_READ: u32 = 1; @feature("write") @deprecated const MAP_WRITE: u32 = 2; }
+@feature("meta") @deprecated("It is `4`.") const VERSION: f64 = 3;
+const PLAIN: f64 = 1;
+@feature("filters") enum Filter { @js("accept") Accept; static const FILTER_ACCEPT: f64 = 1; }
+take(f: Filter);
+"#;
+
+    #[test]
+    fn a_constant_is_gated_and_deprecated_as_any_member_is() {
+        let (out, table) = gated(CONSTANTS);
+        // The `impl` that holds a type's constants is there with the type.
+        has(&out, "#[cfg(feature = \"dom\")] impl Node { #[doc = \" An element.\"] #[doc = \"\"] #[doc = \" *This API requires the crate feature `dom`.*\"] pub const ELEMENT_NODE: u16 = 1; #[cfg(feature = \"text\")] #[doc = \" *This API requires the crate features `dom` and `text`.*\"] #[deprecated(note = \"Use `nodeType`.\")] pub const TEXT_NODE: u16 = 3; }");
+        has(&out, "impl Plain { #[cfg(feature = \"extra\")] #[doc = \" *This API requires the crate feature `extra`.*\"] pub const A: u8 = 1; #[deprecated] pub const B: u8 = 2; }");
+        has(&out, "#[cfg(feature = \"gpu\")] pub mod usage { #[allow(unused_imports)] use super::*; #[doc = \" *This API requires the crate feature `gpu`.*\"] pub const MAP_READ: u32 = 1; #[cfg(feature = \"write\")] #[doc = \" *This API requires the crate features `gpu` and `write`.*\"] #[deprecated] pub const MAP_WRITE: u32 = 2; }");
+        has(&out, "#[cfg(feature = \"meta\")] #[doc = \" *This API requires the crate feature `meta`.*\"] #[deprecated(note = \"It is `4`.\")] pub const VERSION: f64 = 3.0;");
+        // An enum's statics are a module beside it, there with the enum.
+        has(&out, "pub const VERSION: f64 = 3.0; pub const PLAIN: f64 = 1.0; #[cfg(feature = \"filters\")] pub mod filter { #[allow(unused_imports)] use super::*; #[doc = \" *This API requires the crate feature `filters`.*\"] pub const FILTER_ACCEPT: f64 = 1.0; }");
+        assert_eq!(
+            table,
+            "[features]\ndom = []\nextra = []\nfilters = []\ngpu = []\nmeta = []\ntext = []\nwrite = []\n"
+        );
+        assert!(
+            !out.contains(FEATURE) && !out.contains("allow(deprecated)"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_constant_is_deprecated_with_no_flag_and_gated_with_it_alone() {
+        let out = crate::rust(CONSTANTS, &GenerateOptions::new());
+        has(&out, "impl Node { #[doc = \" An element.\"] pub const ELEMENT_NODE: u16 = 1; #[deprecated(note = \"Use `nodeType`.\")] pub const TEXT_NODE: u16 = 3; }");
+        has(
+            &out,
+            "pub const MAP_READ: u32 = 1; #[deprecated] pub const MAP_WRITE: u32 = 2;",
+        );
+        has(
+            &out,
+            "#[deprecated(note = \"It is `4`.\")] pub const VERSION: f64 = 3.0;",
+        );
+        assert!(!out.contains("cfg") && !out.contains(FEATURE), "{out}");
+    }
+
+    #[test]
+    fn a_feature_only_an_enums_static_states_is_in_the_table() {
+        let (rust, table) = gated(
+            "ir 1;\nenum Filter { @js(\"accept\") Accept; \
+             @feature(\"levels\") static const FILTER_ACCEPT: f64 = 1; \
+             @feature(\"calls\") static of(): Filter; }\ntake(f: Filter);",
+        );
+        has(
+            &rust,
+            "#[cfg(feature = \"levels\")] #[doc = \" *This API requires the crate feature `levels`.*\"] pub const FILTER_ACCEPT: f64 = 1.0;",
+        );
+        assert_eq!(table, "[features]\ncalls = []\nlevels = []\n");
+    }
+
     #[test]
     fn a_scan_reads_paths_calls_and_the_values_of_the_macros_attribute() {
         let scan = Scan::item(&syn::parse_quote! {

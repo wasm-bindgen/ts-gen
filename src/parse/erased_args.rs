@@ -246,7 +246,7 @@ impl Pass<'_> {
             | TypeRef::ArrayBufferView
             | TypeRef::PropertyKey
             | TypeRef::StringLiteral(_)
-            | TypeRef::NumberLiteral(_)
+            | TypeRef::NumberLiteral(..)
             | TypeRef::BooleanLiteral(_)
             | TypeRef::Never
             | TypeRef::Unresolved(_) => ty.clone(),

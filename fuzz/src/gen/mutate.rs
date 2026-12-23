@@ -37,6 +37,35 @@ pub enum Owner {
     Enum,
 }
 
+fn constant(m: &Member) -> bool {
+    matches!(m.kind, MemberKind::Const(..))
+}
+
+/// A constant to put where none may be, of a name the generator gives
+/// nothing.
+fn added(is_static: bool) -> Member {
+    Member {
+        meta: Meta::default(),
+        export: false,
+        is_static,
+        kind: MemberKind::Const("LOCAL".into(), Literal::Int(1)),
+        tparams: Vec::new(),
+        params: Vec::new(),
+        result: Type::Scalar(Scalar::U8),
+        throws: None,
+    }
+}
+
+fn holds_constant(items: &[Decl]) -> bool {
+    items.iter().any(|d| match d {
+        Decl::Namespace(n) => holds_constant(&n.items),
+        Decl::Class(c) => c.members.iter().any(constant),
+        Decl::Enum(e) => e.members.iter().any(constant),
+        Decl::Member(m) => constant(m),
+        Decl::Module(_) | Decl::Alias(_) => false,
+    })
+}
+
 /// Every member, with what declares it and whether it's an export.
 pub fn each_member(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, Owner, bool)) {
     fn items(list: &mut [Decl], export: bool, f: &mut dyn FnMut(&mut Member, Owner, bool)) {
@@ -152,9 +181,13 @@ fn each_nested(t: &mut Type, site: Site, f: &mut dyn FnMut(&mut Type, Site)) {
 }
 
 /// Every type a value can have: members' parameters and results, enum
-/// payloads and alias bodies, and the types inside them.
+/// payloads and alias bodies, and the types inside them. A constant's is
+/// a number scalar's place.
 pub fn each_type(ir: &mut Ir, f: &mut dyn FnMut(&mut Type, Site)) {
     each_member(ir, &mut |m, _, export| {
+        if constant(m) {
+            return;
+        }
         let param = match export {
             true => Site::ExportParam,
             false => Site::ImportParam,
@@ -212,8 +245,122 @@ fn one<T, X: Copy>(
     true
 }
 
+/// Every call. A constant is a value, with rules of its own (§6).
 fn members(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, (Owner, bool))) {
-    each_member(ir, &mut |m, o, e| f(m, (o, e)))
+    each_member(ir, &mut |m, o, e| {
+        if !constant(m) {
+            f(m, (o, e))
+        }
+    })
+}
+
+fn constants(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, (Owner, bool))) {
+    each_member(ir, &mut |m, o, e| {
+        if constant(m) {
+            f(m, (o, e))
+        }
+    })
+}
+
+/// Edits one constant of those `want` takes.
+fn a_constant(
+    ir: &mut Ir,
+    src: &mut Source,
+    want: &dyn Fn(Owner) -> bool,
+    edit: &mut dyn FnMut(&mut Member),
+) -> bool {
+    one(ir, src, constants, &|_, (o, _)| want(o), edit)
+}
+
+fn any_constant(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Member)) -> bool {
+    a_constant(ir, src, &|_| true, edit)
+}
+
+/// Puts what `make` gives of a constant after it, where it's declared:
+/// one constant of `ir`'s, chosen by `src`.
+fn beside(ir: &mut Ir, src: &mut Source, make: &dyn Fn(&Member) -> Member) -> bool {
+    type Make<'f> = &'f dyn Fn(&Member) -> Member;
+    // The constants before the chosen one, which is none once it's found.
+    fn chosen(m: &Member, before: &mut Option<usize>) -> bool {
+        if !constant(m) {
+            return false;
+        }
+        let found = *before == Some(0);
+        *before = match found {
+            true => None,
+            false => before.map(|n| n - 1),
+        };
+        found
+    }
+    fn members(list: &mut Vec<Member>, before: &mut Option<usize>, make: Make<'_>) {
+        if let Some(at) = list.iter().position(|m| chosen(m, before)) {
+            list.insert(at + 1, make(&list[at]));
+        }
+    }
+    fn items(list: &mut Vec<Decl>, before: &mut Option<usize>, make: Make<'_>) {
+        let mut found = None;
+        for (at, d) in list.iter_mut().enumerate() {
+            match d {
+                Decl::Namespace(n) => items(&mut n.items, before, make),
+                Decl::Module(m) => items(&mut m.items, before, make),
+                Decl::Class(c) => members(&mut c.members, before, make),
+                Decl::Enum(e) => members(&mut e.members, before, make),
+                Decl::Member(m) if chosen(m, before) => found = Some((at, make(m))),
+                Decl::Member(_) | Decl::Alias(_) => {}
+            }
+        }
+        if let Some((at, made)) = found {
+            list.insert(at + 1, Decl::Member(made));
+        }
+    }
+    let mut count = 0;
+    constants(ir, &mut |_, _| count += 1);
+    if count == 0 {
+        return false;
+    }
+    items(&mut ir.items, &mut Some(src.below(count)), make);
+    true
+}
+
+/// Each list of declarations: the top level's, a namespace's, a module's.
+fn each_list(list: &mut Vec<Decl>, f: &mut dyn FnMut(&mut Vec<Decl>) -> bool) -> bool {
+    if f(list) {
+        return true;
+    }
+    list.iter_mut().any(|d| match d {
+        Decl::Namespace(n) => each_list(&mut n.items, f),
+        Decl::Module(m) => each_list(&mut m.items, f),
+        _ => false,
+    })
+}
+
+/// Numbers past what a number scalar holds exactly (§6): one under its
+/// least and one over its greatest, and what a float rounds.
+fn past(s: Scalar) -> Vec<Literal> {
+    const SAFE: i64 = (1 << 53) - 1;
+    const INTS: [i64; 16] = [
+        -1,
+        -129,
+        128,
+        256,
+        -32769,
+        32768,
+        65536,
+        -2147483649,
+        2147483648,
+        4294967296,
+        -SAFE - 1,
+        SAFE + 1,
+        65505,
+        16777217,
+        SAFE + 2,
+        i64::MAX,
+    ];
+    // The last is 2^63, one over an `i64`'s greatest.
+    const DOUBLES: [f64; 5] = [0.5, 0.1, -65504.5, 3.5e38, 9_223_372_036_854_775_808.0];
+    let ints = INTS.into_iter().map(Literal::Int);
+    let doubles = DOUBLES.into_iter().map(|f| Literal::Float(Float(f)));
+    ints.chain(doubles).filter(|n| !s.holds(n)).collect()
 }
 
 fn enums(ir: &mut Ir, f: &mut dyn FnMut(&mut Enum, ())) {
@@ -526,6 +673,219 @@ pub const MUTATIONS: &[Mutation] = &[
         apply: |ir, src| {
             let want = |_: &Member, (o, _): (Owner, bool)| o == Owner::Free;
             one(ir, src, members, &want, &mut |m| m.is_static = true)
+        },
+    },
+    Mutation {
+        name: "static-free-constant",
+        rule: "`static` applies to class members",
+        apply: |ir, src| a_constant(ir, src, &|o| o == Owner::Free, &mut |m| m.is_static = true),
+    },
+    Mutation {
+        name: "constant-on-instances",
+        rule: "a constant of a class or interface is `static`",
+        apply: |ir, src| {
+            a_constant(ir, src, &|o| o == Owner::Class, &mut |m| {
+                m.is_static = false
+            })
+        },
+    },
+    Mutation {
+        name: "enum-constant-on-instances",
+        rule: "an enum's members are statics",
+        apply: |ir, src| a_constant(ir, src, &|o| o == Owner::Enum, &mut |m| m.is_static = false),
+    },
+    Mutation {
+        name: "constant-past-its-type",
+        rule: "which doesn't hold",
+        apply: |ir, src| {
+            let pick = src.byte() as usize;
+            any_constant(ir, src, &mut |m| {
+                let (MemberKind::Const(_, value), Type::Scalar(s)) = (&mut m.kind, &m.result)
+                else {
+                    return;
+                };
+                let past = past(*s);
+                *value = past[pick % past.len()].clone();
+            })
+        },
+    },
+    Mutation {
+        name: "constant-of-no-number",
+        rule: "a constant is a number",
+        apply: |ir, src| {
+            let bad = match src.below(3) {
+                0 => Literal::Str("1".into()),
+                1 => Literal::Bool(src.flip()),
+                _ => Literal::Null,
+            };
+            any_constant(ir, src, &mut |m| {
+                if let MemberKind::Const(_, value) = &mut m.kind {
+                    *value = bad.clone();
+                }
+            })
+        },
+    },
+    Mutation {
+        name: "constant-of-no-number-scalar",
+        rule: "a constant is a number scalar",
+        apply: |ir, src| {
+            let bad = match src.below(6) {
+                0 => Type::Scalar(Scalar::Bool),
+                1 => Type::Str,
+                2 => Type::BigInt,
+                3 => Type::ScalarBox(Scalar::F64),
+                4 => nullable(Type::Scalar(Scalar::F64)),
+                _ => Type::Lit(Literal::Int(1)),
+            };
+            any_constant(ir, src, &mut |m| m.result = bad.clone())
+        },
+    },
+    Mutation {
+        name: "constant-with-an-attribute",
+        rule: "takes no `@js(...)`",
+        apply: |ir, src| {
+            let entry = match src.below(3) {
+                0 => JsEntry::Name("renamed".into()),
+                1 => JsEntry::Getter,
+                _ => JsEntry::Symbol("iterator".into()),
+            };
+            any_constant(ir, src, &mut |m| m.meta.attrs.js.push(entry.clone()))
+        },
+    },
+    Mutation {
+        name: "fallback-on-a-constant",
+        rule: "`@fallback` goes on an enum arm",
+        apply: |ir, src| any_constant(ir, src, &mut |m| m.meta.attrs.fallback = true),
+    },
+    Mutation {
+        name: "once-on-a-constant",
+        rule: "`@once` goes inline on a callback parameter",
+        apply: |ir, src| any_constant(ir, src, &mut |m| m.meta.attrs.once = true),
+    },
+    Mutation {
+        name: "exported-constant",
+        rule: "`export` marks what the language provides",
+        apply: |ir, src| a_constant(ir, src, &|o| o == Owner::Free, &mut |m| m.export = true),
+    },
+    Mutation {
+        name: "constant-of-an-exported-class",
+        rule: "in the exported class",
+        apply: |ir, _| {
+            ir.items.iter_mut().any(|d| match d {
+                Decl::Class(c) if c.export => {
+                    c.members.push(added(true));
+                    true
+                }
+                _ => false,
+            })
+        },
+    },
+    Mutation {
+        name: "constant-in-an-exported-namespace",
+        rule: "in the exported namespace",
+        apply: |ir, src| {
+            // The exported namespace takes one, or one that holds some,
+            // its classes' and enums' too, is exported.
+            let add = src.flip();
+            ir.items.iter_mut().any(|d| match d {
+                Decl::Namespace(n) if add && n.export => {
+                    n.items.push(Decl::Member(added(false)));
+                    true
+                }
+                Decl::Namespace(n) if !add && !n.export && holds_constant(&n.items) => {
+                    n.export = true;
+                    true
+                }
+                _ => false,
+            })
+        },
+    },
+    Mutation {
+        name: "constant-of-a-call",
+        rule: "has no parameters, type parameters or `throws`",
+        apply: |ir, src| {
+            let part = src.below(3);
+            any_constant(ir, src, &mut |m| match part {
+                0 => m.throws = Some(Path::err()),
+                1 => m.tparams.push(TypeParam {
+                    name: "T".into(),
+                    bound: None,
+                    default: None,
+                }),
+                _ => m.params.push(Param {
+                    name: "value".into(),
+                    ty: Type::Str,
+                    once: false,
+                    unshared: false,
+                    rest: false,
+                    span: Span::default(),
+                }),
+            })
+        },
+    },
+    Mutation {
+        name: "constant-twice",
+        rule: "is declared twice",
+        apply: |ir, src| beside(ir, src, &|c| c.clone()),
+    },
+    Mutation {
+        name: "constant-and-an-accessor",
+        rule: "a constant is the one property of its name",
+        apply: |ir, src| {
+            let setter = src.flip();
+            beside(ir, src, &|c| {
+                let name = c.kind.name().unwrap_or_default().to_string();
+                let value = Param {
+                    name: "value".into(),
+                    ty: c.result.clone(),
+                    once: false,
+                    unshared: false,
+                    rest: false,
+                    span: Span::default(),
+                };
+                let (kind, params, result) = match setter {
+                    true => (MemberKind::Set(name), vec![value], Type::Unit),
+                    false => (MemberKind::Get(name), Vec::new(), c.result.clone()),
+                };
+                Member {
+                    meta: Meta::default(),
+                    export: false,
+                    is_static: c.is_static,
+                    kind,
+                    tparams: Vec::new(),
+                    params,
+                    result,
+                    throws: None,
+                }
+            })
+        },
+    },
+    Mutation {
+        name: "constant-named-as-a-type",
+        rule: "is both a type and a value here",
+        apply: |ir, _| {
+            each_list(&mut ir.items, &mut |list| {
+                let ty = list.iter().find_map(|d| match d {
+                    Decl::Class(Class { name, .. })
+                    | Decl::Enum(Enum { name, .. })
+                    | Decl::Alias(Alias { name, .. }) => Some(name.clone()),
+                    _ => None,
+                });
+                let named = list.iter_mut().find_map(|d| match d {
+                    Decl::Member(Member {
+                        kind: MemberKind::Const(name, _),
+                        ..
+                    }) => Some(name),
+                    _ => None,
+                });
+                match (ty, named) {
+                    (Some(ty), Some(name)) => {
+                        *name = ty;
+                        true
+                    }
+                    _ => false,
+                }
+            })
         },
     },
     Mutation {
@@ -1035,6 +1395,45 @@ pub const MUTATIONS: &[Mutation] = &[
                     _ => false,
                 });
                 value && m.exports.take().is_some()
+            })
+        },
+    },
+    Mutation {
+        name: "module-constant-not-exported",
+        rule: "has no JS value, since it isn't exported",
+        apply: |ir, _| {
+            module(ir, &mut |m| {
+                let named = m.items.iter().find_map(|d| match d {
+                    Decl::Member(Member {
+                        kind: MemberKind::Const(name, _),
+                        ..
+                    }) => Some(name.clone()),
+                    _ => None,
+                });
+                let (Some(name), Some(exports)) = (named, &mut m.exports) else {
+                    return false;
+                };
+                exports.retain(|e| e.name != name);
+                true
+            })
+        },
+    },
+    Mutation {
+        name: "constant-of-a-module-interface",
+        rule: "has no JS value, since",
+        apply: |ir, _| {
+            module(ir, &mut |m| {
+                let exported: Vec<String> =
+                    m.exports.iter().flatten().map(|e| e.name.clone()).collect();
+                let local = m.items.iter_mut().find_map(|d| match d {
+                    Decl::Class(c) if !exported.contains(&c.name) => Some(c),
+                    _ => None,
+                });
+                let Some(c) = local else {
+                    return false;
+                };
+                c.members.push(added(true));
+                true
             })
         },
     },

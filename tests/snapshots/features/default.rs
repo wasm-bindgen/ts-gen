@@ -214,6 +214,16 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Message , catch , js_name = "of")]
     pub fn try_of(ids: &[String]) -> Result<Vec<Message>, JsValue>;
 }
+#[cfg(feature = "queues")]
+impl Message {
+    #[doc = " The longest an id is."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    pub const MAX_ID: f64 = 64.0;
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    pub const MAX_RETRIES: u8 = 3;
+}
 #[cfg(feature = "r2")]
 #[wasm_bindgen]
 extern "C" {
@@ -310,6 +320,10 @@ extern "C" {
     pub fn version() -> String;
 }
 #[cfg(feature = "d1")]
+#[doc = " *This API requires the crate feature `d1`.*"]
+pub const D1_VERSION: f64 = 1.0;
+pub const API_VERSION: f64 = 2.0;
+#[cfg(feature = "d1")]
 pub mod d1 {
     #[allow(unused_imports)]
     use super::*;
@@ -338,6 +352,11 @@ pub mod d1 {
         #[wasm_bindgen(catch, js_name = "open", js_namespace = "D1")]
         pub fn try_open() -> Result<Db, JsValue>;
     }
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    pub const MAX_PARAMS: f64 = 100.0;
+    #[cfg(feature = "batch")]
+    #[doc = " *This API requires the crate features `batch` and `d1`.*"]
+    pub const MAX_BATCH: f64 = 50.0;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -411,12 +430,29 @@ impl Target {
     }
 }
 #[cfg(feature = "kv")]
+pub mod consistency {
+    #[allow(unused_imports)]
+    use super::*;
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    pub const LEVELS: f64 = 2.0;
+}
+#[cfg(feature = "kv")]
 #[doc = " *This API requires the crate feature `kv`.*"]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Consistency {
     Strong = "strong",
     Eventual = "eventual",
+}
+#[cfg(feature = "kv")]
+pub mod limits {
+    #[allow(unused_imports)]
+    use super::*;
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    pub const MAX_KEY: f64 = 512.0;
+    #[cfg(feature = "cache")]
+    #[doc = " *This API requires the crate features `cache` and `kv`.*"]
+    pub const MAX_TTL: f64 = 86400.0;
 }
 #[cfg(all(feature = "cache", feature = "kv"))]
 #[wasm_bindgen]
@@ -456,11 +492,17 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Cache , catch , js_name = "open")]
     pub fn try_open(name: &str) -> Result<Cache, JsValue>;
 }
+impl Cache {
+    pub const MAX_AGE: f64 = 300.0;
+    #[cfg(feature = "cache")]
+    #[doc = " *This API requires the crate feature `cache`.*"]
+    pub const SHARDS: f64 = 8.0;
+}
 #[cfg(feature = "streams")]
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate feature `streams`.*"]
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = { ATTEMPTS : 3 })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Closable;
     #[doc = " *This API requires the crate feature `streams`.*"]
@@ -477,6 +519,10 @@ extern "C" {
     #[doc = " *This API requires the crate features `retries` and `streams`.*"]
     #[wasm_bindgen(method, catch, js_name = "reopen")]
     pub fn try_reopen(this: &Closable) -> Result<(), JsValue>;
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `retries` and `streams`.*"]
+    #[wasm_bindgen(method, getter, js_name = "ATTEMPTS")]
+    pub fn attempts(this: &Closable) -> ClosableAttempts;
 }
 #[cfg(feature = "r2")]
 #[wasm_bindgen]
@@ -508,6 +554,16 @@ extern "C" {
     #[doc = " *This API requires the crate features `r2` and `retries`.*"]
     #[wasm_bindgen(method, catch, js_name = "reopen")]
     pub fn try_reopen(this: &R2Upload) -> Result<(), JsValue>;
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `r2` and `retries`.*"]
+    #[wasm_bindgen(method, getter, js_name = "ATTEMPTS")]
+    pub fn attempts(this: &R2Upload) -> R2UploadAttempts;
+}
+#[cfg(feature = "r2")]
+impl R2Upload {
+    #[cfg(feature = "batch")]
+    #[doc = " *This API requires the crate features `batch` and `r2`.*"]
+    pub const ATTEMPTS: f64 = 3.0;
 }
 #[cfg(feature = "tail")]
 #[wasm_bindgen]
@@ -711,6 +767,14 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "size")]
     pub fn try_size(this: &Store) -> Result<f64, JsValue>;
 }
+impl Store {
+    #[cfg(feature = "sized")]
+    #[doc = " *This API requires the crate feature `sized`.*"]
+    pub const MAX_KEY: f64 = 1024.0;
+    #[cfg(feature = "flush")]
+    #[doc = " *This API requires the crate feature `flush`.*"]
+    pub const MAX_VALUE: f64 = 4096.0;
+}
 #[cfg(feature = "r2")]
 #[doc = " *This API requires the crate feature `r2`.*"]
 #[wasm_bindgen(private)]
@@ -877,6 +941,18 @@ impl ::core::convert::From<&::js_sys::JsString> for MessagePayloadResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum ClosableAttempts {
+    _3 = 3u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum R2UploadAttempts {
+    _3 = 3u32,
 }
 #[cfg(all(feature = "queues", feature = "r2"))]
 #[doc = " *This API requires the crate features `queues` and `r2`.*"]

@@ -179,6 +179,14 @@ pub struct ScopeArena {
     /// source order, for what it states of the module
     /// ([`crate::parse::docs::Stated`]). Only the IR producer reads them.
     module_docs: indexmap::IndexMap<String, Vec<Option<String>>>,
+    /// The names in the paths of the `typeof` type queries of every file
+    /// parsed, each of which may be a variable the query reads as a
+    /// value. Only the IR producer reads them.
+    queried: std::collections::HashSet<String>,
+    /// The names that each name is imported, exported or aliased as, in
+    /// any file: a query of one of them names it. Only the IR producer
+    /// reads them.
+    aliases: HashMap<String, Vec<String>>,
 }
 
 impl ScopeArena {
@@ -192,6 +200,8 @@ impl ScopeArena {
             key_params: HashMap::new(),
             keyed: HashMap::new(),
             module_docs: Default::default(),
+            queried: Default::default(),
+            aliases: HashMap::new(),
         }
     }
 
@@ -215,6 +225,51 @@ impl ScopeArena {
     /// The doc of each `declare module` block of `specifier`.
     pub fn module_docs(&self, specifier: &str) -> &[Option<String>] {
         self.module_docs.get(specifier).map_or(&[], Vec::as_slice)
+    }
+
+    pub(crate) fn note_queried(&mut self, path: impl IntoIterator<Item = String>) {
+        self.queried.extend(path);
+    }
+
+    /// Notes `alias` as another name of each of `names`, which a
+    /// declaration of it gives them: the segments of the path it aliases.
+    pub(crate) fn note_alias(&mut self, alias: &str, names: impl IntoIterator<Item = String>) {
+        for name in names.into_iter().filter(|name| name != alias) {
+            let aliases = self.aliases.entry(name).or_default();
+            if !aliases.iter().any(|a| a == alias) {
+                aliases.push(alias.to_string());
+            }
+        }
+    }
+
+    /// Takes the queries and the aliases of `other` as its own, as a side
+    /// file's are the inputs' too.
+    pub(crate) fn note_queries_of(&mut self, other: &ScopeArena) {
+        self.queried.extend(other.queried.iter().cloned());
+        for (name, aliases) in &other.aliases {
+            for alias in aliases {
+                self.note_alias(alias, [name.clone()]);
+            }
+        }
+    }
+
+    /// Whether a `typeof` type query names `name`, in any scope, by its
+    /// own name or by one it is aliased as, through any number of aliases.
+    pub(crate) fn is_queried(&self, name: &str) -> bool {
+        let mut seen = vec![name];
+        let mut at = 0;
+        while let Some(&name) = seen.get(at) {
+            if self.queried.contains(name) {
+                return true;
+            }
+            for alias in self.aliases.get(name).into_iter().flatten() {
+                if !seen.contains(&alias.as_str()) {
+                    seen.push(alias);
+                }
+            }
+            at += 1;
+        }
+        false
     }
 
     /// Whether `name` is an erased `keyof` type parameter that `scope`

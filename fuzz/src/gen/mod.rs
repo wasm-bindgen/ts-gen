@@ -32,6 +32,7 @@ const KEYWORDS: &[&str] = &[
     "get",
     "set",
     "new",
+    "const",
     "export",
     "module",
     "throws",

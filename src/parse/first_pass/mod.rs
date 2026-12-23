@@ -342,6 +342,7 @@ fn register_type(
             constructs: vec![],
             type_of: None,
             throws: ir::Throws::None,
+            constants: vec![],
         }),
         ir::RegisteredKind::Namespace => {
             let ns_scope = gctx.scopes.create_child(scope);

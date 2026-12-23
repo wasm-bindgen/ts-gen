@@ -265,6 +265,20 @@ class Gen(
         else -> unsupported("carrier $s")
     }
 
+    /**
+     * A constant's number as a literal of its scalar's Kotlin type, which a
+     * `const val` takes. The least `Int` and `Long` have no literal.
+     */
+    private fun constLit(s: String, v: Number): String = when (s) {
+        "i8", "i16", "i32" -> if (v.toLong() == Int.MIN_VALUE.toLong()) "Int.MIN_VALUE" else "$v"
+        "i53", "u53", "i64" -> if (v.toLong() == Long.MIN_VALUE) "Long.MIN_VALUE" else "${v}L"
+        "u8", "u16", "u32" -> "${v}u"
+        "u64" -> "${v}uL"
+        "f16", "f32" -> "${v.toFloat()}f"
+        "f64" -> "${v.toDouble()}"
+        else -> unsupported("a constant of `$s`")
+    }
+
     private fun wireKt(w: String) = when (w) {
         "i32" -> "Int"
         "i64" -> "Long"
@@ -993,10 +1007,16 @@ class Gen(
         low.decls.filter { it.kind == "namespace" }.mapNotNull { d -> d.deprecated?.let { d.path.substringAfterLast("\".") to it } }.toMap()
     }
 
-    private fun nsRender(name: String, n: Ns, path: String = name): String {
+    /**
+     * A namespace as an `object`. Every type is declared at the top level, so a
+     * namespace there that has a type's name, as an object of constants beside
+     * its alias does, would declare it again.
+     */
+    private fun nsRender(name: String, n: Ns, path: String = name, top: Boolean = false): String {
         val inner = StringBuilder(n.members)
         for ((c, child) in n.children) inner.append(nsRender(c, child, "$path.$c").prependIndent("    ")).append("\n\n")
-        return deprecated("", deprecatedNs[path]) + "object ${q(sanitize(name))} {\n${inner.toString().trimEnd()}\n}"
+        val kt = sanitize(name).let { if (top && it in names.values) "${it}_" else it }
+        return deprecated("", deprecatedNs[path]) + "object ${q(kt)} {\n${inner.toString().trimEnd()}\n}"
     }
 
     /** Whether a declaration is written as deprecated: the files that name it then say nothing of their own uses. */
@@ -1019,6 +1039,37 @@ class Gen(
         val s = StringBuilder("$pad$head\n").append(block("get()", get, n + 4))
         if (set != null) s.append(block("set(value)", set, n + 4))
         return s.toString()
+    }
+
+    /** Each enum's constants, which its companion declares. */
+    private val enumConsts = HashMap<String, StringBuilder>()
+
+    /**
+     * A constant is a `const val` where a static getter of its name would
+     * be: nothing is imported for it, and nothing linked. An enum's is in
+     * the enum's companion, as a `const val` is no extension.
+     */
+    private fun constant(c: ConstL) {
+        val owner = c.owner?.let { classes[it] }
+        val ofEnum = c.owner?.takeIf { owner == null }?.let { enums[it] ?: unsupported("no declaration of `$it`") }
+        val top = c.owner == null && c.namespace.isEmpty()
+        // A property of a type's name is a redeclaration, and of an arm's hides the arm.
+        val taken = when {
+            top -> names.values
+            ofEnum != null -> ofEnum.arms.map { armKt(ofEnum, it) } + "entries"
+            else -> emptyList()
+        }
+        val name = sanitize(c.name).let { n -> q(if (n in taken) "${n}_" else n) }
+        if (!declared.add("${c.owner ?: c.namespace.joinToString(".")}|true|get|$name()")) unsupported("a duplicate Kotlin declaration of `$name`")
+        val n = if (top) 0 else if (ofEnum != null) 8 else 4
+        val pad = " ".repeat(n)
+        val text = kdoc(pad, c.doc) + deprecated(pad, c.deprecated) + pad + "const val $name: ${scalarKt(c.type)} = ${constLit(c.type, c.value)}\n"
+        when {
+            ofEnum != null -> enumConsts.getOrPut(ofEnum.path) { StringBuilder() }.append(text)
+            owner != null -> groups.getOrPut(owner.path) { Group() }.statics.append(text).append('\n')
+            top -> topLevel.append(text).append('\n')
+            else -> nsText(c.namespace).append(text).append('\n')
+        }
     }
 
     private fun importMember(m: MemberL) {
@@ -1486,6 +1537,7 @@ class Gen(
         // Lazy, as a `T?!` is named each way by that way's layout.
         val name by lazy { enumKt(l) }
         val out = StringBuilder()
+        val consts = enumConsts[l.path] ?: ""
         val slots = l.slots
         val wireClass = "${sanitize(enumIdent(l))}Wire"
         // An arm of a base is the base's, and deprecated there.
@@ -1532,17 +1584,18 @@ class Gen(
             l.shape == "index" -> {
                 out.append(deprecated("", own?.deprecated)).append("enum class $name(val index: Int) {\n")
                 out.append(l.arms.joinToString(",\n") { deprecated("    ", arms[it.name]) + "    ${armKt(l, it)}(${it.index})" }).append(";\n\n")
-                out.append("    companion object {\n        fun fromIndex(index: Int): $name = entries.first { it.index == index }\n    }\n}\n\n")
+                out.append("    companion object {\n$consts        fun fromIndex(index: Int): $name = entries.first { it.index == index }\n    }\n}\n\n")
             }
             l.shape == "carrier" -> {
                 val c = l.carrierScalar!!
                 out.append(deprecated("", own?.deprecated)).append("value class $name(val value: ${scalarKt(c)}) {\n    companion object {\n")
                 for (a in l.arms) out.append(deprecated("        ", arms[a.name])).append("        val ${armKt(l, a)} = $name(${sLit(c, a.index)})\n")
-                out.append("    }\n}\n\n")
+                out.append(consts).append("    }\n}\n\n")
             }
             else -> {
                 out.append(deprecated("", own?.deprecated)).append("sealed interface $name {\n")
-                if (l.path in staticEnums) out.append("    companion object\n")
+                if (consts.isNotEmpty()) out.append("    companion object {\n$consts    }\n")
+                else if (l.path in staticEnums) out.append("    companion object\n")
                 // An arm of the type's own name hides it in its body.
                 val base = if (l.arms.any { armKt(l, it) == name }) "$pkg.$name" else name
                 for (a in l.arms) {
@@ -1695,6 +1748,7 @@ class Gen(
             if (!m.import || m.kind != "set" || m.isStatic) continue
             pendingSetters.putIfAbsent((m.owner ?: m.namespace.joinToString(".")) to m.name, m)
         }
+        for (c in low.consts) guard("const ${c.owner?.let { "$it." } ?: c.namespace.joinToString("") { "$it." }}${c.name}") { constant(c) }
         for (m in low.members) {
             for (w in m.warnings) warnings += "${m.key}: $w"
             guard(m.key) { if (m.import) importMember(m) else exportMember(m) }
@@ -1776,7 +1830,13 @@ class Gen(
     private fun typedText(): String {
         val out = StringBuilder()
         for (d in classes.values) {
-            if (d.kind == "class" && d.export || d.path in libNames) continue
+            if (d.path in libNames) continue
+            val statics = groups[d.path]?.statics?.takeIf { it.isNotEmpty() }?.let { deprecated("", d.deprecated) + "object ${typeName(d.path)}Static {\n${it.toString().trimEnd()}\n}\n\n" } ?: ""
+            // An exported class is the app's, and its constants are still the bindings'.
+            if (d.kind == "class" && d.export) {
+                out.append(statics)
+                continue
+            }
             // An external interface has any number of supertypes, so what a class implements is one as what it extends is.
             val parents = (d.extends + d.implements).mapNotNull { base ->
                 val pd = classes[base.path]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapNotNull null
@@ -1784,13 +1844,11 @@ class Gen(
             }.ifEmpty { listOf("JsAny") }
             out.append(kdoc("", assocDoc(d))).append(deprecated("", d.deprecated))
             out.append("external interface ${typeName(d.path)}${if (d.tparams.isEmpty()) "" else "<${d.tparams.joinToString { "${sanitize(it.name)} : JsAny?" }}>"} : ${parents.joinToString()}\n\n")
-            groups[d.path]?.let { g ->
-                out.append(g.methods)
-                if (g.statics.isNotEmpty()) out.append(deprecated("", d.deprecated)).append("object ${typeName(d.path)}Static {\n").append(g.statics.toString().trimEnd()).append("\n}\n\n")
-            }
+            groups[d.path]?.let { out.append(it.methods) }
+            out.append(statics)
         }
         out.append(topLevel)
-        for ((name, n) in namespaces.children) out.append(nsRender(name, n)).append("\n\n")
+        for ((name, n) in namespaces.children) out.append(nsRender(name, n, top = true)).append("\n\n")
         return out.toString()
     }
 

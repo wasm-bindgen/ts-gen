@@ -117,7 +117,7 @@ copies the string into the language's carrier.
   or an exponent (`0.5`, `-2.5e-7`, `1e21`) is a number that is no safe
   integer, and any other is an integer: `1.0` is an error, written `1`.
 * Keywords are contextual: `ir lib with namespace class interface enum
-  extends implements static get set new export module throws mut fn as in`. A keyword is still a name
+  extends implements static get set new const export module throws mut fn as in`. A keyword is still a name
   where a name is expected: `get(name: str)` is a method named `get`.
 * **Built-in type names** are reserved: `unit`, `never`, `bool`, `i8`, `u8`,
   `i16`, `u16`, `i32`, `u32`, `i53`, `u53`, `i64`, `u64`, `f16`, `f32`,
@@ -448,9 +448,9 @@ the global writes it rooted: `at(r: .Range): IRange;`.
   or synthesized name, and the JS name is the string. Dots are never allowed.
   Paths come from nesting.
 * Within one container, a name is a type declaration (a class, interface,
-  enum or type alias) or a value member (a getter, setter or function),
-  never both: a container declaring both is a validation error. A
-  namespace is neither, and may share a type's name (below).
+  enum or type alias) or a value member (a getter, setter, function or
+  constant), never both: a container declaring both is a validation
+  error. A namespace is neither, and may share a type's name (below).
   * TypeScript keeps types and values in separate namespaces, so there
     one name can be both. The producer renames a value named as a type of
     its container to that name in lower camel case, and keeps the JS name:
@@ -917,6 +917,7 @@ interface Event {
 | `new name(...)` | `C.new:name(T,...)` | none |
 | top-level `f(...)` | `f(T,...)`, `ns.f(T,...)` | none |
 | top-level `get x(): T` / `set x(v)` | `get:x()`, `ns.set:x(T)` | none |
+| `static const N: T = v` / top-level `const N: T = v` | none | none: it's no call |
 
 * A key is the declaration's full path, then `#` (instance) or `.`
   (static), then the member name (with `get:`, `set:` or `new:` for those
@@ -960,6 +961,45 @@ interface Event {
   (hidden constants, §7), and for the constructors of a discriminated
   union's branches ([§7](#object-constructors)).
 * Top-level getters and setters are global values. Every read is live.
+* **A constant member** is a value known when the bindings are generated,
+  with its type stated: `static const ELEMENT_NODE: u16 = 1;`. It's never
+  read: it has no key, no import and no bridge function, and a language
+  binds it as a constant of its own.
+  * Its type is a number scalar (`i8` … `u64`, `i53`, `u53`, `f16`, `f32`,
+    `f64`), and its value a number ([§2](#2-lexical-structure)) that is
+    exactly a value of that type: an integer in an integer type's range
+    (the safe integers for `i53` and `u53`, and for `u64` those up to
+    `2^63 - 1`, since an integer literal is an `i64`), and for a float any
+    number it holds unrounded, so `0.5` is an `f32` and `0.1` isn't. Any
+    other type or value is a validation error.
+  * It's `static` in a class, an interface or an enum, and unmarked at the
+    top level, in a namespace and in a `module` block, whose export list
+    names it as any value (§5).
+  * It takes no `@js(...)`, being no call, and no `export`, and an
+    exported class or namespace holds none (§17): `export` marks what the
+    language provides, and a constant is a value the IR states. Its IR
+    name is its JS name, so a constant named as a type of its container
+    (§4) has no form.
+  * It states `@feature` and `@deprecated` as any member does
+    ([§4](#features-and-deprecation)): `@feature("dom") @deprecated
+    static const ELEMENT_NODE: u16 = 1;`.
+  * It is the one property of its name: another constant, a getter or a
+    setter of that JS name beside it, static as it is, is a validation
+    error.
+
+  ```ts
+  class Node {
+    static const ELEMENT_NODE: u16 = 1;
+  }
+  namespace GPUBufferUsage {
+    const MAP_READ: f64 = 1;
+  }
+  const VERSION: f64 = 3;
+  ```
+
+  ```ts invalid
+  const LIMIT: u8 = 256;
+  ```
 * `@js(object = { ... }) new(...)`: the bridge builds a plain object of
   those fields instead of calling `new C()`
   ([§7](#object-constructors)). It's how a dictionary interface is built,
@@ -2174,7 +2214,9 @@ validates too. Trust is the binding's, not the receiver's: a trusted
 import's result is trusted even when its receiver is an object untrusted
 code supplied. A value a box operation reads (`tw:unbox`, `tw:arr get`)
 has no binding: it's validated unless `validation = off`, and
-`tw:unboxUnchecked` is how a language trusts one (§13).
+`tw:unboxUnchecked` is how a language trusts one (§13). A constant member
+([§6](#member-forms)) is no value from JS: it's held to its type when the
+IR is validated, and nothing tests that JS has it.
 
 A function or future type has values of its own to convert: a callback's
 arguments, a JS function's result, the value `get` reads (§16, §18). They
@@ -4086,7 +4128,8 @@ export namespace default {
 export version(): str;
 ```
 
-* Every member of an exported namespace is an export. JS sees
+* Every member of an exported namespace is an export, so it holds no
+  constant (§6), which is nothing for the language to provide. JS sees
   `export default { fetch }`.
 * A top-level function can be exported on its own. A top-level getter or
   setter can't be: an ES module binding can't be an accessor, so it's a
@@ -4479,7 +4522,8 @@ exportlist  = "export" "{" name ("as" name)? ("," name ("as" name)?)* "}" ";"
 member      = "export"? "static"? ( "get" name "(" ")" ":" type throws?
                                   | "set" name "(" param? ")" throws?
                                   | "new" name? "(" params? ")" throws?
-                                  | name tparams? "(" params? ")" (":" type)? throws? ) ";"
+                                  | name tparams? "(" params? ")" (":" type)? throws?
+                                  | "const" name ":" type "=" number ) ";"
 throws      = "throws" path?
 params      = param ("," param)*
 param       = pattr* name ":" type
@@ -4542,6 +4586,8 @@ ctype       = the canonical spelling of a type (§3)
 * `type` begins an alias only before a name and `=` or `<`, and an
   associated type only before a name and `=`, so it stays a member name
   (§3, §13).
+* `const` begins a constant only before a name and `:`, so it stays a
+  member name too (§6).
 * A `|` in type position is no type (§8). In a canonical spelling,
   `|throws:` is the function type's `throws` (§3).
 * An `exportlist` entry names a type as it names a value (§5): what it

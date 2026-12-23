@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use ts_gen_abi::ir::*;
 use ts_gen_abi::json::{self, Json};
-use ts_gen_abi::key::{Keyed, Keys};
+use ts_gen_abi::key::{Declared, Keyed, Keys};
 use ts_gen_abi::layout::Layouts;
 use ts_gen_abi::profile::Profile;
 use ts_gen_abi::resolve::{Context, Target};
@@ -74,11 +74,24 @@ fn signatures(l: &Layouts<'_>, members: Vec<Keyed<'_>>) -> Surface {
     out
 }
 
-/// Each member's role and signature, by key.
+/// Each member's role and signature, by key, and each constant's type
+/// and value, by where it's declared: a constant has no key (§6).
 fn surface(ir: &Ir, profile: &Profile) -> Result<Surface, String> {
     validate(ir).map_err(lines)?;
     let l = Layouts::new(ir, profile);
-    Ok(signatures(&l, Keys::new(ir).members()))
+    let keys = Keys::new(ir);
+    let mut out = signatures(&l, keys.members());
+    for d in keys.declared() {
+        if let Declared::Const(c) = d {
+            let owner = c.owner.map(|o| o.name());
+            let at = (c.cx.module, &c.cx.namespace, owner, c.name);
+            out.insert(
+                format!("const {at:?}"),
+                format!("{:?} = {:?}", c.ty, c.value),
+            );
+        }
+    }
+    Ok(out)
 }
 
 /// A signature without the lib each path of a back edge is pinned to
@@ -526,10 +539,14 @@ fn features(src: &mut Source) -> Result<(), Failure> {
         }
         (meta.attrs.feature, meta.attrs.deprecated) = (Vec::new(), None);
     });
-    // The JSON has the members with a key: not a static or a constructor
-    // of what a module doesn't export (§5).
-    for k in Keys::new(&ir).members() {
-        states(&k.member.meta);
+    // The JSON has the members with a JS value, a call's key or a
+    // constant: not a static or a constructor of what a module doesn't
+    // export (§5).
+    for declared in Keys::new(&ir).declared() {
+        match declared {
+            Declared::Call(k) => states(&k.member.meta),
+            Declared::Const(c) => states(&c.member.meta),
+        }
     }
     let what = "without its features and deprecations";
     same(&ir, &edited, &profile, what)?;

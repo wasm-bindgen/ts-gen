@@ -21,27 +21,27 @@ change for what its build leaves of five minutes.
 
 | oracle | checks |
 |---|---|
-| `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal |
-| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file; and a `@deprecated` or a `@tw-feature` is stated on the member it is written on and on no other |
+| `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal; each constant the text declares is a constant of the IR, of its literal's value and its tag's scalar |
+| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file; and a `@deprecated` or a `@tw-feature` is stated on the member it is written on, a constant too, and on no other |
 | `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono --fallible`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR |
 | `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
-| `rust-gates` | a `.d.ts` that states features generates Rust, by default and with `--experimental-generic-mono --fallible`, whose gates add only themselves and the doc lines that say them, and under every set of its features, with what each enables in the `[features]` table: every type, module and function an item names is there, every private item is used by another, and a public item is there where the features its doc requires are enabled; the table has the features the IR states and is TOML `cargo` reads |
+| `rust-gates` | a `.d.ts` that states features generates Rust, by default and with `--experimental-generic-mono --fallible`, whose gates add only themselves and the doc lines that say them, and under every set of its features, with what each enables in the `[features]` table: every type, module and function an item names is there, every private item is used by another, and a public item is there where the features its doc requires are enabled; the table has the features the IR states and is TOML `cargo` reads; each constant of the IR is a `pub const` that is there only with the features it and what it is in state, and is deprecated as the IR states it |
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
 | `text-reparse` | edited text parses or is an error, and what parses prints to text that parses back equal |
 | `validate-total` | validating any IR the grammar writes gives a verdict |
 | `validate-accepts` | an IR built valid from the spec's rules validates |
 | `validate-rejects` | a valid IR with one rule broken is rejected, for that rule |
-| `layout-total` | a valid IR has a layout for every member, and for the variant each arm of a parameter's payload enum derives, and a JSON lowering, under any profile |
+| `layout-total` | a valid IR has a layout for every member, and for the variant each arm of a parameter's payload enum derives, and a JSON lowering, under any profile; the JSON has each constant as it's declared, with the features and the deprecation it states and nothing of a call, and its value's text reads back as the number |
 | `bridge-total` | a valid IR's bridge generates, or refuses it for a listed gap; its module validates and its glue parses |
 | `names-link` | a language module written from the lowered JSON alone links: the bridge takes each name it gives, with the type it gives |
-| `order-invariant` | declarations in another order have the same keys and signatures |
-| `alias-transparent` | an IR with its aliases written out has the same keys and signatures |
+| `order-invariant` | declarations in another order have the same keys and signatures, and the same constants |
+| `alias-transparent` | an IR with its aliases written out has the same keys and signatures, and the same constants |
 | `lib-scoped` | a lib's members have the same keys and signatures under an IR that declares the lib's names |
-| `features-inert` | an IR without its `@feature`s and `@deprecated`s has the same keys and signatures, and lowers to the same JSON but for its `"features"` and `"deprecated"`, which it has where the IR states one |
+| `features-inert` | an IR without its `@feature`s and `@deprecated`s has the same keys and signatures, and lowers to the same JSON but for its `"features"` and `"deprecated"`, which it has where the IR states one, of a call or of a constant |
 | `mono-refines` | a mono variant has the signature of its member written out with its type arguments (§9), refines the erased one, and is the one the bridge takes |
 | `spelling-reads-back` | a type's canonical spelling parses, to a type spelled the same |
 | `runtime-echo` | a value sent through the language comes back as it went, under every profile, and leaves no allocation |
-| `names-grow` | a `.d.ts` with declarations added after it names what it declared before the same: each declaration's path, each enum arm and its index, each member's key, and each public item of the Rust, by default and with `--experimental-generic-mono --fallible` |
+| `names-grow` | a `.d.ts` with declarations added after it names what it declared before the same: each declaration's path, each enum arm and its index, each member's key, each constant's type and value where it's declared, and each public item of the Rust, by default and with `--experimental-generic-mono --fallible` |
 
 ## How a case is made
 
@@ -51,8 +51,8 @@ shrinks a failure by dropping and zeroing them. An exhausted source answers
 0, and each generator puts its smallest alternative first.
 
 `gen::syntax` writes the text format's whole language (§21): every IR the
-grammar spells, valid or not. Its module docs list the model values the
-text has no spelling for.
+grammar spells, valid or not, a constant of any type among its members.
+Its module docs list the model values the text has no spelling for.
 
 `gen::valid` writes valid IRs (§2 to §17), from the spec's rules and not
 from the validator's code: it declares every name first, then fills each
@@ -76,11 +76,19 @@ property (§13), and a template may read a property through a parameter
 (§7). A method of an imported class may be element access (§6), of an
 instance or of the class's value: a read, a write or a delete, by a
 string, an index, or each as two overloads, with no other `@js` entry.
-Module specifiers and property names are of what the text quotes
+Constants (§6) are put last, beside every member of their
+container: the statics of a class, an interface and an enum, and the
+values of the top level, a namespace and the module, which exports each.
+An exported class and the exported namespace have none, since a constant
+is nothing the language provides. One is a number at an
+edge of what a number scalar holds, or inside it, of a scalar that holds
+it exactly, and is named as itself, by what the text quotes, a keyword,
+a declared type that its container doesn't declare beside it, or a
+member beside it that is no property of its side. Module specifiers and property names are of what the text quotes
 and the protocol's names nest: commas, brackets, quotes and spaces. A
-declaration and a member name a feature, alone or in a namespace, a
-module or a class that names one, and each of them, one overload of two
-and an arm is deprecated, with a note or none (§4): by a source of
+declaration and a member, a constant too, name a feature, alone or in a
+namespace, a module or a class that names one, and each of them, one
+overload of two and an arm is deprecated, with a note or none (§4): by a source of
 their own, the bytes of how many names the IR has, so an IR is the one
 its bytes wrote before, with these on it. It
 writes one IR and no lib (§5), since each oracle validates, lays out and
@@ -88,13 +96,21 @@ bridges one IR alone, but for `lib-scoped`: that one reads the IR as a
 lib, under an IR that is `with` it and declares another type at each of
 its types' paths. `tests/smoke.rs` lists the constructs it doesn't
 build yet, and holds its IRs to every kind of layout in each position,
-to each way a parameter takes a payload enum, and to each element
-access.
+to each way a parameter takes a payload enum, to each element
+access, and to a constant of each number scalar at each of its edges,
+in each place one is declared, that states a feature and a deprecation.
 
 `gen::mutate` is a list of edits that each break one rule, with the error
 the rule earns. A type edit picks its site among every type nested in the
 IR, so a rule is checked wherever a type can stand, and an edit of a
-feature or a deprecation among every declaration, member and arm.
+feature or a deprecation among every declaration, member and arm, a
+constant's among them. A constant is no
+call, so an edit of a member leaves it alone, and it has its own: a value
+one past what its type holds, or that is no number, a type that is no
+number scalar, an instance's constant, one with an attribute, an
+`export`, a parameter or a `throws`, one of an exported class or in an
+exported namespace, one declared twice or beside an accessor of its name,
+one named as a type beside it, and one a module doesn't export.
 
 `gen::profile` writes a profile (§12): a preset, or one with any of its
 settings moved, and with up to three of the protocol's names renamed
@@ -181,6 +197,13 @@ constructors and overloads; and, as their types, the primitives, `any`,
 union with `null`, `undefined` or both, string literals and their
 unions, arrays, tuples, `Promise`, `Record`, `Map`, function types,
 aliases, `NonNullable`, `Exclude`, `Partial` and an indexed access.
+It writes the constants of LOWERING.md's "Constants" too, each a numeric
+literal (an integer, a fraction, a hex and an exponent) under a
+`@tw-abi` of a scalar that holds it at times: `static readonly` in a
+class, a `const` of the top level and of a namespace, an interface and
+the `declare var` of its constructor with the literal on the variable
+and at times on the interface too, and a variable that is an object of
+constants. `lower-total` finds each by its name in the IR.
 A function, a method, a property, an accessor, a variable and a
 constructor has a doc comment at times: `@tw-nullish`, or `@throws` of
 `never`, `TypeError`, `Error`, an error
@@ -204,7 +227,8 @@ and through `type SP = Promise<T>`, and in each form the tag takes: a
 union, `never | E`, two lines, and a line that names no type.
 `sided` gives the text again
 without these tags, and the side file that has them: `Sib` with only the
-members that had one. The oracles state each relation
+members that had one. For the producer `Sib` has members that are
+deprecated and that state a feature, a constant of each among them. The oracles state each relation
 from the spec's words and compare what the producer, or the Rust
 generator, made of the two members; a type is compared as its shape, so
 an enum or a dictionary the producer names for where it's written is the
@@ -221,7 +245,11 @@ draw says, of nine names `cargo` takes, a `.`, a `+` and a letter past
 ASCII among them; a class or an interface that extends `A` or one
 declared before it, whose features its own enables in the table; and a
 method or a function that returns bytes, which Rust reads through one
-private helper. It draws for each, so `file`'s texts are as they were.
+private helper. A constant states features as a member does, in each
+form `file` writes one, and a `@deprecated` with a note or none in one
+of four, beside its `@tw-abi`; the interface of a static side and an
+object of constants state them as a declaration does. It draws for
+each, so `file`'s texts are as they were.
 
 `oracle::gates` reads the gated Rust with `syn`, and with nothing of
 the generator's pass. A `#[cfg]` is `feature = ".."`, `all(..)` or
@@ -238,7 +266,11 @@ may use a private item and never that a name is left out. A private item
 that nothing uses with every feature enabled isn't the gates' to use.
 Every set of features is checked up to ten of them, which is more than
 a text states. It doesn't hold that a feature enables no more than it
-has to, as that compiles.
+has to, as that compiles. A constant is held to the IR too, which the
+gates alone aren't: it is found by its name, its gates and those of the
+module or the `impl` it is in have each feature it and what it is in
+state, or one that enables it, its own gate has no other, and its
+`#[deprecated]` and note are the IR's.
 
 ## Names under growth
 

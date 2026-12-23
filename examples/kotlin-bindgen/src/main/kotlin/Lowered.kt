@@ -12,6 +12,8 @@ class Lowered(
     val libs: List<LibL>,
     val decls: List<DeclL>,
     val members: List<MemberL>,
+    /** The members that are constants, which have no key and are no calls. */
+    val consts: List<ConstL>,
     /** A recursive alias's function types, by canonical spelling. */
     val recs: Map<String, RecL>,
 ) {
@@ -23,6 +25,7 @@ class Lowered(
             val root = JsonReader.read(text).obj("the document")
             if (root["format"] != FORMAT) throw JsonError("not a $FORMAT document")
             if (root["version"] != VERSION) throw JsonError("unsupported version ${root["version"]}")
+            val (consts, calls) = root.list("members").map { it.obj("member") }.partition { it["kind"] == "const" }
             return Lowered(
                 root.obj("profile").mapValues { it.value as String },
                 root.strOrNull("lib"),
@@ -31,7 +34,8 @@ class Lowered(
                     LibL(l.str("name"), l.list("decls").map { d -> DeclL.from(d.obj("decl")) })
                 },
                 root.list("decls").map { DeclL.from(it.obj("decl")) },
-                root.list("members").map { MemberL.from(it.obj("member")) },
+                calls.map { MemberL.from(it) },
+                consts.map { ConstL.from(it) },
                 (root["recs"] as List<*>?).orEmpty().map { RecL.from(it.obj("rec")) }.associateBy { it.ty },
             )
         }
@@ -204,7 +208,7 @@ class MemberL(
     /** The owning class, interface or enum's canonical location. */
     val owner: String?,
     val namespace: List<String>,
-    /** `method`, `get`, `set` or `new`. */
+    /** `method`, `get`, `set` or `new`; a `const` is a [ConstL]. */
     val kind: String,
     val name: String?,
     val isStatic: Boolean,
@@ -239,6 +243,36 @@ class MemberL(
             m.strOrNull("error"),
             (m["construct"] as Map<*, *>?)?.let { Sig.from(it.obj("construct")) },
             if (m["warnings"] == null) emptyList() else m.strs("warnings"),
+        )
+    }
+}
+
+/**
+ * A constant (`"kind": "const"`): a number its [type] holds exactly, known
+ * when the bindings are generated. It has nothing of a call: no key, role,
+ * parameters or layout.
+ */
+class ConstL(
+    /** The owning class, interface or enum's canonical location. */
+    val owner: String?,
+    val namespace: List<String>,
+    val name: String,
+    /** A number scalar: `i8` to `u64`, `i53`, `u53`, `f16`, `f32` or `f64`. */
+    val type: String,
+    /** A [Long], or a [Double] where the number is no integer. */
+    val value: Number,
+    val doc: String?,
+    val deprecated: DeprecatedL?,
+) {
+    companion object {
+        fun from(m: Map<String, Any?>) = ConstL(
+            m.strOrNull("owner"),
+            m.strs("namespace"),
+            m.str("name"),
+            m.str("type"),
+            m["value"] as? Number ?: throw JsonError("expected a number for value"),
+            m.strOrNull("doc"),
+            DeprecatedL.of(m),
         )
     }
 }

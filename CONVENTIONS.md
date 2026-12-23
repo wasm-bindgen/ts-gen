@@ -27,6 +27,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [Property accessors](#property-accessors)
 * [Variables](#variables)
 * [Indexed access](#indexed-access)
+* [Constants](#constants)
 * [Naming conversion](#naming-conversion)
 * [JS-name collisions with `js_sys` glob imports](#js-name-collisions-with-js_sys-glob-imports)
 * [Classes](#classes)
@@ -866,6 +867,134 @@ and what it throws bind as a method's do, and a parent's are
 * **`Record`** stays an `Object` of its values: the interface the
   producer declares for it binds nothing.
 
+## Constants
+
+A constant member ([IR.md §6](IR.md#member-forms)), a number the IR
+states with its type, is a `pub const` of that value. Nothing is
+imported for it: no getter and no enum. Its doc comment is the item's.
+
+```
+class Node {
+  /// An element.
+  static const ELEMENT_NODE: u16 = 1;
+  static const TIMEOUT_IGNORED: f64 = -1;
+}
+namespace GPUBufferUsage { const MAP_READ: u32 = 1; }
+const VERSION: f64 = 3;
+```
+```rust
+impl Node {
+    /// An element.
+    pub const ELEMENT_NODE: u16 = 1;
+    pub const TIMEOUT_IGNORED: f64 = -1.0;
+}
+pub mod gpu_buffer_usage {
+    pub const MAP_READ: u32 = 1;
+}
+pub const VERSION: f64 = 3.0;
+```
+
+A constant stands where its container's other values do, the same with
+and without `--experimental-generic-mono`:
+
+| Container | Rust |
+|---|---|
+| a class or an interface (`static const`) | an associated constant, in one `impl` after the type's extern block |
+| the top level, a `namespace`, a `module` block | an item of the Rust module, where the IR declares it |
+| an enum (`static const`) | an item of the module of the enum's name, as its static functions are: `node_filter::FILTER_ACCEPT` beside `enum NodeFilter` |
+
+* The `impl` is of the bare type, `impl Holder { … }` for `class
+  Holder<T>`. That is the type at its parameters' defaults, so
+  `Holder::LIMIT` names the constant with no type annotation, as it
+  names a static function.
+* A constant is emitted where a static getter in its place would be: a
+  class emitted as a type only is without its constants
+  ([Global scope](#global-scope)), a top-level one is emitted as an
+  export, and a module's once per name the module exports it under
+  (`export { LEVEL, LEVEL as depth }` is `LEVEL` and `DEPTH`). One a
+  namespace redeclares is emitted once.
+* A constant is its declaration's alone: an interface's is in the
+  interface's `impl`, and in none of a class that
+  [implements](#classes) it. Such a class's member of the
+  interface's property is a getter of its own, beside a constant the
+  class declares of the name: `Context::DEPTH` and `context.depth()`.
+
+Its type is the Rust scalar a binding reads, where a literal is one:
+
+| IR | Rust |
+|---|---|
+| `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64`, `f32`, `f64` | the same |
+| `i53`, `u53` | `i64`, `u64` |
+| `f16` | `f64` |
+
+A binding reads `i53` as `SafeInteger<i64>`, which no literal
+initialises; it compares with its integer and is `From` it.
+
+The literal has no suffix. An integer type's is the integer (`1`, `-1`,
+`-9223372036854775808`). A float type's has its point or its exponent:
+`1.0` and `-1.0` for the IR's `1` and `-1`, `0.5`, `4294967296.0`,
+`1e21`. An `f32`'s is the shortest that reads back as its value, `0.1`
+for the IR's `0.10000000149011612`. The IR holds the value to its type,
+so each is exact.
+
+A constant is named in `UPPER_SNAKE_CASE`, as `web-sys` names one: the
+words of its JS name, set apart as those of every name are
+([Naming conversion](#naming-conversion)), in upper case. A name written
+that way is itself (`ELEMENT_NODE`, `TEXTURE_2D`, `UNSIGNED_SHORT_5_6_5`),
+and any other is recased (`maxValue` → `MAX_VALUE`, `FLOAT_MAT2x3` →
+`FLOAT_MAT2X3`, `innerHTML` → `INNER_HTML`, `__PRIVATE` → `PRIVATE`),
+sanitised as every name is (`2D` → `_2D`).
+
+* Constants that convert alike are numbered as functions are: the one
+  whose JS name is the Rust name keeps it, and the rest follow in
+  declaration order. `maxValue`, `MAX_VALUE` and `max_value` are
+  `MAX_VALUE_2`, `MAX_VALUE` and `MAX_VALUE_3`.
+* A module's constants share its value namespace with its functions and
+  [variables](#variables), a `pub const` and a `pub fn` being one kind
+  of name in Rust, and a type's share its `impl`s' with its methods and
+  accessors. Those claim their names first, a variable's `set_` name
+  with them, and are `snake_case`, so only a name without letter case
+  meets one: a constant `値` beside a function `値`, or a constant `$値`
+  beside a variable `値`, is `値_2`. A function of the constant's own JS
+  name is apart from it (`f()` and `F`), as is a variable that only
+  differs in case: `let maxValue` and `const MAX_VALUE` are
+  `max_value()`, `set_max_value()` and `MAX_VALUE`. A type or a `pub
+  mod` of the name is in Rust's type namespace, and doesn't clash.
+* A parameter can't be named as a constant in scope, which it would be
+  read as: one spelled so, or split by wasm-bindgen into one (`a_1` …
+  `a_4`), takes a trailing underscore. It is compared as the identifier
+  it is written as, a dictionary's factory parameter too: a field `_1`
+  beside a constant `_1` is `new(_1_: &str)`. One named like a function
+  or a variable shadows it, and keeps its name.
+
+A constant states `@deprecated` and `@feature` as any member does
+([Deprecation](#deprecation), [Features](#features)): `#[deprecated]`,
+with its note, on the `pub const`, and with `--cargo-features` a gate on
+its own features and its container's.
+
+```
+@feature("dom")
+class Node {
+  static const ELEMENT_NODE: u16 = 1;
+  @feature("text") @deprecated("Use `nodeType`.")
+  static const TEXT_NODE: u16 = 3;
+}
+```
+```rust
+#[cfg(feature = "dom")]
+impl Node {
+    /// *This API requires the crate feature `dom`.*
+    pub const ELEMENT_NODE: u16 = 1;
+    #[cfg(feature = "text")]
+    /// *This API requires the crate features `dom` and `text`.*
+    #[deprecated(note = "Use `nodeType`.")]
+    pub const TEXT_NODE: u16 = 3;
+}
+```
+
+A constant whose value is no number of its type, which a valid IR
+doesn't hold, is skipped with a warning.
+
 ## Naming conversion
 
 * The IR names everything in JS style: a name that binds JS is the JS
@@ -885,9 +1014,15 @@ and what it throws bind as a method's do, and a parent's are
     `BGRA` is `Bgra`, while `NoReferrer` and `Empty` are as the IR has
     them. An arm of a number literal is the number
     ([Variants](#variants));
-  * a value (method, getter, setter, function, variable, constant,
-    parameter, namespace) is its `snake_case`, as heck's
-    `to_snake_case`. A digit followed by letters is no word boundary.
+  * a value (method, getter, setter, function, variable, parameter,
+    namespace) is its `snake_case`, as heck's `to_snake_case`. A digit
+    followed by letters is no word boundary. A `declare const` that
+    lowers to a getter is a [variable](#variables), cased as a value;
+  * a [constant](#constants) member, a `pub const`, is its
+    `UPPER_SNAKE_CASE`, as heck's `to_shouty_snake_case`: the words of
+    its `snake_case`, in upper case. A name that has those words in
+    upper case, an underscore between each two, is itself, as a
+    constant of WebIDL is, and any other is respelled.
 
   | JS name                    | Rust type                  |
   | -------------------------- | -------------------------- |
@@ -921,6 +1056,19 @@ and what it throws bind as a method's do, and a parent's are
   | `getS3Data`             | `get_s3_data`              |
   | `getElementById`        | `get_element_by_id`        |
 
+  | JS constant            | Rust const             |
+  | ---------------------- | ---------------------- |
+  | `ELEMENT_NODE`         | `ELEMENT_NODE`         |
+  | `TEXTURE_2D`           | `TEXTURE_2D`           |
+  | `UNSIGNED_SHORT_5_6_5` | `UNSIGNED_SHORT_5_6_5` |
+  | `DEPTH24_STENCIL8`     | `DEPTH24_STENCIL8`     |
+  | `FLOAT_MAT2x3`         | `FLOAT_MAT2X3`         |
+  | `maxValue`             | `MAX_VALUE`            |
+  | `texImage2D`           | `TEX_IMAGE_2D`         |
+  | `innerHTML`            | `INNER_HTML`           |
+  | `__PRIVATE`            | `PRIVATE`              |
+  | `2D`                   | `_2D`                  |
+
   This is the one rule, for every input. An `--external` mapping is
   still keyed by the JS name, and the path a mapping of a module or a
   namespace gives a type ends in its Rust name
@@ -953,7 +1101,14 @@ and what it throws bind as a method's do, and a parent's are
   numbered too, the first declared keeping the name: `BGRA` is `Bgra`
   and a `Bgra` after it `Bgra2`. So are type parameters in scope
   together, a class's and its member's: `<T, _T>` is `<T, T2>`, and a
-  parameter the generator adds is named past them.
+  parameter the generator adds is named past them. A type parameter
+  cased as a name the output spells bare, one of the `js_sys` glob
+  import or of a prelude
+  ([below](#js-name-collisions-with-js_sys-glob-imports)), or as
+  `Self`, would shadow it, so it is numbered too, wherever it is
+  declared: `class Bag<array>` is `Bag<Array2>`, `pick<promise>(x:
+  promise): Promise<promise>` returns `Promise<Promise2>`, and `type
+  Items<array> = array[]` is `pub type Items<Array2> = Array<Array2>;`.
 * The functions that `declare const` / `let` / `var` lower to keep the
   same `snake_case` conversion (`caches` → `pub fn caches()`,
   `innerWidth` → `inner_width()` / `set_inner_width()`).
@@ -1004,7 +1159,8 @@ and what it throws bind as a method's do, and a parent's are
     `ok_static()`.
   * A dictionary helper's parameter named like its `inner` local takes a
     trailing underscore (`inner_`). A parameter named like a function or
-    variable in scope keeps its name: it shadows the function.
+    variable in scope keeps its name: it shadows the function. One named
+    like a [constant](#constants) in scope takes the underscore.
   * A parameter list numbers without the underscore (`a` and `$a` give
     `a` and `a2`), since wasm-bindgen's generated code names the ABI
     parts of a parameter `a` `a_1` to `a_4`.
@@ -4398,8 +4554,8 @@ each of them whole, members from other files included. Without
 What a selected export's signatures reach and no selected export
 provides is emitted as a type only: an interface, alias or enum as is,
 a class without its constructor and statics, and a namespace only as
-the `pub mod` path to what is emitted. A function or variable is
-emitted only as an export. With `--export b.d.ts`, a function in
+the `pub mod` path to what is emitted. A function, variable or
+[constant](#constants) is emitted only as an export. With `--export b.d.ts`, a function in
 `b.d.ts` taking `OnlyA` from `a.d.ts` emits `OnlyA` but not `a.d.ts`'s
 functions. A type that no selected export provides and no emitted
 signature reaches is not emitted, so an interface a module with `export
@@ -4461,9 +4617,9 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts -- \
 file's globals and each module not externalised, as if that root were
 selected with only that export in it. A dotted name goes through a
 namespace's exports: `--export TailStream.TailEvent` emits `TailEvent`,
-with `tail_stream` only the `pub mod` path to it. Functions and
-variables are named by their export, the source spelling (`--export
-setTimeout`).
+with `tail_stream` only the `pub mod` path to it. Functions,
+variables and constants are named by their export, the source spelling
+(`--export setTimeout`).
 
 What the selected exports reach is emitted as a type only, as for any
 selection (see [Global scope](#global-scope)); a module-context
@@ -4755,6 +4911,11 @@ and a `module` block lists what it exports, and under which names
   `Erased` has no declaration: a conditional type has no IR form, so the
   IR doesn't declare the alias and each use reads `JsValue`
   ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)).
+
+  The target mentions a parameter by the name it is declared under
+  ([Naming conversion](#naming-conversion)): `type Listed<array> =
+  Element[]`, whose parameter would be `Array2`, is `pub type Listed =
+  Array<Element>;`.
 
   A path in the IR resolves where it is written
   ([IR.md §4](IR.md#paths)), and Rust qualifies it from where it is
@@ -5125,7 +5286,10 @@ The resolution order at each use site is:
    numbers it. So `"node:url".URL` is `node_sys::url::Url`, and
    `node_sys::url::Url2` where the module also declares a `Url`: an
    exported type claims before a local one, by the module's export
-   list, and a memberless class counts as one with members does. A
+   list, and a memberless class counts as one with members does. So
+   does one an explicit map gives another path, which has its name
+   there still: with `Url=::legacy::Url` beside `node:*`,
+   `"node:url".URL` is `node_sys::url::Url2` as before. A
    type moved aside for a prelude's name is named as it is declared
    (`node_sys::url::Option_`), as it has no other name there.
 3. **Built-in defaults**:
@@ -5341,6 +5505,7 @@ pub fn set_protocol(this: &Socket, val: &str);
 | ------------------------------------------- | ----------------------------------------------------------- |
 | a method, static, getter, setter, constructor | `#[deprecated]` on each binding of it: its `try_` companion, its `_promise` form, each `_with_` variant of that overload, its `_typed` twin |
 | a function, a variable                      | `#[deprecated]` on the `fn`s: a variable's getter and its setter, each by its own |
+| a [constant](#constants)                    | `#[deprecated] pub const`, in its type's `impl` or in its module |
 | a dictionary's getter and setter            | those, and the builder's method of the setter               |
 | an object constructor                       | `#[deprecated]` on the factory (`new`) and on `builder`     |
 | a type alias                                | `#[deprecated] pub type`                                    |
@@ -5491,6 +5656,12 @@ streams = []
     Only where none of those says is it one of any type the item names.
   * **An object constructor**'s features are on the factory and the
     builder it makes.
+  * **A [constant](#constants)** names no type, a number being none of
+    the output's, so it needs its own features and its container's: the
+    `impl` that holds a type's constants is gated with the type, and a
+    constant of a namespace, a `module` block or an enum's statics
+    with the `pub mod` it is in, which is under what everything in it
+    needs. Its `pub const` states only what it adds.
   * **A union's expansion** gates each `_with_` variant on the arm it
     takes: `attach_with_str` above needs no `r2`.
   * **An enum the generator declares**, for a union that is read

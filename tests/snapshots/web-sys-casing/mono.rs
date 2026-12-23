@@ -172,14 +172,15 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Node;
-    # [wasm_bindgen (static_method_of = Node , getter , js_name = "ELEMENT_NODE")]
-    pub fn element_node() -> NodeElementNode;
     #[wasm_bindgen(method, getter, js_name = "MAX_COMBINED_UNIFORM_BLOCKS")]
     pub fn max_combined_uniform_blocks(this: &Node) -> NodeMaxCombinedUniformBlocks;
     #[wasm_bindgen(method, getter)]
     pub fn format(this: &Node) -> VideoPixelFormat;
     #[wasm_bindgen(method, setter)]
     pub fn set_format(this: &Node, val: VideoPixelFormat);
+}
+impl Node {
+    pub const ELEMENT_NODE: f64 = 1.0;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -246,12 +247,40 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "maybe")]
     pub fn maybe_js_string() -> Result<Option<JsString>, JsValue>;
 }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Bag<Array2 = JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn items<Array2>(this: &Bag<Array2>) -> Result<Vec<Array2>, JsValue>
+    where
+        Vec<Array2>: ::wasm_bindgen::convert::FromWasmAbi;
+    #[wasm_bindgen(method, catch)]
+    pub async fn pick<Array2, Promise2>(
+        this: &Bag<Array2>,
+        x: Promise2,
+    ) -> Result<Promise2, JsValue>
+    where
+        Promise2:
+            ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::FromWasmAbi + 'static;
+    #[wasm_bindgen(method, catch, js_name = "pick")]
+    pub fn pick_promise<Array2, Promise2>(this: &Bag<Array2>, x: Promise2) -> Promise<Promise2>
+    where
+        Promise2: ::wasm_bindgen::convert::IntoWasmAbi;
+}
 #[allow(dead_code)]
 pub type Handler<Params> = Function<fn(Params) -> Undefined>;
 #[allow(dead_code)]
 pub type Pair<TKey, TValue> = ArrayTuple<(TKey, TValue)>;
 #[allow(dead_code)]
 pub type Maybe<T> = JsNullable<T>;
+#[allow(dead_code)]
+pub type Listed = Array<Element>;
+#[allow(dead_code)]
+pub type Later = Function<fn() -> Promise<Element>>;
+#[allow(dead_code)]
+pub type Items<Array2> = Array<Array2>;
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum WebGl2RenderingContextGetParameterResult {
@@ -314,12 +343,6 @@ impl ::core::convert::From<&SvggElement> for CanvasRenderingContext2dImage {
     fn from(value: &SvggElement) -> Self {
         Self::SvggElement(::core::clone::Clone::clone(value))
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum NodeElementNode {
-    _1 = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -5,8 +5,8 @@
 //! each declaration of the IR its types name, and so on. A declaration of
 //! a `with` lib is referenced, never held: reach stops there.
 //!
-//! * A function, getter or setter of the top level or of a namespace is
-//!   held only by a root: no type names a value.
+//! * A function, getter, setter or constant of the top level or of a
+//!   namespace is held only by a root: no type names a value.
 //! * A class, interface or enum held as a type is without what binds
 //!   through its own JS value ([`Held::keeps`]), and nothing is reached
 //!   through what it is without.
@@ -88,6 +88,7 @@ impl Held {
     /// it. A type is without its statics and its constructors, which bind
     /// through the declaration's JS value or the one `@js(new = ...)`
     /// names; an `@js(object ...)` constructor needs no value, and stays.
+    /// A constant is a static as any other: no value of the type has it.
     pub fn keeps(self, m: &Member) -> bool {
         let value = m.is_static
             || matches!(m.kind, MemberKind::New(_)) && m.meta.attrs.js.object().is_none();
@@ -112,7 +113,8 @@ impl Surface {
         self.types.get(loc).copied()
     }
 
-    /// Whether the functions, getter and setter at `loc` are held.
+    /// Whether the functions, getter and setter at `loc`, or the constant,
+    /// are held.
     pub fn value(&self, loc: &Location) -> bool {
         self.values.contains(loc)
     }

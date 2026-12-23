@@ -123,6 +123,54 @@ impl<'a> Keyed<'a> {
     }
 }
 
+/// A constant member where it is declared (§6). It has no key and no role:
+/// nothing is imported or exported for it.
+#[derive(Clone, Debug)]
+pub struct Constant<'a> {
+    pub member: &'a Member,
+    pub name: &'a str,
+    pub ty: &'a Type,
+    pub value: &'a Literal,
+    /// What the constant is a static of; `None` for one of the top level
+    /// or of a namespace.
+    pub owner: Option<Owner<'a>>,
+    /// Where it is declared, or its owner is.
+    pub cx: Context<'a>,
+}
+
+impl<'a> Constant<'a> {
+    fn of(m: &'a Member, owner: Option<Owner<'a>>, cx: &Context<'a>) -> Option<Constant<'a>> {
+        let MemberKind::Const(name, value) = &m.kind else {
+            return None;
+        };
+        Some(Constant {
+            member: m,
+            name,
+            ty: &m.result,
+            value,
+            owner,
+            cx: cx.clone(),
+        })
+    }
+}
+
+/// A declared member, as [`Keys::declared`] lists them.
+#[derive(Clone, Debug)]
+pub enum Declared<'a> {
+    /// A call, with its key.
+    Call(Keyed<'a>),
+    /// A constant, which has none.
+    Const(Constant<'a>),
+}
+
+fn calls(declared: Vec<Declared<'_>>) -> Vec<Keyed<'_>> {
+    let call = |d| match d {
+        Declared::Call(k) => Some(k),
+        Declared::Const(_) => None,
+    };
+    declared.into_iter().filter_map(call).collect()
+}
+
 /// The import module field of a declaration (§5).
 pub fn import_module(module: Option<&str>) -> &str {
     module.unwrap_or(protocol::GLOBAL)
@@ -417,10 +465,11 @@ impl<'a> Keys<'a> {
         s
     }
 
-    /// A member's key (§6). `owner` is the full path of the enclosing class,
-    /// or of the enclosing namespaces for a top-level member. `targs` are a
-    /// mono-concretized variant's type arguments, the class's then the
-    /// member's; parameters keep their declared spelling.
+    /// A member's key (§6); a constant has none. `owner` is the full path
+    /// of the enclosing class, or of the enclosing namespaces for a
+    /// top-level member. `targs` are a mono-concretized variant's type
+    /// arguments, the class's then the member's; parameters keep their
+    /// declared spelling.
     pub fn member(
         &self,
         owner: &[&str],
@@ -428,13 +477,14 @@ impl<'a> Keys<'a> {
         m: &Member,
         targs: &[Type],
         cx: &Context<'_>,
-    ) -> String {
+    ) -> Option<String> {
         let mname = match &m.kind {
             MemberKind::Method(n) => name(n),
             MemberKind::Get(n) => format!("get:{}", name(n)),
             MemberKind::Set(n) => format!("set:{}", name(n)),
             MemberKind::New(None) => "new".into(),
             MemberKind::New(Some(n)) => format!("new:{}", name(n)),
+            MemberKind::Const(..) => return None,
         };
         let instance = in_class && !m.is_static && !matches!(m.kind, MemberKind::New(_));
         let mut s = String::new();
@@ -448,7 +498,7 @@ impl<'a> Keys<'a> {
             let _ = write!(s, "<{}>", self.list(targs, cx));
         }
         s.push_str(&self.params(m, m.params.iter().map(|p| &p.ty), cx));
-        s
+        Some(s)
     }
 
     /// The parameter list of `m`'s key with `tys` as its parameters' types:
@@ -466,13 +516,20 @@ impl<'a> Keys<'a> {
         format!("({})", params.join(","))
     }
 
-    /// Every declared member with its key and role, in declaration order.
-    /// Statics and constructors of a module declaration that the block
-    /// doesn't export have no import (§5), and are left out.
-    pub fn members(&self) -> Vec<Keyed<'a>> {
+    /// Every declared member in declaration order: a call with its key and
+    /// role, and a constant. Statics and constructors of a module
+    /// declaration that the block doesn't export have no JS value (§5),
+    /// and are left out.
+    pub fn declared(&self) -> Vec<Declared<'a>> {
         let mut out = Vec::new();
         self.walk(&self.ir.items, &Context::default(), false, None, &mut out);
         out
+    }
+
+    /// Every declared call with its key and role, in declaration order:
+    /// [`Keys::declared`] without the constants, which have no key.
+    pub fn members(&self) -> Vec<Keyed<'a>> {
+        calls(self.declared())
     }
 
     /// The members of the libs: imports the lib's bindings share with the
@@ -487,7 +544,7 @@ impl<'a> Keys<'a> {
             };
             self.walk(&lib.items, &cx, false, None, &mut out);
         }
-        out
+        calls(out)
     }
 
     fn walk(
@@ -496,7 +553,7 @@ impl<'a> Keys<'a> {
         cx: &Context<'a>,
         exported: bool,
         module_exports: Option<&HashSet<&'a str>>,
-        out: &mut Vec<Keyed<'a>>,
+        out: &mut Vec<Declared<'a>>,
     ) {
         let reachable = |top: &str| match (cx.module, module_exports) {
             (None, _) => true,
@@ -540,19 +597,24 @@ impl<'a> Keys<'a> {
                             continue;
                         }
                         let mcx = class_cx.with_tparams(&m.tparams);
+                        let of = Some(Owner::Class(c));
+                        let Some(key) = self.member(&owner, true, m, &[], &mcx) else {
+                            out.extend(Constant::of(m, of, cx).map(Declared::Const));
+                            continue;
+                        };
                         let role = if c.export || exported {
                             Role::Export
                         } else {
                             Role::Import(module_field.clone())
                         };
-                        out.push(Keyed {
+                        out.push(Declared::Call(Keyed {
                             trust: Trust::of(&role),
                             role,
-                            key: self.member(&owner, true, m, &[], &mcx),
+                            key,
                             member: m,
-                            owner: Some(Owner::Class(c)),
+                            owner: of,
                             cx: mcx,
-                        });
+                        }));
                     }
                 }
                 Decl::Member(m) => {
@@ -568,19 +630,23 @@ impl<'a> Keys<'a> {
                         continue;
                     }
                     let mcx = cx.with_tparams(&m.tparams);
+                    let Some(key) = self.member(&cx.namespace, false, m, &[], &mcx) else {
+                        out.extend(Constant::of(m, None, cx).map(Declared::Const));
+                        continue;
+                    };
                     let role = if exported || m.export {
                         Role::Export
                     } else {
                         Role::Import(module_field.clone())
                     };
-                    out.push(Keyed {
+                    out.push(Declared::Call(Keyed {
                         trust: Trust::of(&role),
                         role,
-                        key: self.member(&cx.namespace, false, m, &[], &mcx),
+                        key,
                         member: m,
                         owner: None,
                         cx: mcx,
-                    });
+                    }));
                 }
                 Decl::Alias(_) => {}
                 Decl::Enum(e) => {
@@ -591,19 +657,24 @@ impl<'a> Keys<'a> {
                     }
                     for m in &e.members {
                         let mcx = cx.with_tparams(&m.tparams);
+                        let of = Some(Owner::Enum(e));
+                        let Some(key) = self.member(&owner, true, m, &[], &mcx) else {
+                            out.extend(Constant::of(m, of, cx).map(Declared::Const));
+                            continue;
+                        };
                         let role = if exported {
                             Role::Export
                         } else {
                             Role::Import(module_field.clone())
                         };
-                        out.push(Keyed {
+                        out.push(Declared::Call(Keyed {
                             trust: Trust::of(&role),
                             role,
-                            key: self.member(&owner, true, m, &[], &mcx),
+                            key,
                             member: m,
-                            owner: Some(Owner::Enum(e)),
+                            owner: of,
                             cx: mcx,
-                        });
+                        }));
                     }
                 }
             }

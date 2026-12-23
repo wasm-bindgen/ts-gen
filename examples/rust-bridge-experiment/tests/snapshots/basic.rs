@@ -7,6 +7,9 @@
 pub struct Point(pub rt::Ref);
 
 impl Point {
+    /// The coordinates a point has.
+    pub const DIMENSIONS: u8 = 2;
+
     pub fn new(x: f64, y: f64) -> Point {
         #[link(wasm_import_module = "tw:js/global")]
         unsafe extern "C" {
@@ -139,7 +142,12 @@ impl Point {
     }
 }
 
+/// Past what an `i32` holds.
+pub const FAR: i64 = 1099511627776;
+
 pub mod host {
+    pub const HALF: f32 = 0.5;
+
     pub fn greet(name: &str, loud: bool) -> String {
         #[link(wasm_import_module = "tw:js/global")]
         unsafe extern "C" {

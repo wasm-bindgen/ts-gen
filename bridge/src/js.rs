@@ -3041,6 +3041,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 b.line(format!("{target} = {v};"));
                 "undefined".to_string()
             }
+            MemberKind::Const(..) => unreachable!("a constant has no key, and no call"),
         })
     }
 

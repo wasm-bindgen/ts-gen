@@ -20,7 +20,7 @@ use quote::ToTokens;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Expr, ForeignItem, ImplItem, Item, Meta, Token};
-use ts_gen_abi::ir::{Decl, Ir};
+use ts_gen_abi::ir::{Decl, Ir, Member, MemberKind};
 
 use crate::gen::dts::{self, For};
 use crate::oracle::front::{config, dump, generate_from, handed};
@@ -28,7 +28,7 @@ use crate::{stage, Failure, Oracle, Source};
 
 pub const GATES: Oracle = Oracle {
     name: "rust-gates",
-    about: "a `.d.ts` that states features generates Rust that, under any set of them, names nothing its gates leave out and leaves no private item unused",
+    about: "a `.d.ts` that states features generates Rust that, under any set of them, names nothing its gates leave out and leaves no private item unused, with each constant gated and deprecated as the IR states it",
     check: rust_gates,
     cost: 160,
 };
@@ -1597,6 +1597,151 @@ fn check(
     }
 }
 
+/// A constant: its name in Rust, the features it and what it is in
+/// state, and its deprecation, with the note.
+type Constant = (String, BTreeSet<String>, Option<Option<String>>);
+
+/// The constants of `items` (IR.md §6), which are in what states
+/// `within`.
+fn declared(items: &[Decl], within: &BTreeSet<String>, out: &mut Vec<Constant>) {
+    let with = |meta: &ts_gen_abi::ir::Meta| -> BTreeSet<String> {
+        within.iter().chain(&meta.attrs.feature).cloned().collect()
+    };
+    let constant = |m: &Member, within: &BTreeSet<String>| {
+        let MemberKind::Const(name, _) = &m.kind else {
+            return None;
+        };
+        let features = within.iter().chain(&m.meta.attrs.feature).cloned();
+        let deprecated = m.meta.attrs.deprecated.as_ref().map(|d| d.note.clone());
+        Some((name.to_uppercase(), features.collect(), deprecated))
+    };
+    for d in items {
+        let (members, within) = match d {
+            Decl::Namespace(n) => {
+                declared(&n.items, &with(&n.meta), out);
+                continue;
+            }
+            Decl::Module(m) => {
+                declared(&m.items, &with(&m.meta), out);
+                continue;
+            }
+            Decl::Class(c) => (&c.members[..], with(&c.meta)),
+            Decl::Enum(e) => (&e.members[..], with(&e.meta)),
+            Decl::Member(m) => (std::slice::from_ref(m), within.clone()),
+            Decl::Alias(_) => continue,
+        };
+        out.extend(members.iter().filter_map(|m| constant(m, &within)));
+    }
+}
+
+/// The `pub const`s of `items`, a module's and a type's in its `impl`,
+/// each with the features of its gates: with those of what it is in too,
+/// which are under the gates of `within`, or without for `None`.
+fn written(
+    items: &[Item],
+    within: Option<&BTreeSet<String>>,
+    out: &mut Vec<Constant>,
+) -> Result<(), String> {
+    let with = |attrs: &[Attribute], within: Option<&BTreeSet<String>>| {
+        let mut all = BTreeSet::new();
+        let cfgs = cfgs(attrs)?;
+        cfgs.iter().for_each(|c| c.features(&mut all));
+        let all = all.into_iter().map(String::from);
+        let outer = within.into_iter().flatten().cloned();
+        Ok::<_, String>(outer.chain(all).collect::<BTreeSet<_>>())
+    };
+    let constant = |name: &syn::Ident, attrs: &[Attribute], within: Option<&BTreeSet<String>>| {
+        let deprecated = attrs.iter().find(|a| a.path().is_ident("deprecated"));
+        let note = |a: &Attribute| match a.parse_args::<syn::MetaNameValue>() {
+            Ok(syn::MetaNameValue {
+                value:
+                    Expr::Lit(syn::ExprLit {
+                        lit: syn::Lit::Str(note),
+                        ..
+                    }),
+                ..
+            }) => Some(note.value()),
+            _ => None,
+        };
+        Ok::<_, String>((name.to_string(), with(attrs, within)?, deprecated.map(note)))
+    };
+    for item in items {
+        match item {
+            Item::Mod(m) => {
+                let inner = with(&m.attrs, within)?;
+                if let Some((_, items)) = &m.content {
+                    written(items, within.map(|_| &inner), out)?;
+                }
+            }
+            Item::Impl(i) if i.trait_.is_none() => {
+                let inner = with(&i.attrs, within)?;
+                for member in &i.items {
+                    if let ImplItem::Const(c) = member {
+                        out.push(constant(&c.ident, &c.attrs, within.map(|_| &inner))?);
+                    }
+                }
+            }
+            Item::Const(c) => out.push(constant(&c.ident, &c.attrs, within)?),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// Each constant of `ir` is a `pub const` of `gated` that is there only
+/// with the features it and what it is in state, each a gate of it or
+/// enabled by one in `toml`'s table, and is deprecated as it is in the
+/// IR (CONVENTIONS.md, "Constants"). Its own gate is of those features
+/// alone: it names no type, and what it is in is gated on what that
+/// names. One is found by its name, which the text of `dts::featured`
+/// gives no other.
+fn constants(ir: &Ir, gated: &str, toml: &str) -> Result<(), Finding> {
+    let unparsed = |e: syn::Error| ("the Rust doesn't parse".to_string(), e.to_string());
+    let file = syn::parse_file(gated).map_err(unparsed)?;
+    let table = table(toml).unwrap_or_default();
+    let (mut wanted, mut found, mut own) = (Vec::new(), Vec::new(), Vec::new());
+    declared(&ir.items, &BTreeSet::new(), &mut wanted);
+    let unread = |cfg| ("a gate isn't one the oracle reads".to_string(), cfg);
+    written(&file.items, Some(&BTreeSet::new()), &mut found).map_err(unread)?;
+    written(&file.items, None, &mut own).map_err(unread)?;
+    let what = "a constant isn't gated and deprecated as the IR states it";
+    let says = |(_, features, deprecated): &Constant| {
+        let features: Vec<&str> = features.iter().map(String::as_str).collect();
+        let deprecated = match deprecated {
+            None => "not deprecated".to_string(),
+            Some(None) => "deprecated".to_string(),
+            Some(Some(note)) => format!("deprecated with {note:?}"),
+        };
+        format!("under {}, {deprecated}", features_of(&features))
+    };
+    for want in &wanted {
+        let named = |all: &[Constant]| -> Vec<Constant> {
+            all.iter().filter(|c| c.0 == want.0).cloned().collect()
+        };
+        let (named, own) = (named(&found), named(&own));
+        let holds = |is: &Constant, own: &Constant| {
+            let gates: Vec<&str> = is.1.iter().map(String::as_str).collect();
+            let on = enabled(&gates, &table);
+            want.1.iter().all(|f| on.contains(f.as_str()))
+                && own.1.is_subset(&want.1)
+                && is.2 == want.2
+        };
+        if let ([is], [own]) = (&named[..], &own[..]) {
+            if holds(is, own) {
+                continue;
+            }
+        }
+        let is = match &named[..] {
+            [] => "is no `pub const`".to_string(),
+            [one] => format!("is {}", says(one)),
+            more => format!("is {} of them", more.len()),
+        };
+        let detail = format!("`{}` is {} in the IR, and {is}", want.0, says(want));
+        return Err((what.to_string(), detail));
+    }
+    Ok(())
+}
+
 /// Every feature `items` state.
 fn stated(items: &[Decl], out: &mut BTreeSet<String>) {
     let mut state = |meta: &ts_gen_abi::ir::Meta| out.extend(meta.attrs.feature.iter().cloned());
@@ -1654,6 +1799,7 @@ fn rust_gates(src: &mut Source) -> Result<(), Failure> {
         let gated = generate_from(ir.clone(), &dts, mono, true)?;
         let toml = gated.features.unwrap_or_default();
         let found = check(&gated.rust, &plain.rust, &toml, &stated, &drawn);
+        let found = found.and_then(|()| constants(&ir, &gated.rust, &toml));
         if let Err((what, at)) = found {
             let config = config(mono);
             let input = format!("{dts}\n// {config}:\n{}\n{toml}", gated.rust);
@@ -1782,6 +1928,75 @@ fn read(value: &JsValue) -> Vec<u8> {
 
     fn found_in(gated: &str) -> String {
         found(gated, &plain(RUST), TABLE)
+    }
+
+    /// What is wrong with the constants of `rust`, for those of `ir`,
+    /// where `gl` enables `dom`.
+    fn found_constant(ir: &str, rust: &str) -> String {
+        let ir = ts_gen_abi::text::parse(&format!("ir 1;\n{ir}")).unwrap();
+        let toml = "[features]\ndom = []\ngl = [\"dom\"]\nxml = []\n";
+        match constants(&ir, rust, toml) {
+            Ok(()) => String::new(),
+            Err((what, at)) => format!("{what}: {at}"),
+        }
+    }
+
+    #[test]
+    fn a_constant_is_held_to_the_features_and_the_deprecation_the_ir_states() {
+        let ir = "@feature(\"dom\") class Node {
+              @feature(\"xml\") @deprecated(\"Use `nodeType`.\") static const k1: u16 = 1;
+              static const k2: f64 = 2; }
+            @feature(\"gl\") namespace gl { @deprecated const k3: f64 = 3;
+              @feature(\"dom\") const k5: f64 = 5; }
+            const k4: f64 = 4;";
+        let rust = r#"
+#[cfg(feature = "dom")]
+impl Node {
+    #[cfg(feature = "xml")]
+    #[deprecated(note = "Use `nodeType`.")]
+    pub const K1: u16 = 1u16;
+    pub const K2: f64 = 2.0;
+}
+#[cfg(feature = "gl")]
+pub mod gl {
+    #[deprecated]
+    pub const K3: f64 = 3.0;
+    pub const K5: f64 = 5.0;
+}
+pub const K4: f64 = 4.0;
+"#;
+        assert_eq!(found_constant(ir, rust), "");
+        let what = "a constant isn't gated and deprecated as the IR states it";
+        let without = |line: &str| lines(rust, |_, l| l.trim() != line);
+        assert_eq!(
+            found_constant(ir, &without("#[cfg(feature = \"xml\")]")),
+            format!("{what}: `K1` is under the features `dom`, `xml`, deprecated with \"Use `nodeType`.\" in the IR, and is under the features `dom`, deprecated with \"Use `nodeType`.\"")
+        );
+        assert_eq!(
+            found_constant(ir, &without("#[cfg(feature = \"dom\")]")),
+            format!("{what}: `K1` is under the features `dom`, `xml`, deprecated with \"Use `nodeType`.\" in the IR, and is under the features `xml`, deprecated with \"Use `nodeType`.\"")
+        );
+        assert_eq!(
+            found_constant(ir, &without("#[deprecated]")),
+            format!("{what}: `K3` is under the features `gl`, deprecated in the IR, and is under the features `gl`, not deprecated")
+        );
+        assert_eq!(
+            found_constant(ir, &without("pub const K4: f64 = 4.0;")),
+            format!(
+                "{what}: `K4` is under no feature, not deprecated in the IR, and is no `pub const`"
+            )
+        );
+        let gated = rust.replace("pub const K4", "#[cfg(feature = \"gl\")]\npub const K4");
+        assert_eq!(
+            found_constant(ir, &gated),
+            format!("{what}: `K4` is under no feature, not deprecated in the IR, and is under the features `gl`, not deprecated")
+        );
+        // What a constant is in is gated on what that names too.
+        let named = rust.replace(
+            "#[cfg(feature = \"dom\")]",
+            "#[cfg(all(feature = \"dom\", feature = \"gl\"))]",
+        );
+        assert_eq!(found_constant(ir, &named), "");
     }
 
     #[test]

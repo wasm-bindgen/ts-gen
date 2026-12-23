@@ -384,7 +384,7 @@ pub struct Member {
     pub tparams: Vec<TypeParam>,
     pub params: Vec<Param>,
     /// [`Type::Unit`] when absent. A constructor's result is the enclosing
-    /// type, and is stored as `Unit`.
+    /// type, and is stored as `Unit`. A constant's is its type.
     pub result: Type,
     pub throws: Option<Path>,
 }
@@ -396,12 +396,19 @@ pub enum MemberKind {
     Set(String),
     /// `new(...)`, or `new name(...)`.
     New(Option<String>),
+    /// `const name: T = value;` (§6): a value known when bindings are
+    /// generated, and no call. Its type is the member's result, and it
+    /// has no parameters, no `throws` and no key.
+    Const(String, Literal),
 }
 
 impl MemberKind {
     pub fn name(&self) -> Option<&str> {
         match self {
-            MemberKind::Method(n) | MemberKind::Get(n) | MemberKind::Set(n) => Some(n),
+            MemberKind::Method(n)
+            | MemberKind::Get(n)
+            | MemberKind::Set(n)
+            | MemberKind::Const(n, _) => Some(n),
             MemberKind::New(n) => n.as_deref(),
         }
     }
@@ -625,6 +632,44 @@ impl Scalar {
                 | Scalar::U64
         )
     }
+
+    /// Whether `lit` is exactly a value of the scalar, as a constant's is
+    /// (§6): an integer type holds a [`Literal::Int`] in its range, and a
+    /// float any number it reads back unchanged. `bool` holds none.
+    pub fn holds(self, lit: &Literal) -> bool {
+        let int = |min: i64, max: i64| matches!(lit, Literal::Int(n) if (min..=max).contains(n));
+        // The number as a double, where it is one.
+        let double = match lit {
+            Literal::Int(n) => Some(*n as f64).filter(|f| *f as i128 == i128::from(*n)),
+            Literal::Float(f) => Some(f.0),
+            _ => None,
+        };
+        const SAFE: i64 = (1 << 53) - 1;
+        match self {
+            Scalar::Bool => false,
+            Scalar::I8 => int(i8::MIN.into(), i8::MAX.into()),
+            Scalar::U8 => int(0, u8::MAX.into()),
+            Scalar::I16 => int(i16::MIN.into(), i16::MAX.into()),
+            Scalar::U16 => int(0, u16::MAX.into()),
+            Scalar::I32 => int(i32::MIN.into(), i32::MAX.into()),
+            Scalar::U32 => int(0, u32::MAX.into()),
+            Scalar::I53 => int(-SAFE, SAFE),
+            Scalar::U53 => int(0, SAFE),
+            Scalar::I64 => int(i64::MIN, i64::MAX),
+            Scalar::U64 => int(0, i64::MAX),
+            Scalar::F16 => double.is_some_and(is_f16),
+            Scalar::F32 => double.is_some_and(|f| f64::from(f as f32) == f),
+            Scalar::F64 => double.is_some(),
+        }
+    }
+}
+
+/// Whether `f` is a binary16 value: within its range, and a multiple of
+/// the spacing of its values there, 2^-24 under its least normal 2^-14.
+fn is_f16(f: f64) -> bool {
+    let exp = ((f.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+    let spacing = 2f64.powi(exp.max(-14) - 10);
+    f.abs() <= 65504.0 && (f / spacing).fract() == 0.0
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

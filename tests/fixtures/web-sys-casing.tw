@@ -61,7 +61,7 @@ enum VideoPixelFormat {
 }
 
 class Node {
-  static get ELEMENT_NODE(): NodeElementNode;
+  static const ELEMENT_NODE: f64 = 1;
   get MAX_COMBINED_UNIFORM_BLOCKS(): NodeMaxCombinedUniformBlocks;
   get format(): VideoPixelFormat;
   set format(value: VideoPixelFormat);
@@ -89,11 +89,22 @@ requestLimits(limits: GPUSupportedLimits, size: GPUSize): URL throws;
 on(h: Handler<str>): (str, f64) throws;
 maybe(): str! throws;
 
+class Bag<array> {
+  items(): arr<array> throws;
+  pick<promise>(x: promise): future<promise>;
+}
+
 type Handler<PARAMS> = fn(PARAMS);
 
 type Pair<TKey, T_VALUE> = (TKey, T_VALUE);
 
 type Maybe<t> = t!;
+
+type Listed<array> = arr<Element>;
+
+type Later<PROMISE> = fn() -> future<Element>;
+
+type Items<array> = arr<array>;
 
 enum WebGL2RenderingContextGetParameterResult {
   DOMTokenList(DOMTokenList);
@@ -104,10 +115,6 @@ enum WebGL2RenderingContextGetParameterResult {
 enum CanvasRenderingContext2DImage {
   HTMLHRElement(HTMLHRElement);
   SVGGElement(SVGGElement);
-}
-
-enum NodeElementNode {
-  1;
 }
 
 enum NodeMaxCombinedUniformBlocks {

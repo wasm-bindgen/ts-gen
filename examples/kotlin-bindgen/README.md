@@ -16,6 +16,12 @@ kotlin-bindgen <lowered.json> <out-dir> [--package <pkg>] [--app-package <pkg>] 
 kotlin-bindgen link <in.wasm> <links.tsv>... -o <out.wasm>
 ```
 
+A constant of the IR (`static const ELEMENT_NODE: u16 = 1;`) is a
+`const val` of its value, with no import behind it: in the `object
+<Class>Static` that holds a class's statics, an enum's companion, a
+namespace's `object` (`<Name>_` beside a type of its name), or at the top
+level. A deprecated one is `@Deprecated`, as any member is.
+
 [example](example) is a Cloudflare Worker written in Kotlin over the
 generator's output for workers-types.
 

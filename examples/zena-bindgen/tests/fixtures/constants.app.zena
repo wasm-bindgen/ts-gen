@@ -1,0 +1,77 @@
+// The app behind tests/fixtures/constants.tw's exports: each constant read
+// as its bindings declare it, and reported in its own type.
+import {
+  Node,
+  Limits,
+  NodeFilter_FILTER_ACCEPT,
+  GPUBufferUsage_MAP_READ,
+  GPUBufferUsage_Deep_HALF,
+  VERSION,
+  version2,
+  LEVEL,
+  seen,
+  seenSigned,
+  seenUnsigned,
+} from './constants.zena';
+
+export class Counter {
+  new() {}
+
+  count: u32 {
+    get {
+      return GPUBufferUsage_MAP_READ;
+    }
+  }
+}
+
+export function report(): void {
+  let element: u16 = Node.ELEMENT_NODE;
+  seen("ELEMENT_NODE", element as f64);
+  seen("TIMEOUT_IGNORED", Node.TIMEOUT_IGNORED);
+  seen("content-length", Node.content_length as f64);
+  seen("make", Node.make2 as f64);
+  seen("sized", Node.sized2 as f64);
+
+  let i8Min: i8 = Limits.I8_MIN;
+  seen("I8_MIN", i8Min as f64);
+  seen("I8_MAX", Limits.I8_MAX as f64);
+  let u8Max: u8 = Limits.U8_MAX;
+  seen("U8_MAX", u8Max as f64);
+  let i16Min: i16 = Limits.I16_MIN;
+  seen("I16_MIN", i16Min as f64);
+  seen("I16_MAX", Limits.I16_MAX as f64);
+  seen("U16_MAX", Limits.U16_MAX as f64);
+  let i32Min: i32 = Limits.I32_MIN;
+  seen("I32_MIN", i32Min as f64);
+  seen("I32_MAX", Limits.I32_MAX as f64);
+  let u32Max: u32 = Limits.U32_MAX;
+  seen("U32_MAX", u32Max as f64);
+  seenSigned("I53_MIN", Limits.I53_MIN);
+  seenSigned("I53_MAX", Limits.I53_MAX);
+  seenUnsigned("U53_MAX", Limits.U53_MAX);
+  seenSigned("I64_MIN", Limits.I64_MIN);
+  seenSigned("I64_MAX", Limits.I64_MAX);
+  seenUnsigned("U64_ZERO", Limits.U64_ZERO);
+  seenUnsigned("U64_MAX", Limits.U64_MAX);
+  let half: f32 = Limits.F16_HALF;
+  seen("F16_HALF", half as f64);
+  seen("F16_MAX", Limits.F16_MAX as f64);
+  seen("F16_MIN", Limits.F16_MIN as f64);
+  seen("F16_LEAST", Limits.F16_LEAST as f64);
+  seen("F32_FRACTION", Limits.F32_FRACTION as f64);
+  seen("F32_MAX", Limits.F32_MAX as f64);
+  seen("F32_LEAST", Limits.F32_LEAST as f64);
+  seen("F64_INT", Limits.F64_INT);
+  seen("F64_FRACTION", Limits.F64_FRACTION);
+  seen("F64_LARGE", Limits.F64_LARGE);
+  seen("F64_MAX", Limits.F64_MAX);
+  seen("F64_LEAST", Limits.F64_LEAST);
+
+  seen("count", new Counter().count as f64);
+  seen("FILTER_ACCEPT", NodeFilter_FILTER_ACCEPT);
+  seen("MAP_READ", GPUBufferUsage_MAP_READ as f64);
+  seen("HALF", GPUBufferUsage_Deep_HALF as f64);
+  seen("VERSION", VERSION);
+  seen("version", version2 as f64);
+  seen("LEVEL", LEVEL);
+}

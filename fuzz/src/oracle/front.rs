@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use ts_gen::lower::{lower_with, Options};
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{Keyed, Keys, Role};
+use ts_gen_abi::key::{Declared, Keyed, Keys, Role};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 use ts_gen_abi::validate::validate;
 use ts_gen_abi::{text, union};
@@ -20,7 +20,7 @@ use crate::{gaps, stage, Failure, Oracle, Source};
 
 pub const LOWER: Oracle = Oracle {
     name: "lower-total",
-    about: "a `.d.ts` lowers, strict or not, to an IR that validates and reads back",
+    about: "a `.d.ts` lowers, strict or not, to an IR that validates and reads back, with each constant it declares",
     check: lower_total,
     cost: 8,
 };
@@ -103,13 +103,108 @@ fn unsound(ir: &Ir) -> Vec<(&'static str, String)> {
     out
 }
 
+/// The constants `dts` declares, as `gen::dts` writes one: its name, its
+/// literal as a number and the scalar its `@tw-abi` states. The tag is
+/// the static side's, where an instance declares the constant again.
+fn constants(dts: &str) -> Vec<(&str, Literal, &str)> {
+    let mut out: Vec<(&str, Literal, &str)> = Vec::new();
+    for line in dts.lines().map(str::trim) {
+        let (tag, line) = match line.strip_prefix("/** @tw-abi ") {
+            Some(tagged) => tagged.split_once(" */ ").unwrap_or(("", line)),
+            None => ("", line),
+        };
+        let kinds = ["static readonly ", "declare const ", "const ", "readonly "];
+        let declared = kinds.iter().find_map(|k| line.strip_prefix(k));
+        let named = declared.and_then(|d| d.strip_suffix(';')?.split_once(": "));
+        let Some((name, literal)) = named.filter(|(name, _)| name.starts_with('k')) else {
+            continue;
+        };
+        let number = match literal.strip_prefix("0x") {
+            Some(hex) => i64::from_str_radix(hex, 16).ok().map(|n| n as f64),
+            None => literal.parse().ok(),
+        };
+        let Some(number) = number else {
+            continue;
+        };
+        let value = match Float::new(number) {
+            Some(f) => Literal::Float(f),
+            None => Literal::Int(number as i64),
+        };
+        // A JS number holds a 64-bit integer to 53 bits (LOWERING.md).
+        let scalar = match tag {
+            "" => "f64",
+            "i64" => "i53",
+            "u64" => "u53",
+            tag => tag,
+        };
+        match out.iter_mut().find(|(n, ..)| *n == name) {
+            Some(again) if tag.is_empty() => assert_eq!(again.1, value),
+            Some(again) => again.2 = scalar,
+            None => out.push((name, value, scalar)),
+        }
+    }
+    out
+}
+
+/// The constants of `dts` that `ir` doesn't have as one (LOWERING.md,
+/// "Constants"): a member of the name, the one there is, with the
+/// literal's value and the tag's scalar, a static where a class has it.
+fn unread(dts: &str, ir: &Ir) -> Vec<(&'static str, String)> {
+    fn members<'a>(items: &'a [Decl], out: &mut Vec<(&'a Member, bool)>) {
+        for d in items {
+            match d {
+                Decl::Namespace(n) => members(&n.items, out),
+                Decl::Module(m) => members(&m.items, out),
+                Decl::Class(c) => out.extend(c.members.iter().map(|m| (m, true))),
+                Decl::Enum(e) => out.extend(e.members.iter().map(|m| (m, true))),
+                Decl::Member(m) => out.push((m, false)),
+                Decl::Alias(_) => {}
+            }
+        }
+    }
+    let mut all = Vec::new();
+    members(&ir.items, &mut all);
+    let mut out = Vec::new();
+    for (name, value, scalar) in constants(dts) {
+        let named: Vec<&(&Member, bool)> = all.iter().filter(|(m, _)| js_name(m) == name).collect();
+        let read = match named[..] {
+            [(m, owned)] => {
+                let ty = matches!(&m.result, Type::Scalar(s) if s.name() == scalar);
+                m.kind == MemberKind::Const(name.to_string(), value.clone())
+                    && ty
+                    && m.is_static == *owned
+            }
+            _ => false,
+        };
+        if !read {
+            let members: Vec<String> = named.iter().map(|(m, _)| member_text(m)).collect();
+            let wanted = text::print_literal(&value);
+            out.push((
+                "a constant isn't lowered as one",
+                format!("`const {name}: {scalar} = {wanted};` is {:?}", members),
+            ));
+        }
+    }
+    out
+}
+
+/// A member as its line of IR text.
+fn member_text(m: &Member) -> String {
+    let ir = Ir {
+        items: vec![Decl::Member(m.clone())],
+        ..Default::default()
+    };
+    text::print(&ir).replace("ir 1;", "").trim().to_string()
+}
+
 fn lower_total(src: &mut Source) -> Result<(), Failure> {
     let dts = dts::file(src, For::Ir { strict: false });
     stage(&dts);
     dump(&dts);
     for strict in [false, true] {
         let ir = lower(&dts, strict)?;
-        let unsound = unsound(&ir);
+        let mut unsound = unsound(&ir);
+        unsound.extend(unread(&dts, &ir));
         let Some((what, _)) = unsound.first() else {
             continue;
         };
@@ -129,8 +224,25 @@ fn lower_total(src: &mut Source) -> Result<(), Failure> {
 struct Sib<'a> {
     keys: &'a Keys<'a>,
     members: Vec<Keyed<'a>>,
+    /// Its constants, which have no key.
+    constants: Vec<&'a Member>,
     strict: bool,
     input: &'a str,
+}
+
+/// The calls of the class `Sib` among `keys`' members, and its constants.
+fn of_sib<'a>(keys: &Keys<'a>) -> (Vec<Keyed<'a>>, Vec<&'a Member>) {
+    let (mut members, mut constants) = (Vec::new(), Vec::new());
+    for d in keys.declared() {
+        match d {
+            Declared::Call(k) if k.class().is_some_and(|c| c.name == "Sib") => members.push(k),
+            Declared::Const(c) if c.owner.is_some_and(|o| o.name() == "Sib") => {
+                constants.push(c.member)
+            }
+            _ => {}
+        }
+    }
+    (members, constants)
 }
 
 fn js_name(m: &Member) -> &str {
@@ -656,8 +768,9 @@ impl<'a> Sib<'a> {
     }
 
     /// LOWERING.md, "Deprecation" and "Features": a tag is stated on
-    /// what it is written on, a property's on its getter and its setter
-    /// and one overload's on that overload, and leaves the doc.
+    /// what it is written on, a property's on its getter and its setter,
+    /// one overload's on that overload and a constant's on the constant,
+    /// and leaves the doc.
     fn stated(&self) -> Result<(), Failure> {
         let relation = "a member states the `@deprecated` and the `@tw-feature`s written on it, and no other does";
         let deprecated = |note: Option<&str>| {
@@ -667,24 +780,34 @@ impl<'a> Sib<'a> {
         };
         // How many members each name lowers to.
         let mut found: HashMap<&str, usize> = HashMap::new();
-        for k in &self.members {
-            let (m, name) = (k.member, js_name(k.member));
+        let calls = self.members.iter().map(|k| (k.member, Some(k)));
+        let constants = self.constants.iter().map(|m| (*m, None));
+        for (m, call) in calls.chain(constants) {
+            let name = js_name(m);
             let text = matches!(m.params.first(), Some(p) if p.ty == Type::Str);
             let (wants, features): (_, &[&str]) = match name {
-                "dep" | "dep_p" => (deprecated(None), &[]),
+                "dep" | "dep_p" | "DEP_K" => (deprecated(None), &[]),
                 "dep_n" => (deprecated(Some("Use `dep`: it stays.")), &[]),
+                "DEP_KN" => (deprecated(Some("Use `FEAT_K`.")), &[]),
                 "dep_o" if text => (deprecated(None), &[]),
                 "feat" => (None, &["f1"]),
                 "feat_two" => (None, &["f1", "f2"]),
                 "feat_p" => (None, &["f2"]),
+                "FEAT_K" => (None, &["f2", "f1"]),
                 _ => (None, &[]),
             };
             let attrs = &m.meta.attrs;
             let doc = m.meta.doc.as_deref().unwrap_or_default();
             let tagged = doc.contains("@deprecated") || doc.contains("@tw-feature");
-            if attrs.deprecated != wants || attrs.feature != features || tagged {
-                let detail = format!("`{name}` is\n{}", self.reading(k));
-                return Err(self.fail(relation, detail));
+            // A constant is a call's, where it lowers as a getter.
+            let constant = matches!(name, "DEP_K" | "DEP_KN" | "FEAT_K");
+            let lowered = constant == call.is_none();
+            if attrs.deprecated != wants || attrs.feature != features || tagged || !lowered {
+                let reading = match call {
+                    Some(k) => self.reading(k),
+                    None => member_text(m),
+                };
+                return Err(self.fail(relation, format!("`{name}` is\n{reading}")));
             }
             *found.entry(name).or_default() += 1;
         }
@@ -696,6 +819,9 @@ impl<'a> Sib<'a> {
             ("feat", 1),
             ("feat_two", 1),
             ("feat_p", 2),
+            ("DEP_K", 1),
+            ("DEP_KN", 1),
+            ("FEAT_K", 1),
         ];
         for (name, members) in rows {
             if found.get(name) != Some(&members) {
@@ -795,7 +921,7 @@ const RELATIONS: &[Relation] = &[
 /// LOWERING.md, "`--annotate` side files": "the tags are applied to
 /// the input's declarations by declaration name and member name", so a
 /// member reads under a side file's `@throws` and `@tw-feature` as it
-/// does with them written on it.
+/// does with them written on it, and a constant states the same.
 fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
     let relation = "a member reads the same under a side file's tags as with them written on it";
     let strict = inline.strict;
@@ -826,10 +952,11 @@ fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
     };
     let ir = lower_with(&module, &gctx, &opts).ir;
     let keys = Keys::new(&ir);
-    let of_sib = |k: &Keyed<'_>| k.class().is_some_and(|c| c.name == "Sib");
+    let (members, constants) = of_sib(&keys);
     let side = Sib {
         keys: &keys,
-        members: keys.members().into_iter().filter(of_sib).collect(),
+        members,
+        constants,
         input: "",
         ..*inline
     };
@@ -847,6 +974,17 @@ fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
             return Err(fail(detail));
         }
     }
+    let constants =
+        |sib: &Sib<'_>| -> Vec<String> { sib.constants.iter().map(|m| member_text(m)).collect() };
+    let (a, b) = (constants(inline), constants(&side));
+    if a != b {
+        let detail = format!(
+            "its constants are\n{}\nand under the side file\n{}",
+            a.join("\n"),
+            b.join("\n")
+        );
+        return Err(fail(detail));
+    }
     Ok(())
 }
 
@@ -862,10 +1000,11 @@ fn lower_siblings(src: &mut Source) -> Result<(), Failure> {
     let ir = lower(dts, strict)?;
     let input = format!("{dts}\n// {}:\n{}", mode(strict), text::print(&ir));
     let keys = Keys::new(&ir);
-    let of_sib = |k: &Keyed<'_>| k.class().is_some_and(|c| c.name == "Sib");
+    let (members, constants) = of_sib(&keys);
     let sib = Sib {
         keys: &keys,
-        members: keys.members().into_iter().filter(of_sib).collect(),
+        members,
+        constants,
         strict,
         input: &input,
     };
@@ -1139,6 +1278,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
             MemberKind::Get(_) => Form::Get,
             MemberKind::Set(_) => Form::Set,
             MemberKind::New(_) => Form::New,
+            MemberKind::Const(..) => continue,
         };
         let written = m.meta.attrs.js.object().is_some();
         if written {

@@ -11,8 +11,6 @@ js_code	fixtures.value_names.flat.Make_get_made	tw:js/global	Make#get:made()
 js_code	fixtures.value_names.flat.make_f64	tw:js/global	make(f64)
 js_code	fixtures.value_names.flat.err_err	tw:err	err
 js_code	fixtures.value_names.flat.ret_externref	tw:ret	externref
-js_code	fixtures.value_names.flat.get_filter	tw:js/global	get:filter()
-js_code	fixtures.value_names.flat.set_filter_Filter2	tw:js/global	set:filter(Filter2)
 js_code	fixtures.value_names.flat.walk_Filter	tw:js/global	walk(Filter)
 js_code	fixtures.value_names.flat.Env_new_str	tw:js/global	Env.new(str)
 js_code	fixtures.value_names.flat.Env_get_name	tw:js/global	Env#get:name()
@@ -28,8 +26,6 @@ js_code	fixtures.value_names.flat.get_Thing	tw:js/global	get:Thing()
 js_code	fixtures.value_names.flat.Reply_new_str	tw:js/global	Reply.new(str)
 js_code	fixtures.value_names.flat.Reply_get_text	tw:js/global	Reply#get:text()
 js_code	fixtures.value_names.flat.get_tally	tw:js/global	get:tally()
-js_code	fixtures.value_names.flat.Filter2_new	tw:js/global	Filter2.new()
-js_code	fixtures.value_names.flat.Filter2_get_SKIP	tw:js/global	Filter2#get:SKIP()
 js_code	fixtures.value_names.flat.err_set_err	tw:err	set:err
 js_code	fixtures.value_names.flat.Item_new_f64	remote	Item.new(f64)
 js_code	fixtures.value_names.flat.Item_get_id	remote	Item#get:id()
@@ -39,8 +35,6 @@ js_code	fixtures.value_names.flat.box_Tally	tw:box	Tally
 js_code	fixtures.value_names.flat.unbox_Tally	tw:unbox	Tally
 js_code	fixtures.value_names.flat.unbox_Filter	tw:unbox	Filter
 js_code	fixtures.value_names.flat.box_Filter	tw:box	Filter
-js_code	fixtures.value_names.flat.unbox_Filter2Skip	tw:unbox	Filter2Skip
-js_code	fixtures.value_names.flat.box_Filter2Skip	tw:box	Filter2Skip
 js_code	fixtures.value_names.flat.call_fn_f64_f64	tw:call	fn(f64)->f64
 js_code	fixtures.value_names.flat.box_fn_f64_f64	tw:box	fn(f64)->f64
 js_code	fixtures.value_names.flat.unbox_fn_f64_f64	tw:unbox	fn(f64)->f64

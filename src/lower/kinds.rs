@@ -718,7 +718,10 @@ impl<'a> Pass<'a> {
         let inner = cx.with_tparams(&m.tparams);
         let name = match &m.kind {
             abi::MemberKind::New(n) => n.as_deref().unwrap_or("new"),
-            abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => n,
+            abi::MemberKind::Method(n)
+            | abi::MemberKind::Get(n)
+            | abi::MemberKind::Set(n)
+            | abi::MemberKind::Const(n, _) => n,
         };
         let wrote = source(&m.meta, name);
         let (owner, of) = owner.unzip();

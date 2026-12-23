@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use ts_gen_abi::ir::*;
 use ts_gen_abi::json::{self, Json};
+use ts_gen_abi::key::Declared;
 use ts_gen_abi::layout::Layouts;
 use ts_gen_abi::profile::Profile;
 use ts_gen_abi::{text, validate, STD_IR};
@@ -328,6 +329,26 @@ fn member(m: &Member, j: &Json) {
         MemberKind::Get(n) => ("get", Some(n.clone())),
         MemberKind::Set(n) => ("set", Some(n.clone())),
         MemberKind::New(n) => ("new", n.clone()),
+        MemberKind::Const(n, value) => {
+            assert!(!export && ps.is_empty() && params.is_empty() && throws.is_none());
+            eq(j, "kind", Json::Str("const".into()));
+            eq(j, "name", Json::Str(n.clone()));
+            let Type::Scalar(s) = result else {
+                panic!("a constant of no scalar: {}", j.pretty())
+            };
+            eq(j, "type", Json::Str(s.name().into()));
+            let value = match value {
+                Literal::Int(n) => Json::Int(*n),
+                Literal::Float(n) => Json::Float(*n),
+                _ => panic!("a constant of no number: {}", j.pretty()),
+            };
+            eq(j, "value", value);
+            // It is no call.
+            for field in ["key", "role", "module", "tparams", "params", "sig", "error"] {
+                assert!(find(j, field).is_none(), "`{field}` of {}", j.pretty());
+            }
+            return;
+        }
     };
     eq(j, "kind", Json::Str(kind.into()));
     eq(j, "name", opt(&name));
@@ -385,17 +406,23 @@ fn parity(file: &str, src: &str, libs: &[&Ir]) {
         "{file}: a declaration too many"
     );
     let layouts = Layouts::with_libs(&ir, libs, &profile);
-    let keyed = layouts.keys.members();
+    let declared = layouts.keys.declared();
     let js = arr(get(&out, "members"));
-    assert_eq!(keyed.len(), js.len(), "{file}");
-    assert_eq!(keyed.len(), walk.members.len(), "{file}: a member unkeyed");
-    for ((k, m), j) in keyed.iter().zip(walk.members).zip(js) {
-        assert!(
-            std::ptr::eq(k.member, m),
-            "{file}: `{}` out of order",
-            k.key
-        );
-        eq(j, "key", Json::Str(k.key.clone()));
+    assert_eq!(declared.len(), js.len(), "{file}");
+    assert_eq!(
+        declared.len(),
+        walk.members.len(),
+        "{file}: a member undeclared"
+    );
+    for ((d, m), j) in declared.iter().zip(walk.members).zip(js) {
+        let (of, key) = match d {
+            Declared::Call(k) => (k.member, Some(&k.key)),
+            Declared::Const(c) => (c.member, None),
+        };
+        let name = of.kind.name().unwrap_or("new");
+        assert!(std::ptr::eq(of, m), "{file}: `{name}` out of order");
+        // A constant has no key.
+        assert_eq!(find(j, "key"), key.cloned().map(Json::Str).as_ref());
         member(m, j);
     }
 }
@@ -407,8 +434,17 @@ fn root() -> PathBuf {
 #[test]
 fn every_declared_fact_is_in_the_json() {
     let src = std::fs::read_to_string(root().join("abi/tests/json/parity.tw")).unwrap();
-    validate::validate(&text::parse(&src).unwrap()).unwrap();
+    let ir = text::parse(&src).unwrap();
+    validate::validate(&ir).unwrap();
     parity("parity.tw", &src, &[]);
+    // Each kind of member the model has is one the file declares.
+    let out = json::lower(&ir, &Profile::all_host());
+    let kinds: Vec<&str> = (arr(get(&out, "members")).iter())
+        .map(|m| str_of(get(m, "kind")))
+        .collect();
+    for kind in ["method", "get", "set", "new", "const"] {
+        assert!(kinds.contains(&kind), "no `{kind}` in parity.tw");
+    }
     let src = std::fs::read_to_string(root().join("abi/tests/json/sample.tw")).unwrap();
     parity("sample.tw", &src, &[]);
 }

@@ -309,6 +309,13 @@ fn deprecated_is_a_doc_tag() {
         "/**\n * @deprecated Use `new Database`.\n */\nexport function open(",
         "/**\n * @deprecated\n */\nexport function version(",
         "/**\n * @deprecated Use `write`:\n * \tit takes a \"$value\" too.\n */\nexport function flush(",
+        // A constant, where it is a static field and where it is a `let`.
+        "  /**\n   * The most it holds.\n   *\n   * @deprecated Use `size`.\n   */\n  static MAX_SIZE: u32 = 1024;",
+        "  /**\n   * @deprecated\n   */\n  static PAGES: u16 = 16;\n  static PAGE_SIZE: u16 = 4096;",
+        "/**\n * @deprecated Lines wrap.\n */\nexport let Tools_WIDTH: u8 = 80;\n\nexport let Tools_INDENT: u8 = 2;",
+        "/**\n * @deprecated Count the arms.\n */\nexport let Mode_MODES: u8 = 2;",
+        "/**\n * The revision.\n *\n * @deprecated Use `version`.\n */\nexport let REVISION: f64 = 3.0;",
+        "/**\n * @deprecated\n */\nexport let EPOCH: i32 = -1;",
     ] {
         assert!(stated.zena.contains(tagged), "no `{tagged}`");
     }
@@ -1075,6 +1082,59 @@ fn errors_reach_the_caller() {
         run_fixture(&zena, "unwind", &["sync", "before", "typedAfter"]),
         "sync: SyntaxError: boom!\nbefore: SyntaxError: boom!\ntypedAfter: TypeError: typed!\n"
     );
+}
+
+/// A constant is a `let` or a static field of its own type, holding its
+/// value exactly: the least and greatest of each integer type, and floats
+/// written out in full, read by the app and passed to JS.
+#[test]
+fn constants_hold_their_values() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    let expected = "\
+ELEMENT_NODE number 1
+TIMEOUT_IGNORED number -1
+content-length number 2147483647
+make number 1
+sized number 2
+I8_MIN number -128
+I8_MAX number 127
+U8_MAX number 255
+I16_MIN number -32768
+I16_MAX number 32767
+U16_MAX number 65535
+I32_MIN number -2147483648
+I32_MAX number 2147483647
+U32_MAX number 4294967295
+I53_MIN bigint -9007199254740991
+I53_MAX bigint 9007199254740991
+U53_MAX bigint 9007199254740991
+I64_MIN bigint -9223372036854775808
+I64_MAX bigint 9223372036854775807
+U64_ZERO bigint 0
+U64_MAX bigint 9223372036854775807
+F16_HALF number 0.5
+F16_MAX number 65504
+F16_MIN number -65504
+F16_LEAST number 5.960464477539063e-8
+F32_FRACTION number -0.15625
+F32_MAX number 3.4028234663852886e+38
+F32_LEAST number 1.401298464324817e-45
+F64_INT number 9007199254740992
+F64_FRACTION number 0.1
+F64_LARGE number 1e+21
+F64_MAX number 1.7976931348623157e+308
+F64_LEAST number 5e-324
+count number 1
+FILTER_ACCEPT number 1
+MAP_READ number 1
+HALF number 0.5
+VERSION number 3
+version number 4
+LEVEL number 0.5
+";
+    assert_eq!(run_fixture(&zena, "constants", &[]), expected);
 }
 
 /// An enum of literals of more than one kind crosses as its arm's index:

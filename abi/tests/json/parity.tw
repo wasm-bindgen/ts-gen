@@ -25,6 +25,10 @@ enum Shade {
   @fallback Other;
   /// Reads one.
   static parse(s: str): Shade;
+  /// The darkest.
+  @feature("shades")
+  @deprecated
+  static const DARKEST: u8 = 255;
 }
 
 interface Events {
@@ -46,6 +50,10 @@ class Target<M: Events = Events> extends DOMException {
   log(first: str, ...rest: arr<Any>);
   fail(): str throws More;
   static make(): Target<Events>;
+  /// How many it holds.
+  @feature("limits", "a b")
+  static const LIMIT: u16 = 64;
+  static const "half-life": f32 = 0.5;
   new(name: str);
   get name(): str;
   set name(value: str);
@@ -69,8 +77,12 @@ module "m" {
   f(): A;
   namespace n {
     g();
+    @deprecated("Use `LEVEL`.")
+    const DEPTH: i53 = -9007199254740991;
   }
-  export { f as default, A, n };
+  /// The module's.
+  const LEVEL: i8 = -3;
+  export { f as default, A, n, LEVEL };
 }
 
 export class Counter {
@@ -85,3 +97,8 @@ export namespace app {
 }
 
 export tick();
+
+/// A version.
+@feature("version")
+@deprecated("It is `2`.")
+const VERSION: f64 = 1e21;

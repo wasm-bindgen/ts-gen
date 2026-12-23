@@ -67,6 +67,17 @@ val Database.size: Double
 
 @Deprecated("Use `Store`.")
 object DatabaseStatic {
+    /**
+     * The most it holds.
+     */
+    @Deprecated("Use `size`.")
+    const val MAX_SIZE: UInt = 1024u
+
+    @Deprecated("Deprecated")
+    const val PAGES: UShort = 16u
+
+    const val PAGE_SIZE: UShort = 4096u
+
     @Deprecated("Use the constructor.")
     fun open(name: String): Database {
         val r0 = fixtures.deprecated.flat.Database_open_str(name.toJsString())
@@ -96,6 +107,15 @@ fun Formatter.format(query: String): String {
     val r0 = fixtures.deprecated.flat.Formatter_format_str(this, query.toJsString())
     return r0!!.unsafeCast<JsString>().toString()
 }
+
+/**
+ * The revision.
+ */
+@Deprecated("Use `version`.")
+const val REVISION: Double = 3.0
+
+@Deprecated("Deprecated")
+const val EPOCH: Int = -1
 
 @Deprecated("Deprecated")
 fun Database(name: String): Database {
@@ -183,6 +203,11 @@ fun flush() {
 
 @Deprecated("Use the `tools` module.")
 object Tools {
+    @Deprecated("Lines wrap.")
+    const val WIDTH: UByte = 80u
+
+    const val INDENT: UByte = 2u
+
     @Deprecated("Deprecated")
     fun format(query: String): String {
         val r0 = fixtures.deprecated.flat.Tools_format_str(query.toJsString())
@@ -265,6 +290,8 @@ enum class Mode(val index: Int) {
     Write(2);
 
     companion object {
+        @Deprecated("Count the arms.")
+        const val MODES: UByte = 2u
         fun fromIndex(index: Int): Mode = entries.first { it.index == index }
     }
 }

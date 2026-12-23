@@ -6,13 +6,14 @@
 
 use std::collections::HashSet;
 
-use proc_macro2::{TokenStream, TokenTree};
+use proc_macro2::TokenStream;
 use quote::quote;
 use ts_gen_abi::ir::{Alias, Bound, Decl, Type, TypeParam, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
+use crate::callables::names;
 use crate::names::{cased, At};
-use crate::naming::{rustify, Kind};
+use crate::naming::Kind;
 use crate::types::{handle, Pos, Unbound};
 use crate::Gen;
 
@@ -77,7 +78,7 @@ impl<'a> Gen<'a> {
         at: &At<'_>,
         pos: Pos,
     ) -> Result<Option<TokenStream>, Unbound> {
-        let kept = |p: &TypeParam| mentions(target, &rustify(Kind::Type, &p.name));
+        let kept = |p: &TypeParam| names(target, &p.name);
         let dropped = |d: &Type| {
             let mut found = false;
             d.walk(&mut |t| {
@@ -152,23 +153,6 @@ impl<'a> Gen<'a> {
     }
 }
 
-/// Whether `tokens` name `name` on its own: not as a segment of a path
-/// (`cf::Env`).
-fn mentions(tokens: &TokenStream, name: &str) -> bool {
-    let mut in_path = false;
-    tokens.clone().into_iter().any(|t| {
-        let after_path = std::mem::replace(
-            &mut in_path,
-            matches!(&t, TokenTree::Punct(p) if p.as_char() == ':'),
-        );
-        match t {
-            TokenTree::Ident(id) => !after_path && id == name,
-            TokenTree::Group(g) => mentions(&g.stream(), name),
-            _ => false,
-        }
-    })
-}
-
 /// The declarations that are an element of a literal-only type
 /// parameter's bound, as the enum standing for one literal is (IR.md §8).
 pub(crate) fn bound_elements<'a>(
@@ -239,6 +223,33 @@ mod tests {
             has(&out, "pub type Dl<Foo> =");
             // The class a parameter is cased as is named from its module.
             has(&out, "pub type Both<Foo> = ArrayTuple<(Foo, self::Foo)>;");
+        }
+    }
+
+    /// The alias's parameters, as [`crate::generics::apart`] names them.
+    #[test]
+    fn a_parameter_cased_as_a_name_the_output_spells_is_named_apart_or_dropped() {
+        let ir = "ir 1;\nclass Foo { go(); }\ntype List<array> = arr<Foo>;\ntype Later<PROMISE> = fn() -> future<Foo>;\ntype O<js_option> = Foo?;\ntype N<number> = (Foo, f64);\ntype Used<array> = arr<array>;\ntype Both<number, Number2> = (number, Number2, f64);\ntype Kept<option, T = Foo> = fn(option) -> T;\ntype A<Self> = arr<Self>;\ntype B<self> = arr<self>;\ntype Plain<T, Item> = (T, Item);\nuse(l: List<str>, t: Later<str>, o: O<str>, n: N<str>, u: Used<str>, b: Both<str, str>, k: Kept<str>, a: A<str>, s: B<str>, p: Plain<str, str>);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            // One the type doesn't name is dropped.
+            has(&out, "pub type List = Array<Foo>;");
+            has(&out, "pub type Later = Function<fn() -> Promise<Foo>>;");
+            has(&out, "pub type O = JsOption<Foo>;");
+            has(&out, "pub type N = ArrayTuple<(Foo, Number)>;");
+            // One it names is numbered past what the output spells bare.
+            has(&out, "pub type Used<Array2> = Array<Array2>;");
+            has(
+                &out,
+                "pub type Both<Number3, Number2> = ArrayTuple<(Number3, Number2, Number)>;",
+            );
+            has(
+                &out,
+                "pub type Kept<Option2, T = Foo> = Function<fn(Option2) -> T>;",
+            );
+            has(&out, "pub type A<Self2> = Array<Self2>;");
+            has(&out, "pub type B<Self2> = Array<Self2>;");
+            has(&out, "pub type Plain<T, Item> = ArrayTuple<(T, Item)>;");
         }
     }
 

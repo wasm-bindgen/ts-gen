@@ -34,6 +34,15 @@ declare class Socket {
    */
   protocol: string;
   readonly url: string;
+  // A constant, with a note and with none, beside one that isn't.
+  /**
+   * The state of an open socket.
+   * @deprecated Use `ReadyState.Open`.
+   */
+  static readonly OPEN: 1;
+  /** @deprecated */
+  static readonly CLOSED: 3;
+  static readonly MAX_FRAME: 65536;
 }
 
 // Neither a use of a deprecated class nor a child of one is deprecated.
@@ -54,6 +63,9 @@ interface SocketOptions {
 /** @deprecated Use `Channel.id`. */
 declare namespace Sockets {
   function count(): number;
+  /** @deprecated */
+  const LIMIT: 8;
+  const BACKLOG: 16;
 }
 
 declare enum ReadyState {
@@ -80,6 +92,42 @@ declare function open(url: string): Socket;
 
 /** @deprecated */
 declare const defaultTimeout: number;
+/** @deprecated Use `Sockets.BACKLOG`. */
+declare const MAX_SOCKETS: 16;
+
+// An object of constants is deprecated as the namespace it is, and the
+// instance's declaration of a constant is left out with its tag.
+/** @deprecated Use `ReadyState`. */
+declare var States: {
+  readonly OPEN: 1;
+  /** @deprecated */
+  readonly CLOSING: 2;
+};
+interface Port {
+  /** @deprecated */
+  readonly DEFAULT: 80;
+  readonly SECURE: 443;
+}
+declare var Port: {
+  prototype: Port;
+  new (): Port;
+  readonly DEFAULT: 80;
+  /** @deprecated Use `DEFAULT`. */
+  readonly SECURE: 443;
+};
+// A class's member of an interface it implements states what the
+// interface's does, beside the constant of its name, which states its own.
+interface Pooled {
+  release(): void;
+  /** @deprecated Use `Buffer.CAPACITY`. */
+  readonly CAPACITY: 4096;
+}
+interface Buffer extends Pooled {}
+declare var Buffer: {
+  prototype: Buffer;
+  new (): Buffer;
+  readonly CAPACITY: 4096;
+};
 
 /** @deprecated Use `string`. */
 type Url = string;

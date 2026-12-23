@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use proc_macro2::TokenStream;
 use quote::{quote, ToTokens};
 use ts_gen_abi::enums::{self, EnumRef, Flat, FlatArm, Shape};
-use ts_gen_abi::ir::{Decl, Enum, JsEntries, Literal, Scalar, Type, TypeRef};
+use ts_gen_abi::ir::{Decl, Enum, JsEntries, Literal, MemberKind, Scalar, Type, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::union;
 
@@ -162,15 +162,19 @@ impl<'a> Gen<'a> {
         })
     }
 
-    /// The statics of the enum `e` of `at`, which are the functions of a
-    /// module of its name, as a namespace's are.
+    /// The statics of the enum `e` of `at`, which are the functions and
+    /// constants of a module of its name, as a namespace's are.
     pub(crate) fn statics(&self, e: &'a Enum, at: &At<'a>, root: &mut Mod) {
         let Some(held) = self.surface.ty(&at.loc(&e.name)) else {
             return;
         };
         let statics = e.members.iter().filter(|m| held.keeps(m));
+        let inner = at.inside(&e.name);
         for set in overloads(statics) {
-            self.functions(&set, &at.inside(&e.name), root);
+            match set[0].kind {
+                MemberKind::Const(..) => self.constants(set[0], &inner, root),
+                _ => self.functions(&set, &inner, root),
+            }
         }
     }
 
@@ -779,6 +783,25 @@ mod tests {
 
     fn said(ir: &str) -> String {
         warnings(&format!("ir 1;\n{PAYLOADS}{ir}"), &GenerateOptions::new())
+    }
+
+    #[test]
+    fn an_enums_constant_is_in_the_module_of_its_statics() {
+        let ir = "ir 1;\nenum NodeFilter {\n  @js(\"accept\") Accept;\n  static make(): NodeFilter;\n  /// Accepts.\n  static const FILTER_ACCEPT: f64 = 1;\n}\n\
+            enum Typeless { A(str, f64); static const LIMIT: u8 = 2; }\n\
+            enum Merged { @js(\"a\") A; static const ONE: u8 = 1; }\nnamespace Merged { const TWO: u8 = 2; }";
+        let options = GenerateOptions::new();
+        let out = rust(ir, &options);
+        let flat = out.split_whitespace().collect::<Vec<_>>().join(" ");
+        for item in [
+            "pub fn make() -> super::NodeFilter; } #[doc = \" Accepts.\"] pub const FILTER_ACCEPT: f64 = 1.0; }",
+            "pub mod typeless { #[allow(unused_imports)] use super::*; pub const LIMIT: u8 = 2; }",
+            "pub mod merged { #[allow(unused_imports)] use super::*; pub const TWO: u8 = 2; pub const ONE: u8 = 1; }",
+        ] {
+            assert!(flat.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains("enum Typeless"), "{out}");
+        assert_eq!(warnings(ir, &options), "");
     }
 
     #[test]

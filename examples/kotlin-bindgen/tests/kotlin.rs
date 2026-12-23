@@ -134,6 +134,11 @@ fn fixtures() -> Vec<Fixture> {
             snapshot: true,
         });
     }
+    out.push(Fixture {
+        name: "constants".into(),
+        ir: parse(&kotlin_dir().join("tests/fixtures/constants.tw"), &[]),
+        snapshot: true,
+    });
     let mut paths: Vec<PathBuf> = std::fs::read_dir(root().join("tests/lower"))
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -1045,6 +1050,13 @@ fn kotlin_deprecated_is_an_annotation() {
         "@Deprecated(\"A write flushes.\")\nfun write(value: String, flush: Boolean) =",
         // A note is one literal, whatever it holds.
         "@Deprecated(\"Use `write`:\\n\\tit takes a \\\"\\$value\\\" too.\")\nfun flush() {",
+        // A constant, in each place Kotlin declares one.
+        "     */\n    @Deprecated(\"Use `size`.\")\n    const val MAX_SIZE: UInt = 1024u",
+        "    @Deprecated(\"Deprecated\")\n    const val PAGES: UShort = 16u\n\n    const val PAGE_SIZE: UShort = 4096u",
+        "    @Deprecated(\"Lines wrap.\")\n    const val WIDTH: UByte = 80u\n\n    const val INDENT: UByte = 2u",
+        "        @Deprecated(\"Count the arms.\")\n        const val MODES: UByte = 2u",
+        " */\n@Deprecated(\"Use `version`.\")\nconst val REVISION: Double = 3.0",
+        "@Deprecated(\"Deprecated\")\nconst val EPOCH: Int = -1",
     ] {
         assert!(bindings.contains(line), "no `{line}` in:\n{bindings}");
     }

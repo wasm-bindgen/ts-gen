@@ -49,6 +49,10 @@ class Message {
   set delay(value: f64);
   @feature("batch")
   static of(ids: arr<str>): arr<Message> throws;
+  /// The longest an id is.
+  static const MAX_ID: f64 = 64;
+  @feature("retries")
+  static const MAX_RETRIES: u8 = 3;
 }
 
 @js(instance = R2Object[extra])
@@ -70,6 +74,9 @@ send(m: Message, to: R2Object, body: Body): arr<Message> throws;
 query(sql: str): str throws;
 @feature("d1")
 get version(): str;
+@feature("d1")
+const D1_VERSION: f64 = 1;
+const API_VERSION: f64 = 2;
 
 @feature("d1")
 namespace D1 {
@@ -78,6 +85,9 @@ namespace D1 {
   }
 
   open(): Db throws;
+  const MAX_PARAMS: f64 = 100;
+  @feature("batch")
+  const MAX_BATCH: f64 = 50;
 }
 
 interface EventMap {
@@ -99,6 +109,14 @@ class Target {
 enum Consistency {
   @js("strong") Strong;
   @js("eventual") Eventual;
+  static const LEVELS: f64 = 2;
+}
+
+@feature("kv")
+namespace Limits {
+  const MAX_KEY: f64 = 512;
+  @feature("cache")
+  const MAX_TTL: f64 = 86400;
 }
 
 @feature("kv", "cache")
@@ -109,25 +127,35 @@ interface Namespace {
 
 class Cache {
   match(key: str): str throws;
+  static const MAX_AGE: f64 = 300;
   @feature("cache")
   static open(name: str): Cache throws;
+  @feature("cache")
+  static const SHARDS: f64 = 8;
 }
 
+@js(instance = [ATTEMPTS = 3])
 @feature("streams")
 interface Closable {
   close() throws;
   @feature("retries")
   reopen() throws;
+  @feature("retries")
+  get ATTEMPTS(): ClosableAttempts;
 }
 
 @feature("r2")
 class R2Upload implements Closable {
   new() throws;
+  @feature("batch")
+  static const ATTEMPTS: f64 = 3;
   part(n: f64) throws;
   @feature("streams")
   close() throws;
   @feature("streams", "retries")
   reopen() throws;
+  @feature("streams", "retries")
+  get ATTEMPTS(): R2UploadAttempts;
 }
 
 @feature("tail")
@@ -188,6 +216,10 @@ class Store {
   /// * `TypeError`
   check() throws TypeErr;
   size(): f64 throws;
+  @feature("sized")
+  static const MAX_KEY: f64 = 1024;
+  @feature("flush")
+  static const MAX_VALUE: f64 = 4096;
 }
 
 enum Body {
@@ -222,6 +254,14 @@ enum MessagePayloadResult {
   Message(Message);
   R2Object(R2Object);
   Str(str);
+}
+
+enum ClosableAttempts {
+  3;
+}
+
+enum R2UploadAttempts {
+  3;
 }
 
 enum EventMapKind {

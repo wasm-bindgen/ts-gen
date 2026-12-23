@@ -27,7 +27,8 @@ use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    EnumSource, Module, ModuleContext, NamespaceDecl, TypeKind, TypeRef, VariableDecl,
+    AbiTag, EnumSource, FunctionDecl, Module, ModuleContext, NamespaceDecl, TypeKind, TypeRef,
+    VariableDecl,
 };
 use crate::parse::docs::Stated;
 use crate::parse::scope::ScopeId;
@@ -40,6 +41,39 @@ pub struct Lowered {
     /// The declarations left out of the IR, which a generator has nothing
     /// to bind.
     pub unlowered: Vec<Unlowered>,
+    /// The `@tw-abi` tags on numeric literals that are no constants:
+    /// errors, as a tag there states the scalar of a constant alone.
+    pub stray_tags: Vec<StrayTag>,
+    /// The constants declared again with another value, which is left
+    /// out: errors, as TypeScript has a redeclaration of another type be.
+    pub redeclared: Vec<String>,
+}
+
+/// A `@tw-abi` tag on a numeric literal that lowered to no constant.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StrayTag {
+    pub message: String,
+    /// Whether `--annotate` or `--attr` laid the tag over the input, where
+    /// it fails the run.
+    pub overlaid: bool,
+}
+
+/// A constant of the scalar its tag states, by where it is declared.
+struct StatedConstant {
+    place: Place,
+    /// The class or `enum` it is a static of: its name in the IR, and
+    /// its JS name.
+    class: Option<(String, String)>,
+    name: String,
+    value: f64,
+    tag: AbiTag,
+}
+
+impl StatedConstant {
+    fn owner(&self) -> Location {
+        let class = self.class.as_ref().map(|(decl, _)| decl.as_str());
+        self.place.owner(class)
+    }
 }
 
 /// A declaration left out of the IR.
@@ -664,6 +698,21 @@ impl Place {
         p.ns.push(name.into());
         p
     }
+
+    /// The value `name` declared here, by its path as written.
+    pub(crate) fn written(&self, name: &str) -> String {
+        let path: Vec<&str> = self.ns.iter().map(String::as_str).chain([name]).collect();
+        path.join(".")
+    }
+
+    /// Where the IR declares its values, or the statics of `class` in it.
+    fn owner(&self, class: Option<&str>) -> Location {
+        let ns = self.ns.iter().map(|n| names::escape_type(n));
+        Location {
+            module: self.module.clone(),
+            path: ns.chain(class.map(String::from)).collect(),
+        }
+    }
 }
 
 /// The union an alias of string literals is: of two or more, where a lone
@@ -848,17 +897,30 @@ pub(crate) struct Lowerer<'a> {
     /// Namespace functions and values folded into a same-named class's
     /// statics (IR.md §4).
     folded: HashMap<(Place, String), Vec<callables::Overload>>,
+    /// The instance properties of a class that are its members whatever
+    /// its statics declare: those of the interfaces it implements (IR.md
+    /// §4), and every one of a class no export reaches, whose statics
+    /// have no JS value.
+    held: HashMap<(Place, String), HashSet<String>>,
     /// Each namespace's name in its container, by its member scope, which
     /// the declarations that merge share: one a block keeps to itself is
     /// numbered past another of its name, as a type is.
     namespace_names: HashMap<ScopeId, String>,
     /// The JS name of the namespace at each place.
     namespaces: HashMap<Place, String>,
+    /// The functions and variables each namespace declares, by its place
+    /// and their JS names.
+    namespace_values: HashSet<(Place, String)>,
     /// The module and first segment of each value a `@js(new = ...)`
     /// constructor runs, which the module keeps exporting.
     new_values: HashSet<(String, String)>,
     diagnostics: Vec<String>,
     unlowered: Vec<Unlowered>,
+    stray_tags: Vec<StrayTag>,
+    redeclared: Vec<String>,
+    /// The constants a tag states the scalar of, each an error where the
+    /// IR has its getter instead.
+    stated: Vec<StatedConstant>,
 }
 
 /// A type parameter by declaration and index.
@@ -935,11 +997,16 @@ impl<'a> Lowerer<'a> {
             lit_args: HashMap::new(),
             passed: Vec::new(),
             folded: HashMap::new(),
+            held: HashMap::new(),
             namespace_names: HashMap::new(),
             namespaces: HashMap::new(),
+            namespace_values: HashSet::new(),
             new_values: HashSet::new(),
             diagnostics: Vec::new(),
             unlowered: Vec::new(),
+            stray_tags: Vec::new(),
+            redeclared: Vec::new(),
+            stated: Vec::new(),
         }
     }
 
@@ -1070,6 +1137,13 @@ impl<'a> Lowerer<'a> {
             TypeKind::Namespace(ns) => {
                 let inner = place.child(&self.namespace_name(place, id, ns));
                 for &child in &ns.declarations {
+                    if let TypeKind::Function(FunctionDecl { js_name, .. })
+                    | TypeKind::Variable(VariableDecl { js_name, .. }) =
+                        &self.gctx.get_type(child).kind
+                    {
+                        self.namespace_values
+                            .insert((inner.clone(), js_name.clone()));
+                    }
                     // A nested namespace is named before its members are.
                     let nested = matches!(self.gctx.get_type(child).kind, TypeKind::Namespace(_));
                     let exported = self.exported_as(ns, child).filter(|_| nested);
@@ -1165,6 +1239,14 @@ impl<'a> Lowerer<'a> {
         root.at(&place.ns)
     }
 
+    /// States `stated`, of one more block of the namespace at `inner`.
+    fn state_namespace(&mut self, inner: &Place, stated: &Stated) {
+        match &mut self.container(inner).stated {
+            Some(all) => all.merge(stated),
+            all => *all = Some(stated.clone()),
+        }
+    }
+
     fn push(&mut self, place: &Place, decl: abi::Decl) {
         let entries = &mut self.container(place).entries;
         // A redeclared `var` lowers to the same members again.
@@ -1187,10 +1269,7 @@ impl<'a> Lowerer<'a> {
                 let stated = Stated::of(&decl.doc);
                 // Make the namespace's container now, so it keeps its place
                 // among its siblings.
-                match &mut self.container(&inner).stated {
-                    Some(all) => all.merge(&stated),
-                    all => *all = Some(stated.clone()),
-                }
+                self.state_namespace(&inner, &stated);
                 for &child in &ns.declarations {
                     let Some(names) = self.exported_as(ns, child) else {
                         continue;
@@ -1365,7 +1444,7 @@ impl<'a> Lowerer<'a> {
         features: &[String],
     ) -> bool {
         let decl = self.gctx.get_type(id);
-        let said = self.unlowered.len();
+        let (said, stated) = (self.unlowered.len(), self.stated.len());
         let doc = names::doc(&decl.doc);
         let members = match (self.values(id, place, true, names), &decl.kind) {
             (Some(members), _) => members,
@@ -1376,6 +1455,9 @@ impl<'a> Lowerer<'a> {
         // The namespace declares it, though it lowers beside the class.
         for u in &mut self.unlowered[said..] {
             u.owner.path.push(class.to_string());
+        }
+        for c in &mut self.stated[stated..] {
+            c.class = Some((names::escape_type(class), class.to_string()));
         }
         let members = members
             .into_iter()
@@ -1664,7 +1746,10 @@ impl<'a> Lowerer<'a> {
                 members: Vec::new(),
             }));
         }
+        let mut root = Place::default().owner(None);
+        self.one_values(&mut items, &mut root);
         name_values_apart(&mut items);
+        self.stated_getters(&items);
         let mut ir = abi::Ir {
             lib: self.opts.lib.as_ref().map(|l| l.name.clone()),
             with: self
@@ -1724,6 +1809,166 @@ impl<'a> Lowerer<'a> {
             unlowered: IndexSet::<Unlowered>::from_iter(self.unlowered)
                 .into_iter()
                 .collect(),
+            stray_tags: self.stray_tags,
+            redeclared: self.redeclared,
+        }
+    }
+
+    /// Reports a `@tw-abi` tag on the numeric literal `literal` of `at`,
+    /// which is no constant.
+    pub(crate) fn stray_tag(&mut self, tag: AbiTag, literal: f64, at: &str) {
+        let scalar = tag.scalar.as_str();
+        let message = format!(
+            "`@tw-abi {scalar}` on {at}: `{literal}` cannot cross as `{scalar}` (the tag states \
+             the scalar of a constant, and this literal is none)"
+        );
+        if !self.stray_tags.iter().any(|t| t.message == message) {
+            self.stray_tags.push(StrayTag {
+                message,
+                overlaid: tag.overlaid,
+            });
+        }
+    }
+
+    /// Notes a constant of the literal `ty` by each tag that states its
+    /// scalar: `name`, declared at `place`, a static of `class` by its IR
+    /// and JS names.
+    pub(crate) fn state(
+        &mut self,
+        place: &Place,
+        class: Option<(String, String)>,
+        name: &str,
+        ty: &TypeRef,
+    ) {
+        let TypeRef::NumberLiteral(value, width) = ty else {
+            return;
+        };
+        for tag in &width.0 {
+            self.stated.push(StatedConstant {
+                place: place.clone(),
+                class: class.clone(),
+                name: name.into(),
+                value: *value,
+                tag: *tag,
+            });
+        }
+    }
+
+    /// Reports the tag of each constant that `items` has as the getter of
+    /// its literal, where the IR has no constant of it.
+    fn stated_getters(&mut self, items: &[abi::Decl]) {
+        let stated = std::mem::take(&mut self.stated);
+        if stated.is_empty() {
+            return;
+        }
+        let mut getters = HashSet::new();
+        let mut at = Location {
+            module: None,
+            path: Vec::new(),
+        };
+        callables::value_getters(items, &mut at, &mut getters);
+        for c in stated {
+            let owner = c.owner();
+            let at = match c.class {
+                Some((_, js)) => format!("`{js}.{}`", c.name),
+                None => format!("`{}`", c.place.written(&c.name)),
+            };
+            if getters.contains(&(owner, c.name)) {
+                self.stray_tag(c.tag, c.value, &at);
+            }
+        }
+    }
+
+    /// The scalars that the tags of the declarations of one constant
+    /// state, each once: `name` of `value`, at `owner`.
+    fn stated_scalars(
+        &self,
+        owner: &Location,
+        name: &str,
+        value: &abi::Literal,
+    ) -> Vec<abi::Scalar> {
+        let mut out = Vec::new();
+        let of = |c: &&StatedConstant| {
+            c.name == name && crate::ir::number_literal(c.value) == *value && c.owner() == *owner
+        };
+        for c in self.stated.iter().filter(of) {
+            let scalar = c.tag.scalar.scalar();
+            if !out.contains(&scalar) {
+                out.push(scalar);
+            }
+        }
+        out
+    }
+
+    /// [`callables::one_constants`] for the statics of the class or
+    /// `enum` named `class` in the IR, at `place`.
+    pub(crate) fn one_statics(
+        &mut self,
+        statics: &mut Vec<callables::Overload>,
+        place: &Place,
+        class: &str,
+    ) {
+        let owner = place.owner(Some(class));
+        let others = callables::one_constants(
+            statics,
+            |o| Some(&mut o.member),
+            |name, value| self.stated_scalars(&owner, name, value),
+        );
+        self.report_redeclared(&owner, others);
+    }
+
+    /// [`callables::one_constants`] for the values of each namespace and
+    /// module of `items`, which are declared at `at`.
+    fn one_values(&mut self, items: &mut Vec<abi::Decl>, at: &mut Location) {
+        let others = callables::one_constants(
+            items,
+            |d| match d {
+                abi::Decl::Member(m) => Some(m),
+                _ => None,
+            },
+            |name, value| self.stated_scalars(at, name, value),
+        );
+        self.report_redeclared(at, others);
+        for d in items {
+            match d {
+                abi::Decl::Namespace(n) => {
+                    at.path.push(n.name.clone());
+                    self.one_values(&mut n.items, at);
+                    at.path.pop();
+                }
+                abi::Decl::Module(m) => {
+                    let mut at = Location {
+                        module: Some(m.spec.clone()),
+                        path: Vec::new(),
+                    };
+                    self.one_values(&mut m.items, &mut at);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Reports each constant of `owner` that is declared again with
+    /// another value, by its name and the two: the first is the constant.
+    fn report_redeclared(
+        &mut self,
+        owner: &Location,
+        others: Vec<(String, abi::Literal, abi::Literal)>,
+    ) {
+        for (name, first, other) in others {
+            let path: Vec<&str> = (owner.path.iter().map(String::as_str))
+                .chain([name.as_str()])
+                .collect();
+            let message = format!(
+                "`{}` is declared as `{}` and again as `{}` (a constant has one value, and the \
+                 first declared is kept)",
+                path.join("."),
+                ts_gen_abi::text::print_literal(&first),
+                ts_gen_abi::text::print_literal(&other),
+            );
+            if !self.redeclared.contains(&message) {
+                self.redeclared.push(message);
+            }
         }
     }
 
@@ -1747,15 +1992,26 @@ impl<'a> Lowerer<'a> {
                             }
                         }
                         let key = (place.clone(), class.name.clone());
-                        if let Some(statics) = self.folded.remove(&key) {
+                        let folded = self.folded.remove(&key);
+                        let held = self.held.remove(&key).unwrap_or_default();
+                        let constant =
+                            |m: &abi::Member| matches!(m.kind, abi::MemberKind::Const(..));
+                        if folded.is_some() || class.members.iter().any(constant) {
+                            let folds = folded.is_some();
                             let mut all: Vec<callables::Overload> =
                                 std::mem::take(&mut class.members)
                                     .into_iter()
                                     .map(callables::Overload::plain)
-                                    .chain(statics)
+                                    .chain(folded.into_iter().flatten())
                                     .collect();
-                            callables::name_constructs(&mut all);
-                            callables::resolve_conflicts(&mut all, &mut self.diagnostics);
+                            if folds {
+                                callables::name_constructs(&mut all);
+                                self.one_statics(&mut all, place, &class.name);
+                            }
+                            callables::settle_constants(&mut all, &held);
+                            if folds {
+                                callables::resolve_conflicts(&mut all, &mut self.diagnostics);
+                            }
                             class.members = all.into_iter().map(|o| o.member).collect();
                         }
                     }
@@ -1763,6 +2019,8 @@ impl<'a> Lowerer<'a> {
                         if let Some(mut statics) =
                             self.folded.remove(&(place.clone(), e.name.clone()))
                         {
+                            self.one_statics(&mut statics, place, &e.name);
+                            callables::settle_constants(&mut statics, &HashSet::new());
                             callables::resolve_conflicts(&mut statics, &mut self.diagnostics);
                             e.members = statics.into_iter().map(|o| o.member).collect();
                         }
@@ -1801,7 +2059,7 @@ impl<'a> Lowerer<'a> {
     /// The values of a module block's export list (IR.md §5): each export
     /// names the declaration slot it resolves to. [`Self::type_exports`]
     /// adds the types.
-    fn exports(&self, spec: &str) -> Option<Vec<abi::ExportName>> {
+    pub(crate) fn exports(&self, spec: &str) -> Option<Vec<abi::ExportName>> {
         // Each input file of a module is a root of its own.
         let roots = self.module.module_roots.iter().filter(|(s, _)| s == spec);
         let mut out: Vec<abi::ExportName> = Vec::new();
@@ -1942,7 +2200,33 @@ mod tests;
 /// how the IR tells it from a value's, and another value's by its words,
 /// which is how a generator tells two values apart. A getter and setter
 /// of one value take one name, as an import and an export of one name do.
-fn name_values_apart(items: &mut [abi::Decl]) {
+/// A constant has its JS name alone, so one named as a type is the getter
+/// of its literal, as is one that isn't the one property of its name
+/// (IR.md §6).
+fn name_values_apart(items: &mut Vec<abi::Decl>) {
+    let constant = |d: &abi::Decl| matches!(d, abi::Decl::Member(m) if matches!(m.kind, abi::MemberKind::Const(..)));
+    let constants: Vec<bool> = items.iter().map(constant).collect();
+    let mut members: Vec<&mut abi::Member> = (items.iter_mut())
+        .filter_map(|d| match d {
+            abi::Decl::Member(m) => Some(m),
+            _ => None,
+        })
+        .collect();
+    callables::lone_constants(&mut members);
+    // The getter of its literal beside that getter declares it again.
+    let mut again = vec![false; items.len()];
+    for i in (0..items.len()).filter(|&i| constants[i] && !constant(&items[i])) {
+        let abi::Decl::Member(m) = &items[i] else {
+            continue;
+        };
+        again[i] = items.iter().enumerate().any(|(j, d)| {
+            j != i
+                && !again[j]
+                && matches!(d, abi::Decl::Member(o) if callables::same_overload(o, m))
+        });
+    }
+    let mut again = again.into_iter();
+    items.retain(|_| !again.next().unwrap());
     let mut types = HashSet::new();
     let mut namespaces = HashSet::new();
     for d in items.iter() {
@@ -1982,6 +2266,7 @@ fn name_values_apart(items: &mut [abi::Decl]) {
                     values.claim(&to);
                     to
                 });
+                callables::constant_getter(m);
                 callables::rename_member(m, to);
             }
             _ => {}
