@@ -1827,6 +1827,11 @@ used elsewhere when JSDoc is rendered to Rust:
 * The caller-supplied fields with JSDoc, as bullets `` `field_name` ``
   in signature order, under `## Arguments`.
 
+A bullet has the first paragraph of the field's doc, its wrapped lines
+indented to stay in the bullet; the rest of the doc, sections and all,
+is on the field's getter. A doc that opens with a section gives the
+bullet no text.
+
 The builder says ``Builds a new [`T`]: set its optional fields, then
 [`build`](Self::build) it.``, each of its methods has the doc of the
 field it sets, and `build` says ``The [`T`] built.``

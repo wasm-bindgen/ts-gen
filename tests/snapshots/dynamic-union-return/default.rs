@@ -24,7 +24,7 @@ impl Erased {
     #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new(content: &ErasedContent, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content(content);
@@ -37,7 +37,7 @@ impl Erased {
     #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_str(content: &str, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_str(content);
@@ -50,7 +50,7 @@ impl Erased {
     #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_array_buffer(content: &ArrayBuffer, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_array_buffer(content);
@@ -63,7 +63,7 @@ impl Erased {
     #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_typed_array<T: ::js_sys::TypedArray>(
         content: &T,
         tags: &[ErasedTags],
@@ -79,7 +79,7 @@ impl Erased {
     #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_slice(content: &[u8], tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_slice(content);

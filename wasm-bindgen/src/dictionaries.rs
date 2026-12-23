@@ -1074,9 +1074,17 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 quote! { #features #deprecated }
             },
         };
-        let bullet = |head: &str, doc: Option<&str>| match doc {
-            Some(doc) => format!("* {head} - {}", doc.trim()),
-            None => format!("* {head}"),
+        // A field's summary, its doc's first paragraph: the rest, and its
+        // sections, are on its getter, and would break the list.
+        // A doc that opens with a section has no summary.
+        let bullet = |head: &str, doc: Option<&str>| {
+            let summary = doc
+                .and_then(|d| d.trim().split("\n\n").next())
+                .filter(|s| !s.is_empty() && !s.starts_with('#'));
+            match summary {
+                Some(s) => format!("* {head} - {}", s.replace('\n', "\n  ")),
+                None => format!("* {head}"),
+            }
         };
         for (field, written) in &c.fills {
             let i = match written {
