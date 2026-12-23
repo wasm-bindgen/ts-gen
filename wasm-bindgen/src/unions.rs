@@ -587,8 +587,9 @@ impl<'a> Gen<'a> {
                 // What a module exports is no global of its name: it is
                 // the type a mapping of the module has for it.
                 Base::Module(spec) | Base::Lib(_, Some(spec)) => {
-                    let name = path.segments.last()?;
-                    let rust = rustify(Kind::Type, name);
+                    let (name, ns) = path.segments.split_last()?;
+                    let mods = ns.iter().map(|ns| rustify(Kind::Value, ns) + "::");
+                    let rust: String = mods.chain([rustify(Kind::Type, name)]).collect();
                     let mapped = self.externals.resolve_in_module(&rust, spec)?;
                     Some(self.root_relative(mapped.path.parse().ok()?, at))
                 }
@@ -1442,8 +1443,8 @@ mod tests {
         all(
             &out,
             &[
-                "is_type_of = crate :: ext :: Mapped & { a } | :: temporal :: Instant & { b } | geo :: Point & { c } | :: js_sys :: Intl :: Collator & { d } | crate :: ext :: Foo & { e } | crate :: ext :: Deep & { f } | node_sys :: buffer :: Buffer & { g })]",
-                "is_type_of = { a : crate :: ext :: Mapped , b : :: temporal :: Instant , c : geo :: Point , d : :: js_sys :: Intl :: Collator , e : crate :: ext :: Foo , f : crate :: ext :: Deep , g : node_sys :: buffer :: Buffer })]",
+                "is_type_of = crate :: ext :: Mapped & { a } | :: temporal :: Instant & { b } | geo :: Point & { c } | :: js_sys :: Intl :: Collator & { d } | crate :: ext :: Foo & { e } | crate :: ext :: inner :: Deep & { f } | node_sys :: buffer :: Buffer & { g })]",
+                "is_type_of = { a : crate :: ext :: Mapped , b : :: temporal :: Instant , c : geo :: Point , d : :: js_sys :: Intl :: Collator , e : crate :: ext :: Foo , f : crate :: ext :: inner :: Deep , g : node_sys :: buffer :: Buffer })]",
             ],
         );
         assert!(
@@ -1465,7 +1466,7 @@ mod tests {
             &[
                 "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type A;",
                 "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type B;",
-                "is_type_of = crate :: ext :: Thing & { a } | { p : crate :: ext :: Deep } | node_sys :: buffer :: Buffer)]",
+                "is_type_of = crate :: ext :: Thing & { a } | { p : crate :: ext :: inner :: Deep } | node_sys :: buffer :: Buffer)]",
                 "pub enum E {\n    K(K),\n    A(A),\n}",
                 // A name alone in the module is the global.
                 "is_type_of = :: js_sys :: Date & { a } | :: web_sys :: Blob & { b })]",

@@ -286,8 +286,13 @@ impl<'a> Gen<'a> {
         match (&loc.module, loc.path.as_slice()) {
             (None, [name]) if JS_SYS_RESERVED.contains(&name.as_str()) => Some((bare(name), None)),
             (None, [name]) => Some(used(self.externals.resolve_type(name)?.path)),
-            (Some(m), [.., name]) if loc.path.len() == 1 || self.externalised.contains(m) => {
-                Some(used(self.externals.resolve(name, &rust, m)?.path))
+            (Some(m), [ns @ .., name]) if ns.is_empty() || self.externalised.contains(m) => {
+                // In a namespace it is in that namespace's module.
+                let own = self.rust_mod(Some(m), &[]).len();
+                let mods = self.rust_mod(Some(m), ns);
+                let mods = mods[own..].iter().map(|ns| format!("{ns}::"));
+                let within: String = mods.chain([rust.clone()]).collect();
+                Some(used(self.externals.resolve(name, &within, m)?.path))
             }
             (None, _) => {
                 let path = self
@@ -499,7 +504,7 @@ mod tests {
 
     #[test]
     fn a_mapped_modules_type_is_the_name_its_module_declares_it_under() {
-        let ir = "ir 1;\nmodule \"node:url\" { class URL { go(); } class Url { go(); } class DOMThing { go(); } namespace NS { class HTMLInner { go(); } } export { URL, Url, DOMThing, NS }; }\nmodule \"x:foo-bar/v2\" { class XMLThing { go(); } export { XMLThing }; }\nmodule \"app\" { take(u: \"node:url\".URL, v: \"node:url\".Url, d: \"node:url\".DOMThing, x: \"x:foo-bar/v2\".XMLThing, i: Geo.HTMLPoint, j: Geo.Inner.DOMPoint); export { take }; }\nnamespace Geo { class HTMLPoint {} namespace Inner { class DOMPoint {} } }";
+        let ir = "ir 1;\nmodule \"node:url\" { class URL { go(); } class Url { go(); } class DOMThing { go(); } namespace NS { class HTMLInner { go(); } } export { URL, Url, DOMThing, NS }; }\nmodule \"x:foo-bar/v2\" { class XMLThing { go(); } export { XMLThing }; }\nmodule \"app\" { take(u: \"node:url\".URL, v: \"node:url\".Url, d: \"node:url\".DOMThing, x: \"x:foo-bar/v2\".XMLThing, n: \"node:url\".NS.HTMLInner, i: Geo.HTMLPoint, j: Geo.Inner.DOMPoint); export { take }; }\nnamespace Geo { class HTMLPoint {} namespace Inner { class DOMPoint {} } }";
         let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
         let roots = vec![crate::Root::Module("app".into())];
         let options = GenerateOptions::new().roots(roots);
@@ -513,6 +518,8 @@ mod tests {
             "use ::node_sys::url::Url;",
             "use ::node_sys::url::Url2;",
             "use ::x_sys::foo_bar::v2::XmlThing;",
+            "use ::node_sys::url::ns::HtmlInner;",
+            "n: &HtmlInner,",
             "u: &Url2,",
             "v: &Url,",
             "d: &DomThing,",

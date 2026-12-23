@@ -4871,7 +4871,8 @@ The resolution order at each use site is:
    is used as given. A module's or a namespace's is the path the
    bindings generated for it have: the rest of a wildcard's specifier
    as a Rust module (`node:fs/promises` is `node_sys::fs::promises`),
-   each namespace as its module (`Intl.A.B` is `my_intl::a::B`), and
+   each namespace as its module (`Intl.A.B` is `my_intl::a::B`, and
+   `"node:url".NS.Inner` `node_sys::url::ns::Inner`), and
    the type under its Rust name, cased and numbered as its module
    numbers it. So `"node:url".URL` is `node_sys::url::Url`, and
    `node_sys::url::Url2` where the module also declares a `Url`.
