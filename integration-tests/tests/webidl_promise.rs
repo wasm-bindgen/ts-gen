@@ -39,12 +39,13 @@ async fn a_rejection_is_an_error() {
     assert!(error.is_instance_of::<js_sys::SyntaxError>());
 }
 
-// `Body` has no interface object: a `Response` is one by its type alone.
+// `Body` has no interface object: a `Response` is one by its type alone,
+// and has its members as its own.
 #[wasm_bindgen_test]
-async fn a_mixin_is_a_parent_without_an_interface_object() {
+async fn a_mixin_is_implemented_without_an_interface_object() {
     let response = Response::new_with_str("abc").unwrap();
-    let body: &Body = &response;
-    assert!(!body.body_used());
+    assert!(!response.body_used());
+    let body: &Body = response.as_ref();
     assert_eq!(body.text().await.unwrap(), "abc");
-    assert!(body.body_used());
+    assert!(response.body_used());
 }

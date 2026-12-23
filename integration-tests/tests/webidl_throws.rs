@@ -42,6 +42,7 @@ fn what_no_list_names_is_no_result() {
 }
 
 #[wasm_bindgen_test]
+#[allow(deprecated)]
 fn a_thrown_exception_is_the_interface() {
     assert_eq!(atob("YQ==").unwrap(), "a");
     let error = atob("%").unwrap_err();

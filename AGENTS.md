@@ -191,7 +191,9 @@ Four layers:
      `dom/throws.txt` lists what throws, vetted by hand: a method, a
      function or a constructor it doesn't name never throws, and one that
      returns a promise is left to reject it. A property's read and its
-     write are listed apart, the write as `Interface.property=`. The IR
+     write are listed apart, the write as `Interface.property=`. What a
+     class has of an interface it implements throws as the interface's
+     does. The IR
      is headed by `--fallible`, which every binding of it is generated
      under, so one that throws is a single `Result` and any other a plain
      call, and by counts of what was stated and of the WebIDL's sites

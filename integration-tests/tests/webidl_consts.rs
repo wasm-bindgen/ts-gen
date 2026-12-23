@@ -16,6 +16,7 @@ fn a_constant_reads_on_the_interface_object() {
 }
 
 #[wasm_bindgen_test]
+#[allow(deprecated)]
 fn a_constant_reads_on_an_instance() {
     let aborted = DomException::new_with_message_and_name(Some("stopped"), "AbortError");
     assert_eq!(aborted.abort_err(), DomExceptionAbortErr::_20);

@@ -889,8 +889,7 @@ impl Dom {
         self.one(gctx, path, is).ok()
     }
 
-    /// The classes and interfaces the one at `path` extends, as far as the
-    /// parse keeps them: of a class, the first.
+    /// The classes and interfaces the one at `path` extends.
     fn parents(&self, gctx: &GlobalContext, path: &str) -> Vec<String> {
         let Ok(id) = self.class(gctx, path) else {
             return Vec::new();
@@ -1322,6 +1321,11 @@ type Listed<'a> = (&'a str, bool, bool);
 struct Accessors {
     getters: BTreeSet<String>,
     setters: BTreeSet<String>,
+    /// Those an ancestor of a class or an interface is listed with, by
+    /// the path each has there, a write's ending in `=`. The parse
+    /// declares none of them: the IR does, where a class has the members
+    /// of an interface it implements.
+    inherited: BTreeSet<String>,
 }
 
 /// The paths `dom/throws.txt` lists, in the order it lists them.
@@ -1507,7 +1511,19 @@ fn throws(
         }
     };
     let mut accessors = Accessors::default();
-    let Accessors { getters, setters } = &mut accessors;
+    for (path, listed) in &lists {
+        let own = own.get(path);
+        let inherited = listed
+            .iter()
+            .filter(|m| !own.is_some_and(|o| o.contains(m)));
+        accessors.inherited.extend(inherited.map(|m| match m.2 {
+            true => format!("{path}.{}=", m.0),
+            false => format!("{path}.{}", m.0),
+        }));
+    }
+    let Accessors {
+        getters, setters, ..
+    } = &mut accessors;
     for (path, ids) in &dom.names {
         let listed = lists.get(path.as_str());
         let listed = |name: &str, is_static, write| {
@@ -1592,26 +1608,29 @@ fn throws(
     notes.push(format!(
         "{constructed:>6}  of a constructor throw, and {plain} never do"
     ));
-    notes.push(format!("{:>6}  getters throw", getters.len()));
-    notes.push(format!("{:>6}  setters throw", setters.len()));
     Ok(accessors)
 }
 
 /// `throws` on each getter and each setter of `accessors`, a path in JS,
-/// and what's wrong if the IR has none at one.
-fn throwing_accessors(ir: &mut ts_gen_abi::ir::Ir, accessors: &Accessors) -> Result<(), String> {
+/// and what's wrong if the IR has none at one. One a class is given of
+/// an interface it implements throws as that one does: how many of those
+/// there are is returned, the getters and the setters.
+fn throwing_accessors(
+    ir: &mut ts_gen_abi::ir::Ir,
+    accessors: &Accessors,
+) -> Result<(usize, usize), String> {
     use ts_gen_abi::ir::{Decl, JsEntry, Member, MemberKind, Path};
-    fn accessor(m: &mut Member, prefix: &str, listed: &Accessors, found: &mut Accessors) {
+    struct Found {
+        stated: Accessors,
+        given: (usize, usize),
+    }
+    fn accessor(m: &mut Member, prefix: &str, listed: &Accessors, found: &mut Found) {
         let js = &m.meta.attrs.js;
-        let (name, listed, found) = match &m.kind {
-            MemberKind::Get(name) => (name, &listed.getters, &mut found.getters),
-            MemberKind::Set(name) => (name, &listed.setters, &mut found.setters),
-            MemberKind::Method(name) if js.contains(&JsEntry::Getter) => {
-                (name, &listed.getters, &mut found.getters)
-            }
-            MemberKind::Method(name) if js.contains(&JsEntry::Setter) => {
-                (name, &listed.setters, &mut found.setters)
-            }
+        let (name, write) = match &m.kind {
+            MemberKind::Get(name) => (name, false),
+            MemberKind::Set(name) => (name, true),
+            MemberKind::Method(name) if js.contains(&JsEntry::Getter) => (name, false),
+            MemberKind::Method(name) if js.contains(&JsEntry::Setter) => (name, true),
             _ => return,
         };
         let renamed = js.iter().find_map(|e| match e {
@@ -1619,12 +1638,29 @@ fn throwing_accessors(ir: &mut ts_gen_abi::ir::Ir, accessors: &Accessors) -> Res
             _ => None,
         });
         let path = format!("{prefix}{}", renamed.unwrap_or(name));
-        if listed.contains(&path) {
+        let (own, stated, given, suffix) = match write {
+            false => (
+                &listed.getters,
+                &mut found.stated.getters,
+                &mut found.given.0,
+                "",
+            ),
+            true => (
+                &listed.setters,
+                &mut found.stated.setters,
+                &mut found.given.1,
+                "=",
+            ),
+        };
+        if own.contains(&path) {
             m.throws = Some(Path::err());
-            found.insert(path);
+            stated.insert(path);
+        } else if !m.is_static && listed.inherited.contains(&format!("{path}{suffix}")) {
+            m.throws = Some(Path::err());
+            *given += 1;
         }
     }
-    fn walk(items: &mut [Decl], prefix: &str, listed: &Accessors, found: &mut Accessors) {
+    fn walk(items: &mut [Decl], prefix: &str, listed: &Accessors, found: &mut Found) {
         for d in items {
             match d {
                 Decl::Namespace(n) => {
@@ -1641,7 +1677,10 @@ fn throwing_accessors(ir: &mut ts_gen_abi::ir::Ir, accessors: &Accessors) -> Res
             }
         }
     }
-    let mut found = Accessors::default();
+    let mut found = Found {
+        stated: Accessors::default(),
+        given: (0, 0),
+    };
     walk(&mut ir.items, "", accessors, &mut found);
     // Each as the list writes it: a write ends in `=`.
     let missing = |(kind, write): (&str, &str), listed: &BTreeSet<String>, found| {
@@ -1649,11 +1688,11 @@ fn throwing_accessors(ir: &mut ts_gen_abi::ir::Ir, accessors: &Accessors) -> Res
         let missing: Vec<String> = missing.collect();
         (!missing.is_empty()).then(|| format!("the IR has no {kind} {}", missing.join(", ")))
     };
-    let getters = missing(("getter", ""), &accessors.getters, &found.getters);
-    let setters = missing(("setter", "="), &accessors.setters, &found.setters);
+    let getters = missing(("getter", ""), &accessors.getters, &found.stated.getters);
+    let setters = missing(("setter", "="), &accessors.setters, &found.stated.setters);
     let missing: Vec<String> = getters.into_iter().chain(setters).collect();
     match missing.is_empty() {
-        true => Ok(()),
+        true => Ok(found.given),
         false => Err(missing.join("\n")),
     }
 }
@@ -1671,6 +1710,23 @@ fn an_accessor_the_ir_lacks_is_named_as_it_is_listed() {
 }
 
 #[test]
+fn an_accessor_a_class_has_of_an_interface_throws_as_the_interfaces_does() {
+    let ir = "ir 1;\ninterface Mixin { get a(): str; set a(value: str); get b(): str; }\n\
+              class C implements Mixin { get a(): str; set a(value: str); get b(): str; }";
+    let mut ir = ts_gen_abi::text::parse(ir).unwrap();
+    let mut accessors = Accessors::default();
+    accessors.setters.insert("Mixin.a".into());
+    accessors.getters.insert("Mixin.b".into());
+    accessors
+        .inherited
+        .extend(["C.a=", "C.b"].map(String::from));
+    assert_eq!(throwing_accessors(&mut ir, &accessors), Ok((1, 1)));
+    let text = ts_gen_abi::text::print(&ir);
+    let stated = "get a(): str;\n  set a(value: str) throws;\n  get b(): str throws;";
+    assert_eq!(text.matches(stated).count(), 2, "{text}");
+}
+
+#[test]
 fn dom_ir_is_current() {
     let idl = read_idl(&root().join(format!("dom/webref-{WEBREF}")));
     let mut parsed = common::parse(&root().join("dom/dom.d.ts"), false).unwrap();
@@ -1683,9 +1739,17 @@ fn dom_ir_is_current() {
     let list = listed(&list).unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
     let accessors = throws(&list, &dom, &mut parsed.gctx, &mut notes)
         .unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
+    let mut given = (0, 0);
     let text = parsed
-        .lower(true, |ir| throwing_accessors(ir, &accessors))
+        .lower(true, |ir| {
+            given = throwing_accessors(ir, &accessors)?;
+            Ok(())
+        })
         .unwrap_or_else(|e| panic!("{}", e.lines().take(12).collect::<Vec<_>>().join("\n")));
+    let copies = |n: usize| format!("and {n} that a class has of an interface it implements");
+    let (getters, setters) = (accessors.getters.len(), accessors.setters.len());
+    notes.push(format!("{getters:>6}  getters throw, {}", copies(given.0)));
+    notes.push(format!("{setters:>6}  setters throw, {}", copies(given.1)));
     // The notes follow the generator's line, as its diagnostics do.
     let (generator, ir) = text.split_once('\n').unwrap();
     let notes: String = notes.iter().map(|n| format!("// {n}\n")).collect();
