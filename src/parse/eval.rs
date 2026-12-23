@@ -904,7 +904,7 @@ impl<'g> Eval<'g> {
                                     segments,
                                     generic_args,
                                 } if segments.len() == 1 && generic_args.is_empty() => {
-                                    format!("{}Map", segments[0])
+                                    owned(&segments[0], "Map")
                                 }
                                 _ => hint.to_string(),
                             };
@@ -1078,7 +1078,7 @@ impl<'g> Eval<'g> {
     /// `<Alias>Object`, before any number.
     fn part_hint(&self, hint: &str, part: &str) -> String {
         match self.used.contains(hint) {
-            true => format!("{hint}{part}"),
+            true => owned(hint, part),
             false => hint.to_string(),
         }
     }
@@ -1302,7 +1302,7 @@ impl<'g> Eval<'g> {
             spelled.push(spell(&arg));
             bound_env = bound_env.bind(p.name.clone(), arg, dest, Env::default());
         }
-        let hint = instance_spelling(&alias.name, &spelled, Some(self.taken()));
+        let hint = instance_spelling(&to_pascal_case(&alias.name), &spelled, Some(self.taken()));
         self.eval(
             &alias.target,
             alias.body_scope,

@@ -795,7 +795,9 @@ getter is, and a top-level setter method binds nothing.
   numbered the same way where a type the output declares, or the `use`
   of another path, has its name. Arms of one enum that case alike are
   numbered too, the first declared keeping the name: `BGRA` is `Bgra`
-  and a `Bgra` after it `Bgra2`.
+  and a `Bgra` after it `Bgra2`. So are type parameters in scope
+  together, a class's and its member's: `<T, _T>` is `<T, T2>`, and a
+  parameter the generator adds is named past them.
 * The statics that `declare const` / `let` / `var` lower to keep the
   same `snake_case` conversion (`caches` → `pub static caches`), with
   `#[allow(non_upper_case_globals)]` on the item; wasm-bindgen applies

@@ -70,16 +70,12 @@ pub fn to_pascal_case(name: &str) -> String {
 }
 
 /// `<Owner><Part>`, the name made up for what `part` of `owner` holds:
-/// `part` as [`to_pascal_case`] has it, after `owner` as it is written
-/// (`HTMLElement`, `Ai_Cf_Model`), which is a JS name or one made up
-/// before. An owner in capitals alone is in upper camel case too (`URL`
-/// → `Url`), so its last capital is no part of the word after it.
+/// each as [`to_pascal_case`] has it (`HTMLElement`, `Ai_Cf_Model` →
+/// `AiCfModel`, `URL` → `Url`). An owner made up before is as it is,
+/// having no separator, unless it is capitals alone, which read as the
+/// one word they are to a generator (`A` and `B` as `AB`, then `Ab`).
 pub(crate) fn owned(owner: &str, part: &str) -> String {
-    let part = to_pascal_case(part);
-    match owner.chars().any(char::is_lowercase) {
-        true => format!("{owner}{part}"),
-        false => to_pascal_case(owner) + &part,
-    }
+    to_pascal_case(owner) + &to_pascal_case(part)
 }
 
 /// Spell out the symbols of a name with no alphanumeric characters, which
@@ -225,6 +221,32 @@ mod tests {
         assert_eq!(scope.declare("Kind", Suffix::Pascal), "Kind3");
         assert!(scope.contains("Kind3"));
         assert!(!scope.claim("foo_3"));
+    }
+
+    #[test]
+    fn an_owner_is_spelled_as_a_part() {
+        assert_eq!(
+            owned("Ai_Cf_Model_Messages_1", "messages"),
+            "AiCfModelMessages1Messages"
+        );
+        assert_eq!(owned("HTMLElement", "tagName"), "HTMLElementTagName");
+        assert_eq!(owned("URL", "searchParams"), "UrlSearchParams");
+        assert_eq!(owned("$", "each"), "DollarEach");
+        // A name made up before is an owner as it is.
+        for (owner, part) in [
+            ("Ai_Cf_Model", "messages"),
+            ("HTMLElement", "tagName"),
+            ("URL", "searchParams"),
+            ("node", "ELEMENT_NODE"),
+            ("Qwen3_30B", "A3B"),
+        ] {
+            let made = owned(owner, part);
+            assert_eq!(to_pascal_case(&made), made, "{owner} {part}");
+            assert_eq!(owned(&made, "x"), format!("{made}X"));
+        }
+        // But for one of capitals alone, the one word a generator reads.
+        assert_eq!(owned("A_B", "C"), "ABC");
+        assert_eq!(owned("ABC", "d"), "AbcD");
     }
 
     #[test]

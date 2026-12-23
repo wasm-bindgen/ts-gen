@@ -400,7 +400,9 @@ the global writes it rooted: `at(r: .Range): IRange;`.
   * A synthesized name joins parts, and the boundary between two is one
     its words have: a part in capitals is joined as its words in upper
     camel case, so `Node` and `ELEMENT_NODE` are `NodeElementNode`, where
-    `NodeELEMENTNODE` would read as two words
+    `NodeELEMENTNODE` would read as two words. The owner of what is named
+    is a part as any other: `Ai_Cf_Model` and `messages` are
+    `AiCfModelMessages`
     ([LOWERING.md](LOWERING.md#synthesized-names)).
   * Two parts have no boundary a name can show, and read as one word with
     what is before them: a word of one letter after a capital (`WebGL`

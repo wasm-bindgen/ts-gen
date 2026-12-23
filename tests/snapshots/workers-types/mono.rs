@@ -30380,7 +30380,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(this: &BaseAiCfBaaiBgeBaseEnV15, val: &Object);
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_base_en_v1_5_output_object(
+    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_base_en_v15_output_object(
         this: &BaseAiCfBaaiBgeBaseEnV15,
         val: &AiCfBaaiBgeBaseEnV15OutputObject,
     );
@@ -30621,7 +30621,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(this: &BaseAiCfMetaM2m10012b, val: &Object);
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_meta_m2m100_1_2b_output_object(
+    pub fn set_post_processed_outputs_with_ai_cf_meta_m2m10012b_output_object(
         this: &BaseAiCfMetaM2m10012b,
         val: &AiCfMetaM2m10012bOutputObject,
     );
@@ -30777,7 +30777,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(this: &BaseAiCfBaaiBgeSmallEnV15, val: &Object);
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_small_en_v1_5_output_object(
+    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_small_en_v15_output_object(
         this: &BaseAiCfBaaiBgeSmallEnV15,
         val: &AiCfBaaiBgeSmallEnV15OutputObject,
     );
@@ -30933,7 +30933,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(this: &BaseAiCfBaaiBgeLargeEnV15, val: &Object);
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_large_en_v1_5_output_object(
+    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_large_en_v15_output_object(
         this: &BaseAiCfBaaiBgeLargeEnV15,
         val: &AiCfBaaiBgeLargeEnV15OutputObject,
     );
@@ -31005,7 +31005,7 @@ extern "C" {
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_unum_uform_gen2_qwen_500m_input_object(
+    pub fn set_inputs_with_ai_cf_unum_uform_gen2_qwen500m_input_object(
         this: &BaseAiCfUnumUformGen2Qwen500m,
         val: &AiCfUnumUformGen2Qwen500mInputObject,
     );
@@ -31518,11 +31518,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn contexts(
         this: &AiCfBaaiBgeM3InputQueryAndContexts1,
-    ) -> Vec<AiCfBaaiBgeM3InputQueryAndContexts1contexts>;
+    ) -> Vec<AiCfBaaiBgeM3InputQueryAndContexts1Contexts>;
     #[wasm_bindgen(method, setter)]
     pub fn set_contexts(
         this: &AiCfBaaiBgeM3InputQueryAndContexts1,
-        val: &[AiCfBaaiBgeM3InputQueryAndContexts1contexts],
+        val: &[AiCfBaaiBgeM3InputQueryAndContexts1Contexts],
     );
     #[doc = " When provided with too long context should the model error out or truncate the context to fit?"]
     #[wasm_bindgen(method, getter)]
@@ -31533,13 +31533,13 @@ extern "C" {
 impl AiCfBaaiBgeM3InputQueryAndContexts1 {
     #[doc = " * `contexts` - List of provided contexts. Note that the index in this array is important, as the response will refer to it."]
     pub fn new(
-        contexts: &[AiCfBaaiBgeM3InputQueryAndContexts1contexts],
+        contexts: &[AiCfBaaiBgeM3InputQueryAndContexts1Contexts],
     ) -> AiCfBaaiBgeM3InputQueryAndContexts1 {
         Self::builder(contexts).build()
     }
     #[doc = " * `contexts` - List of provided contexts. Note that the index in this array is important, as the response will refer to it."]
     pub fn builder(
-        contexts: &[AiCfBaaiBgeM3InputQueryAndContexts1contexts],
+        contexts: &[AiCfBaaiBgeM3InputQueryAndContexts1Contexts],
     ) -> AiCfBaaiBgeM3InputQueryAndContexts1Builder {
         let inner: AiCfBaaiBgeM3InputQueryAndContexts1 =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -33152,7 +33152,7 @@ extern "C" {
         val: &AiCfMetaLlama3370bInstructFp8FastOutput,
     );
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_meta_llama_3_3_70b_instruct_fp8_fast_output_object(
+    pub fn set_post_processed_outputs_with_ai_cf_meta_llama3370b_instruct_fp8_fast_output_object(
         this: &BaseAiCfMetaLlama3370bInstructFp8Fast,
         val: &AiCfMetaLlama3370bInstructFp8FastOutputObject,
     );
@@ -33248,11 +33248,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn response(
         this: &AiCfMetaLlamaGuard38bOutput,
-    ) -> Option<AiCfMetaLlamaGuard38bOutputResponse2>;
+    ) -> Option<AiCfMetaLlamaGuard38bOutputResponseKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_response(
         this: &AiCfMetaLlamaGuard38bOutput,
-        val: &AiCfMetaLlamaGuard38bOutputResponse2,
+        val: &AiCfMetaLlamaGuard38bOutputResponseKind,
     );
     #[wasm_bindgen(method, setter, js_name = "response")]
     pub fn set_response_with_str(
@@ -33260,7 +33260,7 @@ extern "C" {
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, setter, js_name = "response")]
-    pub fn set_response_with_ai_cf_meta_llama_guard_3_8b_output_response(
+    pub fn set_response_with_ai_cf_meta_llama_guard38b_output_response(
         this: &AiCfMetaLlamaGuard38bOutput,
         val: &AiCfMetaLlamaGuard38bOutputResponse,
     );
@@ -33289,7 +33289,7 @@ pub struct AiCfMetaLlamaGuard38bOutputBuilder {
     inner: AiCfMetaLlamaGuard38bOutput,
 }
 impl AiCfMetaLlamaGuard38bOutputBuilder {
-    pub fn response(self, val: &AiCfMetaLlamaGuard38bOutputResponse2) -> Self {
+    pub fn response(self, val: &AiCfMetaLlamaGuard38bOutputResponseKind) -> Self {
         self.inner.set_response(val);
         self
     }
@@ -33297,12 +33297,12 @@ impl AiCfMetaLlamaGuard38bOutputBuilder {
         self.inner.set_response_with_str(val);
         self
     }
-    pub fn response_with_ai_cf_meta_llama_guard_3_8b_output_response(
+    pub fn response_with_ai_cf_meta_llama_guard38b_output_response(
         self,
         val: &AiCfMetaLlamaGuard38bOutputResponse,
     ) -> Self {
         self.inner
-            .set_response_with_ai_cf_meta_llama_guard_3_8b_output_response(val);
+            .set_response_with_ai_cf_meta_llama_guard38b_output_response(val);
         self
     }
     pub fn usage(self, val: &AiCfMetaLlamaGuard38bOutputUsage) -> Self {
@@ -36749,20 +36749,20 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn messages(
         this: &AiCfQwenQwen330bA3bFp8Messages1,
-    ) -> Vec<AiCfQwenQwen330bA3bFp8Messages1messages>;
+    ) -> Vec<AiCfQwenQwen330bA3bFp8Messages1Messages>;
     #[wasm_bindgen(method, setter)]
     pub fn set_messages(
         this: &AiCfQwenQwen330bA3bFp8Messages1,
-        val: &[AiCfQwenQwen330bA3bFp8Messages1messages],
+        val: &[AiCfQwenQwen330bA3bFp8Messages1Messages],
     );
     #[wasm_bindgen(method, getter)]
     pub fn functions(
         this: &AiCfQwenQwen330bA3bFp8Messages1,
-    ) -> Option<Vec<AiCfQwenQwen330bA3bFp8Messages1functions>>;
+    ) -> Option<Vec<AiCfQwenQwen330bA3bFp8Messages1Functions>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_functions(
         this: &AiCfQwenQwen330bA3bFp8Messages1,
-        val: &[AiCfQwenQwen330bA3bFp8Messages1functions],
+        val: &[AiCfQwenQwen330bA3bFp8Messages1Functions],
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
@@ -36832,13 +36832,13 @@ extern "C" {
 impl AiCfQwenQwen330bA3bFp8Messages1 {
     #[doc = " * `messages` - An array of message objects representing the conversation history."]
     pub fn new(
-        messages: &[AiCfQwenQwen330bA3bFp8Messages1messages],
+        messages: &[AiCfQwenQwen330bA3bFp8Messages1Messages],
     ) -> AiCfQwenQwen330bA3bFp8Messages1 {
         Self::builder(messages).build()
     }
     #[doc = " * `messages` - An array of message objects representing the conversation history."]
     pub fn builder(
-        messages: &[AiCfQwenQwen330bA3bFp8Messages1messages],
+        messages: &[AiCfQwenQwen330bA3bFp8Messages1Messages],
     ) -> AiCfQwenQwen330bA3bFp8Messages1Builder {
         let inner: AiCfQwenQwen330bA3bFp8Messages1 = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_messages(messages);
@@ -36849,7 +36849,7 @@ pub struct AiCfQwenQwen330bA3bFp8Messages1Builder {
     inner: AiCfQwenQwen330bA3bFp8Messages1,
 }
 impl AiCfQwenQwen330bA3bFp8Messages1Builder {
-    pub fn functions(self, val: &[AiCfQwenQwen330bA3bFp8Messages1functions]) -> Self {
+    pub fn functions(self, val: &[AiCfQwenQwen330bA3bFp8Messages1Functions]) -> Self {
         self.inner.set_functions(val);
         self
     }
@@ -38020,11 +38020,11 @@ extern "C" {
     pub type AiCfPipecatAiSmartTurnV2Input;
     #[doc = " readable stream with audio data and content-type specified for that data"]
     #[wasm_bindgen(method, getter)]
-    pub fn audio(this: &AiCfPipecatAiSmartTurnV2Input) -> AiCfPipecatAiSmartTurnV2InputAudio2;
+    pub fn audio(this: &AiCfPipecatAiSmartTurnV2Input) -> AiCfPipecatAiSmartTurnV2InputAudioKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_audio(
         this: &AiCfPipecatAiSmartTurnV2Input,
-        val: &AiCfPipecatAiSmartTurnV2InputAudio2,
+        val: &AiCfPipecatAiSmartTurnV2InputAudioKind,
     );
     #[wasm_bindgen(method, setter, js_name = "audio")]
     pub fn set_audio_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(
@@ -38046,7 +38046,7 @@ extern "C" {
 }
 impl AiCfPipecatAiSmartTurnV2Input {
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
-    pub fn new(audio: &AiCfPipecatAiSmartTurnV2InputAudio2) -> AiCfPipecatAiSmartTurnV2Input {
+    pub fn new(audio: &AiCfPipecatAiSmartTurnV2InputAudioKind) -> AiCfPipecatAiSmartTurnV2Input {
         Self::builder(audio).build()
     }
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
@@ -38061,7 +38061,7 @@ impl AiCfPipecatAiSmartTurnV2Input {
     }
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
     pub fn builder(
-        audio: &AiCfPipecatAiSmartTurnV2InputAudio2,
+        audio: &AiCfPipecatAiSmartTurnV2InputAudioKind,
     ) -> AiCfPipecatAiSmartTurnV2InputBuilder {
         let inner: AiCfPipecatAiSmartTurnV2Input = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_audio(audio);
@@ -39414,20 +39414,20 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn messages(
         this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1,
-    ) -> Vec<AiCfAisingaporeGemmaSeaLionV427bItMessages1messages>;
+    ) -> Vec<AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages>;
     #[wasm_bindgen(method, setter)]
     pub fn set_messages(
         this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1,
-        val: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1messages],
+        val: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages],
     );
     #[wasm_bindgen(method, getter)]
     pub fn functions(
         this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1,
-    ) -> Option<Vec<AiCfAisingaporeGemmaSeaLionV427bItMessages1functions>>;
+    ) -> Option<Vec<AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_functions(
         this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1,
-        val: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1functions],
+        val: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions],
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
@@ -39497,13 +39497,13 @@ extern "C" {
 impl AiCfAisingaporeGemmaSeaLionV427bItMessages1 {
     #[doc = " * `messages` - An array of message objects representing the conversation history."]
     pub fn new(
-        messages: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1messages],
+        messages: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages],
     ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1 {
         Self::builder(messages).build()
     }
     #[doc = " * `messages` - An array of message objects representing the conversation history."]
     pub fn builder(
-        messages: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1messages],
+        messages: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages],
     ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1Builder {
         let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1 =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -39515,7 +39515,7 @@ pub struct AiCfAisingaporeGemmaSeaLionV427bItMessages1Builder {
     inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1,
 }
 impl AiCfAisingaporeGemmaSeaLionV427bItMessages1Builder {
-    pub fn functions(self, val: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1functions]) -> Self {
+    pub fn functions(self, val: &[AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions]) -> Self {
         self.inner.set_functions(val);
         self
     }
@@ -59236,48 +59236,48 @@ impl From<AiCfBaaiBgeM3InputQueryAndContextsContexts>
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfBaaiBgeM3InputQueryAndContexts1contexts;
+    pub type AiCfBaaiBgeM3InputQueryAndContexts1Contexts;
     #[wasm_bindgen(method, getter)]
-    pub fn text(this: &AiCfBaaiBgeM3InputQueryAndContexts1contexts) -> Option<String>;
+    pub fn text(this: &AiCfBaaiBgeM3InputQueryAndContexts1Contexts) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "text")]
-    pub fn text_js_string(this: &AiCfBaaiBgeM3InputQueryAndContexts1contexts) -> Option<JsString>;
+    pub fn text_js_string(this: &AiCfBaaiBgeM3InputQueryAndContexts1Contexts) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_text(
-        this: &AiCfBaaiBgeM3InputQueryAndContexts1contexts,
+        this: &AiCfBaaiBgeM3InputQueryAndContexts1Contexts,
         val: impl ::wasm_bindgen::JsStringLike,
     );
 }
-impl AiCfBaaiBgeM3InputQueryAndContexts1contexts {
-    pub fn new() -> AiCfBaaiBgeM3InputQueryAndContexts1contexts {
+impl AiCfBaaiBgeM3InputQueryAndContexts1Contexts {
+    pub fn new() -> AiCfBaaiBgeM3InputQueryAndContexts1Contexts {
         Self::builder().build()
     }
-    pub fn builder() -> AiCfBaaiBgeM3InputQueryAndContexts1contextsBuilder {
-        AiCfBaaiBgeM3InputQueryAndContexts1contextsBuilder {
+    pub fn builder() -> AiCfBaaiBgeM3InputQueryAndContexts1ContextsBuilder {
+        AiCfBaaiBgeM3InputQueryAndContexts1ContextsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
         }
     }
 }
-impl Default for AiCfBaaiBgeM3InputQueryAndContexts1contexts {
+impl Default for AiCfBaaiBgeM3InputQueryAndContexts1Contexts {
     fn default() -> Self {
         Self::new()
     }
 }
-pub struct AiCfBaaiBgeM3InputQueryAndContexts1contextsBuilder {
-    inner: AiCfBaaiBgeM3InputQueryAndContexts1contexts,
+pub struct AiCfBaaiBgeM3InputQueryAndContexts1ContextsBuilder {
+    inner: AiCfBaaiBgeM3InputQueryAndContexts1Contexts,
 }
-impl AiCfBaaiBgeM3InputQueryAndContexts1contextsBuilder {
+impl AiCfBaaiBgeM3InputQueryAndContexts1ContextsBuilder {
     pub fn text(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_text(val);
         self
     }
-    pub fn build(self) -> AiCfBaaiBgeM3InputQueryAndContexts1contexts {
+    pub fn build(self) -> AiCfBaaiBgeM3InputQueryAndContexts1Contexts {
         self.inner
     }
 }
-impl From<AiCfBaaiBgeM3InputQueryAndContexts1contexts>
-    for AiCfBaaiBgeM3InputQueryAndContexts1contextsBuilder
+impl From<AiCfBaaiBgeM3InputQueryAndContexts1Contexts>
+    for AiCfBaaiBgeM3InputQueryAndContexts1ContextsBuilder
 {
-    fn from(inner: AiCfBaaiBgeM3InputQueryAndContexts1contexts) -> Self {
+    fn from(inner: AiCfBaaiBgeM3InputQueryAndContexts1Contexts) -> Self {
         Self { inner }
     }
 }
@@ -59496,11 +59496,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &AiCfMetaLlama3211bVisionInstructMessagesMessages,
-    ) -> Option<AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2>;
+    ) -> Option<AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &AiCfMetaLlama3211bVisionInstructMessagesMessages,
-        val: &AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2,
+        val: &AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_str(
@@ -59513,7 +59513,7 @@ extern "C" {
         val: &[AiCfMetaLlama3211bVisionInstructMessagesMessagesContent],
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_meta_llama_3_2_11b_vision_instruct_messages_messages_content(
+    pub fn set_content_with_ai_cf_meta_llama3211b_vision_instruct_messages_messages_content(
         this: &AiCfMetaLlama3211bVisionInstructMessagesMessages,
         val: &AiCfMetaLlama3211bVisionInstructMessagesMessagesContent,
     );
@@ -59545,7 +59545,10 @@ impl AiCfMetaLlama3211bVisionInstructMessagesMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2) -> Self {
+    pub fn content(
+        self,
+        val: &AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind,
+    ) -> Self {
         self.inner.set_content(val);
         self
     }
@@ -59560,14 +59563,12 @@ impl AiCfMetaLlama3211bVisionInstructMessagesMessagesBuilder {
         self.inner.set_content_with_slice(val);
         self
     }
-    pub fn content_with_ai_cf_meta_llama_3_2_11b_vision_instruct_messages_messages_content(
+    pub fn content_with_ai_cf_meta_llama3211b_vision_instruct_messages_messages_content(
         self,
         val: &AiCfMetaLlama3211bVisionInstructMessagesMessagesContent,
     ) -> Self {
         self.inner
-            .set_content_with_ai_cf_meta_llama_3_2_11b_vision_instruct_messages_messages_content(
-                val,
-            );
+            .set_content_with_ai_cf_meta_llama3211b_vision_instruct_messages_messages_content(val);
         self
     }
     pub fn build(self) -> AiCfMetaLlama3211bVisionInstructMessagesMessages {
@@ -61155,11 +61156,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &AiCfQwenQwq32bMessagesMessages,
-    ) -> Option<AiCfQwenQwq32bMessagesMessagesContent2>;
+    ) -> Option<AiCfQwenQwq32bMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &AiCfQwenQwq32bMessagesMessages,
-        val: &AiCfQwenQwq32bMessagesMessagesContent2,
+        val: &AiCfQwenQwq32bMessagesMessagesContentKind,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_str(
@@ -61172,7 +61173,7 @@ extern "C" {
         val: &[AiCfQwenQwq32bMessagesMessagesContent],
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_qwen_qwq_32b_messages_messages_content(
+    pub fn set_content_with_ai_cf_qwen_qwq32b_messages_messages_content(
         this: &AiCfQwenQwq32bMessagesMessages,
         val: &AiCfQwenQwq32bMessagesMessagesContent,
     );
@@ -61204,7 +61205,7 @@ impl AiCfQwenQwq32bMessagesMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &AiCfQwenQwq32bMessagesMessagesContent2) -> Self {
+    pub fn content(self, val: &AiCfQwenQwq32bMessagesMessagesContentKind) -> Self {
         self.inner.set_content(val);
         self
     }
@@ -61216,12 +61217,12 @@ impl AiCfQwenQwq32bMessagesMessagesBuilder {
         self.inner.set_content_with_slice(val);
         self
     }
-    pub fn content_with_ai_cf_qwen_qwq_32b_messages_messages_content(
+    pub fn content_with_ai_cf_qwen_qwq32b_messages_messages_content(
         self,
         val: &AiCfQwenQwq32bMessagesMessagesContent,
     ) -> Self {
         self.inner
-            .set_content_with_ai_cf_qwen_qwq_32b_messages_messages_content(val);
+            .set_content_with_ai_cf_qwen_qwq32b_messages_messages_content(val);
         self
     }
     pub fn build(self) -> AiCfQwenQwq32bMessagesMessages {
@@ -61727,11 +61728,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &AiCfMistralaiMistralSmall3124bInstructMessagesMessages,
-    ) -> Option<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2>;
+    ) -> Option<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &AiCfMistralaiMistralSmall3124bInstructMessagesMessages,
-        val: &AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2,
+        val: &AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_str(
@@ -61744,7 +61745,7 @@ extern "C" {
         val: &[AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent],
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_mistralai_mistral_small_3_1_24b_instruct_messages_messages_content(
+    pub fn set_content_with_ai_cf_mistralai_mistral_small3124b_instruct_messages_messages_content(
         this: &AiCfMistralaiMistralSmall3124bInstructMessagesMessages,
         val: &AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent,
     );
@@ -61778,7 +61779,7 @@ impl AiCfMistralaiMistralSmall3124bInstructMessagesMessagesBuilder {
     }
     pub fn content(
         self,
-        val: &AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2,
+        val: &AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind,
     ) -> Self {
         self.inner.set_content(val);
         self
@@ -61794,11 +61795,14 @@ impl AiCfMistralaiMistralSmall3124bInstructMessagesMessagesBuilder {
         self.inner.set_content_with_slice(val);
         self
     }
-    pub fn content_with_ai_cf_mistralai_mistral_small_3_1_24b_instruct_messages_messages_content(
+    pub fn content_with_ai_cf_mistralai_mistral_small3124b_instruct_messages_messages_content(
         self,
         val: &AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent,
     ) -> Self {
-        self . inner . set_content_with_ai_cf_mistralai_mistral_small_3_1_24b_instruct_messages_messages_content (val) ;
+        self.inner
+            .set_content_with_ai_cf_mistralai_mistral_small3124b_instruct_messages_messages_content(
+                val,
+            );
         self
     }
     pub fn build(self) -> AiCfMistralaiMistralSmall3124bInstructMessagesMessages {
@@ -62340,11 +62344,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &AiCfGoogleGemma312bItMessagesMessages,
-    ) -> Option<AiCfGoogleGemma312bItMessagesMessagesContent2>;
+    ) -> Option<AiCfGoogleGemma312bItMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &AiCfGoogleGemma312bItMessagesMessages,
-        val: &AiCfGoogleGemma312bItMessagesMessagesContent2,
+        val: &AiCfGoogleGemma312bItMessagesMessagesContentKind,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_str(
@@ -62380,7 +62384,7 @@ impl AiCfGoogleGemma312bItMessagesMessagesBuilder {
         self.inner.set_role(val);
         self
     }
-    pub fn content(self, val: &AiCfGoogleGemma312bItMessagesMessagesContent2) -> Self {
+    pub fn content(self, val: &AiCfGoogleGemma312bItMessagesMessagesContentKind) -> Self {
         self.inner.set_content(val);
         self
     }
@@ -62914,11 +62918,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &AiCfMetaLlama4Scout17b16eInstructMessagesMessages,
-    ) -> Option<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2>;
+    ) -> Option<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &AiCfMetaLlama4Scout17b16eInstructMessagesMessages,
-        val: &AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2,
+        val: &AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_str(
@@ -62931,7 +62935,7 @@ extern "C" {
         val: &[AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent],
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_meta_llama_4_scout_17b_16e_instruct_messages_messages_content(
+    pub fn set_content_with_ai_cf_meta_llama4_scout17b16e_instruct_messages_messages_content(
         this: &AiCfMetaLlama4Scout17b16eInstructMessagesMessages,
         val: &AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent,
     );
@@ -62963,7 +62967,10 @@ impl AiCfMetaLlama4Scout17b16eInstructMessagesMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2) -> Self {
+    pub fn content(
+        self,
+        val: &AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind,
+    ) -> Self {
         self.inner.set_content(val);
         self
     }
@@ -62978,14 +62985,12 @@ impl AiCfMetaLlama4Scout17b16eInstructMessagesMessagesBuilder {
         self.inner.set_content_with_slice(val);
         self
     }
-    pub fn content_with_ai_cf_meta_llama_4_scout_17b_16e_instruct_messages_messages_content(
+    pub fn content_with_ai_cf_meta_llama4_scout17b16e_instruct_messages_messages_content(
         self,
         val: &AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent,
     ) -> Self {
         self.inner
-            .set_content_with_ai_cf_meta_llama_4_scout_17b_16e_instruct_messages_messages_content(
-                val,
-            );
+            .set_content_with_ai_cf_meta_llama4_scout17b16e_instruct_messages_messages_content(val);
         self
     }
     pub fn build(self) -> AiCfMetaLlama4Scout17b16eInstructMessagesMessages {
@@ -63412,11 +63417,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessages,
-    ) -> Option<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2>;
+    ) -> Option<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessages,
-        val: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2,
+        val: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_str(
@@ -63429,7 +63434,7 @@ extern "C" {
         val: &[AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent],
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_meta_llama_4_scout_17b_16e_instruct_messages_inner_messages_content(
+    pub fn set_content_with_ai_cf_meta_llama4_scout17b16e_instruct_messages_inner_messages_content(
         this: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessages,
         val: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent,
     );
@@ -63463,7 +63468,7 @@ impl AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesBuilder {
     }
     pub fn content(
         self,
-        val: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2,
+        val: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind,
     ) -> Self {
         self.inner.set_content(val);
         self
@@ -63479,11 +63484,11 @@ impl AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesBuilder {
         self.inner.set_content_with_slice(val);
         self
     }
-    pub fn content_with_ai_cf_meta_llama_4_scout_17b_16e_instruct_messages_inner_messages_content(
+    pub fn content_with_ai_cf_meta_llama4_scout17b16e_instruct_messages_inner_messages_content(
         self,
         val: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent,
     ) -> Self {
-        self . inner . set_content_with_ai_cf_meta_llama_4_scout_17b_16e_instruct_messages_inner_messages_content (val) ;
+        self . inner . set_content_with_ai_cf_meta_llama4_scout17b16e_instruct_messages_inner_messages_content (val) ;
         self
     }
     pub fn build(self) -> AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessages {
@@ -64230,32 +64235,32 @@ impl AiCfQwenQwen330bA3bFp8MessagesToolsType {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfQwenQwen330bA3bFp8Messages1messages;
+    pub type AiCfQwenQwen330bA3bFp8Messages1Messages;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &AiCfQwenQwen330bA3bFp8Messages1messages) -> String;
+    pub fn role(this: &AiCfQwenQwen330bA3bFp8Messages1Messages) -> String;
     #[wasm_bindgen(method, getter, js_name = "role")]
-    pub fn role_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1messages) -> JsString;
+    pub fn role_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1Messages) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_role(
-        this: &AiCfQwenQwen330bA3bFp8Messages1messages,
+        this: &AiCfQwenQwen330bA3bFp8Messages1Messages,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &AiCfQwenQwen330bA3bFp8Messages1messages) -> String;
+    pub fn content(this: &AiCfQwenQwen330bA3bFp8Messages1Messages) -> String;
     #[wasm_bindgen(method, getter, js_name = "content")]
-    pub fn content_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1messages) -> JsString;
+    pub fn content_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1Messages) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
-        this: &AiCfQwenQwen330bA3bFp8Messages1messages,
+        this: &AiCfQwenQwen330bA3bFp8Messages1Messages,
         val: impl ::wasm_bindgen::JsStringLike,
     );
 }
-impl AiCfQwenQwen330bA3bFp8Messages1messages {
+impl AiCfQwenQwen330bA3bFp8Messages1Messages {
     pub fn new(
         role: impl ::wasm_bindgen::JsStringLike,
         content: impl ::wasm_bindgen::JsStringLike,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1messages {
-        let inner: AiCfQwenQwen330bA3bFp8Messages1messages =
+    ) -> AiCfQwenQwen330bA3bFp8Messages1Messages {
+        let inner: AiCfQwenQwen330bA3bFp8Messages1Messages =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner.set_content(content);
@@ -64266,32 +64271,32 @@ impl AiCfQwenQwen330bA3bFp8Messages1messages {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfQwenQwen330bA3bFp8Messages1functions;
+    pub type AiCfQwenQwen330bA3bFp8Messages1Functions;
     #[wasm_bindgen(method, getter)]
-    pub fn name(this: &AiCfQwenQwen330bA3bFp8Messages1functions) -> String;
+    pub fn name(this: &AiCfQwenQwen330bA3bFp8Messages1Functions) -> String;
     #[wasm_bindgen(method, getter, js_name = "name")]
-    pub fn name_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1functions) -> JsString;
+    pub fn name_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1Functions) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_name(
-        this: &AiCfQwenQwen330bA3bFp8Messages1functions,
+        this: &AiCfQwenQwen330bA3bFp8Messages1Functions,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &AiCfQwenQwen330bA3bFp8Messages1functions) -> String;
+    pub fn code(this: &AiCfQwenQwen330bA3bFp8Messages1Functions) -> String;
     #[wasm_bindgen(method, getter, js_name = "code")]
-    pub fn code_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1functions) -> JsString;
+    pub fn code_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1Functions) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_code(
-        this: &AiCfQwenQwen330bA3bFp8Messages1functions,
+        this: &AiCfQwenQwen330bA3bFp8Messages1Functions,
         val: impl ::wasm_bindgen::JsStringLike,
     );
 }
-impl AiCfQwenQwen330bA3bFp8Messages1functions {
+impl AiCfQwenQwen330bA3bFp8Messages1Functions {
     pub fn new(
         name: impl ::wasm_bindgen::JsStringLike,
         code: impl ::wasm_bindgen::JsStringLike,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1functions {
-        let inner: AiCfQwenQwen330bA3bFp8Messages1functions =
+    ) -> AiCfQwenQwen330bA3bFp8Messages1Functions {
+        let inner: AiCfQwenQwen330bA3bFp8Messages1Functions =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
         inner.set_code(code);
@@ -64302,38 +64307,38 @@ impl AiCfQwenQwen330bA3bFp8Messages1functions {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties;
+    pub type AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties) -> String;
+    pub fn type_(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties) -> String;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type__js_string(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties,
     ) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn description(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties,
     ) -> String;
     #[wasm_bindgen(method, getter, js_name = "description")]
     pub fn description_js_string(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties,
     ) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_description(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties,
         val: impl ::wasm_bindgen::JsStringLike,
     );
 }
-impl AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties {
+impl AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties {
     pub fn new(
         r#type: impl ::wasm_bindgen::JsStringLike,
         description: impl ::wasm_bindgen::JsStringLike,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties {
-        let inner: AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties =
+    ) -> AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties {
+        let inner: AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
         inner.set_description(description);
@@ -64344,73 +64349,73 @@ impl AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters;
+    pub type AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters) -> String;
+    pub fn type_(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters) -> String;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type__js_string(this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters) -> JsString;
+    pub fn type__js_string(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn required(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
     ) -> Option<Vec<String>>;
     #[wasm_bindgen(method, getter, js_name = "required")]
     pub fn required_js_string(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
     ) -> Option<Array<JsString>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_required(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
         val: &[impl ::wasm_bindgen::JsStringLike],
     );
     #[wasm_bindgen(method, getter)]
     pub fn properties(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
-    ) -> Object<AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties>;
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
+    ) -> Object<AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties>;
     #[wasm_bindgen(method, setter)]
     pub fn set_properties(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
-        val: &Object<AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties>,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
+        val: &Object<AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties>,
     );
 }
-impl AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters {
+impl AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters {
     pub fn new(
         r#type: impl ::wasm_bindgen::JsStringLike,
-        properties: &Object<AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties>,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters {
+        properties: &Object<AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties>,
+    ) -> AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters {
         Self::builder(r#type, properties).build()
     }
     pub fn builder(
         r#type: impl ::wasm_bindgen::JsStringLike,
-        properties: &Object<AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersProperties>,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersBuilder {
-        let inner: AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters =
+        properties: &Object<AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersProperties>,
+    ) -> AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersBuilder {
+        let inner: AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
         inner.set_properties(properties);
-        AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersBuilder { inner }
+        AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersBuilder { inner }
     }
 }
-pub struct AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersBuilder {
-    inner: AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
+pub struct AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersBuilder {
+    inner: AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
 }
-impl AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersBuilder {
+impl AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersBuilder {
     pub fn required(self, val: &[impl ::wasm_bindgen::JsStringLike]) -> Self {
         self.inner.set_required(val);
         self
     }
-    pub fn build(self) -> AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters {
+    pub fn build(self) -> AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters {
         self.inner
     }
 }
-impl From<AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters>
-    for AiCfQwenQwen330bA3bFp8Messages1toolsNameParametersBuilder
+impl From<AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters>
+    for AiCfQwenQwen330bA3bFp8Messages1ToolsNameParametersBuilder
 {
-    fn from(inner: AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters) -> Self {
+    fn from(inner: AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters) -> Self {
         Self { inner }
     }
 }
@@ -64418,42 +64423,42 @@ impl From<AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters>
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfQwenQwen330bA3bFp8Messages1toolsName;
+    pub type AiCfQwenQwen330bA3bFp8Messages1ToolsName;
     #[wasm_bindgen(method, getter)]
-    pub fn name(this: &AiCfQwenQwen330bA3bFp8Messages1toolsName) -> String;
+    pub fn name(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName) -> String;
     #[wasm_bindgen(method, getter, js_name = "name")]
-    pub fn name_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1toolsName) -> JsString;
+    pub fn name_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_name(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsName,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn description(this: &AiCfQwenQwen330bA3bFp8Messages1toolsName) -> String;
+    pub fn description(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName) -> String;
     #[wasm_bindgen(method, getter, js_name = "description")]
-    pub fn description_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1toolsName) -> JsString;
+    pub fn description_js_string(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_description(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsName,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn parameters(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsName,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters;
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName,
+    ) -> AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters;
     #[wasm_bindgen(method, setter)]
     pub fn set_parameters(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsName,
-        val: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsName,
+        val: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
     );
 }
-impl AiCfQwenQwen330bA3bFp8Messages1toolsName {
+impl AiCfQwenQwen330bA3bFp8Messages1ToolsName {
     pub fn new(
         name: impl ::wasm_bindgen::JsStringLike,
         description: impl ::wasm_bindgen::JsStringLike,
-        parameters: &AiCfQwenQwen330bA3bFp8Messages1toolsNameParameters,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1toolsName {
-        let inner: AiCfQwenQwen330bA3bFp8Messages1toolsName =
+        parameters: &AiCfQwenQwen330bA3bFp8Messages1ToolsNameParameters,
+    ) -> AiCfQwenQwen330bA3bFp8Messages1ToolsName {
+        let inner: AiCfQwenQwen330bA3bFp8Messages1ToolsName =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
         inner.set_description(description);
@@ -64465,32 +64470,32 @@ impl AiCfQwenQwen330bA3bFp8Messages1toolsName {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfQwenQwen330bA3bFp8Messages1toolsType;
+    pub type AiCfQwenQwen330bA3bFp8Messages1ToolsType;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &AiCfQwenQwen330bA3bFp8Messages1toolsType) -> String;
+    pub fn type_(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsType) -> String;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type__js_string(this: &AiCfQwenQwen330bA3bFp8Messages1toolsType) -> JsString;
+    pub fn type__js_string(this: &AiCfQwenQwen330bA3bFp8Messages1ToolsType) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsType,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsType,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn function(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsType,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1toolsName;
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsType,
+    ) -> AiCfQwenQwen330bA3bFp8Messages1ToolsName;
     #[wasm_bindgen(method, setter)]
     pub fn set_function(
-        this: &AiCfQwenQwen330bA3bFp8Messages1toolsType,
-        val: &AiCfQwenQwen330bA3bFp8Messages1toolsName,
+        this: &AiCfQwenQwen330bA3bFp8Messages1ToolsType,
+        val: &AiCfQwenQwen330bA3bFp8Messages1ToolsName,
     );
 }
-impl AiCfQwenQwen330bA3bFp8Messages1toolsType {
+impl AiCfQwenQwen330bA3bFp8Messages1ToolsType {
     pub fn new(
         r#type: impl ::wasm_bindgen::JsStringLike,
-        function: &AiCfQwenQwen330bA3bFp8Messages1toolsName,
-    ) -> AiCfQwenQwen330bA3bFp8Messages1toolsType {
-        let inner: AiCfQwenQwen330bA3bFp8Messages1toolsType =
+        function: &AiCfQwenQwen330bA3bFp8Messages1ToolsName,
+    ) -> AiCfQwenQwen330bA3bFp8Messages1ToolsType {
+        let inner: AiCfQwenQwen330bA3bFp8Messages1ToolsType =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
         inner.set_function(function);
@@ -65981,34 +65986,34 @@ impl AiCfAisingaporeGemmaSeaLionV427bItMessagesToolsType {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1messages;
+    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1messages) -> String;
+    pub fn role(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages) -> String;
     #[wasm_bindgen(method, getter, js_name = "role")]
-    pub fn role_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1messages) -> JsString;
+    pub fn role_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_role(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1messages,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1messages) -> String;
+    pub fn content(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages) -> String;
     #[wasm_bindgen(method, getter, js_name = "content")]
     pub fn content_js_string(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1messages,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages,
     ) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1messages,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages,
         val: impl ::wasm_bindgen::JsStringLike,
     );
 }
-impl AiCfAisingaporeGemmaSeaLionV427bItMessages1messages {
+impl AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages {
     pub fn new(
         role: impl ::wasm_bindgen::JsStringLike,
         content: impl ::wasm_bindgen::JsStringLike,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1messages {
-        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1messages =
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages {
+        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1Messages =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner.set_content(content);
@@ -66019,32 +66024,32 @@ impl AiCfAisingaporeGemmaSeaLionV427bItMessages1messages {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1functions;
+    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions;
     #[wasm_bindgen(method, getter)]
-    pub fn name(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1functions) -> String;
+    pub fn name(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions) -> String;
     #[wasm_bindgen(method, getter, js_name = "name")]
-    pub fn name_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1functions) -> JsString;
+    pub fn name_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_name(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1functions,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1functions) -> String;
+    pub fn code(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions) -> String;
     #[wasm_bindgen(method, getter, js_name = "code")]
-    pub fn code_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1functions) -> JsString;
+    pub fn code_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_code(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1functions,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions,
         val: impl ::wasm_bindgen::JsStringLike,
     );
 }
-impl AiCfAisingaporeGemmaSeaLionV427bItMessages1functions {
+impl AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions {
     pub fn new(
         name: impl ::wasm_bindgen::JsStringLike,
         code: impl ::wasm_bindgen::JsStringLike,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1functions {
-        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1functions =
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions {
+        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1Functions =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
         inner.set_code(code);
@@ -66055,40 +66060,40 @@ impl AiCfAisingaporeGemmaSeaLionV427bItMessages1functions {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties;
+    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
     ) -> String;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type__js_string(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
     ) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn description(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
     ) -> String;
     #[wasm_bindgen(method, getter, js_name = "description")]
     pub fn description_js_string(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
     ) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_description(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
         val: impl ::wasm_bindgen::JsStringLike,
     );
 }
-impl AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties {
+impl AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties {
     pub fn new(
         r#type: impl ::wasm_bindgen::JsStringLike,
         description: impl ::wasm_bindgen::JsStringLike,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties {
-        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties =
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties {
+        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
         inner.set_description(description);
@@ -66099,79 +66104,79 @@ impl AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters;
+    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters) -> String;
+    pub fn type_(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters) -> String;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type__js_string(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
     ) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn required(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
     ) -> Option<Vec<String>>;
     #[wasm_bindgen(method, getter, js_name = "required")]
     pub fn required_js_string(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
     ) -> Option<Array<JsString>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_required(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
         val: &[impl ::wasm_bindgen::JsStringLike],
     );
     #[wasm_bindgen(method, getter)]
     pub fn properties(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
-    ) -> Object<AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties>;
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
+    ) -> Object<AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties>;
     #[wasm_bindgen(method, setter)]
     pub fn set_properties(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
-        val: &Object<AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties>,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
+        val: &Object<AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties>,
     );
 }
-impl AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters {
+impl AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters {
     pub fn new(
         r#type: impl ::wasm_bindgen::JsStringLike,
         properties: &Object<
-            AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+            AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
         >,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters {
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters {
         Self::builder(r#type, properties).build()
     }
     pub fn builder(
         r#type: impl ::wasm_bindgen::JsStringLike,
         properties: &Object<
-            AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersProperties,
+            AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersProperties,
         >,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersBuilder {
-        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters =
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersBuilder {
+        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
         inner.set_properties(properties);
-        AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersBuilder { inner }
+        AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersBuilder { inner }
     }
 }
-pub struct AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersBuilder {
-    inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
+pub struct AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersBuilder {
+    inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
 }
-impl AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersBuilder {
+impl AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersBuilder {
     pub fn required(self, val: &[impl ::wasm_bindgen::JsStringLike]) -> Self {
         self.inner.set_required(val);
         self
     }
-    pub fn build(self) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters {
+    pub fn build(self) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters {
         self.inner
     }
 }
-impl From<AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters>
-    for AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParametersBuilder
+impl From<AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters>
+    for AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParametersBuilder
 {
-    fn from(inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters) -> Self {
+    fn from(inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters) -> Self {
         Self { inner }
     }
 }
@@ -66179,44 +66184,44 @@ impl From<AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters>
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName;
+    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName;
     #[wasm_bindgen(method, getter)]
-    pub fn name(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName) -> String;
+    pub fn name(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName) -> String;
     #[wasm_bindgen(method, getter, js_name = "name")]
-    pub fn name_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName) -> JsString;
+    pub fn name_js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_name(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn description(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName) -> String;
+    pub fn description(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName) -> String;
     #[wasm_bindgen(method, getter, js_name = "description")]
     pub fn description_js_string(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName,
     ) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_description(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn parameters(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters;
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName,
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters;
     #[wasm_bindgen(method, setter)]
     pub fn set_parameters(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName,
-        val: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName,
+        val: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
     );
 }
-impl AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName {
+impl AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName {
     pub fn new(
         name: impl ::wasm_bindgen::JsStringLike,
         description: impl ::wasm_bindgen::JsStringLike,
-        parameters: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsNameParameters,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName {
-        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName =
+        parameters: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsNameParameters,
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName {
+        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
         inner.set_description(description);
@@ -66228,33 +66233,33 @@ impl AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType;
+    pub type AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType) -> String;
+    pub fn type_(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType) -> String;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type__js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType)
+    pub fn type__js_string(this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType)
         -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType,
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
     pub fn function(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName;
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType,
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName;
     #[wasm_bindgen(method, setter)]
     pub fn set_function(
-        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType,
-        val: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName,
+        this: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType,
+        val: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName,
     );
 }
-impl AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType {
+impl AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType {
     pub fn new(
         r#type: impl ::wasm_bindgen::JsStringLike,
-        function: &AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsName,
-    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType {
-        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1toolsType =
+        function: &AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsName,
+    ) -> AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType {
+        let inner: AiCfAisingaporeGemmaSeaLionV427bItMessages1ToolsType =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
         inner.set_function(function);
@@ -75840,44 +75845,44 @@ pub enum AiCfMetaLlama3370bInstructFp8FastJsonMode2Type {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiCfMetaLlamaGuard38bOutputResponse2 {
+pub enum AiCfMetaLlamaGuard38bOutputResponseKind {
     String(String),
     AiCfMetaLlamaGuard38bOutputResponse(AiCfMetaLlamaGuard38bOutputResponse),
 }
-impl ::core::convert::From<&str> for AiCfMetaLlamaGuard38bOutputResponse2 {
+impl ::core::convert::From<&str> for AiCfMetaLlamaGuard38bOutputResponseKind {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for AiCfMetaLlamaGuard38bOutputResponse2 {
+impl ::core::convert::From<::std::string::String> for AiCfMetaLlamaGuard38bOutputResponseKind {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for AiCfMetaLlamaGuard38bOutputResponse2 {
+impl ::core::convert::From<&::std::string::String> for AiCfMetaLlamaGuard38bOutputResponseKind {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for AiCfMetaLlamaGuard38bOutputResponse2 {
+impl ::core::convert::From<::js_sys::JsString> for AiCfMetaLlamaGuard38bOutputResponseKind {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for AiCfMetaLlamaGuard38bOutputResponse2 {
+impl ::core::convert::From<&::js_sys::JsString> for AiCfMetaLlamaGuard38bOutputResponseKind {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<AiCfMetaLlamaGuard38bOutputResponse>
-    for AiCfMetaLlamaGuard38bOutputResponse2
+    for AiCfMetaLlamaGuard38bOutputResponseKind
 {
     fn from(value: AiCfMetaLlamaGuard38bOutputResponse) -> Self {
         Self::AiCfMetaLlamaGuard38bOutputResponse(value)
     }
 }
 impl ::core::convert::From<&AiCfMetaLlamaGuard38bOutputResponse>
-    for AiCfMetaLlamaGuard38bOutputResponse2
+    for AiCfMetaLlamaGuard38bOutputResponseKind
 {
     fn from(value: &AiCfMetaLlamaGuard38bOutputResponse) -> Self {
         Self::AiCfMetaLlamaGuard38bOutputResponse(::core::clone::Clone::clone(value))
@@ -76101,44 +76106,44 @@ impl ::core::convert::From<&Vec<String>> for AiCfQwenQwen3Embedding06bInputText 
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiCfPipecatAiSmartTurnV2InputAudio2 {
+pub enum AiCfPipecatAiSmartTurnV2InputAudioKind {
     String(String),
     AiCfPipecatAiSmartTurnV2InputAudio(AiCfPipecatAiSmartTurnV2InputAudio),
 }
-impl ::core::convert::From<&str> for AiCfPipecatAiSmartTurnV2InputAudio2 {
+impl ::core::convert::From<&str> for AiCfPipecatAiSmartTurnV2InputAudioKind {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for AiCfPipecatAiSmartTurnV2InputAudio2 {
+impl ::core::convert::From<::std::string::String> for AiCfPipecatAiSmartTurnV2InputAudioKind {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for AiCfPipecatAiSmartTurnV2InputAudio2 {
+impl ::core::convert::From<&::std::string::String> for AiCfPipecatAiSmartTurnV2InputAudioKind {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for AiCfPipecatAiSmartTurnV2InputAudio2 {
+impl ::core::convert::From<::js_sys::JsString> for AiCfPipecatAiSmartTurnV2InputAudioKind {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for AiCfPipecatAiSmartTurnV2InputAudio2 {
+impl ::core::convert::From<&::js_sys::JsString> for AiCfPipecatAiSmartTurnV2InputAudioKind {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<AiCfPipecatAiSmartTurnV2InputAudio>
-    for AiCfPipecatAiSmartTurnV2InputAudio2
+    for AiCfPipecatAiSmartTurnV2InputAudioKind
 {
     fn from(value: AiCfPipecatAiSmartTurnV2InputAudio) -> Self {
         Self::AiCfPipecatAiSmartTurnV2InputAudio(value)
     }
 }
 impl ::core::convert::From<&AiCfPipecatAiSmartTurnV2InputAudio>
-    for AiCfPipecatAiSmartTurnV2InputAudio2
+    for AiCfPipecatAiSmartTurnV2InputAudioKind
 {
     fn from(value: &AiCfPipecatAiSmartTurnV2InputAudio) -> Self {
         Self::AiCfPipecatAiSmartTurnV2InputAudio(::core::clone::Clone::clone(value))
@@ -79467,7 +79472,7 @@ pub enum AiCfBaaiBgeLargeEnV15InputRequestsPooling {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2 {
+pub enum AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind {
     String(String),
     VecOfAiCfMetaLlama3211bVisionInstructMessagesMessagesContent(
         Vec<AiCfMetaLlama3211bVisionInstructMessagesMessagesContent>,
@@ -79476,48 +79481,48 @@ pub enum AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2 {
         AiCfMetaLlama3211bVisionInstructMessagesMessagesContent,
     ),
 }
-impl ::core::convert::From<&str> for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2 {
+impl ::core::convert::From<&str> for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<::std::string::String>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
 impl ::core::convert::From<&::std::string::String>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
 impl ::core::convert::From<::js_sys::JsString>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<&::js_sys::JsString>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<Vec<AiCfMetaLlama3211bVisionInstructMessagesMessagesContent>>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: Vec<AiCfMetaLlama3211bVisionInstructMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfMetaLlama3211bVisionInstructMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&Vec<AiCfMetaLlama3211bVisionInstructMessagesMessagesContent>>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: &Vec<AiCfMetaLlama3211bVisionInstructMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfMetaLlama3211bVisionInstructMessagesMessagesContent(
@@ -79526,14 +79531,14 @@ impl ::core::convert::From<&Vec<AiCfMetaLlama3211bVisionInstructMessagesMessages
     }
 }
 impl ::core::convert::From<AiCfMetaLlama3211bVisionInstructMessagesMessagesContent>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: AiCfMetaLlama3211bVisionInstructMessagesMessagesContent) -> Self {
         Self::AiCfMetaLlama3211bVisionInstructMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&AiCfMetaLlama3211bVisionInstructMessagesMessagesContent>
-    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContent2
+    for AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind
 {
     fn from(value: &AiCfMetaLlama3211bVisionInstructMessagesMessagesContent) -> Self {
         Self::AiCfMetaLlama3211bVisionInstructMessagesMessagesContent(::core::clone::Clone::clone(
@@ -79549,59 +79554,59 @@ pub enum AiCfMetaLlamaGuard38bInputMessagesRole {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiCfQwenQwq32bMessagesMessagesContent2 {
+pub enum AiCfQwenQwq32bMessagesMessagesContentKind {
     String(String),
     VecOfAiCfQwenQwq32bMessagesMessagesContent(Vec<AiCfQwenQwq32bMessagesMessagesContent>),
     AiCfQwenQwq32bMessagesMessagesContent(AiCfQwenQwq32bMessagesMessagesContent),
 }
-impl ::core::convert::From<&str> for AiCfQwenQwq32bMessagesMessagesContent2 {
+impl ::core::convert::From<&str> for AiCfQwenQwq32bMessagesMessagesContentKind {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for AiCfQwenQwq32bMessagesMessagesContent2 {
+impl ::core::convert::From<::std::string::String> for AiCfQwenQwq32bMessagesMessagesContentKind {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for AiCfQwenQwq32bMessagesMessagesContent2 {
+impl ::core::convert::From<&::std::string::String> for AiCfQwenQwq32bMessagesMessagesContentKind {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for AiCfQwenQwq32bMessagesMessagesContent2 {
+impl ::core::convert::From<::js_sys::JsString> for AiCfQwenQwq32bMessagesMessagesContentKind {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for AiCfQwenQwq32bMessagesMessagesContent2 {
+impl ::core::convert::From<&::js_sys::JsString> for AiCfQwenQwq32bMessagesMessagesContentKind {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<Vec<AiCfQwenQwq32bMessagesMessagesContent>>
-    for AiCfQwenQwq32bMessagesMessagesContent2
+    for AiCfQwenQwq32bMessagesMessagesContentKind
 {
     fn from(value: Vec<AiCfQwenQwq32bMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfQwenQwq32bMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&Vec<AiCfQwenQwq32bMessagesMessagesContent>>
-    for AiCfQwenQwq32bMessagesMessagesContent2
+    for AiCfQwenQwq32bMessagesMessagesContentKind
 {
     fn from(value: &Vec<AiCfQwenQwq32bMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfQwenQwq32bMessagesMessagesContent(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<AiCfQwenQwq32bMessagesMessagesContent>
-    for AiCfQwenQwq32bMessagesMessagesContent2
+    for AiCfQwenQwq32bMessagesMessagesContentKind
 {
     fn from(value: AiCfQwenQwq32bMessagesMessagesContent) -> Self {
         Self::AiCfQwenQwq32bMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&AiCfQwenQwq32bMessagesMessagesContent>
-    for AiCfQwenQwq32bMessagesMessagesContent2
+    for AiCfQwenQwq32bMessagesMessagesContentKind
 {
     fn from(value: &AiCfQwenQwq32bMessagesMessagesContent) -> Self {
         Self::AiCfQwenQwq32bMessagesMessagesContent(::core::clone::Clone::clone(value))
@@ -79609,7 +79614,7 @@ impl ::core::convert::From<&AiCfQwenQwq32bMessagesMessagesContent>
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2 {
+pub enum AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind {
     String(String),
     VecOfAiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent(
         Vec<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent>,
@@ -79619,49 +79624,49 @@ pub enum AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2 {
     ),
 }
 impl ::core::convert::From<&str>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<::std::string::String>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
 impl ::core::convert::From<&::std::string::String>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
 impl ::core::convert::From<::js_sys::JsString>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<&::js_sys::JsString>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<Vec<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent>>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: Vec<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&Vec<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent>>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: &Vec<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent(
@@ -79670,14 +79675,14 @@ impl ::core::convert::From<&Vec<AiCfMistralaiMistralSmall3124bInstructMessagesMe
     }
 }
 impl ::core::convert::From<AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent) -> Self {
         Self::AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent>
-    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent2
+    for AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContentKind
 {
     fn from(value: &AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent) -> Self {
         Self::AiCfMistralaiMistralSmall3124bInstructMessagesMessagesContent(
@@ -79687,50 +79692,54 @@ impl ::core::convert::From<&AiCfMistralaiMistralSmall3124bInstructMessagesMessag
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum AiCfGoogleGemma312bItMessagesMessagesContent2 {
+pub enum AiCfGoogleGemma312bItMessagesMessagesContentKind {
     String(String),
     VecOfAiCfGoogleGemma312bItMessagesMessagesContent(
         Vec<AiCfGoogleGemma312bItMessagesMessagesContent>,
     ),
 }
-impl ::core::convert::From<&str> for AiCfGoogleGemma312bItMessagesMessagesContent2 {
+impl ::core::convert::From<&str> for AiCfGoogleGemma312bItMessagesMessagesContentKind {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<::std::string::String>
-    for AiCfGoogleGemma312bItMessagesMessagesContent2
+    for AiCfGoogleGemma312bItMessagesMessagesContentKind
 {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
 impl ::core::convert::From<&::std::string::String>
-    for AiCfGoogleGemma312bItMessagesMessagesContent2
+    for AiCfGoogleGemma312bItMessagesMessagesContentKind
 {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for AiCfGoogleGemma312bItMessagesMessagesContent2 {
+impl ::core::convert::From<::js_sys::JsString>
+    for AiCfGoogleGemma312bItMessagesMessagesContentKind
+{
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for AiCfGoogleGemma312bItMessagesMessagesContent2 {
+impl ::core::convert::From<&::js_sys::JsString>
+    for AiCfGoogleGemma312bItMessagesMessagesContentKind
+{
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<Vec<AiCfGoogleGemma312bItMessagesMessagesContent>>
-    for AiCfGoogleGemma312bItMessagesMessagesContent2
+    for AiCfGoogleGemma312bItMessagesMessagesContentKind
 {
     fn from(value: Vec<AiCfGoogleGemma312bItMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfGoogleGemma312bItMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&Vec<AiCfGoogleGemma312bItMessagesMessagesContent>>
-    for AiCfGoogleGemma312bItMessagesMessagesContent2
+    for AiCfGoogleGemma312bItMessagesMessagesContentKind
 {
     fn from(value: &Vec<AiCfGoogleGemma312bItMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfGoogleGemma312bItMessagesMessagesContent(::core::clone::Clone::clone(value))
@@ -79738,7 +79747,7 @@ impl ::core::convert::From<&Vec<AiCfGoogleGemma312bItMessagesMessagesContent>>
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2 {
+pub enum AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind {
     String(String),
     VecOfAiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent(
         Vec<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent>,
@@ -79747,48 +79756,48 @@ pub enum AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2 {
         AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent,
     ),
 }
-impl ::core::convert::From<&str> for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2 {
+impl ::core::convert::From<&str> for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<::std::string::String>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
 impl ::core::convert::From<&::std::string::String>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
 impl ::core::convert::From<::js_sys::JsString>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<&::js_sys::JsString>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<Vec<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent>>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: Vec<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&Vec<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent>>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: &Vec<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent>) -> Self {
         Self::VecOfAiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent(
@@ -79797,14 +79806,14 @@ impl ::core::convert::From<&Vec<AiCfMetaLlama4Scout17b16eInstructMessagesMessage
     }
 }
 impl ::core::convert::From<AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent) -> Self {
         Self::AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent(value)
     }
 }
 impl ::core::convert::From<&AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContentKind
 {
     fn from(value: &AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent) -> Self {
         Self::AiCfMetaLlama4Scout17b16eInstructMessagesMessagesContent(::core::clone::Clone::clone(
@@ -79814,7 +79823,7 @@ impl ::core::convert::From<&AiCfMetaLlama4Scout17b16eInstructMessagesMessagesCon
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2 {
+pub enum AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind {
     String(String),
     VecOfAiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent(
         Vec<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent>,
@@ -79824,49 +79833,49 @@ pub enum AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2 {
     ),
 }
 impl ::core::convert::From<&str>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<::std::string::String>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
 impl ::core::convert::From<&::std::string::String>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
 impl ::core::convert::From<::js_sys::JsString>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<&::js_sys::JsString>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 impl ::core::convert::From<Vec<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent>>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: Vec<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent>) -> Self {
         Self::VecOfAiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent(value)
     }
 }
 impl ::core::convert::From<&Vec<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent>>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: &Vec<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent>) -> Self {
         Self::VecOfAiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent(
@@ -79875,14 +79884,14 @@ impl ::core::convert::From<&Vec<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMe
     }
 }
 impl ::core::convert::From<AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent) -> Self {
         Self::AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent(value)
     }
 }
 impl ::core::convert::From<&AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent>
-    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent2
+    for AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContentKind
 {
     fn from(value: &AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent) -> Self {
         Self::AiCfMetaLlama4Scout17b16eInstructMessagesInnerMessagesContent(

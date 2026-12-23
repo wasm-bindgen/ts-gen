@@ -6473,3 +6473,146 @@ type VideoPixelFormat = "BGRA" | "";
         assert!(!out.contains(hidden), "`{hidden}` in\n{out}");
     }
 }
+
+/// An owner is a part of the name made up for what it holds, and is
+/// spelled as one wherever the name is made: a JS name with a separator
+/// has its words joined, and a name made up before is as it is.
+#[test]
+fn an_owner_is_a_part_of_the_name_made_up_for_what_it_holds() {
+    let out = ir(r#"
+interface Ai_Cf_Model_Messages_1 {
+  messages: { role: string; content: { type: string }[] }[];
+  run(options: { seed: number }): { text: string };
+}
+type Ai_Cf_Model_Output = { response: string } | string;
+type Row = { id: string };
+type Ai_Cf_Model_Rows = { id: string }[];
+type Ai_Cf_Model_Of<T> = { value: T; kind: "a" | "b" };
+type Ai_Cf_Model_Op = "eq" | "ne";
+type Ai_Cf_Model_Each<T> = { [K in keyof T]: T[K] | null };
+interface Ai_Cf_Model_Use {
+  each: Ai_Cf_Model_Each<Row>;
+  of: Partial<Ai_Cf_Model_Of<string>>;
+  by: { [Op in Ai_Cf_Model_Op]?: string } | { is: string };
+  kind: Ai_Cf_Model_Of<number>["kind"];
+}
+"#);
+    assert_lines(
+        &out,
+        &[
+            "interface Ai_Cf_Model_Messages_1 {",
+            "  get messages(): arr<AiCfModelMessages1Messages>;",
+            "interface AiCfModelMessages1Messages {",
+            "  get content(): arr<AiCfModelMessages1MessagesContent>;",
+            "interface AiCfModelMessages1MessagesContent {",
+            "  run(options: AiCfModelMessages1Options): AiCfModelMessages1RunReturn throws;",
+            "interface AiCfModelOutputObject {",
+            "  get of(): PartialAiCfModelOfString;",
+            "interface AiCfModelOpMap {",
+            "  get each(): AiCfModelEachRow;",
+            "interface AiCfModelRowsItem {",
+            "enum AiCfModelUseKind {",
+        ],
+    );
+    // The names of the source alone hold a separator.
+    let separated: Vec<&str> = out
+        .lines()
+        .filter_map(|l| {
+            ["interface ", "enum ", "type "]
+                .iter()
+                .find_map(|kind| l.strip_prefix(kind))
+        })
+        .filter_map(|rest| rest.split([' ', '<']).next())
+        .filter(|name| name.contains('_'))
+        .collect();
+    assert_eq!(
+        separated,
+        [
+            "Ai_Cf_Model_Messages_1",
+            "Ai_Cf_Model_Of",
+            "Ai_Cf_Model_Op",
+            "Ai_Cf_Model_Use",
+            "Ai_Cf_Model_Output",
+            "Ai_Cf_Model_Rows",
+        ],
+        "{out}"
+    );
+}
+
+/// A name made up for an owner with a separator is the name of a
+/// declaration, or one made up for another owner, once its words are
+/// joined. The declaration keeps its name, and of two made up, of other
+/// members, the later is numbered.
+#[test]
+fn a_made_up_name_of_a_respelled_owner_takes_no_name_there_is() {
+    let out = ir(r#"
+interface Ai_Cf_X {
+  messages: { a: string };
+  run(options: { seed: number }): { text: string };
+  content: string | { text: string };
+  kind: string | number;
+  list: { id: string }[];
+}
+interface AiCfXMessages { real: string }
+interface AiCfXOptions { real: string }
+interface AiCfXRunReturn { real: string }
+interface AiCfXContent { real: string }
+interface AiCfXKind { real: string }
+type AiCfXList = { real: string };
+
+interface Ai_Cf_Y {
+  messages: { a: string };
+  run(options: { seed: number }): void;
+  content: string | { text: string };
+}
+interface AiCfY {
+  messages: { b: number };
+  run(options: { other: number }): void;
+  content: number | { text: number };
+}
+type Ai_Cf_W = { a: string }[];
+type AiCfW = { b: string }[];
+
+interface Ai_Cf_Z { messages: { a: string } }
+interface AiCfZ { messages: { a: string } }
+"#);
+    assert_lines(
+        &out,
+        &[
+            // Beside the declarations of its names.
+            "  get messages(): AiCfXMessages2;",
+            "  run(options: AiCfXRunOptions): AiCfXRunReturn2 throws;",
+            "  get content(): AiCfXContentKind;",
+            "  AiCfXContentObject(AiCfXContentObject);",
+            "  get kind(): StrOrF64;",
+            "  get list(): arr<AiCfXListItem>;",
+            // Beside the names made up for another owner.
+            "  get messages(): AiCfYMessages;",
+            "  get messages(): AiCfYMessages2;",
+            "  run(options: AiCfYOptions) throws;",
+            "  run(options: AiCfYRunOptions) throws;",
+            "  AiCfYContent(AiCfYContent);",
+            "  AiCfYContentObject(AiCfYContentObject);",
+            "type Ai_Cf_W = arr<AiCfWItem>;",
+            "type AiCfW = arr<AiCfWItem2>;",
+        ],
+    );
+    for declared in [
+        "AiCfXMessages",
+        "AiCfXOptions",
+        "AiCfXRunReturn",
+        "AiCfXContent",
+        "AiCfXKind",
+        "AiCfXList",
+    ] {
+        let line = format!("interface {declared} {{");
+        assert_eq!(out.matches(&line).count(), 1, "{declared} in\n{out}");
+        assert!(
+            out.contains(&format!("{line}\n  @js(object = {{ real = real }})")),
+            "{declared} in\n{out}"
+        );
+    }
+    // The same members under one name are one dictionary, as of one owner.
+    assert_eq!(out.matches("  get messages(): AiCfZMessages;").count(), 2);
+    assert_eq!(out.matches("interface AiCfZMessages").count(), 1);
+}

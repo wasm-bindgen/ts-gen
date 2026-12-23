@@ -2843,6 +2843,12 @@ have:
 * **A part's words** are what its characters that are no letter or digit
   separate, each with a capital first: `deflate-raw` is `DeflateRaw`,
   `node:buffer` is `NodeBuffer`, `text/plain` is `TextPlain`.
+* **An owner is a part**, spelled as any other wherever a name is made
+  for what it holds: the `messages` of an `interface
+  Ai_Cf_Model_Messages_1` are `AiCfModelMessages1Messages`, the element
+  of a `type Ai_Cf_Model_Rows = { … }[]` is `AiCfModelRowsItem`, and
+  `Ai_Cf_Model_Each<Row>` evaluates to `AiCfModelEachRow`. A name made
+  up before is an owner as it is.
 * **A word in capitals is in upper camel case**: `ELEMENT_NODE` is
   `ElementNode`, `UTF-8` is `Utf8`, `x-UA-compatible` is `XUaCompatible`.
   As written, its last capital would read as the first of the next word:
@@ -2904,7 +2910,11 @@ enum TargetMaxCombinedUniformBlocks {
 
 A name that binds JS is never respelled: `ELEMENT_NODE`, `innerHTML` and
 the literals are as the source writes them, and only the names made of
-them are spelled here.
+them are spelled here. Nor does a name made of them take a declaration's:
+beside an `interface AiCfModelMessages`, the `messages` of an `interface
+Ai_Cf_Model` are `AiCfModelMessages2`, as they are beside the `messages`
+of an `interface AiCfModel` with other members, and the declaration
+keeps its name.
 
 Two parts have no boundary a name can show, and read as one word with
 what is before them: a word of one letter after a capital (`x` of an

@@ -13,7 +13,7 @@ use ts_gen_abi::resolve::Context;
 
 use crate::calls::Position;
 use crate::names::{cased, At};
-use crate::naming::Kind;
+use crate::naming::{rustify, Kind};
 use crate::overloads::{Arm, Given};
 use crate::types::{handle, Pos, Unbound};
 use crate::Gen;
@@ -72,9 +72,15 @@ impl<'a> Gen<'a> {
                 n => format!("{letter}{}", n + 1),
             }
         };
+        // A name is free where no parameter in scope is it in Rust.
         let free = |name: &String| {
             let named = self.symbols.resolve(&Path::new([name]), cx).is_some();
-            !named && declared.iter().all(|p| p.name != *name)
+            let is = |other: &str| rustify(Kind::Type, other) == *name;
+            let scope = cx.tparams.iter().copied();
+            !named
+                && !scope
+                    .chain(declared.iter().map(|p| p.name.as_str()))
+                    .any(is)
         };
         let name = (0..)
             .map(letter)
