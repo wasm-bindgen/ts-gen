@@ -1,8 +1,5 @@
 // ts-gen-wasm-bindgen --lib-name callback-interfaces --export callback-interfaces
-// parse (x1) warning: Call signature on `Labelled` is not supported, skipping
 // parse (x1) warning: Call signature on `Identity` is not supported, skipping
-// parse (x1) warning: Call signature on `Visitor` is not supported, skipping
-// parse (x1) warning: Call signature on `Tagged` is not supported, skipping
 ir 1;
 
 module "callback-interfaces" {
@@ -11,20 +8,23 @@ module "callback-interfaces" {
   }
 
   interface Labelled {
-    @js(object = { label = label })
-    new(label: str);
     get label(): str;
     set label(value: str);
+    @js(call)
+    call(count: f64) throws;
   }
 
   interface Tagged {
-    @js(object = { tag = tag })
-    new(tag: str);
     get tag(): str;
     set tag(value: str);
+    @js(call)
+    call(time: f64) throws;
   }
 
-  interface Visitor {}
+  interface Visitor {
+    @js(call)
+    call(node: str, children: arr<Visitor>) throws;
+  }
 
   interface Identity {}
 

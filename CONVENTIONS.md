@@ -27,6 +27,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [Property accessors](#property-accessors)
 * [Variables](#variables)
 * [Indexed access](#indexed-access)
+* [Callable interfaces (`@js(call)`)](#callable-interfaces-jscall)
 * [Constants](#constants)
 * [Naming conversion](#naming-conversion)
 * [JS-name collisions with `js_sys` glob imports](#js-name-collisions-with-js_sys-glob-imports)
@@ -872,6 +873,42 @@ and what it throws bind as a method's do, and a parent's are
   receiver for: the member is skipped with a warning.
 * **`Record`** stays an `Object` of its values: the interface the
   producer declares for it binds nothing.
+
+## Callable interfaces (`@js(call)`)
+
+An `@js(call)` method on a class or interface invokes the JS receiver directly
+(`o(a, b)`) rather than calling a named method (`o.call(a, b)`).
+
+Because `wasm-bindgen` has no direct `callable` attribute and JS Proxies (such
+as Cloudflare Workers RPC loopback stubs) intercept `.call` as a property
+lookup rather than invoking the proxy's `apply` trap, `ts-gen-wasm-bindgen`
+emits an `impl` method that packs its arguments with `Array.of(...)` and
+invokes the receiver through `Reflect.apply(self, undefined, args)`:
+
+```rust
+impl GreeterLoopback {
+    pub fn call_with_opts(&self, opts: &GreeterCallOptions) -> Result<GreeterStub, JsValue> {
+        #[wasm_bindgen]
+        extern "C" {
+            #[wasm_bindgen(js_namespace = Array, js_name = of)]
+            fn __args(opts: &GreeterCallOptions) -> ::js_sys::Array;
+            #[wasm_bindgen(js_namespace = Reflect, js_name = apply, catch)]
+            fn __apply(
+                target: &GreeterLoopback,
+                this_arg: &::wasm_bindgen::JsValue,
+                args: &::js_sys::Array,
+            ) -> Result<GreeterStub, JsValue>;
+        }
+        let __a = __args(opts);
+        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+    }
+}
+```
+
+* Zero-argument calls omit `__args` and pass `&::js_sys::Array::new()`.
+* Variadic call signatures attach `variadic` to `__args`.
+* Overloads, optional parameters, `Promise<T>` returns, and `--fallible` /
+  `try_*` companions follow the same naming and return rules as regular methods.
 
 ## Constants
 

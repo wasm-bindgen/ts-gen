@@ -38,7 +38,7 @@ pub(crate) fn bound(e: &JsEntry) -> bool {
     use JsEntry::*;
     matches!(
         e,
-        Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_) | Index | Delete | Optional
+        Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_) | Index | Delete | Optional | Call
     )
 }
 

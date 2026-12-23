@@ -1223,6 +1223,16 @@ interface Event {
   * No TypeScript declaration states a delete, so no `.d.ts` lowers to
     one: it is for a producer that knows of one, as of a WebIDL
     `deleter`.
+* **Direct call** (`@js(call)`): an imported instance method on a class
+  or interface that invokes its receiver directly as a JS function,
+  `o(a, b)`, rather than looking up a named property (`o.call(a, b)`).
+  * Used for TypeScript call signatures on hybrid callable interfaces
+    (interfaces declaring call signatures alongside other members,
+    `extends`, or multiple call signatures).
+  * The IR name is the producer's (conventionally `call`, or `callInvoke`
+    when the interface already declares a member named `call`), and
+    `call` excludes `name`, `symbol`, `index`, `delete`, `getter` and
+    `setter`.
 * A result of the enclosing type stands for TS `this` results.
 
 ### Generic members in keys

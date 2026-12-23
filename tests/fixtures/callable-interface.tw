@@ -1,0 +1,60 @@
+// ts-gen-wasm-bindgen --lib-name callable-interface --export callable-interface
+ir 1;
+
+module "callable-interface" {
+  interface GreeterProps {
+    @js(object)
+    new();
+    get prefix(): str?;
+    set prefix(value: str);
+  }
+
+  interface GreeterCallOptions {
+    @js(object)
+    new();
+    get props(): GreeterProps?;
+    set props(value: GreeterProps);
+  }
+
+  interface GreeterStub {
+    greet(name: str): future<str>;
+  }
+
+  /// A hybrid callable loopback stub (methods via extends + call signature).
+  interface GreeterLoopback extends GreeterStub {
+    @js(call)
+    call(): GreeterStub throws;
+    @js(call)
+    call(opts: GreeterCallOptions): GreeterStub throws;
+  }
+
+  /// Overloaded call signatures beside a property.
+  interface Formatter {
+    get locale(): str;
+    @js(call)
+    call(value: f64): str throws;
+    @js(call)
+    call(value: str, upper: bool): str throws;
+  }
+
+  /// Variadic call signature beside a method.
+  interface Accumulator {
+    reset() throws;
+    @js(call)
+    call(...parts: arr<str>): f64 throws;
+  }
+
+  /// An interface that already declares a `call` method renames its call signature.
+  interface HasCallMethod {
+    call(tag: str) throws;
+    @js(call)
+    callInvoke(count: f64): str throws;
+  }
+
+  greeterLoopback(): GreeterLoopback throws;
+  formatter(): Formatter throws;
+  accumulator(): Accumulator throws;
+  hasCallMethod(): HasCallMethod throws;
+
+  export { greeterLoopback, formatter, accumulator, hasCallMethod, GreeterProps, GreeterCallOptions, GreeterStub, GreeterLoopback, Formatter, Accumulator, HasCallMethod };
+}

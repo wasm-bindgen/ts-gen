@@ -23,11 +23,35 @@ extern "C" {
     pub fn set_label(this: &Labelled, val: &str);
 }
 impl Labelled {
-    #[doc = " Construct a new [`Labelled`]."]
-    pub fn new(label: &str) -> Labelled {
-        let inner: Labelled = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_label(label);
-        inner
+    pub fn call(&self, count: f64) {
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = Array , js_name = of)]
+            fn __args(count: f64) -> ::js_sys::Array;
+            # [wasm_bindgen (js_namespace = Reflect , js_name = apply)]
+            fn __apply(
+                target: &Labelled,
+                this_arg: &::wasm_bindgen::JsValue,
+                args: &::js_sys::Array,
+            );
+        }
+        let __a = __args(count);
+        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+    }
+    pub fn try_call(&self, count: f64) -> Result<(), JsValue> {
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = Array , js_name = of)]
+            fn __args(count: f64) -> ::js_sys::Array;
+            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
+            fn __apply(
+                target: &Labelled,
+                this_arg: &::wasm_bindgen::JsValue,
+                args: &::js_sys::Array,
+            ) -> Result<(), JsValue>;
+        }
+        let __a = __args(count);
+        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
     }
 }
 #[wasm_bindgen(module = "callback-interfaces")]
@@ -41,11 +65,31 @@ extern "C" {
     pub fn set_tag(this: &Tagged, val: &str);
 }
 impl Tagged {
-    #[doc = " Construct a new [`Tagged`]."]
-    pub fn new(tag: &str) -> Tagged {
-        let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_tag(tag);
-        inner
+    pub fn call(&self, time: f64) {
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = Array , js_name = of)]
+            fn __args(time: f64) -> ::js_sys::Array;
+            # [wasm_bindgen (js_namespace = Reflect , js_name = apply)]
+            fn __apply(target: &Tagged, this_arg: &::wasm_bindgen::JsValue, args: &::js_sys::Array);
+        }
+        let __a = __args(time);
+        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+    }
+    pub fn try_call(&self, time: f64) -> Result<(), JsValue> {
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = Array , js_name = of)]
+            fn __args(time: f64) -> ::js_sys::Array;
+            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
+            fn __apply(
+                target: &Tagged,
+                this_arg: &::wasm_bindgen::JsValue,
+                args: &::js_sys::Array,
+            ) -> Result<(), JsValue>;
+        }
+        let __a = __args(time);
+        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
     }
 }
 #[wasm_bindgen(module = "callback-interfaces")]
@@ -53,6 +97,38 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Visitor;
+}
+impl Visitor {
+    pub fn call(&self, node: &str, children: &[Visitor]) {
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = Array , js_name = of)]
+            fn __args(node: &str, children: &[Visitor]) -> ::js_sys::Array;
+            # [wasm_bindgen (js_namespace = Reflect , js_name = apply)]
+            fn __apply(
+                target: &Visitor,
+                this_arg: &::wasm_bindgen::JsValue,
+                args: &::js_sys::Array,
+            );
+        }
+        let __a = __args(node, children);
+        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+    }
+    pub fn try_call(&self, node: &str, children: &[Visitor]) -> Result<(), JsValue> {
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = Array , js_name = of)]
+            fn __args(node: &str, children: &[Visitor]) -> ::js_sys::Array;
+            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
+            fn __apply(
+                target: &Visitor,
+                this_arg: &::wasm_bindgen::JsValue,
+                args: &::js_sys::Array,
+            ) -> Result<(), JsValue>;
+        }
+        let __a = __args(node, children);
+        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+    }
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {

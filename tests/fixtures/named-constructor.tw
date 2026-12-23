@@ -1,5 +1,4 @@
 // ts-gen-wasm-bindgen
-// parse (x1) warning: Call signature on `CodecConstructor` is not supported, skipping
 // parse (x1) warning: Construct signature on `Factory` is not a class constructor, skipping
 ir 1;
 with std;

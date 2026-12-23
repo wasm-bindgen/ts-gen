@@ -285,11 +285,13 @@ impl<'a> Gen<'a> {
                 ret: f.ret,
                 asyncness: f.asyncness,
                 private: matches!(owner, Owner::Type { private: true, .. }),
-                call: match (owner, method) {
-                    (Owner::Free, _) => Call::Free,
-                    (_, true) => Call::Method,
-                    (_, false) => Call::Static,
+                call: match (owner, method, m.is_call()) {
+                    (Owner::Free, _, _) => Call::Free,
+                    (_, true, true) => Call::Apply,
+                    (_, true, false) => Call::Method,
+                    (_, false, _) => Call::Static,
                 },
+                mono: self.options.experimental_generic_mono,
                 read,
             };
             let twin = self.keyed_twin(v, owner, &described, generic, cx, at);
@@ -361,10 +363,11 @@ impl<'a> Gen<'a> {
             Some(_) => return Err("element access of no one key".into()),
             None => None,
         };
+        let is_call = m.is_call();
         // The JS name a binding named `name` states, if it must.
         let stated = |name: &str| {
             let named = wrapped || needs_js_name(&fn_ident(name), js);
-            (named && indexing.is_none()).then_some(js)
+            (named && indexing.is_none() && !is_call).then_some(js)
         };
         let (instance, statics) = match owner {
             Owner::Type {
@@ -515,7 +518,7 @@ impl<'a> Gen<'a> {
                 // `toString()` is `Display`, which `ToString` reads: only
                 // the catching binding stands, `Display` calling it.
                 let display = !m.is_static && v.args.is_empty() && m.result == Type::Str;
-                let display = display && indexing.is_none();
+                let display = display && indexing.is_none() && !is_call;
                 if let (true, "toString", Owner::Type { path, .. }) = (display, js, owner) {
                     let read = &values[0].1;
                     bound.retain(|(_, value)| !std::ptr::eq(*value, read));
@@ -736,6 +739,7 @@ fn js_entry(e: &JsEntry) -> &'static str {
         JsEntry::Getter => "getter",
         JsEntry::Setter => "setter",
         JsEntry::Optional => "optional",
+        JsEntry::Call => "call",
     }
 }
 

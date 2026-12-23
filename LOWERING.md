@@ -1228,45 +1228,33 @@ with "Call signatures on a class static side are not supported".
 
 That is said of the whole interface, once its declarations have merged,
 in one file or several. A signature declared again is one signature
-where the two are identical, whatever their parameters are named. A
-call signature beside anything else is dropped with a warning, and the
-interface stays the interface of what else it declares:
+where the two are identical, whatever their parameters are named.
+
+When a call signature stands beside anything else—other members,
+construct signatures, a second call signature, `extends`, an inherited
+function-type parent, or a self-referential cycle that prevents turning
+the interface into a function type alias—the interface stays a
+class-like interface and each call signature lowers to an `@js(call)`
+instance method named `call` (or `callInvoke` if the interface already
+declares a member named `call`):
 
 * beside another member, a construct signature or a second call
-  signature (overloads, which one function type can't spell), declared
-  in the same block or in another. As for any interface declared in
-  blocks, the first says how the whole is classified: `interface F {
-  (x: number): void }` before `interface F { label: string }` has no
-  object constructor, and after it has `new(label: str)`;
+  signature (overloads), declared in the same block or in another;
 * on an interface that `extends` another;
-* inherited from a function type. An interface that extends one, an
-  interface of one call signature or an alias written as a function
-  type, has that call signature beside what else it is, so the parent is
-  dropped with the warning: `interface Ext extends FrameRequestCallback
-  { tag: string }` is the dictionary of `tag`, and with no member of its
-  own the empty interface. An intersection with an interface of one call
-  signature is hoisted as the interface extending it
-  ([Intersections](#intersections)), and reads the same way: `type
-  Tagged = FrameRequestCallback & { tag: string }` is the dictionary of
-  `tag`. With an alias written as a function type it isn't hoisted, and
-  [reads as the function type alone](#intersections-take-their-most-specific-member);
-* with type parameters of its own (`<T>(x: T): T`), which an alias of a
-  function type has nowhere to declare;
-* reaching its own interface, in its own types or through the aliases
-  they name: `interface Visitor { (node: string, children: Visitor[]):
-  void }`, or `interface Ping { (pong: Pong): void }` beside `interface
-  Pong { (ping: Ping): void }`. A class or another interface between
-  ends the cycle, being a type of its own, unless an indexed access
-  reads a member of it: `interface Handler { (next: Ctx["next"]): void
-  }` reaches itself where `Ctx` has `next: Handler`. The check is of
-  what is written, so it also skips what an inline object type, a union
-  alias or a `keyof` would have kept apart. A recursive alias of a function type is
-  valid IR ([IR.md §3](IR.md#type-aliases)), and it is what `type Next =
-  (next: Next) => void` lowers to, but the Rust generator has no spelling
-  for one yet: a Rust type alias can't name itself, so that alias
-  generates Rust that doesn't compile. An interface isn't made one until
-  it does;
-* on an interface that a class, or the class of a
+* inherited from a function type: `interface Ext extends
+  FrameRequestCallback { tag: string }` and `type Tagged =
+  FrameRequestCallback & { tag: string }` drop the function-type parent
+  and carry its call signature as an `@js(call)` method on the
+  interface;
+* reaching its own interface (`interface Visitor { (node: string,
+  children: Visitor[]): void }`): stays an interface with `@js(call)`
+  because a Rust type alias cannot name itself.
+
+Call signatures are still skipped with a warning when they have:
+
+* type parameters of their own (`<T>(x: T): T`);
+* a class as their owner (either a class static side or an interface a
+  class merges as its instance side).
   [constructor `var`](#var-x--new-t--patterns), takes as its instance
   side, and on a static side, with a construct signature beside it or
   without.

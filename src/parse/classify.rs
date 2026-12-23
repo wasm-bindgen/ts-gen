@@ -38,9 +38,8 @@ pub(crate) fn function_interfaces(gctx: &mut GlobalContext, roots: &[TypeId]) {
         let TypeKind::Interface(iface) = &mut decl.kind else {
             continue;
         };
-        let mut call = std::mem::take(&mut iface.call);
         if functions.contains(&id) {
-            let call = call.remove(0);
+            let call = iface.call.remove(0);
             let alias = TypeAliasDecl {
                 name: iface.name.clone(),
                 type_params: std::mem::take(&mut iface.type_params),
@@ -52,32 +51,47 @@ pub(crate) fn function_interfaces(gctx: &mut GlobalContext, roots: &[TypeId]) {
             decl.doc = decl.doc.take().or(call.doc);
             continue;
         }
-        let name = iface.name.clone();
-        for _ in call {
-            crate::parse::members::skip_call_signature(&name, &mut gctx.diagnostics);
+        if !iface.call.is_empty() {
+            iface.classification = InterfaceClassification::ClassLike;
         }
     }
     for id in ids {
-        let (name, parents): (&str, Vec<&Heritage>) = match &gctx.get_type(id).kind {
-            TypeKind::Interface(i) => (&i.name, i.extends.iter().collect()),
-            TypeKind::Class(c) => (&c.name, c.extends.iter().collect()),
+        let (name, parents): (String, Vec<Heritage>) = match &gctx.get_type(id).kind {
+            TypeKind::Interface(i) => (i.name.clone(), i.extends.clone()),
+            TypeKind::Class(c) => (c.name.clone(), c.extends.clone()),
             _ => continue,
         };
-        let inherited: Vec<bool> = parents
+        let inherited: Vec<Option<FunctionSig>> = parents
             .iter()
-            .map(|parent| is_function_type(gctx, parent))
+            .map(|parent| inherited_function_sig(gctx, parent))
             .collect();
-        if !inherited.contains(&true) {
+        if !inherited.iter().any(Option::is_some) {
             continue;
         }
-        let name = name.to_string();
-        let mut inherited = inherited.into_iter();
         match &mut gctx.get_type_mut(id).kind {
-            TypeKind::Interface(i) => i.extends.retain(|_| !inherited.next().unwrap()),
-            TypeKind::Class(c) => c.extends.retain(|_| !inherited.next().unwrap()),
+            TypeKind::Interface(i) => {
+                let mut iter = inherited.into_iter();
+                i.extends.retain(|_| {
+                    if let Some(sig) = iter.next().unwrap() {
+                        if !i.call.iter().any(|c| c.sig.is_identical(&sig)) {
+                            i.call.push(CallSignature { sig, doc: None });
+                        }
+                        false
+                    } else {
+                        true
+                    }
+                });
+                if !i.call.is_empty() {
+                    i.classification = InterfaceClassification::ClassLike;
+                }
+            }
+            TypeKind::Class(c) => {
+                let mut iter = inherited.into_iter();
+                c.extends.retain(|_| iter.next().unwrap().is_none());
+                crate::parse::members::skip_call_signature(&name, &mut gctx.diagnostics);
+            }
             _ => unreachable!(),
         }
-        crate::parse::members::skip_call_signature(&name, &mut gctx.diagnostics);
     }
 }
 
@@ -155,22 +169,23 @@ fn reaches_itself(gctx: &GlobalContext, start: TypeId, alone: &HashSet<TypeId>) 
     found
 }
 
-/// Whether `parent` names a function type, through any aliases of it.
-fn is_function_type(gctx: &GlobalContext, parent: &Heritage) -> bool {
+/// The function signature `parent` names, through any aliases of it.
+fn inherited_function_sig(gctx: &GlobalContext, parent: &Heritage) -> Option<FunctionSig> {
     let mut seen = HashSet::new();
     let (mut ty, mut scope) = (&parent.type_ref, parent.scope);
     loop {
         let TypeRef::Reference { segments, .. } = ty else {
-            return matches!(ty, TypeRef::Function(_));
+            return match ty {
+                TypeRef::Function(sig) => Some(sig.clone()),
+                _ => None,
+            };
         };
-        let Some(id) = gctx.resolve_path(scope, &segments.join(".")) else {
-            return false;
-        };
+        let id = gctx.resolve_path(scope, &segments.join("."))?;
         let TypeKind::TypeAlias(alias) = &gctx.get_type(id).kind else {
-            return false;
+            return None;
         };
         if !seen.insert(id) {
-            return false;
+            return None;
         }
         (ty, scope) = (&alias.target, alias.body_scope);
     }
@@ -622,7 +637,7 @@ mod tests {
     }
 
     #[test]
-    fn call_signature_beside_anything_else_is_skipped() {
+    fn call_signature_beside_anything_else_stays_on_interface() {
         let (module, gctx) = parsed(
             "interface Mixed { (x: number): void; label: string; }
              interface Overloaded { (x: number): void; (x: string): void; }
@@ -633,25 +648,22 @@ mod tests {
              interface Twice { (x: number): void; }
              interface Twice { (x: string): void; }",
         );
-        for name in ["Mixed", "Overloaded", "Extending", "Split", "Twice"] {
-            assert!(
-                matches!(kind(&module, &gctx, name), TypeKind::Interface(_)),
+        for (name, count) in [
+            ("Mixed", 1),
+            ("Overloaded", 2),
+            ("Extending", 1),
+            ("Split", 1),
+            ("Twice", 2),
+        ] {
+            let iface = interface(&module, &gctx, name);
+            assert_eq!(iface.call.len(), count, "{name}");
+            assert_eq!(
+                iface.classification,
+                InterfaceClassification::ClassLike,
                 "{name}"
             );
         }
-        let warning = |name: &str| format!("Call signature on `{name}` is not supported, skipping");
-        assert_eq!(
-            call_warnings(&gctx),
-            [
-                warning("Mixed"),
-                warning("Overloaded"),
-                warning("Overloaded"),
-                warning("Extending"),
-                warning("Split"),
-                warning("Twice"),
-                warning("Twice"),
-            ]
-        );
+        assert!(call_warnings(&gctx).is_empty());
     }
 
     fn skipped(names: &[&str]) -> Vec<String> {
@@ -668,9 +680,9 @@ mod tests {
         }
     }
 
-    // A Rust type alias can't name itself, so the interface stays one.
+    // A Rust type alias can't name itself, so the interface stays one with its call signature.
     #[test]
-    fn call_signature_that_reaches_its_interface_is_skipped() {
+    fn call_signature_that_reaches_its_interface_stays_interface() {
         let (module, gctx) = parsed(
             "interface Visitor { (node: string, children: Visitor[]): void; }
              interface Chain { (sel: string): Chain; }
@@ -683,17 +695,23 @@ mod tests {
         );
         let recursive = ["Visitor", "Chain", "Ping", "Pong", "Through"];
         for name in recursive {
-            assert!(interface(&module, &gctx, name).members.is_empty());
+            let iface = interface(&module, &gctx, name);
+            assert_eq!(iface.call.len(), 1, "{name}");
+            assert_eq!(
+                iface.classification,
+                InterfaceClassification::ClassLike,
+                "{name}"
+            );
         }
         // An interface between is a type of its own, which ends the cycle.
         function_alias(&module, &gctx, "Plain");
-        assert_eq!(call_warnings(&gctx), skipped(&recursive));
+        assert!(call_warnings(&gctx).is_empty());
     }
 
     // An indexed access is the type of a member, so it reaches what the
     // members of its object do.
     #[test]
-    fn call_signature_that_reaches_its_interface_by_a_member_is_skipped() {
+    fn call_signature_that_reaches_its_interface_by_a_member_stays_interface() {
         let (module, gctx) = parsed(
             "interface Ctx { next: Handler; }
              interface Handler { (ctx: Ctx, next: Ctx['next']): void; }
@@ -709,10 +727,16 @@ mod tests {
         );
         let recursive = ["Handler", "Done", "Listener", "Up"];
         for name in recursive {
-            assert!(interface(&module, &gctx, name).members.is_empty());
+            let iface = interface(&module, &gctx, name);
+            assert_eq!(iface.call.len(), 1, "{name}");
+            assert_eq!(
+                iface.classification,
+                InterfaceClassification::ClassLike,
+                "{name}"
+            );
         }
         function_alias(&module, &gctx, "Free");
-        assert_eq!(call_warnings(&gctx), skipped(&recursive));
+        assert!(call_warnings(&gctx).is_empty());
     }
 
     // Nothing binds the parameters a call signature declares.
@@ -728,10 +752,10 @@ mod tests {
         assert_eq!(call_warnings(&gctx), skipped(&["Id", "Lit"]));
     }
 
-    // What extends a function type has its call signature beside what
-    // else it is, so the parent goes as the signature would.
+    // What extends a function type copies its call signature onto the
+    // interface and drops the function-type parent.
     #[test]
-    fn inherited_call_signature_is_skipped() {
+    fn inherited_call_signature_moves_onto_interface() {
         let (module, gctx) = parsed(
             "interface Ev {}
              interface F { (e: Ev): void; }
@@ -751,20 +775,19 @@ mod tests {
                 .map(|h| h.type_ref.format_ts())
                 .collect()
         };
-        for name in ["Ext", "ExtWritten", "Tagged"] {
+        for name in ["Ext", "ExtOnly", "ExtWritten", "Tagged"] {
             assert!(parents(name).is_empty(), "{name}");
+            let iface = interface(&module, &gctx, name);
+            assert_eq!(iface.call.len(), 1, "{name}");
             assert_eq!(
-                interface(&module, &gctx, name).classification,
-                InterfaceClassification::Dictionary,
+                iface.classification,
+                InterfaceClassification::ClassLike,
                 "{name}"
             );
         }
-        assert!(parents("ExtOnly").is_empty());
         assert_eq!(parents("Kept"), ["Base"]);
-        assert_eq!(
-            call_warnings(&gctx),
-            skipped(&["Ext", "ExtOnly", "ExtWritten", "Tagged", "Kept"])
-        );
+        assert_eq!(interface(&module, &gctx, "Kept").call.len(), 1);
+        assert!(call_warnings(&gctx).is_empty());
     }
 
     // TypeScript reads identical signatures as one, whatever a parameter
@@ -870,13 +893,9 @@ mod tests {
         let (module, gctx) = result.unwrap();
         function_alias(&module, &gctx, "Lone");
         function_alias(&module, &gctx, "Same");
-        assert!(matches!(
-            kind(&module, &gctx, "Grown"),
-            TypeKind::Interface(_)
-        ));
-        assert_eq!(
-            call_warnings(&gctx),
-            ["Call signature on `Grown` is not supported, skipping"]
-        );
+        let grown = interface(&module, &gctx, "Grown");
+        assert_eq!(grown.call.len(), 1);
+        assert_eq!(grown.classification, InterfaceClassification::ClassLike);
+        assert!(call_warnings(&gctx).is_empty());
     }
 }

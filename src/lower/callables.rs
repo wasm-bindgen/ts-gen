@@ -771,6 +771,37 @@ impl<'a> Lowerer<'a> {
         for m in &i.members {
             self.member(m, &i.members, &cx, &mut out);
         }
+        if !i.call.is_empty() {
+            let has_call_member = i.members.iter().any(|m| match m {
+                Member::Method(m) => m.name == "call" || m.js_name == "call",
+                Member::Getter(g) => g.js_name == "call",
+                Member::Setter(s) => s.js_name == "call",
+                _ => false,
+            });
+            let call_name = if has_call_member {
+                "callInvoke"
+            } else {
+                "call"
+            };
+            for c in &i.call {
+                let method = Member::Method(crate::ir::MethodMember {
+                    name: call_name.into(),
+                    js_name: call_name.into(),
+                    type_params: Vec::new(),
+                    params: c.sig.params.clone(),
+                    return_type: (*c.sig.return_type).clone(),
+                    optional: false,
+                    doc: c.doc.clone(),
+                    throws: Throws::default(),
+                    body_scope: i.body_scope,
+                });
+                let before = out.len();
+                self.member(&method, &[], &cx, &mut out);
+                for o in &mut out[before..] {
+                    o.member.meta.attrs.js.push(abi::JsEntry::Call);
+                }
+            }
+        }
         for m in self.symbol_members(id, &i.js_name) {
             self.member(&m, &[], &cx, &mut out);
         }
@@ -1177,6 +1208,9 @@ impl<'a> Lowerer<'a> {
         let TypeKind::Interface(i) = &self.gctx.get_type(id).kind else {
             return false;
         };
+        if !i.call.is_empty() {
+            return false;
+        }
         match i.classification {
             InterfaceClassification::Dictionary => !self.under_class_like(id, depth),
             _ if !i.members.is_empty() || i.extends.is_empty() || depth > 16 => false,
@@ -1208,7 +1242,9 @@ impl<'a> Lowerer<'a> {
                                 Member::Getter(_) | Member::Setter(_) | Member::IndexSignature(_)
                             )
                         };
-                        !parent.members.iter().all(plain) || self.under_class_like(p, depth + 1)
+                        !parent.call.is_empty()
+                            || !parent.members.iter().all(plain)
+                            || self.under_class_like(p, depth + 1)
                     }
                     _ => false,
                 })
