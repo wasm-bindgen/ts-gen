@@ -12,7 +12,7 @@ use ts_gen_abi::key::{self, Keys, Role};
 use ts_gen_abi::layout::{self, Layouts, Signature};
 use ts_gen_abi::profile::{Profile, Results};
 use ts_gen_abi::resolve::Location;
-use ts_gen_abi::{json, text, union};
+use ts_gen_abi::{json, mangle, text, union};
 use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
@@ -344,11 +344,20 @@ pub(crate) fn refusal(message: String, input: &str) -> Result<Outcome, Failure> 
 }
 
 /// The export a "must export" error of the bridge asks the language for.
-fn asked(e: &Error) -> Option<&str> {
+/// Under `mangle` the error gives its symbol too, which reads back as it
+/// (§19).
+fn asked(e: &Error, profile: &Profile) -> Option<String> {
     let Error::Module(m) = e else {
         return None;
     };
-    m.strip_prefix("it must export `")?.strip_suffix('`')
+    let named = m.strip_prefix("it must export `")?;
+    match &profile.mangle {
+        None => named.strip_suffix('`').map(Into::into),
+        Some(_) => {
+            let (name, symbol) = named.strip_suffix("`)")?.rsplit_once("` (`")?;
+            mangle::export_of(symbol).filter(|read| read == name)
+        }
+    }
 }
 
 /// How far a valid IR got.
@@ -399,8 +408,8 @@ fn bridged(ir: &Ir, profile: &Profile, mono: bool) -> Result<Outcome, Failure> {
             Ok(b) => break b,
             Err(Error::Unsupported(m)) => return refusal(m, &input),
             Err(e) if limit(profile, &e.to_string()) => return Ok(Outcome::Limit),
-            Err(e) => match asked(&e) {
-                Some(name) if !exports.iter().any(|x| x == name) => exports.push(name.into()),
+            Err(e) => match asked(&e, profile) {
+                Some(name) if !exports.contains(&name) => exports.push(name),
                 _ => {
                     return Err(Failure::new(
                         format!("a valid IR has no bridge\n{e}"),

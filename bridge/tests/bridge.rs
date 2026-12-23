@@ -7,6 +7,10 @@
 //! every IR member (and each `protocol` line) and re-exports it as
 //! `call:<key>` (`call:<group>:<name>` for protocol imports), over the counting runtime in `tests/runtime.wat`.
 //!
+//! Each fixture runs again as its mangled twin (`mangled::<name>`): the
+//! same language module with its imports and exports renamed as
+//! `mangle = env` has them (IR.md §19), under the same `test.mjs`.
+//!
 //! The generated glue and bridge module are snapshots under
 //! `tests/snapshots/<name>.{js,wat}` (`BLESS=1` rewrites them). Then Node
 //! 26+ runs `test.mjs` next to the generated files. Without Node the
@@ -731,6 +735,86 @@ fn same(path: &Path, got: &str) {
     }
 }
 
+/// The language module as `mangle` has it (§19): every import but the
+/// tests' own (`test:`) in the one module under its symbol, and every
+/// export but the memory under its symbol. With `aliased` an export keeps
+/// its name too, for the test to read, which the glue doesn't ([`ONLY`]).
+/// Without, only the tests' own (`call:`, `test:`, `tag:`) do, unmangled,
+/// and the tests' own imports are of the one module too, as an embedder's.
+fn mangled(wasm: &[u8], profile: &Profile, aliased: bool) -> Vec<u8> {
+    use wasm_encoder::reencode::{Error, Reencode};
+    struct Mangle<'a>(&'a Profile, bool);
+    impl Reencode for Mangle<'_> {
+        type Error = std::convert::Infallible;
+
+        fn parse_import_section(
+            &mut self,
+            imports: &mut wasm_encoder::ImportSection,
+            section: wasmparser::ImportSectionReader<'_>,
+        ) -> Result<(), Error<Self::Error>> {
+            for i in section.into_imports() {
+                let i = i?;
+                let ty = self.entity_type(i.ty)?;
+                let module = self.0.mangle.as_deref().unwrap();
+                match i.module.starts_with("test:") {
+                    true if self.1 => imports.import(i.module, i.name, ty),
+                    true => imports.import(module, i.name, ty),
+                    false => {
+                        let to = self.0.import(i.module, i.name);
+                        imports.import(&to.module, &to.name, ty)
+                    }
+                };
+            }
+            Ok(())
+        }
+
+        fn parse_export(
+            &mut self,
+            exports: &mut wasm_encoder::ExportSection,
+            e: wasmparser::Export<'_>,
+        ) -> Result<(), Error<Self::Error>> {
+            let kind = self.export_kind(e.kind)?;
+            let index = self.external_index(e.kind, e.index)?;
+            let own = ["call:", "test:", "tag:"]
+                .iter()
+                .any(|p| e.name.starts_with(p));
+            if e.kind == wasmparser::ExternalKind::Memory {
+                exports.export(e.name, kind, index);
+                return Ok(());
+            }
+            if self.1 || own {
+                exports.export(e.name, kind, index);
+            }
+            if self.1 || !own {
+                exports.export(&self.0.export(e.name), kind, index);
+            }
+            Ok(())
+        }
+    }
+    let mut module = wasm_encoder::Module::new();
+    Mangle(profile, aliased)
+        .parse_core_module(&mut module, wasmparser::Parser::new(0), wasm)
+        .unwrap_or_else(|e| panic!("mangling the language module: {e}"));
+    module.finish()
+}
+
+/// A twin's glue reads the language's exports through this, so one it
+/// reads by a name that isn't its symbol fails the test.
+const ONLY: &str = r#"
+function $only(exports) {
+  return new Proxy(exports, {
+    get(target, name) {
+      const value = target[name];
+      const symbol = typeof name !== "string" || name.startsWith("twx__");
+      if (value !== undefined && !symbol && !(value instanceof WebAssembly.Memory)) {
+        throw new Error(`the glue read the export \`${name}\` unmangled`);
+      }
+      return value;
+    },
+  });
+}
+"#;
+
 /// The fixture `name`, then those it takes what it lacks from, nearest
 /// first: its `base`'s.
 fn lineage(name: &str) -> Vec<PathBuf> {
@@ -751,16 +835,28 @@ fn read_ir(dirs: &[PathBuf]) -> Ir {
 }
 
 fn fixture(name: &str) {
+    run(name, false);
+}
+
+/// The fixture over its language module as `mangle = env` has it.
+fn twin(name: &str) {
+    run(name, true);
+}
+
+fn run(name: &str, twin: bool) {
     let dirs = lineage(name);
     let read = |f: &str| {
         dirs.iter()
             .find_map(|d| std::fs::read_to_string(d.join(f)).ok())
     };
     let ir = read_ir(&dirs);
-    let profile = match read("profile") {
+    let mut profile = match read("profile") {
         Some(p) => Profile::parse(&p).unwrap_or_else(|e| panic!("profile: {e}")),
         None => Profile::all_linear(),
     };
+    if twin && profile.mangle.is_some() {
+        return;
+    }
     let libs: Vec<Ir> = read("lib.ts")
         .map(|l| text::parse(&l).unwrap_or_else(|e| panic!("lib.ts: {e}")))
         .into_iter()
@@ -784,16 +880,30 @@ fn fixture(name: &str) {
         None => lang_src,
     };
     let lang = wat::parse_str(&lang_src).unwrap_or_else(|e| panic!("lang.wat: {e}\n{lang_src}"));
+    let lang = match (&profile.mangle, twin) {
+        (Some(_), _) => mangled(&lang, &profile, false),
+        (None, true) => {
+            profile.mangle = Some("env".into());
+            mangled(&lang, &profile, true)
+        }
+        (None, false) => lang,
+    };
     let opts = ts_gen_bridge::Options {
         factory: read("factory").is_some(),
     };
     let bridge = ts_gen_bridge::generate_opts(&ir, &libs, &profile, &lang, opts)
         .unwrap_or_else(|e| panic!("{name}: {e}"));
-    snapshot(name, "js", &bridge.js);
-    snapshot(name, "wat", &bridge.wat);
-    if !bridge.warnings.is_empty() {
-        snapshot(name, "warnings", &(bridge.warnings.join("\n") + "\n"));
-    }
+    let name = &match twin {
+        true => format!("{name}-mangled"),
+        false => {
+            snapshot(name, "js", &bridge.js);
+            snapshot(name, "wat", &bridge.wat);
+            if !bridge.warnings.is_empty() {
+                snapshot(name, "warnings", &(bridge.warnings.join("\n") + "\n"));
+            }
+            name.to_string()
+        }
+    };
 
     let Some(node) = node() else {
         if std::env::var("CI").is_ok() {
@@ -820,6 +930,13 @@ fn fixture(name: &str) {
     let js = match read("introspect") {
         Some(_) => bridge.js.replace("let $B = null;", "export let $B = null;"),
         None => bridge.js.clone(),
+    };
+    let js = match twin {
+        true => {
+            assert!(js.contains("$X = instance.exports;"), "{name}");
+            js.replace("instance.exports", "$only(instance.exports)") + ONLY
+        }
+        false => js,
     };
     std::fs::write(out.join("bridge.js"), &js).unwrap();
     let wasm = match read("introspect") {
@@ -869,6 +986,15 @@ macro_rules! fixtures {
                 fixture($dir);
             }
         )*
+
+        mod mangled {
+            $(
+                #[test]
+                fn $name() {
+                    super::twin($dir);
+                }
+            )*
+        }
     };
 }
 
@@ -893,6 +1019,7 @@ fixtures! {
     all_gc => "all-gc",
     gc_wtf16 => "gc-wtf16",
     renames => "renames",
+    mangle => "mangle",
     js_names => "js-names",
     host_str => "host-str",
     handles => "handles",
@@ -1060,6 +1187,88 @@ fn ignores_embedder_imports_it_cannot_type() {
         e.contains("(\"tw:js/global\", \"f()\"): language module: the heap type"),
         "{e}"
     );
+}
+
+/// Under `mangle` (§19) the bridge provides the one module's symbols
+/// alone, and reads no export that isn't one but the memory.
+#[test]
+fn a_mangled_module_has_only_symbols() {
+    let ir = text::parse("ir 1;\nclass C { f(v: str): u32; }").unwrap();
+    let p = Profile::parse("mangle = env").unwrap();
+    let f = "(func (param externref i32 i32) (result i32))";
+    let key = "twi__tw_3ajs_2fglobal__C_23f_28str_29";
+    let exports = "(memory (export \"memory\") 1) \
+         (func (export \"twx__tw_3arealloc\") (param i32 i32 i32 i32) (result i32) unreachable) \
+         (func (export \"twx__tw_3afree\") (param i32 i32 i32))";
+    let err = |body: &str| {
+        let lang = wat::parse_str(format!("(module {body})")).unwrap();
+        match ts_gen_bridge::generate(&ir, &p, &lang) {
+            Ok(_) => String::new(),
+            Err(e) => e.to_string(),
+        }
+    };
+    let import = |module: &str, name: &str| format!("(import \"{module}\" \"{name}\" {f})");
+    assert_eq!(err(&format!("{} {exports}", import("env", key))), "");
+    // The embedder's are of its own modules, or no symbols.
+    let embedder = "(import \"js_code\" \"f\" (func)) \
+         (import \"env\" \"host_log\" (func (param i32))) \
+         (import \"env\" \"__stack_pointer\" (global (mut i32)))";
+    assert_eq!(
+        err(&format!("{embedder} {} {exports}", import("env", key))),
+        ""
+    );
+    // The memory is never a symbol, whatever it is renamed to.
+    let renamed = Profile::parse("rename.memory = twx__mem, mangle = env").unwrap();
+    let lang = format!(
+        "(module {} {})",
+        import("env", key),
+        exports.replace("\"memory\"", "\"twx__mem\"")
+    );
+    let lang = wat::parse_str(lang).unwrap();
+    if let Err(e) = ts_gen_bridge::generate(&ir, &renamed, &lang) {
+        panic!("{e}");
+    }
+    for (body, want) in [
+        (
+            import("env", "twi__tw_3Ajs_2fglobal__C_23f_28str_29"),
+            "(\"env\", \"twi__tw_3Ajs_2fglobal__C_23f_28str_29\"): not a mangled import",
+        ),
+        (
+            import("tw:js/global", "C#f(str)"),
+            "(\"tw:js/global\", \"C#f(str)\"): under `mangle = env` the language imports it as (\"env\", \"twi__tw_3ajs_2fglobal__C_23f_28str_29\")",
+        ),
+        (
+            import("env", "twi__js_5fcode__f"),
+            "(\"js_code\", \"f\"): no IR member or protocol operation is of this module",
+        ),
+        (
+            import("env", "twi__tw_3ajs_2fglobal__C_23g_28_29"),
+            "(\"tw:js/global\", \"C#g()\"): no IR member or protocol operation",
+        ),
+        (
+            format!("{} {exports} (func (export \"twx__a-b\"))", import("env", key)),
+            "the export `twx__a-b`: not a mangled export",
+        ),
+        (
+            format!(
+                "{} {}",
+                import("env", key),
+                exports.replace("twx__tw_3afree", "tw:free")
+            ),
+            "it must export `tw:free` (`twx__tw_3afree`)",
+        ),
+        (
+            format!(
+                "{} {}",
+                import("env", key),
+                exports.replace("\"memory\"", "\"twx__memory\"")
+            ),
+            "it must export `memory` (Memory)",
+        ),
+    ] {
+        let e = err(&body);
+        assert!(e.contains(want), "{e}");
+    }
 }
 
 #[test]
@@ -1741,7 +1950,7 @@ fn the_lowered_json_names_what_the_bridge_takes() {
             m += &format!(
                 "  (import {} {} (func{}))\n",
                 wat_str(json_str(&j, &format!("{at}.module"))),
-                wat_str(json_str(&j, &format!("{at}.key"))),
+                wat_str(json_str(&j, &format!("{at}.symbol"))),
                 json_sig(json_at(&j, &format!("{at}.sig.core")))
             );
         }
@@ -1759,7 +1968,7 @@ fn the_lowered_json_names_what_the_bridge_takes() {
         let drop = protocol::drop_export(json_str(&j, &format!("{cb}.fn")));
         m += &format!(
             "  (func (export {}) (param i32) unreachable))\n",
-            wat_str(p.name(&drop))
+            wat_str(&p.export(p.name(&drop)))
         );
         m
     };
@@ -1784,6 +1993,22 @@ fn the_lowered_json_names_what_the_bridge_takes() {
         .unwrap()
         .to_string();
     assert!(e.contains("no IR member or protocol operation"), "{e}");
+    // Under `mangle` (§19) each is the symbol, of the renamed name.
+    let mangled = Profile::parse(&format!("all-linear, {renames}, mangle = host")).unwrap();
+    let written = module(&mangled);
+    for name in [
+        "\"host\" \"twi__env__f_28fn_28u8_29_29\"",
+        "\"host\" \"twi__my_3abox__fn_28u8_29\"",
+        "\"host\" \"twi__my_3acall__fn_28u8_29\"",
+        "(export \"twx__cb_5fu8\")",
+        "(export \"twx__drop_5fu8\")",
+    ] {
+        assert!(written.contains(name), "{name}:\n{written}");
+    }
+    let lang = wat::parse_str(&written).unwrap_or_else(|e| panic!("{e}\n{written}"));
+    if let Err(e) = ts_gen_bridge::generate(&ir, &mangled, &lang) {
+        panic!("{e}\n{written}");
+    }
 }
 
 /// Benchmarks (`just bench`, `BENCH=<name>` to pick one): each

@@ -113,8 +113,9 @@ exported namespace, one declared twice or beside an accessor of its name,
 one named as a type beside it, and one a module doesn't export.
 
 `gen::profile` writes a profile (§12): a preset, or one with any of its
-settings moved, and with up to three of the protocol's names renamed
-(`rename.*`, §19). What a profile doesn't carry isn't a failure: a linear
+settings moved, with up to three of the protocol's names renamed
+(`rename.*`, §19), and a quarter of the time with every name mangled
+(`mangle`, §19), into `env`, a specifier or a group's name. What a profile doesn't carry isn't a failure: a linear
 carrier without a memory, and under `results = single` a second result
 that isn't a number or an `externref`, or a table of the language's.
 
@@ -123,7 +124,8 @@ the IR's layouts. It passes values through: each import is re-exported as
 `call:<key>`, the variants its enum and `buffer` parameters derive
 (§7) beside it, and each export forwards to `("test:impl", key)`. It exports
 what the bridge asks for by name too, a callback's trampoline and a
-handle's drop. Each protocol name is the profile's. For half of
+handle's drop. Each protocol name is the profile's, and each import and
+export the profile's symbol (`Profile::import`, `Profile::export`). For half of
 `bridge-total`'s cases it takes the mono variants of a keyed member too
 (§13), one for each property of its map: an import beside the erased
 one, and an export in its place.
@@ -134,7 +136,8 @@ for each `{"module", "name"}` the JSON has, typed by the `params` and
 `results` beside it, and an export for each member, trampoline and drop
 the JSON says the language provides. Each name is the JSON's as it
 gives it, under a profile that renames its group or its export too
-(§12). Where the JSON names an operation
+(§12), or mangles it: a symbol then reads back as the name, and is an
+identifier (§19). Where the JSON names an operation
 and gives it no type (a host box, a future, an error's tag), the module
 imports it with the type the bridge's error reports, so only its name is
 checked. The JSON says which parameters have a variant per arm and

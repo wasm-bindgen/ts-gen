@@ -10,6 +10,7 @@
 //! memory = 32
 //! str = host
 //! rename.tw:terminated = __instance_terminated
+//! mangle = env
 //! ```
 //!
 //! `tls.<export> = <bytes>` is keyed as a rename is, by a global the
@@ -157,6 +158,10 @@ pub struct Profile {
     pub refs: Refs,
     /// Protocol name overrides, default name → name.
     pub renames: BTreeMap<String, String>,
+    /// `mangle = <module>` (§19): the language imports what the bridge
+    /// provides from this one module and exports what the bridge reads,
+    /// but its memory, under [`crate::mangle`]d names.
+    pub mangle: Option<String>,
 }
 
 impl Default for Profile {
@@ -203,6 +208,7 @@ impl Profile {
             tls: BTreeMap::new(),
             refs: Refs::Externref,
             renames: BTreeMap::new(),
+            mangle: None,
         }
     }
 
@@ -254,6 +260,24 @@ impl Profile {
         match module == crate::protocol::GLOBAL {
             true => self.name(module),
             false => module,
+        }
+    }
+
+    /// The import `(module, name)` as the language module declares it, both
+    /// already the profile's ([`Profile::name`], [`Profile::module`]).
+    pub fn import(&self, module: &str, name: &str) -> crate::protocol::Import {
+        match &self.mangle {
+            Some(m) => crate::protocol::Import::new(m, crate::mangle::import(module, name)),
+            None => crate::protocol::Import::new(module, name),
+        }
+    }
+
+    /// The export `name` as the language module declares it, already the
+    /// profile's. The memory's isn't mangled: it is [`Profile::name`]'s.
+    pub fn export(&self, name: &str) -> String {
+        match &self.mangle {
+            Some(_) => crate::mangle::export(name),
+            None => name.into(),
         }
     }
 
@@ -359,6 +383,9 @@ impl Profile {
             }
             let bad = || err(format!("`{value}` is not a valid `{key}`"));
             match key {
+                "mangle" if value.is_empty() => return Err(err("`mangle = <module>`".into())),
+                "mangle" if value == "off" => p.mangle = None,
+                "mangle" => p.mangle = Some(value.into()),
                 "vec" => p.vec = carrier(value).ok_or_else(bad)?,
                 "array" => p.array = carrier(value).ok_or_else(bad)?,
                 "handles" => p.handles = carrier(value).ok_or_else(bad)?,
@@ -504,6 +531,9 @@ impl fmt::Display for Profile {
         }
         for (from, to) in &self.renames {
             writeln!(f, "rename.{from} = {to}")?;
+        }
+        if let Some(module) = &self.mangle {
+            writeln!(f, "mangle = {module}")?;
         }
         Ok(())
     }

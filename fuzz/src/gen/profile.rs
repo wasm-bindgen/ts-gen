@@ -1,5 +1,6 @@
 //! A profile (IR.md §12): a preset, or one with any of its settings moved,
-//! and with some of its protocol names renamed.
+//! with some of its protocol names renamed, and at times with every name
+//! mangled.
 
 use ts_gen_abi::profile::{
     BoxNone, Carrier, Eh, Encoding, MemoryWidth, Profile, Refs, Results, StrCarrier, Throws,
@@ -54,6 +55,16 @@ pub fn profile(src: &mut Source) -> Profile {
             true => format!("tw:x/{plain}"),
         };
         p.renames.insert(default.into(), name);
+    }
+    // A toolchain that names C identifiers alone (§19) mostly imports from
+    // `env`. The others are a specifier, and a group of the protocol's.
+    if src.chance(64) {
+        let module = match src.below(8) {
+            6 => "./bridge.js",
+            7 => protocol::CALL,
+            _ => "env",
+        };
+        p.mangle = Some(module.into());
     }
     p
 }

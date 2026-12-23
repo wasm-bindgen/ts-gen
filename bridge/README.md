@@ -53,6 +53,31 @@ ts-gen --input worker.tw --bridge out/worker.wasm \
   --profile "all-host, results = single, throws = js" -o out
 ```
 
+A language that can only name a C identifier, or only import from one
+module, takes every name mangled (IR.md §19), with `mangle = <module>` in
+the profile:
+
+```sh
+ts-gen --input worker.tw --bridge worker.wasm --profile "all-linear, mangle = env" -o out
+```
+
+Its module imports `("tw:future", "state")` as
+`("env", "twi__tw_3afuture__state")` and exports `tw:realloc` as
+`twx__tw_3arealloc`: each name's bytes, with `_` and two hex digits for
+any that isn't a letter or digit. The generator takes each symbol from the
+profile or the lowered JSON, the bridge reads them back, and its errors
+name an import or export by the name the symbol stands for. A tool that
+reads names off the module reads a symbol back the same way:
+
+```js
+const demangle = (s) => s.slice(5).split("__").map((p) => decodeURIComponent(p.replaceAll("_", "%")));
+demangle("twi__tw_3ajs_2fglobal__KVNamespace_23put_28str_2cstr_29");
+// ["tw:js/global", "KVNamespace#put(str,str)"]
+```
+
+An import of `env` that isn't under `twi__` is the embedder's, passed to
+`instantiate` as `{ env: { ... } }`.
+
 ## Using the bridge
 
 ```js
@@ -144,6 +169,10 @@ Each directory in `tests/fixtures/` holds the following:
     that `protocol` lists;
 * optional extra Node flags in `node`;
 * a `test.mjs`.
+
+Each fixture runs twice: as written, and as its mangled twin
+(`mangled::<name>`), the same language module with its imports and exports
+renamed as `mangle = env` has them, under the same `test.mjs`.
 
 The generated `bridge.js` and `bridge.wat` are snapshotted in
 `tests/snapshots/`. With Node 26 or later on `PATH` (or under `~/.nvm`), each

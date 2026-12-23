@@ -1,6 +1,10 @@
 //! Reading the compiled language module: what it imports from the bridge,
 //! with each function import's type resolved structurally so it compares
 //! against the layout, and what it exports.
+//!
+//! Under `mangle` (§19) the names are read back here, so the rest of the
+//! bridge generator takes a mangled module as it takes any other, and
+//! mangles again only where the glue names an import or an export.
 
 use std::cell::RefCell;
 
@@ -10,6 +14,8 @@ use wasmparser::{
 };
 
 use ts_gen_abi::layout::{Def, FuncType, Heap, RefType, Storage, ValType};
+use ts_gen_abi::mangle;
+use ts_gen_abi::profile::Profile;
 
 use crate::{Error, Result};
 
@@ -38,6 +44,9 @@ pub struct Import {
     pub module: String,
     pub name: String,
     pub kind: ImportKind,
+    /// Under `mangle`, whether it is of another module than the profile's,
+    /// where the bridge provides nothing.
+    pub foreign: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -51,7 +60,7 @@ pub struct Module {
 }
 
 impl Module {
-    pub fn read(bytes: &[u8]) -> Result<Module> {
+    pub fn read(bytes: &[u8], profile: &Profile) -> Result<Module> {
         let mut types: Vec<SubType> = Vec::new();
         let mut alone: Vec<bool> = Vec::new();
         let mut m = Module::default();
@@ -75,13 +84,45 @@ impl Module {
                             TypeRef::Func(t) | TypeRef::FuncExact(t) => func_types.push(t),
                             _ => {}
                         }
-                        raw.push((i.module.to_string(), i.name.to_string(), i.ty));
+                        let (module, name) = (i.module.to_string(), i.name.to_string());
+                        let one = profile.mangle.as_ref().is_some_and(|m| *m == module);
+                        // Of the one module, all but a symbol is the embedder's.
+                        if one && !name.starts_with(mangle::IMPORT) {
+                            continue;
+                        }
+                        let foreign = profile.mangle.is_some() && !one;
+                        let (module, name) = match one {
+                            true => mangle::import_of(&name).ok_or_else(|| {
+                                Error::Import(format!(
+                                    "(\"{module}\", \"{name}\"): not a mangled import, which is all `mangle` has under `{}` (IR.md §19)",
+                                    mangle::IMPORT
+                                ))
+                            })?,
+                            false => (module, name),
+                        };
+                        raw.push((module, name, foreign, i.ty));
                     }
                 }
                 Payload::ExportSection(r) => {
                     for e in r {
                         let e = e.map_err(wasm)?;
-                        m.exports.push((e.name.to_string(), e.kind, e.index));
+                        // The memory is never a symbol, and unmangled, all
+                        // but it is the toolchain's own.
+                        let name = match &profile.mangle {
+                            Some(_) if e.kind == ExternalKind::Memory => e.name.to_string(),
+                            Some(_) if e.name.starts_with(mangle::EXPORT) => {
+                                mangle::export_of(e.name).ok_or_else(|| {
+                                    Error::Module(format!(
+                                        "the export `{}`: not a mangled export, which is all `mangle` has under `{}` (IR.md §19)",
+                                        e.name,
+                                        mangle::EXPORT
+                                    ))
+                                })?
+                            }
+                            Some(_) => continue,
+                            None => e.name.to_string(),
+                        };
+                        m.exports.push((name, e.kind, e.index));
                     }
                 }
                 Payload::FunctionSection(r) => {
@@ -112,7 +153,7 @@ impl Module {
                 m.export_funcs.push((name.clone(), ty));
             }
         }
-        for (module, name, ty) in raw {
+        for (module, name, foreign, ty) in raw {
             let read = |t, f: fn(FuncType) -> ImportKind| {
                 func(&types, t).map_or_else(|e| ImportKind::Unreadable(e.to_string()), f)
             };
@@ -128,7 +169,12 @@ impl Module {
                 TypeRef::Global(g) => ImportKind::Global(g.content_type, g.mutable),
                 _ => ImportKind::Other,
             };
-            m.imports.push(Import { module, name, kind });
+            m.imports.push(Import {
+                module,
+                name,
+                kind,
+                foreign,
+            });
         }
         Ok(m)
     }

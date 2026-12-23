@@ -9,6 +9,7 @@
 //! * [`key`]: canonical type spelling, member keys and import modules;
 //! * [`instance`]: the test that a JS value is a class, interface or arm;
 //! * [`protocol`]: the `tw` protocol names;
+//! * [`mangle`]: those names and the keys as C identifiers;
 //! * [`profile`]: the profile shared by the bridge and language generators.
 //!
 //! Built on these, each in its own module: [`validate`] (static checks),
@@ -23,6 +24,7 @@ pub mod json;
 pub mod key;
 pub mod keyed;
 pub mod layout;
+pub mod mangle;
 pub mod naming;
 pub mod profile;
 pub mod protocol;

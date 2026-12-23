@@ -137,6 +137,16 @@
 //! are a generator's to rename, from `"profile"`: `("tw:new", key)` of a
 //! `"construct"`, and `tw:drop:` of a function type's `"fn"` or an
 //! exported class's `"path"`.
+//!
+//! A member's `"symbol"` is the name the language module imports or
+//! exports it by: its `"key"`, and under `mangle = <module>` (§19) the
+//! mangled symbol. Under `mangle` every name above is the symbol the
+//! language declares too: a `"module"` is the one module, a `"name"` and
+//! a `"trampoline"` are mangled, and the status `"groups"` stay the names
+//! the symbols are made from. A name the generator makes itself it mangles
+//! itself, by §19's rule: the two above, the key of a mono variant (§13)
+//! or of an arm variant (§7), and every protocol name the JSON doesn't
+//! give (the allocator, the termination flag, `tw:table`, `tw:ret`, ...).
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -331,8 +341,9 @@ fn wire(l: &Layouts<'_>, w: &[ValType]) -> Json {
 /// An import as the language declares it: its group is the profile's name
 /// for it (§12).
 fn import(p: &Profile, i: protocol::Import) -> Json {
+    let i = p.import(p.name(&i.module), &i.name);
     Json::obj()
-        .set("module", Json::str(p.name(&i.module)))
+        .set("module", Json::str(i.module))
         .set("name", Json::str(i.name))
         .done()
 }
@@ -865,9 +876,12 @@ fn constant(l: &Layouts<'_>, c: &Constant<'_>) -> Json {
 fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
     l.take_warnings();
     let m = k.member;
-    let (role, module) = match &k.role {
-        Role::Import(module) => ("import", Json::str(l.profile.module(module))),
-        Role::Export => ("export", Json::Null),
+    let (role, module, symbol) = match &k.role {
+        Role::Import(module) => {
+            let i = l.profile.import(l.profile.module(module), &k.key);
+            ("import", Json::str(i.module), i.name)
+        }
+        Role::Export => ("export", Json::Null, l.profile.export(&k.key)),
     };
     let (kind, mname) = match &m.kind {
         MemberKind::Method(n) => ("method", Some(n.clone())),
@@ -906,6 +920,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
         .set("key", Json::str(&k.key))
         .set("role", Json::str(role))
         .set("module", module)
+        .set("symbol", Json::str(symbol))
         .set("owner", owner(l, k.owner, &k.owner_cx()))
         .set("scope", Json::opt_str(k.cx.module))
         .set("namespace", namespace(&k.cx))
@@ -1235,7 +1250,7 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                     o.set("provided", Json::str(carrier(*c)))
                         .set(
                             "trampoline",
-                            Json::str(l.profile.name(&protocol::call_export(ty))),
+                            Json::str(l.profile.export(l.profile.name(&protocol::call_export(ty)))),
                         )
                         .some("box", box_)
                         .some("unbox", unbox)

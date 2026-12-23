@@ -140,7 +140,7 @@ pub fn generate_opts(
     let libs = ts_gen_abi::resolve::libs_for(ir, libs).map_err(|m| Error::Ir(m.join(", ")))?;
     let l = Layouts::with_libs(ir, &libs, profile);
     let f = Forms::new(profile);
-    let m = module::Module::read(language)?;
+    let m = module::Module::read(language, profile)?;
     let plan = Plan::new(&l, &m)?;
     let mut warnings = warnings(&l, &plan);
     // Whether the language receives table slots it owns (§11).
@@ -571,7 +571,7 @@ pub fn generate_opts(
         );
     }
     if listens {
-        let wake = prop("$X", profile.name(protocol::FUTURE_WAKE));
+        let wake = prop("$X", &profile.export(profile.name(protocol::FUTURE_WAKE)));
         let _ = writeln!(
             js,
             "function $wake(w) {{\n  if (!$live()) return;\n{}\n}}",
@@ -590,8 +590,11 @@ pub fn generate_opts(
         let _ = writeln!(
             js,
             "const $loops = new $Loops((l, n) => {}(l, n), (l) => {}(l), $live);",
-            prop("$X", profile.name(protocol::LOOP_TICK)),
-            prop("$X", profile.name(protocol::LOOP_NEXT_SLEEP)),
+            prop("$X", &profile.export(profile.name(protocol::LOOP_TICK))),
+            prop(
+                "$X",
+                &profile.export(profile.name(protocol::LOOP_NEXT_SLEEP))
+            ),
         );
     }
     if !g.drops.is_empty() {
@@ -730,6 +733,14 @@ fn warnings(l: &Layouts<'_>, plan: &Plan<'_>) -> Vec<String> {
     out
 }
 
+/// An export as an error names it: under `mangle` (§19), with its symbol.
+fn exported(p: &Profile, name: &str) -> String {
+    match &p.mangle {
+        Some(_) => format!("`{name}` (`{}`)", p.export(name)),
+        None => format!("`{name}`"),
+    }
+}
+
 fn js_comment(module: &str, name: &str) -> String {
     format!("(\"{module}\", \"{name}\")").replace('\n', " ")
 }
@@ -753,13 +764,15 @@ fn check_exports(
     }
     let mut need = Vec::new();
     if memory {
-        need.push((p.name(protocol::MEMORY), K::Memory));
-        need.push((p.name(protocol::REALLOC), K::Func));
-        need.push((p.name(protocol::FREE), K::Func));
+        let memory = p.name(protocol::MEMORY);
+        need.push((memory, K::Memory, format!("`{memory}`")));
+        for name in [protocol::REALLOC, protocol::FREE] {
+            need.push((p.name(name), K::Func, exported(p, p.name(name))));
+        }
     }
-    for (name, kind) in need {
+    for (name, kind, what) in need {
         if !m.exports(name, kind) {
-            return Err(Error::Module(format!("it must export `{name}` ({kind:?})")));
+            return Err(Error::Module(format!("it must export {what} ({kind:?})")));
         }
     }
     // The table and its allocator were once the language's.
@@ -811,7 +824,8 @@ fn check_exports(
             let (ty, mutable) = want;
             let mutable = if mutable { "mutable" } else { "immutable" };
             return Err(Error::Module(format!(
-                "the termination flag needs an exported {mutable} `{ty}` global `{name}`"
+                "the termination flag needs an exported {mutable} `{ty}` global {}",
+                exported(p, name)
             )));
         }
     }
@@ -888,7 +902,10 @@ fn check_entries(
     }
     for (name, ft) in want {
         let Some(got) = m.export_func(name) else {
-            return Err(Error::Module(format!("it must export `{name}`")));
+            return Err(Error::Module(format!(
+                "it must export {}",
+                exported(l.profile, name)
+            )));
         };
         let got = got?;
         let what = format!("the export `{name}`");
@@ -969,8 +986,8 @@ fn instantiate(
     let names = format!(
         "{{ memory: {}, realloc: {}, free: {} }}",
         js_str(p.name(protocol::MEMORY)),
-        js_str(p.name(protocol::REALLOC)),
-        js_str(p.name(protocol::FREE)),
+        js_str(&p.export(p.name(protocol::REALLOC))),
+        js_str(&p.export(p.name(protocol::FREE))),
     );
     let mut s = String::new();
     let mut modules: Vec<&str> = Vec::new();
@@ -1013,40 +1030,55 @@ fn instantiate(
         s,
         "  const instance = new WebAssembly.Instance(language, {{\n    ...imports,"
     );
-    let alloc = if table_alloc {
-        format!(
-            ", {}: $B.talloc, {}: $B.tfree, {}: $B.tdup, {}: $B.tisnull, {}: $B.tcopy",
-            protocol::TABLE_ALLOC,
-            protocol::TABLE_FREE,
-            protocol::TABLE_DUP,
-            protocol::TABLE_IS_NULL,
-            protocol::TABLE_COPY
-        )
-    } else {
-        String::new()
-    };
-    let _ = writeln!(
-        s,
-        "    {}: {{ {}: $B.ttable, {}: $B.stack_base, {}: $B.const_base, {}: $B.heap_base{alloc} }},",
-        js_str(protocol::TABLE),
-        protocol::TABLE_TABLE,
-        protocol::TABLE_STACK_BASE,
-        protocol::TABLE_CONST_BASE,
-        protocol::TABLE_HEAP_BASE,
-    );
-    for m in modules {
-        let _ = writeln!(s, "    {}: {{", js_str(m));
-        for (mm, n, v) in imports {
-            if mm == m {
-                let _ = writeln!(s, "      {}: {v},", js_str(n));
-            }
+    let mut table = vec![
+        (protocol::TABLE_TABLE, "ttable"),
+        (protocol::TABLE_STACK_BASE, "stack_base"),
+        (protocol::TABLE_CONST_BASE, "const_base"),
+        (protocol::TABLE_HEAP_BASE, "heap_base"),
+    ];
+    if table_alloc {
+        table.extend([
+            (protocol::TABLE_ALLOC, "talloc"),
+            (protocol::TABLE_FREE, "tfree"),
+            (protocol::TABLE_DUP, "tdup"),
+            (protocol::TABLE_IS_NULL, "tisnull"),
+            (protocol::TABLE_COPY, "tcopy"),
+        ]);
+    }
+    if let Some(module) = &p.mangle {
+        // The one module (§19), with the embedder's own imports of it.
+        let module = js_str(module);
+        let _ = writeln!(s, "    {module}: {{\n      ...imports?.[{module}],");
+        let table = table
+            .iter()
+            .map(|(n, v)| (protocol::TABLE, *n, format!("$B.{v}")));
+        let imports = imports.iter().map(|(m, n, v)| (&**m, &**n, v.clone()));
+        for (m, n, v) in table.chain(imports) {
+            let _ = writeln!(s, "      {}: {v},", p.import(m, n).name);
         }
         let _ = writeln!(s, "    }},");
+    } else {
+        let table: Vec<String> = table.iter().map(|(n, v)| format!("{n}: $B.{v}")).collect();
+        let _ = writeln!(
+            s,
+            "    {}: {{ {} }},",
+            js_str(protocol::TABLE),
+            table.join(", ")
+        );
+        for m in modules {
+            let _ = writeln!(s, "    {}: {{", js_str(m));
+            for (mm, n, v) in imports {
+                if mm == m {
+                    let _ = writeln!(s, "      {}: {v},", js_str(n));
+                }
+            }
+            let _ = writeln!(s, "    }},");
+        }
     }
     let _ = writeln!(s, "  }});");
     let _ = writeln!(s, "  $X = instance.exports;");
     for (i, e) in entries.iter().enumerate() {
-        let f = prop("$X", &e.key);
+        let f = prop("$X", &p.export(&e.key));
         if let Some(n) = e.slot {
             let _ = writeln!(s, "  $B.entries.set({n}, {f});");
         }
@@ -1085,7 +1117,7 @@ fn instantiate(
         );
     }
     if p.termination_flag {
-        let g = prop("instance.exports", p.name(protocol::TERMINATED));
+        let g = prop("instance.exports", &p.export(p.name(protocol::TERMINATED)));
         let state = if p.memory.is_some() {
             format!("$L.u8()[Number({g}.value)]")
         } else {

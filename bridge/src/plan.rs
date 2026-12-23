@@ -174,10 +174,27 @@ impl<'a> Plan<'a> {
             let what = || format!("(\"{}\", \"{}\")", i.module, i.name);
             // A module neither the IR nor the protocol names is the
             // embedder's, passed to `instantiate` alongside the bridge.
-            if !groups.contains(&i.module)
+            let embedders = !groups.contains(&i.module)
                 && !i.module.starts_with(protocol::PREFIX)
-                && !members.keys().any(|(m, _)| *m == i.module)
-            {
+                && !members.keys().any(|(m, _)| *m == i.module);
+            // Under `mangle` (§19) the bridge provides symbols of one module.
+            if let Some(m) = &p.mangle {
+                if i.foreign && !embedders {
+                    let to = p.import(&i.module, &i.name);
+                    return Err(Error::Import(format!(
+                        "{}: under `mangle = {m}` the language imports it as (\"{m}\", \"{}\")",
+                        what(),
+                        to.name
+                    )));
+                }
+                if !i.foreign && embedders {
+                    return Err(Error::Import(format!(
+                        "{}: no IR member or protocol operation is of this module",
+                        what()
+                    )));
+                }
+            }
+            if embedders {
                 continue;
             }
             if let ImportKind::Unreadable(e) = &i.kind {

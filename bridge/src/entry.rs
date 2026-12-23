@@ -395,7 +395,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             if !self.drops.contains(&name) {
                 self.drops.push(name.clone());
             }
-            js_str(&name)
+            js_str(&self.l.profile.export(&name))
         } else {
             "null".into()
         }
@@ -414,7 +414,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             if !self.drops.contains(&name) {
                 self.drops.push(name.clone());
             }
-            js_str(&name)
+            js_str(&self.l.profile.export(&name))
         } else {
             "null".into()
         };

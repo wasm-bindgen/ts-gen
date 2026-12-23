@@ -1,0 +1,3 @@
+termination = on
+rename.tw:free = __free
+mangle = env
