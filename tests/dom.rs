@@ -1312,6 +1312,18 @@ fn constructors(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<
     notes.push(format!("{unknown:>6}  the WebIDL doesn't declare"));
 }
 
+/// What a path of `dom/throws.txt` lists of a class or an interface: a
+/// member's JS name, whether it is static, and whether the path is of a
+/// write, `Interface.property=`.
+type Listed<'a> = (&'a str, bool, bool);
+
+/// The properties whose read throws, and whose write, each by its path.
+#[derive(Default)]
+struct Accessors {
+    getters: BTreeSet<String>,
+    setters: BTreeSet<String>,
+}
+
 /// The paths `dom/throws.txt` lists, in the order it lists them.
 fn listed(text: &str) -> Result<Vec<&str>, String> {
     let mut paths: Vec<&str> = Vec::new();
@@ -1390,50 +1402,63 @@ fn handles(dom: &Dom, gctx: &mut GlobalContext) {
 /// wherever a descendant of its class or interface declares it again. One
 /// that returns a promise is left as it is: it fails by rejecting it.
 ///
-/// A getter has no untyped throw to state in the parse, so the ones the
-/// list names are returned, each by its path, for the IR.
+/// A getter and a setter have no untyped throw to state in the parse, so
+/// the ones the list names are returned, each by its path, for the IR.
 fn throws(
     list: &[&str],
     dom: &Dom,
     gctx: &mut GlobalContext,
     notes: &mut Vec<String>,
-) -> Result<BTreeSet<String>, String> {
-    // What a path's last name is of a member: `(name, is_static)`.
-    fn named(m: &Member) -> Option<(&str, bool)> {
+) -> Result<Accessors, String> {
+    // What a path's last name is of a member, and whether the path is a
+    // write: `(name, is_static, write)`.
+    fn named(m: &Member) -> Option<Listed<'_>> {
         match m {
-            Member::Constructor(_) => Some(("constructor", true)),
-            Member::Method(m) => Some((&m.js_name, false)),
-            Member::StaticMethod(m) => Some((&m.js_name, true)),
-            Member::Getter(g) => Some((&g.js_name, false)),
-            Member::StaticGetter(g) => Some((&g.js_name, true)),
-            Member::Setter(_) | Member::StaticSetter(_) | Member::IndexSignature(_) => None,
+            Member::Constructor(_) => Some(("constructor", true, false)),
+            Member::Method(m) => Some((&m.js_name, false, false)),
+            Member::StaticMethod(m) => Some((&m.js_name, true, false)),
+            Member::Getter(g) => Some((&g.js_name, false, false)),
+            Member::StaticGetter(g) => Some((&g.js_name, true, false)),
+            Member::Setter(s) => Some((&s.js_name, false, true)),
+            Member::StaticSetter(s) => Some((&s.js_name, true, true)),
+            Member::IndexSignature(_) => None,
         }
     }
     let paths: HashSet<&str> = list.iter().copied().collect();
     // The members each class or interface is listed with, and with those
     // its ancestors are: an instance member is its descendants' too.
-    let mut own: HashMap<&str, HashSet<(&str, bool)>> = HashMap::new();
+    let mut own: HashMap<&str, HashSet<Listed<'_>>> = HashMap::new();
     let mut errors = Vec::new();
     for path in list {
-        if dom.global(gctx, path, true).is_some() || dom.global(gctx, path, false).is_some() {
+        let (read, write) = match path.strip_suffix('=') {
+            Some(read) => (read, true),
+            None => (*path, false),
+        };
+        let global = |value| dom.global(gctx, read, value).is_some();
+        if !write && (global(true) || global(false)) {
             continue;
         }
-        let member = path.rsplit_once('.').and_then(|(container, name)| {
+        let member = read.rsplit_once('.').and_then(|(container, name)| {
             let id = dom.class(gctx, container).ok()?;
             let kind = &gctx.get_type(id).kind;
             let construct = matches!(kind, TypeKind::Interface(i) if !i.construct.is_empty());
-            let construct = construct.then_some(("constructor", true));
+            let construct = construct.then_some(("constructor", true, false));
             let named = members(kind).unwrap_or_default().iter().filter_map(named);
-            let named = named.chain(construct).filter(|m| m.0 == name);
-            let named: Vec<(&str, bool)> = named.map(|m| (name, m.1)).collect();
+            let named = named
+                .chain(construct)
+                .filter(|m| m.0 == name && m.2 == write);
+            let named: Vec<Listed<'_>> = named.map(|m| (name, m.1, write)).collect();
             (!named.is_empty()).then_some((container, named))
         });
-        match member {
-            Some((container, named)) => own.entry(container).or_default().extend(named),
-            None => errors.push(format!("`{path}` names nothing of lib.dom.d.ts")),
+        match (member, write) {
+            (Some((container, named)), _) => own.entry(container).or_default().extend(named),
+            (None, false) => errors.push(format!("`{path}` names nothing of lib.dom.d.ts")),
+            (None, true) => errors.push(format!(
+                "`{path}` names no writable property of lib.dom.d.ts"
+            )),
         }
     }
-    let mut lists: HashMap<&str, HashSet<(&str, bool)>> = HashMap::new();
+    let mut lists: HashMap<&str, HashSet<Listed<'_>>> = HashMap::new();
     for path in dom.names.keys().filter(|p| dom.class(gctx, p).is_ok()) {
         let listed = own.get(path.as_str()).cloned().unwrap_or_default();
         let mut all = listed.clone();
@@ -1441,7 +1466,10 @@ fn throws(
             let inherited = own.get(ancestor.as_str()).into_iter().flatten();
             for member in inherited.filter(|m| !m.1) {
                 if listed.contains(member) {
-                    let name = member.0;
+                    let name = match member.2 {
+                        true => format!("{}=", member.0),
+                        false => member.0.to_string(),
+                    };
                     errors.push(format!("`{path}.{name}` is what `{ancestor}.{name}` lists"));
                 }
                 all.insert(*member);
@@ -1478,10 +1506,14 @@ fn throws(
             plain += 1;
         }
     };
-    let mut getters = BTreeSet::new();
+    let mut accessors = Accessors::default();
+    let Accessors { getters, setters } = &mut accessors;
     for (path, ids) in &dom.names {
         let listed = lists.get(path.as_str());
-        let member = |name: &str, is_static| listed.is_some_and(|l| l.contains(&(name, is_static)));
+        let listed = |name: &str, is_static, write| {
+            listed.is_some_and(|l| l.contains(&(name, is_static, write)))
+        };
+        let member = |name: &str, is_static| listed(name, is_static, false);
         let own = member("constructor", true);
         for &id in ids {
             match &mut gctx.get_type_mut(id).kind {
@@ -1522,6 +1554,12 @@ fn throws(
                             Member::StaticGetter(g) if member(&g.js_name, true) => {
                                 getters.insert(format!("{path}.{}", g.js_name));
                             }
+                            Member::Setter(s) if listed(&s.js_name, false, true) => {
+                                setters.insert(format!("{path}.{}", s.js_name));
+                            }
+                            Member::StaticSetter(s) if listed(&s.js_name, true, true) => {
+                                setters.insert(format!("{path}.{}", s.js_name));
+                            }
                             _ => {}
                         }
                     }
@@ -1555,18 +1593,25 @@ fn throws(
         "{constructed:>6}  of a constructor throw, and {plain} never do"
     ));
     notes.push(format!("{:>6}  getters throw", getters.len()));
-    Ok(getters)
+    notes.push(format!("{:>6}  setters throw", setters.len()));
+    Ok(accessors)
 }
 
-/// `throws` on each getter of `getters`, a path in JS, and what's wrong
-/// if the IR has none at one.
-fn throwing_getters(ir: &mut ts_gen_abi::ir::Ir, getters: &BTreeSet<String>) -> Result<(), String> {
+/// `throws` on each getter and each setter of `accessors`, a path in JS,
+/// and what's wrong if the IR has none at one.
+fn throwing_accessors(ir: &mut ts_gen_abi::ir::Ir, accessors: &Accessors) -> Result<(), String> {
     use ts_gen_abi::ir::{Decl, JsEntry, Member, MemberKind, Path};
-    fn getter(m: &mut Member, prefix: &str, getters: &BTreeSet<String>, found: &mut Vec<String>) {
+    fn accessor(m: &mut Member, prefix: &str, listed: &Accessors, found: &mut Accessors) {
         let js = &m.meta.attrs.js;
-        let name = match &m.kind {
-            MemberKind::Get(name) => name,
-            MemberKind::Method(name) if js.contains(&JsEntry::Getter) => name,
+        let (name, listed, found) = match &m.kind {
+            MemberKind::Get(name) => (name, &listed.getters, &mut found.getters),
+            MemberKind::Set(name) => (name, &listed.setters, &mut found.setters),
+            MemberKind::Method(name) if js.contains(&JsEntry::Getter) => {
+                (name, &listed.getters, &mut found.getters)
+            }
+            MemberKind::Method(name) if js.contains(&JsEntry::Setter) => {
+                (name, &listed.setters, &mut found.setters)
+            }
             _ => return,
         };
         let renamed = js.iter().find_map(|e| match e {
@@ -1574,38 +1619,40 @@ fn throwing_getters(ir: &mut ts_gen_abi::ir::Ir, getters: &BTreeSet<String>) -> 
             _ => None,
         });
         let path = format!("{prefix}{}", renamed.unwrap_or(name));
-        if getters.contains(&path) {
+        if listed.contains(&path) {
             m.throws = Some(Path::err());
-            found.push(path);
+            found.insert(path);
         }
     }
-    fn walk(items: &mut [Decl], prefix: &str, getters: &BTreeSet<String>, found: &mut Vec<String>) {
+    fn walk(items: &mut [Decl], prefix: &str, listed: &Accessors, found: &mut Accessors) {
         for d in items {
             match d {
-                Decl::Namespace(n) => walk(
-                    &mut n.items,
-                    &format!("{prefix}{}.", n.name),
-                    getters,
-                    found,
-                ),
+                Decl::Namespace(n) => {
+                    walk(&mut n.items, &format!("{prefix}{}.", n.name), listed, found)
+                }
                 Decl::Class(c) => {
                     let prefix = format!("{prefix}{}.", c.name);
                     for m in &mut c.members {
-                        getter(m, &prefix, getters, found);
+                        accessor(m, &prefix, listed, found);
                     }
                 }
-                Decl::Member(m) => getter(m, prefix, getters, found),
+                Decl::Member(m) => accessor(m, prefix, listed, found),
                 Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) => {}
             }
         }
     }
-    let mut found = Vec::new();
-    walk(&mut ir.items, "", getters, &mut found);
-    let missing = getters.iter().filter(|g| !found.contains(g));
-    let missing: Vec<String> = missing.map(|g| format!("`{g}`")).collect();
+    let mut found = Accessors::default();
+    walk(&mut ir.items, "", accessors, &mut found);
+    let missing = |kind: &str, listed: &BTreeSet<String>, found: &BTreeSet<String>| {
+        let missing: Vec<String> = listed.difference(found).map(|p| format!("`{p}`")).collect();
+        (!missing.is_empty()).then(|| format!("the IR has no {kind} {}", missing.join(", ")))
+    };
+    let getters = missing("getter", &accessors.getters, &found.getters);
+    let setters = missing("setter", &accessors.setters, &found.setters);
+    let missing: Vec<String> = getters.into_iter().chain(setters).collect();
     match missing.is_empty() {
         true => Ok(()),
-        false => Err(format!("the IR has no getter {}", missing.join(", "))),
+        false => Err(missing.join("\n")),
     }
 }
 
@@ -1620,10 +1667,10 @@ fn dom_ir_is_current() {
     widths(&idl, &mut dom, &mut parsed.gctx, &mut notes);
     let list = std::fs::read_to_string(root().join("dom/throws.txt")).unwrap();
     let list = listed(&list).unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
-    let getters = throws(&list, &dom, &mut parsed.gctx, &mut notes)
+    let accessors = throws(&list, &dom, &mut parsed.gctx, &mut notes)
         .unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
     let text = parsed
-        .lower(true, |ir| throwing_getters(ir, &getters))
+        .lower(true, |ir| throwing_accessors(ir, &accessors))
         .unwrap_or_else(|e| panic!("{}", e.lines().take(12).collect::<Vec<_>>().join("\n")));
     // The notes follow the generator's line, as its diagnostics do.
     let (generator, ir) = text.split_once('\n').unwrap();

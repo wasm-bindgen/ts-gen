@@ -20,10 +20,11 @@
 //      1  the TypeScript member has no parameter of the name
 // Typedefs of such a width with none:
 //      4  TypeScript declares no alias of the name
-// What throws, which the 845 paths of dom/throws.txt alone say, by signature:
+// What throws, which the 854 paths of dom/throws.txt alone say, by signature:
 //   1696  of a method or a function throw, 1167 never do, and 239 return a promise
 //    111  of a constructor throw, and 135 never do
 //    174  getters throw
+//      9  setters throw
 // parse (x2) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // parse (x10) warning: typeof type queries are not supported, reading as an untyped value
 // parse (x1) warning: Call signature on `EventListener` is not supported, skipping
@@ -21910,22 +21911,22 @@ class Location {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/hash)
   get hash(): str throws;
-  set hash(value: str);
+  set hash(value: str) throws;
   /// The **`host`** property of the Location interface is a string containing the host, which is the hostname, and then, if the port of the URL is nonempty, a ":", followed by the port of the URL. If the URL does not have a hostname, this property contains an empty string, "".
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/host)
   get host(): str throws;
-  set host(value: str);
+  set host(value: str) throws;
   /// The **`hostname`** property of the Location interface is a string containing either the domain name or IP address of the location URL. If the URL does not have a hostname, this property contains an empty string, "". IPv4 and IPv6 addresses are normalized, such as stripping leading zeros, and domain names are converted to IDN.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/hostname)
   get hostname(): str throws;
-  set hostname(value: str);
+  set hostname(value: str) throws;
   /// The **`href`** property of the Location interface is a stringifier that returns a string containing the whole URL, and allows the href to be updated.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/href)
   get href(): str throws;
-  set href(value: str);
+  set href(value: str) throws;
   toString(): str;
   /// The **`origin`** read-only property of the Location interface returns a string containing the Unicode serialization of the origin of the location's URL.
   ///
@@ -21935,22 +21936,22 @@ class Location {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/pathname)
   get pathname(): str throws;
-  set pathname(value: str);
+  set pathname(value: str) throws;
   /// The **`port`** property of the Location interface is a string containing the port number of the location's URL. If the port is the default for the protocol (80 for ws: and http:, 443 for wss: and https:, and 21 for ftp:), this property contains an empty string, "".
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/port)
   get port(): str throws;
-  set port(value: str);
+  set port(value: str) throws;
   /// The **`protocol`** property of the Location interface is a string containing the protocol or scheme of the location's URL, including the final ":".
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/protocol)
   get protocol(): str throws;
-  set protocol(value: str);
+  set protocol(value: str) throws;
   /// The **`search`** property of the Location interface is a search string, also called a query string, that is a string containing a "?" followed by the parameters of the location's URL. If the URL does not have a search query, this property contains an empty string, "".
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/search)
   get search(): str throws;
-  set search(value: str);
+  set search(value: str) throws;
   /// The **`assign()`** method of the Location interface causes the window to load and display the document at the URL specified. After the navigation occurs, the user can navigate back to the page that called Location.assign() by pressing the "back" button.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/assign)
@@ -31761,7 +31762,7 @@ class URL {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/href)
   get href(): str;
-  set href(value: str);
+  set href(value: str) throws;
   toString(): str;
   /// The **`origin`** read-only property of the URL interface returns a string containing the Unicode serialization of the origin of the represented URL.
   ///

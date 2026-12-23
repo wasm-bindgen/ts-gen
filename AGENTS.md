@@ -190,11 +190,13 @@ Four layers:
      drops the `new` of an interface it gives no constructor.
      `dom/throws.txt` lists what throws, vetted by hand: a method, a
      function or a constructor it doesn't name never throws, and one that
-     returns a promise is left to reject it. The IR is headed by
-     `--fallible`, which every binding of it is generated under, so one
-     that throws is a single `Result` and any other a plain call, and by
-     counts of what was stated and of the WebIDL's sites left as they
-     were, by why. A path of the list that names nothing fails the test.
+     returns a promise is left to reject it. A property's read and its
+     write are listed apart, the write as `Interface.property=`. The IR
+     is headed by `--fallible`, which every binding of it is generated
+     under, so one that throws is a single `Result` and any other a plain
+     call, and by counts of what was stated and of the WebIDL's sites
+     left as they were, by why. A path of the list that names nothing
+     fails the test, as does a write of what has no setter.
    * The generator's (`cargo test -p ts-gen-wasm-bindgen --test snapshot`):
      every `tests/fixtures/<name>.tw` is rendered by the
      `ts-gen-wasm-bindgen` binary under each configuration in

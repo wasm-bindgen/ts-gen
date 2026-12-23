@@ -1,12 +1,15 @@
 # What throws in lib.dom.d.ts, a path of JS names a line: a method or a
-# function, a property whose read throws (a write is never listed), or a
-# constructor as `Interface.constructor`. A member is listed where
-# lib.dom.d.ts declares it, a mixin's under the mixin, and the line stands
-# for each declaration of it again by an interface that extends that one:
+# function, a property whose read throws, a property whose write throws as
+# `Interface.property=`, or a constructor as `Interface.constructor`. A
+# read and a write are listed apart: `Location.href` says nothing of
+# `Location.href=`. A member is listed where lib.dom.d.ts declares it, a
+# mixin's under the mixin, and the line stands for each declaration of it
+# again by an interface that extends that one:
 # `EventTarget.addEventListener` is every interface's. tests/dom.rs states
 # that these throw and that no other method, function or constructor of
-# dom.tw does, and fails on a path that names nothing. What returns a
-# promise fails by rejecting it, and is not listed.
+# dom.tw does, and fails on a path that names nothing, or on a write of
+# what lib.dom.d.ts declares no writable property. What returns a promise
+# fails by rejecting it, and is not listed.
 #
 # The headings say where a list comes from. One taken from Gecko's WebIDL
 # is the names its `[Throws]` and `[GetterThrows]` are on, as web-sys binds
@@ -759,6 +762,18 @@ status
 statusbar
 toolbar
 top
+
+# Properties whose write the specification has throw: a URL that doesn't
+# parse, a `Location` of another origin.
+Location.hash=
+Location.host=
+Location.hostname=
+Location.href=
+Location.pathname=
+Location.port=
+Location.protocol=
+Location.search=
+URL.href=
 
 # Constructors Gecko marks `[Throws]`.
 AudioData.constructor
