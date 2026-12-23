@@ -973,6 +973,7 @@ fixtures! {
     jspi_reenter => "jspi-reenter",
     jspi_stack => "jspi-stack",
     jspi_stack_language => "jspi-stack-language",
+    jspi_stack_js => "jspi-stack-js",
     jspi_stack64 => "jspi-stack64",
     status_jspi_terminated => "status-jspi-terminated",
     status_terminated => "status-terminated",

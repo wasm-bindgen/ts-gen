@@ -681,8 +681,8 @@ let $K = null;
 function $stash(b, sp, tb, tsp) {
   const refs = [];
   for (let i = tb; i < tsp; i++) refs.push($S.table.get(i));
-  const frames = $K?.park($B.suspended.value === 0);
-  return { b, bytes: $S.u8().slice(b, sp), tb, refs, frames };
+  const bytes = $S.u8().slice(b, sp);
+  return { b, bytes, tb, refs, frames: $K?.park() };
 }
 
 function $unstash(k) {
@@ -712,7 +712,7 @@ function $promising(f) {
     const tb = $B.tbase.value;
     const s = $B.suspended.value;
     const d = $B.depth?.();
-    const k = $K?.enter();
+    const at = $K?.enter();
     let p;
     try {
       p = g(...a);
@@ -720,7 +720,7 @@ function $promising(f) {
       $B.base.value = b;
       $B.tbase.value = tb;
       $B.suspended.value = s;
-      $K?.leave(k);
+      $K?.leave(at);
       // A trap before the first suspension skipped the root's resets.
       if ($B.depth?.() !== d) $B.unwound(d);
     }

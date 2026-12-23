@@ -144,6 +144,8 @@ pub struct Profile {
     /// `suspend_list`, which suspend the language, and calls the exports
     /// and callbacks returning a future through `WebAssembly.promising`.
     pub jspi: bool,
+    /// Under JSPI, who keeps the language's shadow stack while a call is
+    /// parked (§16).
     pub stack: Stack,
     pub refs: Refs,
     /// Protocol name overrides, default name → name.

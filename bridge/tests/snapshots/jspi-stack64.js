@@ -387,8 +387,10 @@ class $Stack {
     this.top = this.get();
   }
 
+  // An `i32` global reads signed.
   get() {
-    return Number(this.sp.value);
+    const v = this.sp.value;
+    return this.lang.wide ? Number(v) : v >>> 0;
   }
 
   set(v) {
@@ -397,39 +399,36 @@ class $Stack {
 
   // A promising call's entry: the frames from here down are its own.
   enter() {
-    const k = [this.base, this.get()];
-    this.base = k[1];
-    return k;
+    const at = [this.base, this.get()];
+    this.base = at[1];
+    return at;
   }
 
   // Its caller's again, where it returns or first suspends. What unwound
   // it may have left its frames on the stack.
-  leave(k) {
-    this.base = k[0];
-    this.set(k[1]);
+  leave(at) {
+    this.base = at[0];
+    this.set(at[1]);
   }
 
   // A suspension takes the call's frames, `[sp, base)`, as a copy: a view
-  // wouldn't outlive the memory's growth. Its callers are still under it
-  // the first time, and gone once it has been resumed, from the event
-  // loop. Outside a promising call nothing is its own, and it throws.
-  park(first) {
-    const base = this.base;
-    if (base === 0) return null;
+  // wouldn't outlive the memory's growth. It leaves the stack empty, as
+  // the event loop finds it; a first one returns to the call's caller
+  // instead, where `leave` puts the caller's back.
+  park() {
     const sp = this.get();
-    const k = { sp, base, bytes: this.lang.u8().slice(sp, base) };
-    this.set(first ? base : this.top);
-    this.base = 0;
-    return k;
+    const frames = { sp, base: this.base, bytes: this.lang.u8().slice(sp, this.base) };
+    this.rest();
+    return frames;
   }
 
-  resume(k) {
-    this.lang.u8().set(k.bytes, k.sp);
-    this.set(k.sp);
-    this.base = k.base;
+  resume(frames) {
+    this.lang.u8().set(frames.bytes, frames.sp);
+    this.set(frames.sp);
+    this.base = frames.base;
   }
 
-  // A call that suspended returns to the event loop.
+  // The event loop's: nothing is on the stack.
   rest() {
     this.set(this.top);
     this.base = 0;
@@ -445,8 +444,8 @@ let $K = null;
 function $stash(b, sp, tb, tsp) {
   const refs = [];
   for (let i = tb; i < tsp; i++) refs.push($S.table.get(i));
-  const frames = $K?.park($B.suspended.value === 0);
-  return { b, bytes: $S.u8().slice(b, sp), tb, refs, frames };
+  const bytes = $S.u8().slice(b, sp);
+  return { b, bytes, tb, refs, frames: $K?.park() };
 }
 
 function $unstash(k) {
@@ -476,7 +475,7 @@ function $promising(f) {
     const tb = $B.tbase.value;
     const s = $B.suspended.value;
     const d = $B.depth?.();
-    const k = $K?.enter();
+    const at = $K?.enter();
     let p;
     try {
       p = g(...a);
@@ -484,7 +483,7 @@ function $promising(f) {
       $B.base.value = b;
       $B.tbase.value = tb;
       $B.suspended.value = s;
-      $K?.leave(k);
+      $K?.leave(at);
       // A trap before the first suspension skipped the root's resets.
       if ($B.depth?.() !== d) $B.unwound(d);
     }

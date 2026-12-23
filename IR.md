@@ -3739,7 +3739,10 @@ resumes first unwinds over the other's frames.
 Under `stack = bridge`:
 
 * **The top** is the pointer once the language is instantiated, with no
-  Wasm on the stack.
+  Wasm on the stack, and the bridge puts it back there whenever a call
+  that suspended leaves the stack. A frame the language keeps under it
+  from then on, by lowering the pointer once instantiated, is written
+  over.
 * **A promising call's base** is the pointer where the call is entered,
   before the language's export runs: the export's own frame is the call's.
 * **A suspension moves the call's frames out of the memory**, the bytes
@@ -3748,6 +3751,13 @@ Under `stack = bridge`:
   first time, which returns to the call's caller, whose frames are above
   it, and at the top from then on, when the call was resumed from the
   event loop and returns to it.
+* **Frames keep their addresses, so the stack is as deep as where its
+  calls were entered, not as the calls alive.** A call entered by a
+  resumed one starts under that one's frames, and stays there once that
+  one has returned. Calls that each enter the next once resumed, and
+  return, go down a frame a generation with two alive at a time: the
+  stack is sized for such a chain, or the next is entered from the event
+  loop, at the top.
 * **Resumed, the call's frames go back to the addresses they had**, with
   the pointer, on the resumed stack and before anything else runs. So calls
   resumed in one microtask checkpoint each find their own frames, and a
