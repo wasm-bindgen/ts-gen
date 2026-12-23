@@ -32,13 +32,14 @@ wasm-bindgen-test = "0.3.78"
 # #5443, #5448, #5450, #5484), #5514's boolean and number literals as
 # enum variants, #5532's `is_type_of` that is a test in JS and #5533's kind
 # of value a property holds there and `is_type_of` on a union's variant,
-# until these ship in a release. The tag survives rebases of the branches.
+# and `getter` and `setter` on a free import, until these ship in a
+# release. The tag survives rebases of the branches.
 # All four crates must come from the same source.
 [patch.crates-io]
-js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
-wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
-wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
-wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
+js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/free-accessors-c2ea19fd" }
+wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/free-accessors-c2ea19fd" }
+wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/free-accessors-c2ea19fd" }
+wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/free-accessors-c2ea19fd" }
 
 [package]
 categories = ["wasm", "development-tools::ffi"]
