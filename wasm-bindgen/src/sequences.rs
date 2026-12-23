@@ -25,6 +25,20 @@ pub(crate) fn is_js_value(t: &TokenStream) -> bool {
     t.to_string() == "JsValue"
 }
 
+/// Whether `name` is a sync iterator of the standard library, which is
+/// `js_sys::Iterator`: the protocol, or an object the built-ins return.
+fn is_lib_iterator(name: &str) -> bool {
+    matches!(
+        name,
+        "Iterator"
+            | "IterableIterator"
+            | "IteratorObject"
+            | "ArrayIterator"
+            | "MapIterator"
+            | "SetIterator"
+    )
+}
+
 /// The position of a type inside a built-in container written at `pos`:
 /// under mono an argument's string leaves take any string.
 pub(crate) fn inside(pos: Pos, mono: bool) -> Pos {
@@ -249,8 +263,10 @@ impl<'a> Gen<'a> {
         let base = match name {
             "IteratorResult" => quote! { IteratorNext },
             "ArrayLike" => quote! { Array },
-            "Iterator" | "IterableIterator" => quote! { Iterator },
-            "AsyncIterator" | "AsyncIterableIterator" => quote! { AsyncIterator },
+            name if is_lib_iterator(name) => quote! { Iterator },
+            "AsyncIterator" | "AsyncIterableIterator" | "AsyncIteratorObject" => {
+                quote! { AsyncIterator }
+            }
             "Set" => quote! { Set },
             "Map" => quote! { Map },
             "Record" | "NumberRecord" => quote! { Object },
@@ -299,7 +315,7 @@ impl<'a> Gen<'a> {
         };
         let lib = self.symbols.lib_of(&r.path, cx).is_some();
         let name = r.path.segments.last().filter(|_| lib)?;
-        if !matches!(name.as_str(), "Iterator" | "IterableIterator") {
+        if !is_lib_iterator(name) {
             return None;
         }
         let iter = self.ty(&m.result, cx, at, Pos::Ret).ok()?;
@@ -325,9 +341,16 @@ impl<'a> Gen<'a> {
         });
         let bounds: Vec<TokenStream> = bounds.collect();
         let bounds = (!bounds.is_empty()).then(|| quote! { where #(#bounds),* });
-        let (item, into_item) = match tuple {
-            true => (quote! { (#(#types),*) }, quote! { .into_tuple() }),
-            false => (types[0].clone(), quote! {}),
+        // The gates read a method as one of the type it is stated to be
+        // called on, and by its name where none is (`gates.rs`): each
+        // receiver here is typed, so none is taken for the class's own.
+        let (item, value) = match tuple {
+            true => {
+                let item = quote! { (#(#types),*) };
+                let value = quote! { ArrayTuple::<#item>::into_tuple(next.value()) };
+                (item, value)
+            }
+            false => (types[0].clone(), quote! { next.value() }),
         };
         let private = m.throws.is_some() && self.options.fallible;
         let method = match private {
@@ -350,10 +373,17 @@ impl<'a> Gen<'a> {
                     fn(&mut #iter, ()) -> Option<#item>,
                 >;
                 fn into_iter(self) -> Self::IntoIter {
-                    ::core::iter::repeat(()).scan(self.#method(), |iter, ()| {
-                        let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-                        (!next.done()).then(|| next.value() #into_item)
-                    })
+                    let read = |iter: &mut #iter, ()| {
+                        let next: IteratorNext<_> = match iter.next() {
+                            Ok(next) => next,
+                            Err(e) => ::wasm_bindgen::throw_val(e),
+                        };
+                        match next.done() {
+                            true => None,
+                            false => Some(#value),
+                        }
+                    };
+                    ::core::iter::Iterator::scan(::core::iter::repeat(()), self.#method(), read)
                 }
             }
         };
@@ -753,15 +783,24 @@ mod tests {
             "T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi,",
         );
         has(&out, "type Item = (JsString, T);");
-        has(&out, ".scan(self.iterator(), |iter, ()| {");
-        has(&out, "(!next.done()).then(|| next.value().into_tuple())");
+        has(
+            &out,
+            "let read = |iter: &mut Iterator<ArrayTuple<(JsString, T)>>, ()| {",
+        );
+        has(&out, "let next: IteratorNext<_> = match iter.next() {");
+        has(
+            &out,
+            "false => Some(ArrayTuple::<(JsString, T)>::into_tuple(next.value())),",
+        );
+        let scan = "::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)";
+        has(&out, scan);
         // Every public binding catches, so a private one is iterated.
         let out = rust(ir, &mono());
         has(
             &out,
             "fn __iterator<T>(this: &R<T>) -> Iterator<ArrayTuple<(JsString, T)>>;",
         );
-        has(&out, ".scan(self.__iterator(), |iter, ()| {");
+        has(&out, &scan.replace("self.iterator()", "self.__iterator()"));
     }
 
     #[test]

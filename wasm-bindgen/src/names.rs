@@ -691,7 +691,7 @@ mod tests {
 
     #[test]
     fn an_external_type_is_named_bare_under_a_use() {
-        let ir = "ir 1;\nclass Blob {}\nsend(b: Blob, a: ArrayBuffer, i: MapIterator);
+        let ir = "ir 1;\nclass Blob {}\nsend(b: Blob, a: ArrayBuffer, i: Disposable);
             enum UriErr { @js(instance = URIError) URIError(Str); @fallback Error(Str); }
             enum LostErr { @js(instance = Nowhere) Nowhere(Str); @fallback Error(Str); }
             decode(): str throws UriErr;\nlose(): str throws LostErr;\nlost(x: Missing);";
@@ -700,9 +700,9 @@ mod tests {
             crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
         for item in [
             "#[allow(dead_code)]\nuse ::web_sys::Blob;",
-            "#[allow(dead_code)]\nuse JsValue as MapIterator;",
+            "#[allow(dead_code)]\nuse JsValue as Disposable;",
             "#[allow(dead_code)]\nuse JsValue as Nowhere;",
-            "pub fn send(b: &Blob, a: &ArrayBuffer, i: &MapIterator);",
+            "pub fn send(b: &Blob, a: &ArrayBuffer, i: &Disposable);",
             "pub fn try_decode() -> Result<String, UriError>;",
             "pub fn try_lose() -> Result<String, Nowhere>;",
         ] {
@@ -718,7 +718,7 @@ mod tests {
             |name: &str| format!("Unresolved type `{name}`. Use --external to map this type.");
         assert_eq!(
             diagnostics.errors,
-            [unresolved("MapIterator"), unresolved("Nowhere")]
+            [unresolved("Disposable"), unresolved("Nowhere")]
         );
         let skipped = "`lost`: no binding for `Missing`, which the IR doesn't declare; skipped";
         assert_eq!(diagnostics.warnings, [skipped]);
@@ -752,21 +752,19 @@ mod tests {
     }
 
     #[test]
-    fn a_lib_class_no_crate_declares_takes_no_arguments_and_is_no_parent() {
-        let ir =
-            "ir 1;\ninterface Entries<T> extends IteratorObject<T> { keys(): ArrayIterator<f64>; }";
+    fn a_lib_iterator_is_the_iterator_of_js_sys() {
+        let ir = "ir 1;\ninterface Entries<T> extends IteratorObject<T> { keys(): ArrayIterator<f64>; values(): MapIterator<T>; each(): SetIterator<str>; read(): AsyncIteratorObject<str>; }";
         let out = crate::rust(ir, &GenerateOptions::new());
         for item in [
-            "use JsValue as ArrayIterator;",
-            // What it extends is still an ancestor, after the `Deref`.
-            "# [wasm_bindgen (extends = Object , extends = Iterator < T > , is_type_of = JsValue :: is_object)]",
-            "pub fn keys<T: ::wasm_bindgen::JsGeneric>(this: &Entries<T>) -> ArrayIterator;",
+            "# [wasm_bindgen (extends = Iterator , extends = Object , is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Entries",
+            "pub fn keys<T: ::wasm_bindgen::JsGeneric>(this: &Entries<T>) -> Iterator<Number>;",
+            "pub fn values<T: ::wasm_bindgen::JsGeneric>(this: &Entries<T>) -> Iterator<T>;",
+            "pub fn each<T: ::wasm_bindgen::JsGeneric>(this: &Entries<T>) -> Iterator<JsString>;",
+            "pub fn read<T: ::wasm_bindgen::JsGeneric>(this: &Entries<T>) -> AsyncIterator<JsString>;",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
-        let bare = "generic type arguments on `ArrayIterator<...>` are not emitted (target is \
-                    not a locally-declared generic type), using bare `ArrayIterator`";
-        assert_eq!(crate::warnings(ir, &GenerateOptions::new()), bare);
+        assert_eq!(crate::warnings(ir, &GenerateOptions::new()), "");
     }
 
     #[test]

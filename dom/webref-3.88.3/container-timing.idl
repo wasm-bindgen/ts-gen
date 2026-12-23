@@ -1,0 +1,43 @@
+// GENERATED CONTENT - DO NOT EDIT
+// Content was automatically extracted by Reffy into webref
+// (https://github.com/w3c/webref)
+// Source: Container Timing API (https://w3c.github.io/container-timing/)
+
+[Exposed=Window]
+interface PerformanceContainerTiming : PerformanceEntry {
+    readonly attribute DOMString identifier;
+    readonly attribute HTMLElement? rootElement;
+    readonly attribute unsigned long long size;
+    readonly attribute ContentfulPaint largestNewElementPaint;
+    readonly attribute LargestContentfulPaint? largestContentfulPaint;
+    readonly attribute PerformancePaintTiming firstContentfulPaint;
+
+    [Default] object toJSON();
+};
+
+PerformanceContainerTiming includes PaintTimingMixin;
+
+[Exposed=Window]
+interface ContentfulPaint : PerformanceEntry {
+    readonly attribute DOMHighResTimeStamp loadTime;
+    readonly attribute unsigned long long size;
+    readonly attribute unsigned long naturalWidth;
+    readonly attribute unsigned long naturalHeight;
+    readonly attribute DOMString id;
+    readonly attribute Element? element;
+    readonly attribute DOMString url;
+
+    [Default] object toJSON();
+};
+
+ContentfulPaint includes PaintTimingMixin;
+
+partial interface HTMLElement {
+    [CEReactions, Reflect] attribute DOMString containerTiming;
+    [CEReactions, Reflect] attribute boolean containerTimingIgnore;
+};
+
+[Exposed=Window]
+partial interface Performance {
+    PerformanceContainerTiming? getContainerTiming(HTMLElement element);
+};

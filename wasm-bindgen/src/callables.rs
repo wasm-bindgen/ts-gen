@@ -112,11 +112,7 @@ impl<'a> Gen<'a> {
         if let Some(e) = m.meta.attrs.js.iter().find(unbound) {
             return Err(format!("`@js({})`", js_entry(e)));
         }
-        let failure = match &m.kind {
-            // A setter catches nothing: what one throws is only a reason.
-            MemberKind::Set(_) => self.asked(|| self.fails_after_result(m, cx, at))?,
-            _ => self.fails_after_result(m, cx, at)?,
-        };
+        let failure = self.fails_after_result(m, cx, at)?;
         // JS has no assignment to another module's binding.
         let binding = at.module.is_some() && self.js_namespace(at).is_empty();
         if let (MemberKind::Set(_), Owner::Free, true) = (&m.kind, owner, binding) {
@@ -194,7 +190,7 @@ impl<'a> Gen<'a> {
         // names its own after.
         let fresh_name = |p: &&TypeParam| of_type.iter().all(|t| t.name != p.name);
         let own: Vec<&TypeParam> = m.tparams.iter().filter(fresh_name).collect();
-        let typed = failure.as_ref().is_some_and(|f| f.typed);
+        let typed = self.catches(&failure);
         let fails = failure.is_some();
         let error = failure.map_or_else(|| self.error_type(), |f| f.error);
         let ns = js_namespace_attr(&self.js_namespace(at));
@@ -594,6 +590,7 @@ impl<'a> Gen<'a> {
                     }
                 };
                 attrs.push(quote! { setter });
+                attrs.extend(typed.then(|| quote! { catch }));
                 // wasm-bindgen reads a setter's JS name off its own.
                 let name = &naming.name(name);
                 let inferred = fn_ident(name).to_string();
@@ -604,7 +601,7 @@ impl<'a> Gen<'a> {
                     name: name.to_string(),
                     params: &params,
                     value: None,
-                    ret: None,
+                    ret: typed.then(|| caught(&None)),
                     asyncness: false,
                 })])
             }

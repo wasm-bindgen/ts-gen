@@ -2885,9 +2885,11 @@ interface Env {
   [merged into its class](#a-namespace-merged-with-a-declaration) keep
   the namespace's features as that class's statics.
 * **An enum member** has no feature of its own in the IR, so a tag on
-  one is warned of and dropped: its enum has the feature. A tag on a
-  parameter, a type parameter, an index signature or a member of an
-  inline object type outside the three positions is left out, as
+  one is warned of and dropped: its enum has the feature. So is a tag on
+  an index signature, whose doc isn't read: its `@js(index)` members
+  have the features of their class or interface alone. A tag on a
+  parameter, a type parameter or a member of an inline object type
+  outside the three positions is left out, as
   [`@deprecated`](#deprecation) is.
 
 ## `--annotate` side files

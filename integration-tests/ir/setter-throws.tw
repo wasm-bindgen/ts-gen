@@ -1,0 +1,57 @@
+// ts-gen-wasm-bindgen --error-type crate::CaughtError
+// A `throws` on a setter, and a bare one on a variable, which no `.d.ts`
+// lowers to, written by hand.
+ir 1;
+
+get gauge(): f64 throws;
+set gauge(value: f64) throws;
+get dial(): f64;
+set dial(value: f64) throws;
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+
+class Meter {
+  new();
+  get level(): f64;
+  set level(value: f64) throws RangeErr;
+  get label(): str;
+  set label(value: str) throws;
+  static get limit(): f64;
+  static set limit(value: f64) throws RangeErr;
+  static get unit(): str;
+  static set unit(value: str) throws;
+}
+
+interface Reading {
+  @js(object = { level = level })
+  new(level: f64);
+  get level(): f64;
+  set level(value: f64) throws RangeErr;
+  get scale(): f64?;
+  set scale(value: f64) throws RangeErr;
+  get note(): str?;
+  set note(value: str!) throws;
+  get tag(): str?;
+  set tag(value: str);
+}
+
+interface Sample extends Reading {
+  @js(object = { kind = "sample", level = level })
+  new(level: f64);
+  get kind(): str;
+  set kind(value: str) throws;
+  get count(): f64?;
+  set count(value: f64) throws RangeErr;
+}
+
+interface Kept<T> {
+  @js(object = { item = item })
+  new(item: T);
+  get item(): T;
+  set item(value: T) throws;
+  get rest(): arr<T>?;
+  set rest(value: arr<T>) throws RangeErr;
+}

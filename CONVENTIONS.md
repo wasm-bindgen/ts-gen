@@ -499,7 +499,8 @@ copy. The slice is tagged `#[wasm_bindgen(slice = "copy")]` so JS
 receives a fresh typed array it owns rather than a view of linear memory
 (which would dangle if the callee retained it or memory grew during the
 call). The enum's list of numbers is the copy's to pass, so it binds
-nothing of its own, an `arr<bigint>` beside a 64-bit array included:
+nothing of its own, an `arr<bigint>` beside a 64-bit array and a list
+of the typed array's own element (`Float32Array | arr<f32>`) included:
 
 ```rs
 pub fn take(values: &Uint8Array);
@@ -772,8 +773,14 @@ or caught.
 * A read is infallible unless the IR names what it throws: `get
   guarded(): f64 throws RangeErr;` is `#[wasm_bindgen(getter, catch)]
   pub fn guarded() -> Result<f64, RangeError>`, [as a getter's
-  is](#throws-x-on-getters), with or without `--fallible`. An untyped
-  `throws` catches nothing, and a setter never does.
+  is](#throws-x-on-getters), with or without `--fallible`. A variable's
+  accessors catch by the rule a property's do: a write the IR names the
+  classes of (`set guarded(value: f64) throws RangeErr;`) is `setter,
+  catch` returning `Result<(), RangeError>` under either policy, and a
+  bare `throws` on a read or a write catches under `--fallible` alone,
+  as `Result<_, JsValue>`. `set_x()` of a global JS has not defined
+  throws a `ReferenceError`, the assignment being strict mode code, which
+  is caught only where the IR states `throws` on the write.
 * A getter with no setter (`declare const`, a module's export) is the
   same function: nothing a variable's IR states says its value is
   constant in JS, so none is cached.
@@ -1320,9 +1327,12 @@ implemented for what takes one: `clicks(button.as_ref())`.
   with `--external Foreign=::js_sys::Date`, `interface Ext extends
   Foreign` is `extends = Foreign, extends = Object`.
 * **The `Deref` is one of its own parents, or `Object`.** Where none of
-  them is bound, an interface over std's `IteratorObject<T>`, the first
-  is `Object` and the ancestors follow it: `extends = Object, extends =
-  Iterator<T>`.
+  them is bound, a parent of a lib IR that no crate declares, the first
+  is `Object` and the ancestors follow it.
+* **Ancestors that are one Rust type are listed once**, at the first's
+  arguments: std's `IteratorObject<T>` is `js_sys`'s `Iterator`, as the
+  `Iterator<T>` it extends is, so an interface over it is `extends =
+  Iterator, extends = Object`.
 * **An ancestor beyond its own parents that no crate declares is left
   out**, without the error a parent of its own gets: std's
   `IteratorObject` extends `Disposable`, which `js_sys` lacks, and that
@@ -1951,6 +1961,42 @@ builder wrapper has the writable optional fields (`note` above): an
 optional `readonly` field has no builder method, and a dictionary with
 no other optional field has no builder.
 
+### A setter that catches is written through one that doesn't
+
+A factory and a builder return no `Result`, so a write of theirs is
+never caught. Where the setter of a property
+[catches](#throws-x-on-getters), they write it through a private setter
+of the same property that doesn't, `<setter>_uncaught`, declared in the
+private `extern "C"` block. What the write throws leaves the helper as
+JS threw it, as it does for any other property of a dictionary: no
+error is made of it, so the type of
+[`--error-type`](#--error-type-path--configurable-default-error) has
+only to be `From<JsValue>` here too. For `get text(): str?; set
+text(value: str) throws;` under `--fallible`:
+
+```rust
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, catch)]
+    pub fn set_text(this: &Init, val: &str) -> Result<(), JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    fn set_text_uncaught(this: &Init, val: &str);
+}
+impl InitBuilder {
+    pub fn text(self, val: &str) -> Self { self.inner.set_text_uncaught(val); self }
+}
+```
+
+Each binding of the setter that a helper calls has its own
+(`set_text_with_null_uncaught`), and a parent's setter has one on the
+dictionary that inherits it. The name is one of the type's own block,
+so it is numbered where a member has it (`set_text_uncaught_2`). A
+setter that doesn't catch is written through as it is, and the output
+of a dictionary with none that does is unchanged.
+
 ### Union setters
 
 A setter is a callable like any other, and takes what the IR's setter
@@ -2524,8 +2570,9 @@ pub fn try_frobnicate(this: &Foo) -> Result<String, JsValue>;
 ```
 
 The non-`try_` form panics on JS throw; the `try_` form returns `Result`.
-Setters and constructors don't get a `try_` companion (setters never
-catch; constructors catch unless annotated `@throws {never}`).
+Setters and constructors don't get a `try_` companion: a setter catches
+[as a getter does](#throws-x-on-getters), and a constructor unless
+annotated `@throws {never}`.
 
 ### `--fallible` — single `Result` form
 
@@ -2554,8 +2601,10 @@ unchanged: `@throws {T}` → `T`, otherwise `JsValue`, or `js_sys::Error`
 under `--errors-as-error`, so the two flags compose. `@throws {never}`
 keeps a sync binding infallible (no `catch`, plain `T`) and is the only
 way to get one under the flag, constructors included. Async callables,
-other constructors (always catch), setters (never catch) and property getters are not affected
-(a getter annotated `@throws {X}` catches under either policy; see
+other constructors (always catch) and the property accessors a `.d.ts`
+lowers to are not affected: a getter annotated `@throws {X}` catches
+under either policy, and a getter or a setter the IR states a bare
+`throws` on catches under the flag alone (see
 [`@throws {X}` on getters](#throws-x-on-getters)). An async callable's
 sync `<name>_promise` form (below) catches under the flag like any
 other sync primary, and stays a `Promise<T>`, which a synchronous throw
@@ -2859,14 +2908,33 @@ families share a single dispatch:
 | ------------------------ | ------------------------------- |
 | `Iterator<T>`            | `js_sys::Iterator<T>`           |
 | `IterableIterator<T>`    | `js_sys::Iterator<T>`           |
+| `IteratorObject<T>`      | `js_sys::Iterator<T>`           |
+| `ArrayIterator<T>`, `MapIterator<T>`, `SetIterator<T>` | `js_sys::Iterator<T>` |
 | `AsyncIterator<T>`       | `js_sys::AsyncIterator<T>`      |
 | `AsyncIterableIterator<T>` | `js_sys::AsyncIterator<T>`    |
+| `AsyncIteratorObject<T>` | `js_sys::AsyncIterator<T>`      |
 
 The inner `T` lowers like any other generic argument: type
 parameters lower to a bare ident (with the surrounding method or
 type carrying a `<T: ::wasm_bindgen::JsGeneric>` bound), tuples
 become `ArrayTuple<…>` (a tuple of one keeps its comma,
 `ArrayTuple<(T,)>`), primitives become their JS wrapper forms.
+
+The iterator objects are what the built-ins return (`Map.keys()` is a
+`MapIterator<K>`), and what the web platform's own iterators extend. A
+type that extends one extends the js-sys type, at `JsValue` as the
+attribute takes a bare path, so it has its `next()`:
+
+```ts
+interface HeadersIterator<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {
+  [Symbol.iterator](): HeadersIterator<T>;
+}
+```
+
+```rust
+#[wasm_bindgen(extends = Iterator, extends = Object, is_type_of = JsValue::is_object)]
+pub type HeadersIterator<T: ::wasm_bindgen::JsGeneric = JsValue>;
+```
 
 ## `Iterable<T>` returns synthesize a wrapper with `[Symbol.iterator]()`
 
@@ -3633,8 +3701,11 @@ getter annotated `@throws {X}` is the exception. It emits `getter,
 catch` returning `Result<T, X>`, for instance and static getters and a
 [variable](#variables)'s read alike.
 This applies with or without `--fallible`: there is no `try_` form for a
-getter, so an explicit annotation has only one possible lowering.
-Setters never catch. The annotation is the input's own: a side file's
+getter, so an explicit annotation has only one possible lowering. A
+getter the IR states a bare `throws` on (`get plain(): f64 throws;`),
+which no `.d.ts` lowers to, catches under `--fallible` alone, as
+`Result<T, JsValue>`.
+The annotation is the input's own: a side file's
 or an `--attr`'s leaves the getter's IR without a `throws`
 ([LOWERING.md](LOWERING.md#--annotate-side-files)), so it stays
 infallible.
@@ -3652,6 +3723,27 @@ emits
 #[wasm_bindgen(method, getter, js_name = "consumedText", catch)]
 pub fn consumed_text(this: &Body) -> Result<String, RangeError>;
 ```
+
+A setter catches by the same rule, on a `throws` only the IR states: no
+`.d.ts` lowers to one ([LOWERING.md](LOWERING.md#throws-jsdoc)), and
+`dom/dom.tw` has those `dom/throws.txt` lists as `Interface.property=`.
+One that names its classes (`set href(value: str) throws UrlErr;`)
+catches under either policy, and a bare one (`set href(value: str)
+throws;`) under `--fallible` alone, a plain setter without it. It emits
+`setter, catch` returning `Result<(), E>`, `E` as a getter's is, for
+instance and static setters and a [variable](#variables)'s write alike,
+and for every binding of the value it takes (`set_x_with_null`,
+`set_x_with_slice`):
+
+```rust
+// set href(value: str) throws;  with --fallible
+#[wasm_bindgen(method, setter, catch)]
+pub fn set_href(this: &URL, val: &str) -> Result<(), JsValue>;
+```
+
+A dictionary's factories and builder return no `Result`, and write such
+a property through [a private setter that doesn't
+catch](#a-setter-that-catches-is-written-through-one-that-doesnt).
 
 ### `--error-enum [NAME]` — `@throws` types become one enum
 
@@ -3702,10 +3794,10 @@ Rules:
   almost certainly extends `Error` and the `Error` arm would otherwise
   swallow it. Declare `extends` on such a class to place it exactly.
 * The classes are variants only where a function, a method, a
-  constructor, a getter or a variable's read of the output fails with an
-  enum that has a class arm of its own, whether or not that member
-  binds. A setter catches nothing, and an untyped `throws` names no
-  class: with those alone the enum is `Other` and nothing else.
+  constructor, a getter, a setter or a variable's read or write of the
+  output fails with an enum that has a class arm of its own, whether or
+  not that member binds. An untyped `throws` names no class: with those
+  alone the enum is `Other` and nothing else.
 * Every binding with a `@throws` type returns `Result<T, JsException>`:
   unions and single types alike. A single type could keep its precise
   `Result<T, TypeError>`, but then a `?`-style caller needs a `From`

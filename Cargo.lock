@@ -1153,6 +1153,7 @@ dependencies = [
  "walkdir",
  "wasmparser",
  "wat",
+ "weedle",
 ]
 
 [[package]]
@@ -1400,6 +1401,12 @@ checksum = "bbc9c5aca783b3f1838be89f3f9937c528b90ec5faa6fb62d809726c16a7d8f7"
 dependencies = [
  "wast",
 ]
+
+[[package]]
+name = "weedle"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e72b23f513b6aede4fe101157d7f693fa2737e0d7a757d4ac5ad8622f9c1e959"
 
 [[package]]
 name = "winapi-util"

@@ -169,10 +169,11 @@ impl<'a> Gen<'a> {
     /// parameter of `m` or an arm of its enum, after the parameter's other
     /// arms: Rust's slice of its element, `&[T]` as `slice = "copy"`
     /// (CONVENTIONS.md, "Typed-array unions"). The IR states none: the copy is
-    /// the language's. A list of numbers beside it is the same copy. An
-    /// enum that is an arm pairs its own typed arrays where it holds such
-    /// a list (`Float32Array | number[]`), and is otherwise passed whole
-    /// as an alias of classes alone is. A list an overload of `set` takes
+    /// the language's. A list of numbers beside it, or of its element, is
+    /// the same copy. An enum that is an arm pairs its own typed arrays
+    /// where it holds such a list (`Float32Array | number[]`), and is
+    /// otherwise passed whole as an alias of classes alone is. A list an
+    /// overload of `set` takes
     /// at that position as `arr<T>` (a `{@slice array}` hint) stands for
     /// the copy, and `f16` has no slice. `passed` pairs each position
     /// that passes a parameter as itself with the parameter's index: one a
@@ -198,7 +199,17 @@ impl<'a> Gen<'a> {
                             .is_some_and(|p| self.symbols.empties(&p.ty, cx).0 == list)
                 })
             };
-            let numbers = |t: &Type| matches!(self.symbols.empties(t, cx).0, Type::Array(e) if matches!(*e, Type::Scalar(Scalar::F64) | Type::BigInt));
+            // A list of numbers, or of the element of a typed array beside it.
+            let numbers = |t: &Type, beside: &[Type]| match self.symbols.empties(t, cx).0 {
+                Type::Array(e) => match *e {
+                    Type::Scalar(Scalar::F64) | Type::BigInt => true,
+                    Type::Scalar(s) => {
+                        (beside.iter()).any(|b| self.typed_array_element(b, cx) == Some(s))
+                    }
+                    _ => false,
+                },
+                _ => false,
+            };
             let arms_of = |t: &Type| match self.arm_union(t, cx) {
                 Some(u) => match self.symbols.empties(&u, cx).0 {
                     Type::Union(arms) => Some(arms),
@@ -209,7 +220,9 @@ impl<'a> Gen<'a> {
             let mut paired = Vec::new();
             for t in arms_of(&p.ty).unwrap_or_else(|| vec![self.symbols.empties(&p.ty, cx).0]) {
                 match arms_of(&t).filter(|_| self.valued(&t, cx)) {
-                    Some(nested) if nested.iter().any(numbers) => paired.extend(nested),
+                    Some(nested) if nested.iter().any(|t| numbers(t, &nested)) => {
+                        paired.extend(nested)
+                    }
                     Some(_) => {}
                     None => paired.push(t),
                 }
@@ -236,7 +249,7 @@ impl<'a> Gen<'a> {
             }
             // A list of numbers beside a typed array is passed as its copy.
             if !copies.is_empty() {
-                arms.retain(|a| !numbers(&a.ty));
+                arms.retain(|a| !numbers(&a.ty, &paired));
             }
             arms.extend(copies);
         }
@@ -438,9 +451,16 @@ mod tests {
                   enum Vector { Floats(Floats); Numbers(arr<f64>); }\n\
                   interface Message { get payload(): Payload; set payload(value: Payload); }\n\
                   encode(buffer: Uint8Array);\nuniform(data: List);\nlabel(value: Label);\nquery(vector: Vector);\n\
-                  entries(values: BigInt64Array);\nentries(values: arr<i64>);";
+                  entries(values: BigInt64Array);\nentries(values: arr<i64>);\n\
+                  enum Narrow { Floats(Float32Array); Numbers(arr<f32>); }\nshade(color: Narrow);";
         for options in [GenerateOptions::new(), mono()] {
             let out = rust(ir, &options);
+            // A list of the typed array's own element is the copy too.
+            has(
+                &out,
+                r#"pub fn shade_with_slice(#[wasm_bindgen(slice = "copy")] color: &[f32]);"#,
+            );
+            assert!(!out.contains("slice = \"array\")] color"), "{out}");
             // After the arms, the IR stating none.
             has(&out, "pub fn encode(buffer: &Uint8Array);");
             has(

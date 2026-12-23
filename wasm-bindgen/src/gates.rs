@@ -267,17 +267,30 @@ impl Scan {
     }
 
     /// The entries of a `#[wasm_bindgen(..)]`: the value of one names a
-    /// Rust item.
+    /// Rust item. A comma between a path's `<` and `>` is of its
+    /// arguments, `extends = Map<K, V>`.
     fn entries(&mut self, tokens: TokenStream) {
         let mut entry: Vec<TokenTree> = Vec::new();
         let mut entries = Vec::new();
+        let mut depth = 0usize;
+        // The `>` of `->` closes nothing.
+        let mut arrow = false;
         for t in tokens {
-            match &t {
-                TokenTree::Punct(p) if p.as_char() == ',' => {
-                    entries.push(std::mem::take(&mut entry))
+            let punct = match &t {
+                TokenTree::Punct(p) => Some(p.as_char()),
+                _ => None,
+            };
+            match punct {
+                Some(',') if depth == 0 => {
+                    entries.push(std::mem::take(&mut entry));
+                    continue;
                 }
-                _ => entry.push(t),
+                Some('<') => depth += 1,
+                Some('>') if !arrow => depth = depth.saturating_sub(1),
+                _ => {}
             }
+            arrow = punct == Some('-');
+            entry.push(t);
         }
         entries.push(entry);
         for entry in entries {
@@ -1829,6 +1842,48 @@ take(f: Filter);
             "#[cfg(feature = \"levels\")] #[doc = \" *This API requires the crate feature `levels`.*\"] pub const FILTER_ACCEPT: f64 = 1.0;",
         );
         assert_eq!(table, "[features]\ncalls = []\nlevels = []\n");
+    }
+
+    #[test]
+    fn an_iterable_calls_no_method_of_its_own_but_its_iterator() {
+        // What the `impl` calls on an iterator and its results is `js_sys`'s.
+        let methods = ["next", "value", "done", "then", "scan", "unwrap_or_else"];
+        let members: String = (methods.iter())
+            .map(|m| format!("@feature(\"f_{m}\") {m}(): str;\n"))
+            .collect();
+        for result in ["str", "Tuple<str, f64>"] {
+            let ir = format!(
+                "ir 1;\nwith std;\nclass Cursor {{\n@js(symbol = iterator) iterator(): Iterator<{result}>;\n{members}@feature(\"f_into_tuple\") @js(name = \"intoTuple\") into_tuple(): str;\n}}"
+            );
+            let (out, _) = gated(&ir);
+            has(
+                &out,
+                "} impl<'a> ::core::iter::IntoIterator for &'a Cursor {",
+            );
+        }
+        // Its iterator's own gate is the `impl`'s.
+        let ir = "ir 1;\nwith std;\nclass Cursor { @feature(\"it\") @js(symbol = iterator) iterator(): Iterator<str>; }";
+        let (out, _) = gated(ir);
+        has(
+            &out,
+            "#[cfg(feature = \"it\")] impl<'a> ::core::iter::IntoIterator for &'a Cursor {",
+        );
+    }
+
+    #[test]
+    fn an_entry_of_the_macros_attribute_ends_at_a_comma_outside_its_arguments() {
+        let ir = "ir 1;\n@feature(\"it\") class Item {}\nclass Bag<K, V> { get(key: K): V; }\n\
+                  class Items<V> extends Bag<Str, V> {}\nclass Named extends Items<Item> {}";
+        let (out, _) = gated(ir);
+        has(&out, "#[cfg(feature = \"it\")] #[wasm_bindgen] extern \"C\" { #[doc = \" *This API requires the crate feature `it`.*\"] # [wasm_bindgen (extends = Items , extends = Bag < JsString , Item > , extends = Object)]");
+        let scan = Scan::item(&syn::parse_quote! {
+            #[wasm_bindgen(extends = P::<A, fn(B, C) -> D>, extends = Q<[E; 2], F>, method, js_name = "a,b")]
+            pub fn name() {}
+        });
+        let paths: Vec<String> = scan.paths.iter().map(|p| p.segments.join("::")).collect();
+        assert_eq!(paths, ["P", "A", "B", "C", "D", "Q", "E", "F"]);
+        assert_eq!(scan.extends, [["P"], ["Q"]]);
+        assert_eq!(scan.flags, ["method"]);
     }
 
     #[test]

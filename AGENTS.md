@@ -43,6 +43,15 @@ abi/                           # the `ts-gen-abi` crate: the IR, its text format
 └── std.tw                     # the JS standard library as a lib IR (`STD_IR`); `tests/std.rs`
                                #   makes it from `std/`, TypeScript's lib files and `annotate.d.ts`
 
+dom/                           # the web platform, as TypeScript writes WebIDL
+├── typescript-<version>/      # TypeScript's `lib.dom.d.ts`, vendored
+├── webref-<version>/          # the WebIDL it is generated from (`@webref/idl`), vendored
+├── throws.txt                 # what of it throws, a path a line, vetted by hand: nothing else does
+├── dom.d.ts                   # the `//! @ts-gen` flags `dom.tw` is lowered under
+└── dom.tw                     # `lib.dom.d.ts` lowered against std by `tests/dom.rs`, with the
+                               #   WebIDL's widths and constructors and the throws of `throws.txt`:
+                               #   the corpus check compiles its Rust, and the `webidl_*` tests run it
+
 wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source, a transformer
 ├── src/                       #   over the IR's AST and scope analysis; depends on `ts-gen-abi` alone
 │   ├── lib.rs                 # entry, `generate_from_ir(...)`; `Gen`, the state of one run
@@ -78,6 +87,8 @@ tests/
 ├── lower/<name>.{d.ts,tw}     # declarations and the IR `ts-gen --ir` lowers each to, which
 │                              #   the Kotlin and Zena generators' tests take
 ├── lower.rs                   # the producer's snapshots: `.d.ts` → `.tw`, in both directories
+├── dom.rs                     # `dom/dom.tw`, from `lib.dom.d.ts`, the WebIDL and `dom/throws.txt`
+├── common/                    # what the two share: a fixture's parse and its IR's text
 └── cli.rs                     # the `ts-gen` binary, with stand-in generators
 
 integration-tests/
@@ -170,6 +181,25 @@ Four layers:
      flags, an `--export` of a file as the globals it declares) and by
      the diagnostics of the parse and the lowering. `tests/lower/` holds
      the fixtures lowered as `ts-gen --ir` lowers them, the same way.
+   * The dom's (`cargo test -p ts-gen --test dom`): `dom/dom.d.ts` is
+     lowered as a fixture is, into `dom/dom.tw`, the whole of
+     `lib.dom.d.ts`, whose Rust no snapshot holds. No side file is
+     layered on it: what TypeScript doesn't write is stated on the parse,
+     joined by name. The WebIDL of `dom/webref-<version>/` gives each
+     `number` its width, on the alias a typedef is or on the member, and
+     each constant the width its `const` states, on the class that has
+     it. It drops the `new` of an interface it gives no constructor.
+     `dom/throws.txt` lists what throws, vetted by hand: a method, a
+     function or a constructor it doesn't name never throws, and one that
+     returns a promise is left to reject it. A property's read and its
+     write are listed apart, the write as `Interface.property=`. What a
+     class has of an interface it implements throws as the interface's
+     does. The IR
+     is headed by `--fallible`, which every binding of it is generated
+     under, so one that throws is a single `Result` and any other a plain
+     call, and by counts of what was stated and of the WebIDL's sites
+     left as they were, by why. A path of the list that names nothing
+     fails the test, as does a write of what has no setter.
    * The generator's (`cargo test -p ts-gen-wasm-bindgen --test snapshot`):
      every `tests/fixtures/<name>.tw` is rendered by the
      `ts-gen-wasm-bindgen` binary under each configuration in
@@ -177,10 +207,11 @@ Four layers:
      `--experimental-generic-mono --fallible`) into
      `tests/snapshots/<name>/`. It reads no `.d.ts`.
 
-   Re-bless with `just test-overwrite`, which blesses the IRs and then
-   what is generated from them. A `.tw` diff is a producer change and an
-   `.rs` diff without one a generator change; either should match a
-   documented convention change — silently diff-only PRs are a smell.
+   Re-bless with `just test-overwrite`, which blesses `dom/dom.tw`, the
+   IRs and then what is generated from them. A `.tw` diff is a
+   producer change and an `.rs` diff without one a generator change;
+   either should match a documented convention change — silently
+   diff-only PRs are a smell.
 3. **Integration tests** (`integration-tests/`) — actual wasm-bindgen
    compilation + browser/V8 execution. Used for end-to-end ABI
    correctness. Lives in its own crate that only builds for `wasm32`.
@@ -189,6 +220,14 @@ Four layers:
    every other's. A test with no fixture of its name reads the IR of
    that name in `integration-tests/ir/`, written by hand: only for what
    no `.d.ts` lowers to, as nothing holds it to a declaration file.
+   A `webidl_<construct>.rs` test runs what `lib.dom.d.ts` makes of a
+   WebIDL construct, one file per file of wasm-bindgen's `webidl-tests`:
+   its `//! @ts-gen --ir dom/dom.tw --export <root>...` header binds
+   those declarations of `dom/dom.tw` and what they reach, under the
+   `--fallible` that heads it, with js-sys as the standard library and
+   no `web_sys` type. Node backs them, or a
+   class the test installs under the interface's name. A root that
+   reaches `Node` reaches the whole DOM, so none does.
    `just test-features` compiles the snapshots of the `features`
    fixture, whose bindings are gated on cargo features, with no feature,
    with each alone, with each two and with all of them, and those of
@@ -196,9 +235,10 @@ Four layers:
    compile error under one of them, and a private item left with no
    caller a warning.
 4. **Corpus check** (`just test-corpus`) — the whole pipeline on real
-   declaration files, at the versions `integration-tests/package.json`
-   pins: `@cloudflare/workers-types` (default and mono) and TypeScript's
-   `lib.dom.d.ts` (default) generate Rust that `cargo check` accepts for
+   declaration files: `@cloudflare/workers-types` (default and mono),
+   at the version `integration-tests/package.json` pins, and TypeScript's
+   `lib.dom.d.ts` (`--fallible`), as `dom/dom.tw`, generate Rust that
+   `cargo check` accepts for
    `wasm32`, against the stable js-sys API and the unstable one. Nothing
    is snapshotted. A construct the fixtures lack that
    breaks here gets a fixture of its own.

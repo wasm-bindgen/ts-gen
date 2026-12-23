@@ -426,10 +426,17 @@ impl<'a> ::core::iter::IntoIterator for &'a Iterable {
         fn(&mut Iterator, ()) -> Option<JsValue>,
     >;
     fn into_iter(self) -> Self::IntoIter {
-        ::core::iter::repeat(()).scan(self.__iterator(), |iter, ()| {
-            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-            (!next.done()).then(|| next.value())
-        })
+        let read = |iter: &mut Iterator, ()| {
+            let next: IteratorNext<_> = match iter.next() {
+                Ok(next) => next,
+                Err(e) => ::wasm_bindgen::throw_val(e),
+            };
+            match next.done() {
+                true => None,
+                false => Some(next.value()),
+            }
+        };
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]

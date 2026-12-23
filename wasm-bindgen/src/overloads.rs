@@ -1040,6 +1040,9 @@ mod tests {
         );
         has(&out, "#[wasm_bindgen(method, js_name = \"[Symbol.iterator]\")]\n    pub fn iterator(this: &C) -> Iterator<JsString>;");
         has(&out, "#[wasm_bindgen(method, js_name = \"[Symbol.hasInstance]\")]\n    pub fn has_instance(this: &C, x: &JsValue) -> bool;");
-        has(&out, "scan(self.iterator(), ");
+        has(
+            &out,
+            "scan(::core::iter::repeat(()), self.iterator(), read)",
+        );
     }
 }

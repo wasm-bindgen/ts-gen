@@ -3,7 +3,7 @@
 use js_sys::JsString;
 use wasm_bindgen_test::*;
 
-use ts_gen_integration_tests::iterables::{lines, KeyValueStore, Pairs, Rows};
+use ts_gen_integration_tests::iterables::{lines, KeyValueStore, Pairs, Rows, Table};
 
 // The fixture has no backing module, so the globals are installed before
 // the bindings first read them.
@@ -11,7 +11,12 @@ fn install() {
     js_sys::eval(
         "globalThis.Pairs = class extends Map {};
         globalThis.Rows = class extends Array {};
-        globalThis.lines = () => new Set(['one', 'two']);",
+        globalThis.lines = () => new Set(['one', 'two']);
+        globalThis.Table = class extends Map {
+            sorted() { return [...this.keys()].sort().values(); }
+            distinct() { return new Set(this.values()).values(); }
+            cursor() { return this.keys(); }
+        };",
     )
     .unwrap();
 }
@@ -34,6 +39,32 @@ fn a_reference_iterates_what_the_iterator_yields() {
 
     let lines: Vec<String> = lines().into_iter().map(String::from).collect();
     assert_eq!(lines, ["one", "two"]);
+}
+
+#[wasm_bindgen_test]
+fn a_built_in_iterator_object_is_an_iterator() {
+    install();
+    let table = Table::new().unwrap();
+    table.set("b", 1.0);
+    table.set("a", 1.0);
+    let mut seen = Vec::new();
+    for (key, value) in &table {
+        seen.push((String::from(key), value.value_of()));
+    }
+    assert_eq!(seen, [("b".to_string(), 1.0), ("a".to_string(), 1.0)]);
+
+    let first: JsString = table.sorted().next().unwrap().value();
+    assert_eq!(first, "a");
+    let distinct = table.distinct();
+    assert_eq!(distinct.next().unwrap().value().value_of(), 1.0);
+    assert!(distinct.next().unwrap().done());
+
+    // A type that extends one has its `next()`.
+    let cursor = table.cursor();
+    assert_eq!(
+        cursor.next().unwrap().value().as_string().as_deref(),
+        Some("b")
+    );
 }
 
 // Compile-only: a synthesized `Iterable<T>` wrapper iterates the same way.

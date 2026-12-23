@@ -363,6 +363,12 @@ impl ScopeArena {
             .flat_map(|((s, _), ms)| ms.iter().map(move |m| (*s, m)))
     }
 
+    /// Every symbol-keyed member, to state on it what its declaration
+    /// doesn't.
+    pub fn symbol_members_mut(&mut self) -> impl Iterator<Item = &mut crate::ir::Member> + '_ {
+        self.symbol_members.values_mut().flatten()
+    }
+
     pub fn mark_nullish(&mut self, scope: ScopeId, name: &str) {
         self.nullish.insert((scope, name.to_string()));
     }

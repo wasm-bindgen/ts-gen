@@ -40,6 +40,12 @@ use ts_gen_wasm_bindgen::PromiseReturns;
 /// returns. A `<name>_mono.rs`, `<name>_strict.rs`, `<name>_promise.rs` or
 /// `<name>_async.rs` test, or one with several of those suffixes, may
 /// share the `<name>` fixture with `<name>.rs`.
+///
+/// A test of a declaration file too large to bind whole names its IR and
+/// what it takes of it: `//! @ts-gen --ir dom/dom.tw --export Headers` is
+/// `Headers` of the web platform, and the types its bindings reach, under
+/// the arguments that head the IR: `dom.tw`'s `--fallible`. None of them
+/// is `web_sys`'s, and the standard library is `js_sys`'s.
 fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let crate_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -58,7 +64,7 @@ fn main() {
         return corpus(Path::new(&dir), &out_dir);
     }
 
-    let entries = discover_entries(&tests_dir, &fixtures_dir, &written_dir);
+    let entries = discover_entries(&tests_dir, &fixtures_dir, &written_dir, workspace_dir);
 
     let next = AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -165,7 +171,12 @@ const GENERATOR: &str = "// ts-gen-wasm-bindgen";
 /// Pair every `integration-tests/tests/<name>.rs` with the IR of the
 /// fixture `<kebab>`, or else the one of that name in `written_dir`.
 /// Panic if a test file has neither.
-fn discover_entries(tests_dir: &Path, fixtures_dir: &Path, written_dir: &Path) -> Vec<Entry> {
+fn discover_entries(
+    tests_dir: &Path,
+    fixtures_dir: &Path,
+    written_dir: &Path,
+    workspace_dir: &Path,
+) -> Vec<Entry> {
     let mut entries = Vec::new();
 
     let read_dir = std::fs::read_dir(tests_dir)
@@ -188,6 +199,28 @@ fn discover_entries(tests_dir: &Path, fixtures_dir: &Path, written_dir: &Path) -
 
         let test = std::fs::read_to_string(&path).unwrap_or_default();
         let test = parse_directive(directive_lines(&test, "//! @ts-gen "));
+        if let Some(ir) = &test.ir {
+            let ir_path = workspace_dir.join(ir);
+            assert!(ir_path.is_file(), "{}: no IR at {ir}", path.display());
+            assert!(
+                !test.strict_nullable,
+                "{}: `--ir` names the IR, which `--strict-nullable` doesn't choose",
+                path.display()
+            );
+            let text = std::fs::read_to_string(&ir_path).unwrap_or_default();
+            let fixture = Directive {
+                exports: test.exports.clone(),
+                ..parse_directive(directive_lines(&text, GENERATOR).take(1))
+            };
+            entries.push(Entry {
+                mod_name: stem.to_string(),
+                written: false,
+                ir_path,
+                fixture,
+                test,
+            });
+            continue;
+        }
         let ir = match test.strict_nullable {
             true => "strict.tw",
             false => "tw",
@@ -251,6 +284,9 @@ fn directive_lines<'a>(text: &'a str, prefix: &'a str) -> impl Iterator<Item = &
 
 #[derive(Default)]
 struct Directive {
+    /// The IR `--ir <path>` names, from the workspace root: a test file's,
+    /// in place of a fixture's.
+    ir: Option<String>,
     /// Value of `--lib-name <name>` if specified.
     lib_name: Option<String>,
     /// All `--external <mapping>` (or `-e <mapping>`) values.
@@ -286,6 +322,7 @@ fn parse_directive<'a>(lines: impl Iterator<Item = &'a str>) -> Directive {
         }
         let value = values.first().cloned();
         match flag {
+            "--ir" => d.ir = value,
             "--lib-name" => d.lib_name = value,
             "--external" | "-e" => d.externals.extend(values),
             "--export" | "-E" => d.exports.extend(values),
@@ -338,7 +375,7 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
 
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(entry.test.experimental_generic_mono)
-        .fallible(entry.test.fallible)
+        .fallible(entry.test.fallible || entry.fixture.fallible)
         .promise_returns(entry.test.promise_returns.unwrap_or(PromiseReturns::Both))
         .features(entry.fixture.cargo_features)
         .roots(roots);
@@ -352,6 +389,9 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
         ir,
         lib_name,
         |map| {
+            if entry.test.ir.is_some() {
+                map.clear_defaults();
+            }
             // `--external` accepts a single mapping or a comma-separated list.
             for mapping in &entry.fixture.externals {
                 map.add_mappings(mapping);
