@@ -60,9 +60,80 @@ interface NamedItems extends ItemList {
   namedItem(name: str): Item! throws;
 }
 
+interface Lookup {
+  @js(index)
+  atIndex(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+  at(key: str): f64 throws;
+}
+
+interface Entry {
+  @js(object = { at = at })
+  new(at: str);
+  get at(): str;
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str);
+}
+
+class Registry {
+  @js(index)
+  static at(key: str): f64?;
+  @js(index)
+  static setAt(key: str, value: f64);
+  @js(index)
+  at(i: u32): str?;
+  @js(index)
+  setAt(i: u32, value: str);
+}
+
+interface Positioned {
+  at(index: f64): Item? throws;
+}
+
+interface PositionedItems extends Positioned {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface Sized {
+  @js(object = { size = size })
+  new(size: f64);
+  get size(): f64;
+}
+
+interface Keyed {
+  @js(index)
+  at(key: str): Item?;
+  @js(index)
+  setAt(key: str, value: Item);
+}
+
+interface SizedKeyed extends Sized, Keyed {
+  at(index: f64): Item? throws;
+}
+
+interface SizedPositioned extends Sized, Positioned {
+  @js(index)
+  at(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+}
+
+interface SizedBoth extends Sized, Keyed, Positioned {}
+
 makeMap(): StringMap throws;
 makeItems(): NamedItems throws;
 makeCollection(): Collection throws;
 makeNullable(): NullableMap throws;
 makeTable(): Table<F64> throws;
 makeSequence(): Sequence throws;
+makeLookup(): Lookup throws;
+makePositioned(): PositionedItems throws;
+makeSizedKeyed(): SizedKeyed throws;
+makeSizedPositioned(): SizedPositioned throws;
+makeSizedBoth(): SizedBoth throws;

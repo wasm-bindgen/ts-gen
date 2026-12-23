@@ -1423,6 +1423,8 @@ pub struct IndexSigMember {
     pub key_type: TypeRef,
     pub value_type: TypeRef,
     pub readonly: bool,
+    /// `static [key: string]: T`, of a class's own properties.
+    pub is_static: bool,
 }
 
 /// Static property getter binding.

@@ -793,6 +793,7 @@ fn js_member_entries() {
         ("index, name = \"item\"", "name"),
         ("delete, symbol = iterator", "symbol"),
         ("index, args = (i, 1)", "args"),
+        ("index, cancel = i", "cancel"),
     ] {
         bad(
             &format!("class A {{ @js({entry}) f(i: u32); }}"),

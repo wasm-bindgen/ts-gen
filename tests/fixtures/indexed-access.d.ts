@@ -45,9 +45,62 @@ interface NamedItems extends ItemList {
   namedItem(name: string): Item | null;
 }
 
+// A method keyed as the access is: the access is `atIndex`, whichever is
+// declared first.
+interface Lookup {
+  [key: string]: any;
+  at(key: string): number;
+}
+
+// A read-only field its factory writes through a private `set_at`.
+interface Entry {
+  readonly at: string;
+  [key: string]: string;
+}
+
+// A class's own properties.
+declare class Registry {
+  static [key: string]: number;
+  [i: number]: string;
+}
+
+// A member the type derefs to, named as the access is.
+interface Positioned {
+  at(index: number): Item | undefined;
+}
+
+interface PositionedItems extends Positioned {
+  [i: number]: Item;
+}
+
+// Parents beyond the first, whose members are declared on the type: an
+// access and a method of one name are both inherited.
+interface Sized {
+  readonly size: number;
+}
+
+interface Keyed {
+  [key: string]: Item;
+}
+
+interface SizedKeyed extends Sized, Keyed {
+  at(index: number): Item | undefined;
+}
+
+interface SizedPositioned extends Sized, Positioned {
+  [key: string]: any;
+}
+
+interface SizedBoth extends Sized, Keyed, Positioned {}
+
 declare function makeMap(): StringMap;
 declare function makeItems(): NamedItems;
 declare function makeCollection(): Collection;
 declare function makeNullable(): NullableMap;
 declare function makeTable(): Table<number>;
 declare function makeSequence(): Sequence;
+declare function makeLookup(): Lookup;
+declare function makePositioned(): PositionedItems;
+declare function makeSizedKeyed(): SizedKeyed;
+declare function makeSizedPositioned(): SizedPositioned;
+declare function makeSizedBoth(): SizedBoth;

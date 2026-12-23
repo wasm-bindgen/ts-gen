@@ -1448,7 +1448,7 @@ impl<'a> Validator<'a> {
             .into_iter()
             .find(|k| kinds.contains_key(k));
         if let Some(k) = element {
-            for other in ["name", "symbol", "args"] {
+            for other in ["name", "symbol", "args", "cancel"] {
                 if kinds.contains_key(other) {
                     self.err(
                         span,

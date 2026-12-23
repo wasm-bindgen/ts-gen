@@ -26,7 +26,15 @@ fn install() {
             const items = [new Item('zero'), new Item('last')];
             items.setAt = function (index, value) { this[index] = value; };
             return items;
-        };",
+        };
+        globalThis.makeLookup ??= () => ({ key: 'held', at: (key) => key.length });
+        globalThis.Registry ??= class Registry {};
+        globalThis.makePositioned ??= () => [new Item('zero'), new Item('last')];
+        globalThis.makeSizedKeyed ??= () => ({
+            size: 1,
+            first: new Item('first'),
+            at(index) { return index === 0 ? this.first : undefined; },
+        });",
     )
     .unwrap();
 }
@@ -100,4 +108,48 @@ fn element_access_stands_beside_methods_of_its_names() {
     assert_eq!(sequence.at_index(0).unwrap().name(), "called");
     sequence.set_at_index(1, &Item::new("written").unwrap());
     assert_eq!(sequence.at(1.0).unwrap().name(), "written");
+}
+
+#[wasm_bindgen_test]
+fn a_method_keyed_as_the_access_is_called() {
+    install();
+    let lookup = make_lookup();
+    assert_eq!(lookup.at("key"), 3.0);
+    assert_eq!(lookup.at_index("key"), "held");
+    assert!(lookup.at_index("missing").is_undefined());
+}
+
+#[wasm_bindgen_test]
+fn a_read_only_field_is_made_beside_the_access() {
+    install();
+    let entry = Entry::new("made");
+    assert_eq!(entry.at(), "made");
+    assert_eq!(entry.at_index("at").as_deref(), Some("made"));
+
+    entry.set_at_index("other", "written");
+    assert_eq!(entry.at_index("other").as_deref(), Some("written"));
+    assert_eq!(entry.at(), "made");
+}
+
+#[wasm_bindgen_test]
+fn a_static_index_signature_is_of_the_class() {
+    install();
+    assert_eq!(Registry::at_static("count"), None);
+    Registry::set_at_static("count", 2.0);
+    assert_eq!(Registry::at_static("count"), Some(2.0));
+}
+
+#[wasm_bindgen_test]
+fn an_inherited_member_keeps_its_name() {
+    install();
+    let items = make_positioned();
+    assert_eq!(items.at(-1.0).unwrap().name(), "last");
+    assert_eq!(items.at_index(0).unwrap().name(), "zero");
+
+    let keyed = make_sized_keyed();
+    assert_eq!(keyed.size(), 1.0);
+    assert_eq!(keyed.at(0.0).unwrap().name(), "first");
+    assert_eq!(keyed.at_index("first").unwrap().name(), "first");
+    keyed.set_at("second", &Item::new("second").unwrap());
+    assert_eq!(keyed.at_index("second").unwrap().name(), "second");
 }

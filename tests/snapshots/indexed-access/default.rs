@@ -119,6 +119,150 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Lookup;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_index(this: &Lookup, key: &str) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &Lookup, key: &str, value: &JsValue);
+    #[wasm_bindgen(method)]
+    pub fn at(this: &Lookup, key: &str) -> f64;
+    #[wasm_bindgen(method, catch, js_name = "at")]
+    pub fn try_at(this: &Lookup, key: &str) -> Result<f64, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Entry;
+    #[wasm_bindgen(method, getter)]
+    pub fn at(this: &Entry) -> String;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_index(this: &Entry, key: &str) -> Option<String>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_index(this: &Entry, key: &str, value: &str);
+}
+impl Entry {
+    pub fn new(at: &str) -> Entry {
+        let inner: Entry = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_at(at);
+        inner
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_at(this: &Entry, val: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Registry;
+    # [wasm_bindgen (static_method_of = Registry , indexing_getter)]
+    pub fn at_static(key: &str) -> Option<f64>;
+    # [wasm_bindgen (static_method_of = Registry , indexing_setter)]
+    pub fn set_at_static(key: &str, value: f64);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &Registry, i: u32) -> Option<String>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &Registry, i: u32, value: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Positioned;
+    #[wasm_bindgen(method)]
+    pub fn at(this: &Positioned, index: f64) -> Option<Item>;
+    #[wasm_bindgen(method, catch, js_name = "at")]
+    pub fn try_at(this: &Positioned, index: f64) -> Result<Option<Item>, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Positioned , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type PositionedItems;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_index(this: &PositionedItems, i: u32) -> Option<Item>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &PositionedItems, i: u32, value: &Item);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Sized_;
+    #[wasm_bindgen(method, getter)]
+    pub fn size(this: &Sized_) -> f64;
+}
+impl Sized_ {
+    pub fn new(size: f64) -> Sized_ {
+        let inner: Sized_ = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_size(this: &Sized_, val: f64);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Keyed;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &Keyed, key: &str) -> Option<Item>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &Keyed, key: &str, value: &Item);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Sized_ , extends = Keyed , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type SizedKeyed;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_index(this: &SizedKeyed, key: &str) -> Option<Item>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &SizedKeyed, key: &str, value: &Item);
+    #[wasm_bindgen(method)]
+    pub fn at(this: &SizedKeyed, index: f64) -> Option<Item>;
+    #[wasm_bindgen(method, catch, js_name = "at")]
+    pub fn try_at(this: &SizedKeyed, index: f64) -> Result<Option<Item>, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Sized_ , extends = Positioned , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type SizedPositioned;
+    #[wasm_bindgen(method)]
+    pub fn at(this: &SizedPositioned, index: f64) -> Option<Item>;
+    #[wasm_bindgen(method, catch, js_name = "at")]
+    pub fn try_at(this: &SizedPositioned, index: f64) -> Result<Option<Item>, JsValue>;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_index(this: &SizedPositioned, key: &str) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &SizedPositioned, key: &str, value: &JsValue);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Sized_ , extends = Keyed , extends = Positioned , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type SizedBoth;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_index(this: &SizedBoth, key: &str) -> Option<Item>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &SizedBoth, key: &str, value: &Item);
+    #[wasm_bindgen(method)]
+    pub fn at(this: &SizedBoth, index: f64) -> Option<Item>;
+    #[wasm_bindgen(method, catch, js_name = "at")]
+    pub fn try_at(this: &SizedBoth, index: f64) -> Result<Option<Item>, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
     #[wasm_bindgen(js_name = "makeMap")]
     pub fn make_map() -> StringMap;
 }
@@ -176,4 +320,54 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "makeSequence")]
     pub fn try_make_sequence() -> Result<Sequence, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "makeLookup")]
+    pub fn make_lookup() -> Lookup;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "makeLookup")]
+    pub fn try_make_lookup() -> Result<Lookup, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "makePositioned")]
+    pub fn make_positioned() -> PositionedItems;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "makePositioned")]
+    pub fn try_make_positioned() -> Result<PositionedItems, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "makeSizedKeyed")]
+    pub fn make_sized_keyed() -> SizedKeyed;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "makeSizedKeyed")]
+    pub fn try_make_sized_keyed() -> Result<SizedKeyed, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "makeSizedPositioned")]
+    pub fn make_sized_positioned() -> SizedPositioned;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "makeSizedPositioned")]
+    pub fn try_make_sized_positioned() -> Result<SizedPositioned, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "makeSizedBoth")]
+    pub fn make_sized_both() -> SizedBoth;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "makeSizedBoth")]
+    pub fn try_make_sized_both() -> Result<SizedBoth, JsValue>;
 }
