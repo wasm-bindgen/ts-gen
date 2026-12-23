@@ -103,6 +103,15 @@ marks a callback parameter called at most once:
 ts-gen --input lib.d.ts --attr Thenable.then.onfulfilled=once --ir -o lib.tw
 ```
 
+A JSDoc `@deprecated` is `@deprecated` in the IR, and a `@tw-feature
+<name>` tag, in the input or a side file, or `--attr Name=feature(<name>)`
+names a feature a declaration or a member is part of, `@feature("<name>")`
+(see `LOWERING.md`, "Deprecation" and "Features"):
+
+```sh
+ts-gen --input lib.d.ts --attr "D1Database=feature(d1),Env.DB=feature(d1)" --ir -o lib.tw
+```
+
 ## The tw bridge
 
 `ts-gen --bridge` ([`ts-gen-bridge`](bridge)) generates the JS side for a
@@ -246,8 +255,8 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts --output src/bi
   --export Request --export Response --export KVNamespace --export cloudflare:workers
 ```
 
-Layer `@tw-abi` / `@throws` tags onto a large declaration file from a side
-file (see `LOWERING.md`, "`--annotate` side files"):
+Layer `@tw-abi` / `@throws` / `@tw-feature` tags onto a large declaration
+file from a side file (see `LOWERING.md`, "`--annotate` side files"):
 
 ```sh
 ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
@@ -278,6 +287,18 @@ returning `Promise<T, E>`, started at the call and awaited with
 
 ```sh
 ts-gen --input types.d.ts --output src/bindings.rs -- --promise-returns promise
+```
+
+Gate the bindings on cargo features, for a crate too large to compile
+whole. Each `@feature` of the IR is a feature of the crate: every item is
+under a `#[cfg(feature = "..")]` for what it names, and the `[features]`
+table for the crate's `Cargo.toml` is written to the file named (see
+`CONVENTIONS.md`, "Features"). A `@deprecated` is `#[deprecated]` with or
+without the flag:
+
+```sh
+ts-gen --input types.d.ts --annotate types/features.d.ts --output src/bindings.rs \
+  -- --cargo-features features.toml
 ```
 
 Keep `T | null | undefined` three-state. By default a return, awaited value or
@@ -320,6 +341,9 @@ let (rust_code, diagnostics) = generate_from_ir(ir, Some("my-lib"), |_| {}, &opt
 diagnostics.emit();
 println!("{rust_code}");
 ```
+
+`generate` is `generate_from_ir` with the `[features]` table beside the
+Rust, for `GenerateOptions::features(true)`.
 
 Options are set through `GenerateOptions` builder methods (its fields are
 private):

@@ -1,0 +1,155 @@
+// ts-gen-wasm-bindgen --cargo-features features.toml
+ir 1;
+
+/// A stream.
+@feature("streams")
+interface Stream {
+  read(): str throws;
+}
+
+@js(instance = [key, size])
+@feature("r2")
+interface R2Object extends Stream {
+  get key(): str;
+  set key(value: str);
+  get size(): f64;
+  set size(value: f64);
+}
+
+@feature("r2")
+interface R2Options {
+  @js(object)
+  new();
+  get prefix(): str?;
+  set prefix(value: str);
+  get limit(): f64?;
+  set limit(value: f64);
+}
+
+@feature("queues")
+class Message {
+  new(id: str) throws;
+  get id(): str;
+  body(): R2Object throws;
+  attach(to: MessageTo) throws;
+  payload(): MessagePayloadResult throws;
+  all(): future<arr<R2Object>>;
+  list(): arr<str> throws;
+  list(options: R2Options): arr<str> throws;
+  @feature("retries")
+  retry(delay: f64) throws;
+  ack() throws;
+  @feature("batch")
+  ack(all: bool) throws;
+  /// Seconds before redelivery.
+  @feature("retries")
+  get delay(): f64;
+  @feature("retries")
+  set delay(value: f64);
+  @feature("batch")
+  static of(ids: arr<str>): arr<Message> throws;
+}
+
+@js(instance = R2Object[extra])
+interface Unfeatured extends R2Object {
+  get extra(): f64;
+  set extra(value: f64);
+}
+
+interface Holder<T> {
+  @js(object = { value = value })
+  new(value: T);
+  get value(): T;
+  set value(value: T);
+}
+
+held(): Holder<R2Object> throws;
+send(m: Message, to: R2Object, body: Body): arr<Message> throws;
+@feature("d1")
+query(sql: str): str throws;
+@feature("d1")
+get version(): str;
+
+@feature("d1")
+namespace D1 {
+  interface Db {
+    run(sql: str) throws;
+  }
+
+  open(): Db throws;
+}
+
+interface EventMap {
+  @js(object = { message = message, object = object, plain = plain })
+  new(message: Message, object: R2Object, plain: str);
+  get message(): Message;
+  set message(value: Message);
+  get object(): R2Object;
+  set object(value: R2Object);
+  get plain(): str;
+  set plain(value: str);
+}
+
+class Target {
+  on<K in keyof EventMap>(type: K, listener: fn(EventMap[K] = EventMapKind)) throws;
+}
+
+@feature("kv")
+enum Consistency {
+  @js("strong") Strong;
+  @js("eventual") Eventual;
+}
+
+@feature("kv", "cache")
+interface Namespace {
+  get(key: str): str throws;
+  put(key: str, value: str) throws;
+}
+
+class Cache {
+  match(key: str): str throws;
+  @feature("cache")
+  static open(name: str): Cache throws;
+}
+
+@feature("tail")
+interface Tail {
+  @feature("flush")
+  flush() throws;
+  @feature("sized")
+  get size(): f64;
+}
+
+@feature("tail")
+enum TailEvent {
+  @js("log") Log;
+  @js("trace") Trace;
+}
+
+@feature("tail")
+tail(event: TailEvent): Tail throws;
+
+enum Body {
+  R2Object(R2Object);
+  Str(str);
+}
+
+@feature("queues")
+type Batch = arr<Message>;
+
+enum MessageTo {
+  R2Object(R2Object);
+  Str(str);
+}
+
+enum MessagePayloadResult {
+  Message(Message);
+  R2Object(R2Object);
+  Str(str);
+}
+
+enum EventMapKind {
+  Message(Message);
+  R2Object(R2Object);
+  Str(str);
+}

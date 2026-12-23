@@ -19,7 +19,7 @@ use ts_gen_abi::validate::WELL_KNOWN_SYMBOLS;
 use ts_gen_abi::{keyed, union};
 
 use crate::gaps;
-use crate::source::Source;
+use crate::source::{seed_bytes, Source};
 
 const NAMESPACE: &str = "ns";
 
@@ -47,6 +47,17 @@ const KEYS: [&str; 9] = [
     "(c",
 ];
 
+/// A feature's name (§4): any string but the empty one.
+const FEATURES: [&str; 6] = ["d1", "kv", "a b", "say \"hi\"", "x/y\\z", "été"];
+
+/// What a deprecation says to use instead.
+const NOTES: [&str; 4] = [
+    "Use `other` instead.",
+    "Two\nlines.",
+    "\"quoted\" \\ text",
+    " ",
+];
+
 pub fn ir(src: &mut Source) -> Ir {
     let mut g = Valid {
         src,
@@ -64,7 +75,58 @@ pub fn ir(src: &mut Source) -> Ir {
     let gapped = gapped(&drawn);
     let stating = (&Symbols::new(&drawn), &gapped[..]);
     state(stating, &drawn.items, &mut ir.items, &Context::default());
+    let bytes = seed_bytes(g.next as u64);
+    annotate(&mut Source::new(&bytes), &mut ir.items);
     ir
+}
+
+/// States what `items` state of no ABI (§4): a feature on a declaration
+/// and on a member, beside those of what encloses it, and a deprecation
+/// on either and on an arm, which one overload has and the next hasn't.
+/// Each is drawn from a source of its own, the bytes of the count of
+/// names given, so the IR's source is read as it was.
+fn annotate(src: &mut Source, items: &mut [Decl]) {
+    fn stated(src: &mut Source, meta: &mut Meta, feature: u8) {
+        if src.chance(feature) {
+            let first = src.below(FEATURES.len());
+            let names = (first..=first + src.count(2)).map(|i| FEATURES[i % FEATURES.len()]);
+            meta.attrs.feature = names.map(str::to_string).collect();
+        }
+        if src.chance(40) {
+            let note = src.flip().then(|| src.pick(&NOTES).to_string());
+            meta.attrs.deprecated = Some(Deprecated { note });
+        }
+    }
+    for d in items {
+        match d {
+            Decl::Namespace(n) => {
+                stated(src, &mut n.meta, 128);
+                annotate(src, &mut n.items);
+            }
+            Decl::Module(m) => {
+                stated(src, &mut m.meta, 128);
+                annotate(src, &mut m.items);
+            }
+            Decl::Class(c) => {
+                stated(src, &mut c.meta, 64);
+                for m in &mut c.members {
+                    stated(src, &mut m.meta, 48);
+                }
+            }
+            Decl::Enum(e) => {
+                stated(src, &mut e.meta, 64);
+                // An arm is there with its enum, so it names no feature.
+                for a in &mut e.arms {
+                    stated(src, &mut a.meta, 0);
+                }
+                for m in &mut e.members {
+                    stated(src, &mut m.meta, 48);
+                }
+            }
+            Decl::Alias(a) => stated(src, &mut a.meta, 64),
+            Decl::Member(m) => stated(src, &mut m.meta, 48),
+        }
+    }
 }
 
 /// The imports of `ir` with a variant a gap has (§7): a parameter's `?`

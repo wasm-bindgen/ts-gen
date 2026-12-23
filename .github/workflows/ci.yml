@@ -209,6 +209,20 @@ jobs:
     steps:
     - run: test "${{ needs.test_integration_api.result }}" = success
 
+  # Gated bindings compile under each set of their features, and deprecated
+  # ones without a warning.
+  test_features:
+    name: Test (features)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@v2
+    - uses: extractions/setup-just@v2
+    - run: just test-features
+
   # Real declaration files, at the versions integration-tests/package.json
   # pins: the Rust generated from them compiles against both js-sys APIs.
   test_corpus_api:

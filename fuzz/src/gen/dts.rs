@@ -308,6 +308,29 @@ const ERRORS: &[&str] = &[
     "A | TypeError",
 ];
 
+/// The members of `siblings` that are deprecated, each by its own doc
+/// (LOWERING.md, "Deprecation"): with no note and with one of two lines,
+/// a property, and one overload of two.
+const DEPRECATED: &[&str] = &[
+    "/** @deprecated */ dep(): void;",
+    "/**\n * @deprecated Use `dep`:\n *   it stays.\n */\ndep_n(): void;",
+    "/** @deprecated */ dep_p: number;",
+    "/** @deprecated */ dep_o(x: string): void;",
+    "dep_o(x: number): void;",
+];
+
+/// The members of `siblings` with a feature, under their tags' lines
+/// (LOWERING.md, "Features"): one, two with one stated again, and a
+/// property's.
+const FEATURED: &[(&[&str], &str)] = &[
+    (&["@tw-feature f1"], "feat(): void;"),
+    (
+        &["@tw-feature f1", "@tw-feature f2", "@tw-feature f1"],
+        "feat_two(): void;",
+    ),
+    (&["@tw-feature f2"], "feat_p: number;"),
+];
+
 /// A doc comment of `lines`: on the member's line, or with a line for
 /// each, as a block tag starts its line.
 fn doc_comment(lines: &[String]) -> String {
@@ -1083,8 +1106,10 @@ pub fn siblings(src: &mut Source, target: For) -> String {
     sided(src, target).inline
 }
 
-/// The text of [`siblings`], and the same with its `@throws` in a side
-/// file (LOWERING.md, "`--annotate` side files").
+/// The text of [`siblings`], and the same with its `@throws` and its
+/// `@tw-feature`s in a side file (LOWERING.md, "`--annotate` side
+/// files"). The producer's has members that state a deprecation and a
+/// feature, which draw nothing.
 pub struct Sided {
     /// Each tag on its member.
     pub inline: String,
@@ -1095,6 +1120,7 @@ pub struct Sided {
 }
 
 pub fn sided(src: &mut Source, target: For) -> Sided {
+    let stating = matches!(target, For::Ir { .. });
     let mut g = Dts::new(src, target);
     let t = g.ty(Pos::Value);
     g.base("Holder");
@@ -1211,6 +1237,13 @@ pub fn sided(src: &mut Source, target: For) -> Sided {
     for (suffix, lines) in &forms {
         let later = format!("later{suffix}(): Promise<{t}>;");
         tag(written.later, lines, later);
+    }
+    if stating {
+        members.extend(DEPRECATED.iter().map(|m| m.to_string()));
+        for (lines, member) in FEATURED {
+            let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+            tag(true, &lines, member.to_string());
+        }
     }
     g.push(format!(
         "type S = {t};\ntype SN = {n};\ntype G<X> = X;\ntype SP = Promise<{t}>;"

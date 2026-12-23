@@ -78,6 +78,13 @@
 //! import them from the lib's, so a module has one class per tag and one
 //! loop.
 //!
+//! What the IR states `@deprecated` says so in its doc comment, as the
+//! `@deprecated` tag Zena's doc comments take, with its note: a class,
+//! an enum and its arms, a function and a member, a property by its
+//! getter's. A setter has no doc comment, and an alias, a namespace and
+//! a module block no declaration. `@feature` is not read: every
+//! declaration is bound, whatever its features.
+//!
 //! What has no Zena form yet is left out with a `// skipped` line and
 //! listed in [`Output::skipped`]: type parameters anywhere but whole
 //! positions, host type arguments and generic callbacks' whole positions.
@@ -1576,16 +1583,16 @@ impl<'a> Gen<'a> {
         for i in 0..self.decls.len() {
             let d = &self.decls[i];
             let canonical = location(&d.loc);
-            let layout = match d.decl {
+            let (layout, e) = match d.decl {
                 TypeDecl::Class(_) => continue,
-                TypeDecl::Enum(_) => {
+                TypeDecl::Enum(e) => {
                     let path = Path::new(d.loc.path.clone());
                     let cx = Context {
                         module: d.loc.module.as_deref(),
                         ..Context::default()
                     };
                     let layout = self.layouts.enum_of(&path, &cx, Flow::ToLang);
-                    layout.or_else(|e| skip(e.to_string()))
+                    (layout.or_else(|e| skip(e.to_string())), e)
                 }
                 TypeDecl::Alias(_) => continue,
             };
@@ -1594,7 +1601,7 @@ impl<'a> Gen<'a> {
             let written = |g: &Self| [&g.types, &g.helpers, &g.externs, &g.funcs].map(|t| t.len());
             let before = written(self);
             let outer = std::mem::take(&mut self.enum_refs);
-            let ty = layout.and_then(|layout| self.enum_type(&name, &layout));
+            let ty = layout.and_then(|layout| self.enum_type(&name, &layout, e));
             let mut refs = std::mem::replace(&mut self.enum_refs, outer);
             // What the declaration writes beside it, such as a box class,
             // is written whether or not it is, with what it names.
@@ -1644,13 +1651,24 @@ impl<'a> Gen<'a> {
         }
     }
 
-    fn enum_type(&mut self, name: &str, layout: &EnumLayout) -> R<String> {
+    fn enum_type(&mut self, name: &str, layout: &EnumLayout, e: &Enum) -> R<String> {
         let mut s = String::new();
+        if let Some(tag) = deprecated(&e.meta) {
+            push_doc(&mut s, "", &tag);
+        }
+        // An arm of a base is the base's, and deprecated there.
+        let arm_doc = |s: &mut String, a: &ArmLayout| {
+            let own = e.arms.iter().find(|arm| arm.name == a.name);
+            if let Some(tag) = own.and_then(|arm| deprecated(&arm.meta)) {
+                push_doc(s, "  ", &tag);
+            }
+        };
         match &layout.shape {
             Shape::Index => {
                 self.int_enums.insert(name.to_string());
                 let _ = writeln!(s, "export enum {name} {{");
                 for (a, name) in layout.arms.iter().zip(arm_idents(&layout.arms)) {
+                    arm_doc(&mut s, a);
                     let _ = writeln!(s, "  {name} = {},", a.index);
                 }
                 s.push_str("}\n\n");
@@ -1663,6 +1681,7 @@ impl<'a> Gen<'a> {
                 self.int_enums.insert(name.to_string());
                 let _ = writeln!(s, "export enum {name} {{");
                 for (a, name) in layout.arms.iter().zip(arm_idents(&layout.arms)) {
+                    arm_doc(&mut s, a);
                     let _ = writeln!(s, "  {name} = {},", a.index as i32);
                 }
                 s.push_str("}\n\n");
@@ -1671,6 +1690,7 @@ impl<'a> Gen<'a> {
                 let _ = writeln!(s, "export sealed class {name} {{");
                 for a in &layout.arms {
                     let case = self.arm_class(name, a);
+                    arm_doc(&mut s, a);
                     if a.payload.is_empty() {
                         let _ = writeln!(s, "  case {case}");
                         continue;
@@ -1882,8 +1902,8 @@ impl<'a> Gen<'a> {
         let canonical = location(&loc);
         let base = self.names[&canonical].clone();
         let mut head = String::new();
-        if let Some(doc) = &c.meta.doc {
-            push_doc(&mut head, "", doc);
+        if let Some(doc) = doc_of(&c.meta) {
+            push_doc(&mut head, "", &doc);
         }
         let (name, tparams, parent, row) = match spec {
             Some(s) => {
@@ -2022,7 +2042,8 @@ impl<'a> Gen<'a> {
                 (false, _) => String::new(),
             };
             let invoke = format!("{raw}{targs}({})", call.args.join(", "));
-            let doc = m.meta.doc.as_deref();
+            let doc = doc_of(&m.meta);
+            let doc = doc.as_deref();
             match &m.kind {
                 MemberKind::New(_) => {
                     let variant = self.arm.as_ref().map_or(&k.key, |(key, _)| key);
@@ -2581,8 +2602,8 @@ impl<'a> Gen<'a> {
                 let expr = format!("{fname}({})", arg_names(&call.params));
                 self.probe(None, &call.params, &call.result, &expr);
             }
-            if let Some(d) = &m.meta.doc {
-                push_doc(&mut self.funcs, "", d);
+            if let Some(d) = doc_of(&m.meta) {
+                push_doc(&mut self.funcs, "", &d);
             }
             let _ = writeln!(
                 self.funcs,
@@ -5320,6 +5341,26 @@ fn wrapper_body(call: &Call, invoke: &str, pad: &str) -> String {
         }
     }
     s
+}
+
+/// The `@deprecated` tag of a doc comment, with the note.
+fn deprecated(meta: &Meta) -> Option<String> {
+    let d = meta.attrs.deprecated.as_ref()?;
+    Some(match &d.note {
+        Some(note) => format!("@deprecated {note}"),
+        None => "@deprecated".into(),
+    })
+}
+
+/// What a declaration's doc comment holds: its doc, then its
+/// `@deprecated` tag. A doc that has the tag keeps its own.
+fn doc_of(meta: &Meta) -> Option<String> {
+    let doc = meta.doc.as_deref();
+    let tagged = |d: &str| d.lines().any(|l| l.trim_start().starts_with("@deprecated"));
+    match deprecated(meta).filter(|_| !doc.is_some_and(tagged)) {
+        Some(tag) => Some(doc.map_or(tag.clone(), |d| format!("{d}\n\n{tag}"))),
+        None => doc.map(Into::into),
+    }
 }
 
 fn push_doc(out: &mut String, pad: &str, doc: &str) {

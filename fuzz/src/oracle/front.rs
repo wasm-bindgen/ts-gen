@@ -655,6 +655,57 @@ impl<'a> Sib<'a> {
         Ok(())
     }
 
+    /// LOWERING.md, "Deprecation" and "Features": a tag is stated on
+    /// what it is written on, a property's on its getter and its setter
+    /// and one overload's on that overload, and leaves the doc.
+    fn stated(&self) -> Result<(), Failure> {
+        let relation = "a member states the `@deprecated` and the `@tw-feature`s written on it, and no other does";
+        let deprecated = |note: Option<&str>| {
+            Some(Deprecated {
+                note: note.map(String::from),
+            })
+        };
+        // How many members each name lowers to.
+        let mut found: HashMap<&str, usize> = HashMap::new();
+        for k in &self.members {
+            let (m, name) = (k.member, js_name(k.member));
+            let text = matches!(m.params.first(), Some(p) if p.ty == Type::Str);
+            let (wants, features): (_, &[&str]) = match name {
+                "dep" | "dep_p" => (deprecated(None), &[]),
+                "dep_n" => (deprecated(Some("Use `dep`: it stays.")), &[]),
+                "dep_o" if text => (deprecated(None), &[]),
+                "feat" => (None, &["f1"]),
+                "feat_two" => (None, &["f1", "f2"]),
+                "feat_p" => (None, &["f2"]),
+                _ => (None, &[]),
+            };
+            let attrs = &m.meta.attrs;
+            let doc = m.meta.doc.as_deref().unwrap_or_default();
+            let tagged = doc.contains("@deprecated") || doc.contains("@tw-feature");
+            if attrs.deprecated != wants || attrs.feature != features || tagged {
+                let detail = format!("`{name}` is\n{}", self.reading(k));
+                return Err(self.fail(relation, detail));
+            }
+            *found.entry(name).or_default() += 1;
+        }
+        let rows = [
+            ("dep", 1),
+            ("dep_n", 1),
+            ("dep_p", 2),
+            ("dep_o", 2),
+            ("feat", 1),
+            ("feat_two", 1),
+            ("feat_p", 2),
+        ];
+        for (name, members) in rows {
+            if found.get(name) != Some(&members) {
+                let detail = format!("`{name}` isn't {members} of the members");
+                return Err(self.fail(relation, detail));
+            }
+        }
+        Ok(())
+    }
+
     /// What the future `name` returns rejects with.
     fn rejection(&self, name: &str) -> Option<Path> {
         match self.result(name)? {
@@ -738,12 +789,13 @@ const RELATIONS: &[Relation] = &[
     |s| s.nested(),
     |s| s.nullish(),
     |s| s.rejects(),
+    |s| s.stated(),
 ];
 
 /// LOWERING.md, "`--annotate` side files": "the tags are applied to
 /// the input's declarations by declaration name and member name", so a
-/// member reads under a side file's `@throws` as it does with it written
-/// on it.
+/// member reads under a side file's `@throws` and `@tw-feature` as it
+/// does with them written on it.
 fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
     let relation = "a member reads the same under a side file's tags as with them written on it";
     let strict = inline.strict;

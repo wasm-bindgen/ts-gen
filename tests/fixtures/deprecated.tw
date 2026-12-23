@@ -1,0 +1,98 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+/// A connection to a socket.
+@deprecated("Use `Channel` instead.")
+class Socket {
+  @deprecated("Sockets are opened by `connect`.")
+  new(url: str) throws;
+  /// Closes it.
+  @deprecated
+  close() throws;
+  @deprecated("Use `connect`.")
+  static open(url: str): Socket throws;
+  /// Sends text.
+  @deprecated("Send bytes: text is encoded as UTF-8 either way.")
+  send(data: str) throws;
+  send(data: Uint8Array) throws;
+  @deprecated
+  get state(): f64;
+  /// The subprotocol.
+  ///
+  /// It is empty until the socket opens.
+  @deprecated("It is negotiated.")
+  get protocol(): str;
+  @deprecated("It is negotiated.")
+  set protocol(value: str);
+  get url(): str;
+}
+
+connect(url: str): Socket throws;
+
+class Channel extends Socket {
+  get id(): f64;
+}
+
+@deprecated
+interface SocketOptions {
+  @js(object)
+  new();
+  get protocol(): str?;
+  set protocol(value: str);
+  @deprecated("Use `protocol`.")
+  get protocols(): arr<str>?;
+  @deprecated("Use `protocol`.")
+  set protocols(value: arr<str>);
+  get timeout(): f64?;
+  set timeout(value: f64);
+}
+
+@deprecated("Use `Channel.id`.")
+namespace Sockets {
+  count(): f64 throws;
+}
+
+enum ReadyState: i32 {
+  Connecting = 0;
+  Open = 1;
+  @deprecated("A socket closes at once.") Closing = 2;
+  Closed = 3;
+}
+
+@deprecated
+enum BinaryType {
+  @js("blob") Blob;
+  @js("arraybuffer") @deprecated("Use `Blob`.") ArrayBuffer;
+}
+
+/// Opens a socket.
+///
+/// * `url` - where to
+@deprecated("Use `connect`.")
+open(url: str): Socket throws;
+@deprecated
+get defaultTimeout(): f64;
+parse(url: str): str throws;
+
+@deprecated("Gone in 2.0.")
+interface Legacy {
+  @js(object = { a = a, b = b })
+  new(a: str, b: str);
+  get a(): str;
+  set a(value: str);
+  get b(): str;
+  set b(value: str);
+}
+
+interface Current {
+  @js(object = { a = a, b = b })
+  new(a: str, b: str);
+  get a(): str;
+  set a(value: str);
+  get b(): str;
+  set b(value: str);
+}
+
+@deprecated("Use `string`.")
+type Url = str;

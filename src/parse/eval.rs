@@ -2657,6 +2657,7 @@ fn string_enum(name: &str, literals: &[String], source: EnumSource) -> StringEnu
             .map(|(js_value, rust_name)| StringEnumVariant {
                 rust_name,
                 js_value: js_value.clone(),
+                doc: None,
             })
             .collect(),
         source,

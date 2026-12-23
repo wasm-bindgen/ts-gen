@@ -175,6 +175,10 @@ pub struct ScopeArena {
     /// parameter, and of the result at `usize::MAX`, which evaluation
     /// replaces. Only the IR producer reads them.
     keyed: HashMap<(ScopeId, usize), crate::ir::TypeRef>,
+    /// The doc of each `declare module` block, by its specifier and in
+    /// source order, for what it states of the module
+    /// ([`crate::parse::docs::Stated`]). Only the IR producer reads them.
+    module_docs: indexmap::IndexMap<String, Vec<Option<String>>>,
 }
 
 impl ScopeArena {
@@ -187,7 +191,30 @@ impl ScopeArena {
             symbol_members: HashMap::new(),
             key_params: HashMap::new(),
             keyed: HashMap::new(),
+            module_docs: Default::default(),
         }
+    }
+
+    pub fn add_module_doc(&mut self, specifier: &str, doc: Option<String>) {
+        self.module_docs
+            .entry(specifier.to_string())
+            .or_default()
+            .push(doc);
+    }
+
+    /// Each specifier with `declare module` blocks, in source order.
+    pub fn module_specifiers(&self) -> impl Iterator<Item = &str> {
+        self.module_docs.keys().map(String::as_str)
+    }
+
+    /// The doc of the first `declare module` block of `specifier`.
+    pub fn module_doc_mut(&mut self, specifier: &str) -> Option<&mut Option<String>> {
+        self.module_docs.get_mut(specifier)?.first_mut()
+    }
+
+    /// The doc of each `declare module` block of `specifier`.
+    pub fn module_docs(&self, specifier: &str) -> &[Option<String>] {
+        self.module_docs.get(specifier).map_or(&[], Vec::as_slice)
     }
 
     /// Whether `name` is an erased `keyof` type parameter that `scope`

@@ -1,4 +1,4 @@
-//! `--annotate`: layer `@tw-abi`, `@throws`, `{@slice}` and `@retype` tags and `readonly` from a side `.d.ts`
+//! `--annotate`: layer `@tw-abi`, `@throws`, `{@slice}`, `@retype` and `@tw-feature` tags and `readonly` from a side `.d.ts`
 //! onto declarations of the main input, matched by declaration and
 //! member name. Upstream declaration files carry no such tags, and
 //! editing a vendored copy does not survive an upgrade; a side file that
@@ -8,6 +8,7 @@ use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
     AbiScalar, FunctionDecl, Member, Module, Param, Throws, TypeKind, TypeParam, TypeRef,
 };
+use crate::parse::docs::Stated;
 use crate::parse::scope::ScopeArena;
 
 /// Apply every tag found in `annotations` to the matching declarations
@@ -28,6 +29,20 @@ pub fn apply(
         .filter(|aid| !agctx.evaluated_type_ids.contains(aid));
     for &aid in written {
         let adecl = agctx.get_type(aid);
+        // A function's are each overload's, which `apply_function` states.
+        let features = match &adecl.kind {
+            TypeKind::Function(_) => Vec::new(),
+            _ => Stated::of(&adecl.doc).features,
+        };
+        if !features.is_empty() {
+            match find_like(gctx, module, &adecl.kind) {
+                Ok(id) => state_features(&mut gctx.get_type_mut(id).doc, &features),
+                Err(e) => {
+                    errors.push(e);
+                    continue;
+                }
+            }
+        }
         let (name, members, type_params) = match &adecl.kind {
             TypeKind::Class(c) => (&c.name, &c.members, &c.type_params),
             TypeKind::Interface(i) => (&i.name, &i.members, &i.type_params),
@@ -59,6 +74,14 @@ pub fn apply(
                 }
                 continue;
             }
+            // A declaration of another kind states its features alone,
+            // and a namespace nothing of what it declares.
+            other
+                if !features.is_empty()
+                    && !matches!(other, TypeKind::Namespace(n) if !n.declarations.is_empty()) =>
+            {
+                continue
+            }
             // The side file is a curated list: a declaration this pass
             // cannot carry tags for must not be silently skipped.
             other => {
@@ -70,10 +93,36 @@ pub fn apply(
                 continue;
             }
         };
-        apply_members(gctx, module, &agctx.scopes, name, members, &mut errors);
+        // A type the side file tags may be one with no members to match:
+        // an enum, an alias.
+        if features.is_empty() || !members.is_empty() {
+            apply_members(gctx, module, &agctx.scopes, name, members, &mut errors);
+        }
         apply_type_param_defaults(gctx, module, name, type_params, &mut errors);
     }
+    // A module's features are those of each of its blocks, so its first
+    // takes the side file's.
+    for specifier in agctx.scopes.module_specifiers() {
+        let blocks = agctx.scopes.module_docs(specifier).iter();
+        let features: Vec<String> = blocks.flat_map(|doc| Stated::of(doc).features).collect();
+        if features.is_empty() {
+            continue;
+        }
+        match gctx.scopes.module_doc_mut(specifier) {
+            Some(doc) => state_features(doc, &features),
+            None => errors.push(format!("no `declare module \"{specifier}\"` block")),
+        }
+    }
     errors
+}
+
+/// Add `features` to what `doc` states.
+fn state_features(doc: &mut Option<String>, features: &[String]) {
+    let mut stated = Stated::of(doc);
+    for f in features {
+        stated.feature(f);
+    }
+    *doc = stated.onto(doc);
 }
 
 /// Every side declaration of a function applies to every input
@@ -93,6 +142,7 @@ fn apply_function(
         throws: &f.throws,
         nullish: scopes.is_nullish(f.body_scope, &f.js_name),
         doc: errors_section(doc),
+        features: Stated::split(doc).1.features,
     })
     .chain(f.overloads.iter().map(|o| Overlay {
         own: scalar_leaf(&o.return_type),
@@ -101,6 +151,7 @@ fn apply_function(
         throws: &o.throws,
         nullish: scopes.is_nullish(o.body_scope, &f.js_name),
         doc: errors_section(o.doc.as_deref()),
+        features: Stated::of(&o.doc).features,
     }))
     .filter(|o| !o.is_empty())
     .collect();
@@ -145,6 +196,7 @@ fn apply_function(
             overlay.apply_params(params, &mut found, &mut mismatched);
             overlay.apply_throws(throws);
             overlay.apply_doc(doc);
+            state_features(doc, &overlay.features);
         }
         for p in overlay.missing_params(&found) {
             errors.push(format!("`{}` has no parameter `{p}`", f.js_name));
@@ -200,28 +252,101 @@ pub(crate) fn find_decl(
     module: &Module,
     name: &str,
 ) -> Result<TypeId, String> {
-    let matches: Vec<TypeId> = module
-        .types
-        .iter()
-        .copied()
-        .filter(|&id| {
-            let decl = gctx.get_type(id);
-            match &decl.kind {
-                TypeKind::Class(c) => c.name == name,
-                TypeKind::Interface(i) => i.name == name,
-                TypeKind::DiscriminatedUnion(d) => d.name == name,
-                TypeKind::TypeAlias(a) => a.name == name,
-                TypeKind::Function(f) => f.js_name == name,
-                _ => false,
-            }
-        })
-        .collect();
-    match matches.as_slice() {
+    find(gctx, module, name, |kind| {
+        matches!(
+            kind,
+            TypeKind::Class(_)
+                | TypeKind::Interface(_)
+                | TypeKind::DiscriminatedUnion(_)
+                | TypeKind::TypeAlias(_)
+                | TypeKind::Function(_)
+        )
+    })
+}
+
+/// What a name declares, of the meanings a TypeScript name has apart.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Space {
+    Type,
+    Function,
+    Variable,
+    Namespace,
+}
+
+pub(crate) fn space(kind: &TypeKind) -> Space {
+    match kind {
+        TypeKind::Function(_) => Space::Function,
+        TypeKind::Variable(_) => Space::Variable,
+        TypeKind::Namespace(_) => Space::Namespace,
+        _ => Space::Type,
+    }
+}
+
+/// The input declaration a side declaration of `kind` names: the type of
+/// its name, of any kind (an interface names an enum too), or the
+/// function, variable or namespace.
+pub(crate) fn find_like(
+    gctx: &GlobalContext,
+    module: &Module,
+    kind: &TypeKind,
+) -> Result<TypeId, String> {
+    let name = crate::parse::binding_name(kind).unwrap_or_default();
+    find(gctx, module, &name, |k| space(k) == space(kind))
+}
+
+/// Every input declaration named `name`: one of each meaning it has.
+pub(crate) fn find_named(
+    gctx: &GlobalContext,
+    module: &Module,
+    name: &str,
+) -> Result<Vec<TypeId>, String> {
+    let mut found = Vec::new();
+    for s in [
+        Space::Type,
+        Space::Function,
+        Space::Variable,
+        Space::Namespace,
+    ] {
+        let declared = declared(gctx, module, name, |k| space(k) == s);
+        if !declared.is_empty() {
+            found.push(one(name, &declared)?);
+        }
+    }
+    if found.is_empty() {
+        return Err(format!("no declaration named `{name}`"));
+    }
+    Ok(found)
+}
+
+fn find(
+    gctx: &GlobalContext,
+    module: &Module,
+    name: &str,
+    is: impl Fn(&TypeKind) -> bool,
+) -> Result<TypeId, String> {
+    one(name, &declared(gctx, module, name, is))
+}
+
+fn declared(
+    gctx: &GlobalContext,
+    module: &Module,
+    name: &str,
+    is: impl Fn(&TypeKind) -> bool,
+) -> Vec<TypeId> {
+    let named = |id: &TypeId| {
+        let kind = &gctx.get_type(*id).kind;
+        is(kind) && crate::parse::binding_name(kind).as_deref() == Some(name)
+    };
+    module.types.iter().copied().filter(named).collect()
+}
+
+fn one(name: &str, declared: &[TypeId]) -> Result<TypeId, String> {
+    match declared {
         [] => Err(format!("no declaration named `{name}`")),
         [id] => Ok(*id),
         _ => Err(format!(
             "`{name}` names {} declarations; a side file cannot target one by bare name",
-            matches.len()
+            declared.len()
         )),
     }
 }
@@ -243,6 +368,8 @@ struct Overlay<'a> {
     /// to the target's doc. The side description is not carried over: a
     /// member copied from upstream would repeat the input's.
     doc: Option<&'a str>,
+    /// `@tw-feature <name>`: features the target is part of.
+    features: Vec<String>,
 }
 
 /// The side member's own type when its doc carries a `@retype` line (an
@@ -260,6 +387,7 @@ impl Overlay<'_> {
             && !self.params.iter().any(is_tagged)
             && matches!(self.throws, Throws::None)
             && self.doc.is_none_or(|d| d.trim().is_empty())
+            && self.features.is_empty()
     }
 
     /// The mismatch message when the input's leaf cannot carry the
@@ -390,6 +518,7 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 throws: &Throws::None,
                 nullish: nullish(g.scope, &g.js_name),
                 doc: errors_section(g.doc.as_deref()),
+                features: Stated::of(&g.doc).features,
             },
         ),
         Member::StaticGetter(g) => (
@@ -401,6 +530,7 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 throws: &Throws::None,
                 nullish: nullish(g.scope, &g.js_name),
                 doc: errors_section(g.doc.as_deref()),
+                features: Stated::of(&g.doc).features,
             },
         ),
         Member::Method(m) => (
@@ -412,6 +542,7 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 throws: &m.throws,
                 nullish: nullish(m.body_scope, &m.js_name),
                 doc: errors_section(m.doc.as_deref()),
+                features: Stated::of(&m.doc).features,
             },
         ),
         Member::StaticMethod(m) => (
@@ -423,6 +554,7 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 throws: &m.throws,
                 nullish: nullish(m.body_scope, &m.js_name),
                 doc: errors_section(m.doc.as_deref()),
+                features: Stated::of(&m.doc).features,
             },
         ),
         Member::Constructor(c) => (
@@ -434,6 +566,7 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 throws: &c.throws,
                 nullish: nullish(c.scope, "constructor"),
                 doc: errors_section(c.doc.as_deref()),
+                features: Stated::of(&c.doc).features,
             },
         ),
         Member::Setter(_) | Member::StaticSetter(_) | Member::IndexSignature(_) => return None,
@@ -514,6 +647,7 @@ fn apply_members(
                     overlay.apply_retype(&mut t.type_ref);
                     mismatched.extend(overlay.apply_return(&mut t.type_ref));
                     overlay.apply_doc(&mut t.doc);
+                    state_features(&mut t.doc, &overlay.features);
                 }
                 (Member::Setter(t), Key::Property(n)) if t.js_name == *n => {
                     mismatched.extend(overlay.apply_return(&mut t.type_ref));
@@ -523,6 +657,7 @@ fn apply_members(
                     overlay.apply_retype(&mut t.type_ref);
                     mismatched.extend(overlay.apply_return(&mut t.type_ref));
                     overlay.apply_doc(&mut t.doc);
+                    state_features(&mut t.doc, &overlay.features);
                 }
                 (Member::StaticSetter(t), Key::StaticProperty(n)) if t.js_name == *n => {
                     mismatched.extend(overlay.apply_return(&mut t.type_ref));
@@ -534,6 +669,7 @@ fn apply_members(
                     overlay.apply_params(&mut t.params, &mut found, &mut mismatched);
                     overlay.apply_throws(&mut t.throws);
                     overlay.apply_doc(&mut t.doc);
+                    state_features(&mut t.doc, &overlay.features);
                 }
                 (Member::StaticMethod(t), Key::StaticMethod(n)) if t.js_name == *n => {
                     hit = true;
@@ -542,12 +678,14 @@ fn apply_members(
                     overlay.apply_params(&mut t.params, &mut found, &mut mismatched);
                     overlay.apply_throws(&mut t.throws);
                     overlay.apply_doc(&mut t.doc);
+                    state_features(&mut t.doc, &overlay.features);
                 }
                 (Member::Constructor(t), Key::Constructor) => {
                     hit = true;
                     overlay.apply_params(&mut t.params, &mut found, &mut mismatched);
                     overlay.apply_throws(&mut t.throws);
                     overlay.apply_doc(&mut t.doc);
+                    state_features(&mut t.doc, &overlay.features);
                 }
                 _ => {}
             }
@@ -645,6 +783,124 @@ mod tests {
         ] {
             assert_eq!(errors(input, side), [""; 0], "{side}");
         }
+    }
+
+    /// The IR of `input` under the side file `side`.
+    fn annotated(input: &str, side: &str) -> String {
+        let (module, mut gctx) = crate::parse::parse_single_source(input, None).unwrap();
+        let (annotations, agctx) = crate::parse::parse_single_source(side, None).unwrap();
+        assert_eq!(apply(&mut gctx, &module, &annotations, &agctx), [""; 0]);
+        ts_gen_abi::text::print(&crate::lower::lower(&module, &gctx).ir)
+    }
+
+    #[test]
+    fn a_side_feature_is_stated_on_what_its_declaration_names() {
+        let input = "
+            /** @tw-feature http */
+            interface Response { status: number; redirect(url: string): Response; }
+            declare var Response: { new (): Response; error(): Response };
+            /** Fetches. */
+            declare function fetch(url: string): Promise<Response>;
+            declare function fetch(url: string, init: string): Promise<Response>;
+            type Method = \"GET\" | \"POST\";
+            declare enum Level { Low = 1 }
+            type Body = string | Response;
+            declare function send(m: Method, body: Body): void;
+            declare const version: string;
+            declare namespace Cache { function open(): void; }
+            declare module \"m\" { export function h(): void; }
+        ";
+        let side = "
+            /** @tw-feature fetch */
+            interface Response {
+              /** @tw-feature status */
+              status: number;
+              /** @tw-feature redirect */
+              redirect(url: string): Response;
+            }
+            declare var Response: {
+              /** @tw-feature make */
+              new (): Response;
+              /** @tw-feature make */
+              error(): Response;
+            };
+            /** @tw-feature fetch */
+            declare function fetch(url: string): Promise<Response>;
+            /** @tw-feature http */
+            interface Method {}
+            /** @tw-feature levels */
+            interface Level {}
+            /** @tw-feature http */
+            type Body = unknown;
+            /** @tw-feature meta */
+            declare const version: string;
+            /** @tw-feature cache */
+            declare namespace Cache {}
+            /** @tw-feature mod */
+            declare module \"m\" {}
+        ";
+        let out = annotated(input, side);
+        for stated in [
+            // The input's own tag, then the side file's.
+            "@feature(\"http\", \"fetch\")\nclass Response {",
+            "  @feature(\"make\")\n  new() throws;\n  @feature(\"make\")\n  static error(): Response throws;",
+            "  @feature(\"status\")\n  get status(): f64;\n  @feature(\"status\")\n  set status(value: f64);",
+            "  @feature(\"redirect\")\n  redirect(url: str): Response throws;",
+            "/// Fetches.\n@feature(\"fetch\")\nfetch(url: str): future<Response>;",
+            "@feature(\"fetch\")\nfetch(url: str, init: str): future<Response>;",
+            "@feature(\"http\")\nenum Method {",
+            "@feature(\"levels\")\nenum Level: i32 {",
+            "@feature(\"http\")\nenum Body {",
+            "@feature(\"meta\")\nget version(): str;",
+            "@feature(\"cache\")\nnamespace Cache {",
+            "@feature(\"mod\")\nmodule \"m\" {",
+        ] {
+            assert!(out.contains(stated), "no\n{stated}\nin\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_side_feature_names_a_declaration_of_the_input() {
+        for (side, want) in [
+            (
+                "/** @tw-feature a */ interface Nope {}",
+                "no declaration named `Nope`",
+            ),
+            (
+                "/** @tw-feature a */ declare const Response: any;",
+                "no declaration named `Response`",
+            ),
+            (
+                "/** @tw-feature a */ declare namespace fetch {}",
+                "no declaration named `fetch`",
+            ),
+            (
+                "/** @tw-feature a */ declare module \"m\" {}",
+                "no `declare module \"m\"` block",
+            ),
+            (
+                "interface Response { /** @tw-feature a */ code: number; }",
+                "`Response` has no property `code`",
+            ),
+            (
+                "/** @tw-feature a */ declare namespace NS { interface Inner {} }",
+                "no declaration named `NS`",
+            ),
+        ] {
+            assert_eq!(errors(INPUT, side), [want], "{side}");
+        }
+        // What a namespace declares isn't matched, tagged or not.
+        let input = "declare namespace Cache { function open(): void; }";
+        let side = "/** @tw-feature a */ declare namespace Cache { function open(): void; }";
+        let errs = errors(input, side);
+        assert!(
+            errs.len() == 1 && errs[0].starts_with("`Cache`: only classes"),
+            "{errs:?}"
+        );
+        // A side file states no deprecation.
+        let side = "/** @deprecated */ interface Response { /** @deprecated */ status: number; }";
+        let out = annotated(INPUT, side);
+        assert!(!out.contains("deprecated"), "{out}");
     }
 
     #[test]

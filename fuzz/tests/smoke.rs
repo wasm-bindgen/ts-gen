@@ -109,6 +109,7 @@ const CONSTRUCTS: &[&str] = &[
     "Ref",
     "Bool",
     "Null",
+    "Deprecated",
 ];
 
 /// The constructs of `CONSTRUCTS` that `generate` never writes.

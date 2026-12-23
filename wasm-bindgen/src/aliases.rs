@@ -56,7 +56,9 @@ impl<'a> Gen<'a> {
         }
         let at_default = if mono { Pos::Param } else { Pos::Inner };
         let generics = self.alias_params(&a.tparams, &target, &cx, at, at_default)?;
+        let deprecated = self.deprecated(&a.meta);
         Ok(quote! {
+            #deprecated
             #[allow(dead_code)]
             pub type #id #generics = #target;
             #reexport

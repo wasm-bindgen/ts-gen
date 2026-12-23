@@ -8,7 +8,7 @@ use oxc_ast::ast;
 
 use crate::ir;
 use crate::parse::ctx::ParseCtx;
-use crate::parse::docs::DocComments;
+use crate::parse::docs::{DocComments, Stated};
 use crate::parse::merge::{
     extract_var_members, is_class_constructor_var, queried_value, var_declarator_name,
 };
@@ -231,7 +231,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 self.populate_external_module(module, declarations);
             }
             ast::Statement::TSNamespaceDeclaration(ns) => {
-                self.populate_namespace(ns, ctx, declarations, scope);
+                self.populate_namespace(ns, ctx, declarations, scope, None);
             }
             ast::Statement::TSEnumDeclaration(enum_decl) => {
                 self.populate_ts_enum(enum_decl, &dcx, declarations);
@@ -427,7 +427,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 self.populate_external_module(module, declarations);
             }
             ast::Declaration::TSNamespaceDeclaration(ns) => {
-                self.populate_namespace(ns, ctx, declarations, scope);
+                self.populate_namespace(ns, ctx, declarations, scope, export_span_start);
             }
             ast::Declaration::TSEnumDeclaration(enum_decl) => {
                 self.populate_ts_enum(enum_decl, &dcx, declarations);
@@ -898,6 +898,8 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
     ) {
         let specifier = module.id.value.as_str();
         let module_ctx = ir::ModuleContext::Module(specifier.into());
+        self.scopes
+            .add_module_doc(specifier, self.docs.for_span(module.span.start));
         let module_scope = self
             .registry
             .module_blocks
@@ -922,8 +924,9 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         parent_ctx: &ir::ModuleContext,
         declarations: &mut Vec<ir::TypeDeclaration>,
         scope: ScopeId,
+        export_span_start: Option<u32>,
     ) {
-        let doc = self.docs.for_span(ns.span.start);
+        let doc = self.lookup_doc(export_span_start, ns.span.start);
         let ns_name = ns.id.name.to_string();
         // Use the namespace's child scope from Phase 1 (fixes Item 10).
         let ns_scope = self.resolve_namespace_scope(&ns_name, scope);
@@ -946,7 +949,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 self.populate_statement(stmt, parent_ctx, declarations, block);
             }
             if let Some(inner) = dotted_namespace(ns) {
-                self.populate_namespace(inner, parent_ctx, declarations, block);
+                self.populate_namespace(inner, parent_ctx, declarations, block, None);
             }
             return;
         }
@@ -956,7 +959,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 self.populate_statement(stmt, &module_ctx, declarations, block);
             }
             if let Some(inner) = dotted_namespace(ns) {
-                self.populate_namespace(inner, &module_ctx, declarations, block);
+                self.populate_namespace(inner, &module_ctx, declarations, block, None);
             }
             return;
         }
@@ -968,7 +971,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
             self.populate_statement(stmt, parent_ctx, &mut ns_decls, block);
         }
         if let Some(inner) = dotted_namespace(ns) {
-            self.populate_namespace(inner, parent_ctx, &mut ns_decls, block);
+            self.populate_namespace(inner, parent_ctx, &mut ns_decls, block, None);
         }
         self.namespace_members
             .entry(ns_scope)
@@ -995,8 +998,21 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         if self.is_duplicate(Some(&enum_decl.id)) {
             return;
         }
-        let doc = self.docs.for_span(enum_decl.span.start);
+        let doc = self.lookup_doc(dcx.export_span_start, enum_decl.span.start);
         let mut decl = convert_ts_enum(enum_decl, self.docs);
+        // An arm is there with its enum (IR.md §4).
+        for member in &mut decl.members {
+            let mut stated = Stated::of(&member.doc);
+            if !stated.features.is_empty() {
+                self.diag.warn(format!(
+                    "`@tw-feature` on the enum member `{}.{}`, which has no feature of its own: \
+                     tag the enum",
+                    decl.name, member.name
+                ));
+                stated.features.clear();
+                member.doc = stated.onto(&member.doc);
+            }
+        }
         decl.global = self.global_scope && matches!(dcx.module_context, ir::ModuleContext::Global);
         declarations.push(dcx.decl(ir::TypeKind::TsEnum(decl), doc));
     }

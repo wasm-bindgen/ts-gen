@@ -40,6 +40,17 @@ fn opt(s: &Option<String>) -> Json {
     s.clone().map_or(Json::Null, Json::Str)
 }
 
+/// What is stated of no ABI: `"features"` and `"deprecated"`, each only
+/// where the declaration has it.
+fn stated(feature: &[String], deprecated: &Option<Deprecated>, j: &Json) {
+    let features = feature.iter().cloned().map(Json::Str).collect();
+    let features = (!feature.is_empty()).then_some(Json::Arr(features));
+    assert_eq!(find(j, "features"), features.as_ref(), "{}", j.pretty());
+    let note = deprecated.as_ref().map(|Deprecated { note }| opt(note));
+    let said = find(j, "deprecated").map(|d| get(d, "note"));
+    assert_eq!(said, note.as_ref(), "{}", j.pretty());
+}
+
 fn eq(j: &Json, key: &str, want: Json) {
     assert_eq!(*get(j, key), want, "`{key}` of {}", j.pretty());
 }
@@ -57,8 +68,11 @@ fn meta(m: &Meta, j: &Json) {
         js: _,
         fallback,
         once,
+        feature,
+        deprecated,
     } = attrs;
     assert!(!fallback && !once, "{}", j.pretty());
+    stated(feature, deprecated, j);
 }
 
 fn tparams(ps: &[TypeParam], j: &Json) {
@@ -251,8 +265,11 @@ fn enum_(e: &Enum, j: &Json) {
             js: _,
             fallback,
             once,
+            feature,
+            deprecated,
         } = attrs;
         assert!(!once);
+        stated(feature, deprecated, j);
         eq(j, "name", Json::Str(name.clone()));
         eq(j, "doc", opt(doc));
         let Some(laid) = laid(name) else { continue };
@@ -294,8 +311,11 @@ fn member(m: &Member, j: &Json) {
         js: _,
         fallback,
         once: all_once,
+        feature,
+        deprecated,
     } = attrs;
     assert!(!fallback);
+    stated(feature, deprecated, j);
     eq(j, "doc", opt(doc));
     if *export {
         eq(j, "role", Json::Str("export".into()));

@@ -75,6 +75,17 @@ pub struct Attrs {
     pub js: Vec<JsEntry>,
     pub fallback: bool,
     pub once: bool,
+    /// Every `@feature("...")` name, in source order: the groups of API
+    /// the declaration is part of, beside those of what encloses it.
+    pub feature: Vec<String>,
+    /// `@deprecated`, with its note.
+    pub deprecated: Option<Deprecated>,
+}
+
+/// `@deprecated`, or `@deprecated("note")`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Deprecated {
+    pub note: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

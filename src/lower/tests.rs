@@ -7154,3 +7154,233 @@ fn a_static_index_signature_is_static_element_access() {
         ],
     );
 }
+
+#[test]
+fn a_deprecated_tag_is_stated_where_it_is_written() {
+    let out = ir(r#"
+/**
+ * A stream.
+ * @deprecated Use `Other`
+ * instead.
+ *
+ * More of it.
+ */
+interface Stream { read(): string; }
+/** @deprecated */
+interface Opts { a?: string; /** @deprecated use a */ b?: number; }
+/** @deprecated ns */
+declare namespace N { function f(): void; }
+declare enum E { /** @deprecated */ A = 1, B = 2 }
+declare enum S { /** @deprecated no */ A = "a", B = "b" }
+declare class C {
+  /** @deprecated ctor */
+  constructor(a: string);
+  /** @deprecated */
+  m(): void;
+  /** @deprecated */
+  static s(): void;
+  /** @deprecated one */
+  o(a: string): void;
+  o(a: number): void;
+  /** @deprecated */
+  readonly r: string;
+  /** @deprecated rw */
+  w: string;
+}
+/** @deprecated */
+declare function f(): void;
+/** Old. */
+declare function over(a: string): void;
+/** @deprecated */
+declare function over(a: number): void;
+/** @deprecated */
+declare const v: string;
+/** @deprecated */
+type A = C | string;
+declare function g(a: A): void;
+/** @deprecated mod */
+declare module "m" { export function h(): void; }
+"#);
+    assert!(!out.contains("/// @deprecated"), "{out}");
+    for decl in [
+        "/// A stream.\n///\n/// More of it.\n@deprecated(\"Use `Other` instead.\")\ninterface Stream {",
+        "@deprecated\ninterface Opts {",
+        "  get a(): str?;\n  set a(value: str);\n  @deprecated(\"use a\")\n  get b(): f64?;\n  @deprecated(\"use a\")\n  set b(value: f64);",
+        "@deprecated(\"ns\")\nnamespace N {\n  f() throws;",
+        "  @deprecated A = 1;\n  B = 2;",
+        "  @js(\"a\") @deprecated(\"no\") A;\n  @js(\"b\") B;",
+        "class C {\n  @deprecated(\"ctor\")\n  new(a: str) throws;\n  @deprecated\n  m() throws;\n  @deprecated\n  static s() throws;",
+        "  @deprecated(\"one\")\n  o(a: str) throws;\n  o(a: f64) throws;",
+        "  @deprecated\n  get r(): str;\n  @deprecated(\"rw\")\n  get w(): str;\n  @deprecated(\"rw\")\n  set w(value: str);",
+        "@deprecated\nf() throws;",
+        "/// Old.\nover(a: str) throws;\n@deprecated\nover(a: f64) throws;",
+        "@deprecated\nget v(): str;",
+        "g(a: A) throws;",
+        "@deprecated\nenum A {",
+        "@deprecated(\"mod\")\nmodule \"m\" {",
+    ] {
+        assert!(out.contains(decl), "no\n{decl}\nin\n{out}");
+    }
+}
+
+#[test]
+fn a_merged_declaration_is_deprecated_when_each_of_its_blocks_is() {
+    let all = ir("
+/** @deprecated first */ interface A { a: string }
+/** @deprecated second */ interface A { b: string }
+/** @deprecated */ interface B { b: string }
+/** @deprecated */ declare var B: { new (): B; prototype: B };
+/** @deprecated */ declare namespace N { function f(): void; }
+/** @deprecated */ declare namespace N { function g(): void; }
+/** @deprecated */ declare enum E { A = 1 }
+/** @deprecated */ declare enum E { B = 2 }
+");
+    for decl in [
+        "@deprecated(\"first\")\ninterface A {",
+        "@deprecated\nclass B {",
+        "@deprecated\nnamespace N {",
+        "@deprecated\nenum E: i32 {",
+    ] {
+        assert!(all.contains(decl), "no\n{decl}\nin\n{all}");
+    }
+    let some = ir("
+/** @deprecated */ interface A { a: string }
+interface A { b: string }
+interface B { b: string }
+/** @deprecated */ declare var B: { new (): B; prototype: B };
+/** @deprecated */ declare namespace N { function f(): void; }
+declare namespace N { function g(): void; }
+declare enum E { A = 1 }
+/** @deprecated */ declare enum E { B = 2 }
+/** @deprecated */ declare module \"m\" { export function h(): void; }
+declare module \"m\" { export function i(): void; }
+");
+    assert!(!some.contains("@deprecated"), "{some}");
+}
+
+#[test]
+fn a_feature_tag_is_stated_where_it_is_written() {
+    let out = ir(r#"
+/**
+ * A message.
+ * @tw-feature queues
+ * @tw-feature queues
+ * @tw-feature
+ */
+declare class Message {
+  /** @tw-feature retries */
+  constructor(id: string);
+  /** @tw-feature retries */
+  retry(delay: number): void;
+  /** @tw-feature retries */
+  static of(id: string): Message;
+  /** @tw-feature retries */
+  delay: number;
+  ack(): void;
+  /** @tw-feature batch */
+  ack(all: boolean): void;
+}
+/** @tw-feature r2 The object store. */
+interface R2Options { prefix?: string; }
+/** @tw-feature d1 */
+declare function query(sql: string): string;
+/** @tw-feature d1 */
+declare const version: string;
+/** @tw-feature d1 */
+declare namespace D1 { interface Db { run(sql: string): void; } function open(): Db; }
+/** @tw-feature kv */
+declare enum Consistency { Strong = "strong", Eventual = "eventual" }
+/** @tw-feature kv */
+type Key = string | Message;
+declare function get(key: Key): void;
+/** @tw-feature email */
+declare module "m" { export function send(): void; }
+"#);
+    assert!(!out.contains("tw-feature"), "{out}");
+    for decl in [
+        "/// A message.\n@feature(\"queues\")\nclass Message {",
+        "  @feature(\"retries\")\n  new(id: str) throws;",
+        "  @feature(\"retries\")\n  retry(delay: f64) throws;",
+        "  @feature(\"retries\")\n  static of(id: str): Message throws;",
+        "  @feature(\"retries\")\n  get delay(): f64;\n  @feature(\"retries\")\n  set delay(value: f64);",
+        "  ack() throws;\n  @feature(\"batch\")\n  ack(all: bool) throws;",
+        "@feature(\"r2\")\ninterface R2Options {",
+        "@feature(\"d1\")\nquery(sql: str): str throws;",
+        "@feature(\"d1\")\nget version(): str;",
+        "@feature(\"d1\")\nnamespace D1 {\n  interface Db {\n    run(sql: str) throws;\n  }\n\n  open(): Db throws;",
+        "@feature(\"kv\")\nenum Consistency {",
+        "@feature(\"kv\")\nenum Key {",
+        "@feature(\"email\")\nmodule \"m\" {",
+    ] {
+        assert!(out.contains(decl), "no\n{decl}\nin\n{out}");
+    }
+}
+
+#[test]
+fn a_merged_declaration_states_the_features_of_each_of_its_blocks_once() {
+    let out = ir("
+/** @tw-feature a */ interface A { a: string }
+/** @tw-feature b @tw-feature c */ interface A { b: string }
+/**
+ * @tw-feature a
+ * @tw-feature c
+ */
+interface A { c: string }
+/** @tw-feature i */ interface B { b: string }
+/** @tw-feature v */ declare var B: { new (): B; prototype: B };
+/** @tw-feature x */ declare namespace N { function f(): void; }
+/** @tw-feature y */ declare namespace N { function g(): void; }
+/** @tw-feature e */ declare enum E { A = 1 }
+/** @tw-feature f */ declare enum E { B = 2 }
+/** @tw-feature m */ declare module \"m\" { export function h(): void; }
+/** @tw-feature n */ declare module \"m\" { export function i(): void; }
+");
+    for decl in [
+        "@feature(\"a\", \"b\", \"c\")\ninterface A {",
+        "@feature(\"i\", \"v\")\nclass B {",
+        "@feature(\"x\", \"y\")\nnamespace N {",
+        "@feature(\"e\", \"f\")\nenum E: i32 {",
+        "@feature(\"m\", \"n\")\nmodule \"m\" {",
+    ] {
+        assert!(out.contains(decl), "no\n{decl}\nin\n{out}");
+    }
+}
+
+#[test]
+fn a_feature_of_an_enum_member_is_warned_of_and_dropped() {
+    let (module, gctx) = crate::parse_source(
+        "declare enum E { /** @tw-feature a */ A = 1, /** One. @deprecated */ B = \"b\" }
+         declare enum S {
+           /**
+            * @tw-feature b
+            * @deprecated
+            */
+           A = \"a\",
+         }",
+        None,
+    )
+    .unwrap();
+    let warnings = gctx.diagnostics.render(false);
+    for member in ["E.A", "S.A"] {
+        let warning =
+            format!("`@tw-feature` on the enum member `{member}`, which has no feature of its own");
+        assert!(warnings.contains(&warning), "{warnings}");
+    }
+    let out = printed(&lower(&module, &gctx));
+    assert!(!out.contains("feature"), "{out}");
+    assert!(out.contains("@js(\"a\") @deprecated A;"), "{out}");
+}
+
+#[test]
+fn a_namespace_folded_into_its_class_states_its_features_on_its_members() {
+    let out = ir("
+declare class C { m(): void; }
+/** @tw-feature extra */
+declare namespace C { function make(): C; }
+");
+    assert_lines(
+        &out,
+        &["  @feature(\"extra\")", "  static make(): C throws;"],
+    );
+    assert!(!out.contains("namespace"), "{out}");
+}

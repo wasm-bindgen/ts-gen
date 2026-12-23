@@ -26,6 +26,8 @@ use ts_gen_wasm_bindgen::PromiseReturns;
 ///     (`JsException` when no name follows).
 ///   - `--error-type <path>` sets the default error type of untyped
 ///     fallible bindings.
+///   - `--cargo-features <file>` gates the bindings on the cargo features
+///     their declarations state, which this crate's `[features]` hold.
 ///
 /// The snapshot tests render every fixture under each codegen configuration,
 /// so a configuration flag belongs to the test file rather than the fixture:
@@ -267,6 +269,8 @@ struct Directive {
     error_enum: Option<String>,
     /// Value of `--error-type <path>` if specified.
     error_type: Option<String>,
+    /// Whether `--cargo-features <file>` is present.
+    cargo_features: bool,
 }
 
 /// Parse the arguments of directive lines, as the generator's CLI reads
@@ -299,6 +303,7 @@ fn parse_directive<'a>(lines: impl Iterator<Item = &'a str>) -> Directive {
             // The name is optional, as in the CLI.
             "--error-enum" => d.error_enum = value.or(Some("JsException".to_string())),
             "--error-type" => d.error_type = value,
+            "--cargo-features" => d.cargo_features = true,
             other => panic!("`{other}` is no option the integration tests take"),
         }
     }
@@ -335,6 +340,7 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
         .experimental_generic_mono(entry.test.experimental_generic_mono)
         .fallible(entry.test.fallible)
         .promise_returns(entry.test.promise_returns.unwrap_or(PromiseReturns::Both))
+        .features(entry.fixture.cargo_features)
         .roots(roots);
     if let Some(name) = &entry.fixture.error_enum {
         options = options.error_enum(name);

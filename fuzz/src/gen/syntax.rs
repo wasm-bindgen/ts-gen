@@ -61,12 +61,25 @@ impl Syntax<'_, '_> {
         } else {
             Vec::new()
         };
+        let (fallback, once) = (self.src.chance(16), self.src.chance(16));
+        // `@feature()` has no spelling: a list has a name, of any string.
+        let feature = match self.src.chance(24) {
+            true => (0..1 + self.src.count(2))
+                .map(|_| string(self.src))
+                .collect(),
+            false => Vec::new(),
+        };
+        let deprecated = self.src.chance(24).then(|| Deprecated {
+            note: self.src.flip().then(|| string(self.src)),
+        });
         Meta {
             doc,
             attrs: Attrs {
                 js,
-                fallback: self.src.chance(16),
-                once: self.src.chance(16),
+                fallback,
+                once,
+                feature,
+                deprecated,
             },
             span: Span::default(),
         }

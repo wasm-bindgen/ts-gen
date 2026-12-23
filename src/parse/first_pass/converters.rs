@@ -235,6 +235,7 @@ pub fn convert_string_enum(name: &str, ts_type: &ast::TSType<'_>) -> Option<ir::
                         return Some(ir::StringEnumVariant {
                             rust_name,
                             js_value,
+                            doc: None,
                         });
                     }
                 }
@@ -248,6 +249,7 @@ pub fn convert_string_enum(name: &str, ts_type: &ast::TSType<'_>) -> Option<ir::
                 vec![ir::StringEnumVariant {
                     rust_name,
                     js_value,
+                    doc: None,
                 }]
             } else {
                 return None;

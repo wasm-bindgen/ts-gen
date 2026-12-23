@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
-use ts_gen_abi::ir::Ir;
+use ts_gen_abi::ir::{Decl, Ir, Meta};
 use ts_gen_abi::json::{self, Json};
 use ts_gen_abi::profile::Profile;
 
@@ -126,14 +126,14 @@ fn fixtures() -> Vec<Fixture> {
         },
     ];
     let libs = [std];
-    out.push(Fixture {
-        name: "unions".into(),
-        ir: parse(
-            &root().join("examples/zena-bindgen/tests/fixtures/unions.tw"),
-            &[],
-        ),
-        snapshot: true,
-    });
+    for name in ["unions", "deprecated"] {
+        let path = format!("examples/zena-bindgen/tests/fixtures/{name}.tw");
+        out.push(Fixture {
+            name: name.into(),
+            ir: parse(&root().join(path), &[]),
+            snapshot: true,
+        });
+    }
     let mut paths: Vec<PathBuf> = std::fs::read_dir(root().join("tests/lower"))
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -889,6 +889,118 @@ fn kotlin_given_error() {
     );
     assert!(!bindings.contains("fun listeners("), "{bindings}");
     assert!(!bindings.contains("TimerHandler.toJs()"), "{bindings}");
+}
+
+/// Takes `@feature` and `@deprecated` off every declaration, member and arm.
+fn unstate(items: &mut [Decl]) {
+    fn meta(m: &mut Meta) {
+        m.attrs.feature.clear();
+        m.attrs.deprecated = None;
+    }
+    for d in items {
+        match d {
+            Decl::Namespace(n) => {
+                meta(&mut n.meta);
+                unstate(&mut n.items);
+            }
+            Decl::Module(m) => {
+                meta(&mut m.meta);
+                unstate(&mut m.items);
+            }
+            Decl::Class(c) => {
+                meta(&mut c.meta);
+                c.members.iter_mut().for_each(|m| meta(&mut m.meta));
+            }
+            Decl::Enum(e) => {
+                meta(&mut e.meta);
+                e.arms.iter_mut().for_each(|a| meta(&mut a.meta));
+                e.members.iter_mut().for_each(|m| meta(&mut m.meta));
+            }
+            Decl::Member(m) => meta(&mut m.meta),
+            Decl::Alias(a) => meta(&mut a.meta),
+        }
+    }
+}
+
+/// `@feature` and `@deprecated` state no ABI. The lowered JSON has them on
+/// every declaration, member and arm, as `"features"` and `"deprecated"`,
+/// and what is generated from it is what the IR without them generates,
+/// with an `@Deprecated` on each deprecated declaration Kotlin has: no
+/// `"features"` is read. The bindings name what they deprecate, so they
+/// suppress the warning of their own uses.
+#[test]
+fn kotlin_deprecated_is_an_annotation() {
+    if skipped(false) {
+        return;
+    }
+    let path = root().join("examples/zena-bindgen/tests/fixtures/deprecated.tw");
+    let src = std::fs::read_to_string(path).unwrap();
+    let stated = lowered(&src);
+    let json = stated.pretty();
+    assert!(json.contains("\"features\": [") && json.contains("\"deprecated\": {"));
+    let mut ir = ts_gen_abi::text::parse(&src).unwrap();
+    unstate(&mut ir.items);
+    let bare = lowered(&ts_gen_abi::text::print(&ir));
+    let json = bare.pretty();
+    assert!(!json.contains("\"features\"") && !json.contains("\"deprecated\""));
+    let out = |name: &str, lowered: &Json| {
+        let (skipped, ..) = generated(name, lowered);
+        assert_eq!(skipped, BTreeSet::new());
+        let dir = work().join(name).join("out");
+        let mut out = BTreeMap::new();
+        files(&dir, &dir, &mut out);
+        out
+    };
+    let stated = out("deprecated-stated", &stated);
+    let bare = out("deprecated-bare", &bare);
+    assert!(stated.keys().eq(bare.keys()));
+    const BINDINGS: &str = "given/Bindings.kt";
+    for (file, text) in &stated {
+        let diff = similar::TextDiff::from_lines(bare[file].as_str(), text.as_str());
+        for c in diff.iter_all_changes() {
+            let line = c.value().trim();
+            match c.tag() {
+                similar::ChangeTag::Equal => {}
+                similar::ChangeTag::Delete => panic!("{file}: `{line}` is only without"),
+                similar::ChangeTag::Insert => assert!(
+                    file == BINDINGS
+                        && (line == "@file:Suppress(\"DEPRECATION\")"
+                            || ["@Deprecated(\"", "@get:Deprecated(\"", "@set:Deprecated(\""]
+                                .iter()
+                                .any(|a| line.starts_with(a))),
+                    "{file}: `{line}` is no annotation"
+                ),
+            }
+        }
+    }
+    let bindings = &stated[BINDINGS];
+    for line in [
+        "@file:Suppress(\"DEPRECATION\")\n@file:OptIn(",
+        " */\n@Deprecated(\"Use `Store`.\")\nexternal interface Database : JsAny",
+        "@Deprecated(\"Deprecated\")\nexternal interface Statement : JsAny",
+        "@Deprecated(\"Deprecated\")\nfun Database(name: String): Database {",
+        " */\n@Deprecated(\"Use `prepare` and `run`.\")\nfun Database.exec(",
+        "@Deprecated(\"Pass the queries as one list.\")\nfun Database.batch(first: String, ",
+        "@get:Deprecated(\"Use `label`.\")\n@set:Deprecated(\"Deprecated\")\nvar Database.name: String",
+        "@set:Deprecated(\"A label is fixed.\")\nvar Database.label: String",
+        "@Deprecated(\"Use `Store`.\")\nobject DatabaseStatic {",
+        "    @Deprecated(\"Use the constructor.\")\n    fun open(",
+        "@Deprecated(\"Use the `tools` module.\")\nobject Tools {",
+        "@Deprecated(\"Use `f64`.\")\ntypealias RowId = Double",
+        "@Deprecated(\"Use `Level`.\")\nenum class Mode(val index: Int) {",
+        "    @Deprecated(\"Use `Write`.\")\n    Read(1),\n    Write(2);",
+        "@Deprecated(\"Deprecated\")\nvalue class Level(val value: Int) {",
+        "        @Deprecated(\"Use `High`.\")\n        val Low = Level(1)",
+        "@Deprecated(\"Use `str`.\")\nsealed interface Value {",
+        "    @Deprecated(\"Use `Text`.\")\n    data class Number(val value: Double) : Value",
+        "    @Deprecated(\"Deprecated\")\n    data object None : Value",
+        "@Deprecated(\"Use `new Database`.\")\nfun open(name: String): Database {",
+        "@get:Deprecated(\"Deprecated\")\n@set:Deprecated(\"The version is fixed.\")\nvar version: String",
+        "@Deprecated(\"A write flushes.\")\nfun write(value: String, flush: Boolean) =",
+    ] {
+        assert!(bindings.contains(line), "no `{line}` in:\n{bindings}");
+    }
+    assert!(bindings.contains("}\n\nfun Database.batch(queries: "));
 }
 
 /// An arm has one Kotlin type both ways. A function that returns a future

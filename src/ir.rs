@@ -1103,6 +1103,9 @@ pub struct StringEnumVariant {
     pub rust_name: String,
     /// Original string value.
     pub js_value: String,
+    /// What a TS `enum` member's doc states
+    /// ([`crate::parse::docs::Stated`]), which is all of it that is kept.
+    pub doc: Option<String>,
 }
 
 // ─── TS Enum ─────────────────────────────────────────────────────────

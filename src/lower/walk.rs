@@ -28,6 +28,34 @@ pub(super) fn classes(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Clas
     }
 }
 
+/// The meta of each declaration and member, and of each enum arm, for
+/// which the flag is set.
+pub(super) fn metas(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Meta, bool)) {
+    for d in items {
+        match d {
+            abi::Decl::Namespace(n) => {
+                f(&mut n.meta, false);
+                metas(&mut n.items, f);
+            }
+            abi::Decl::Module(m) => {
+                f(&mut m.meta, false);
+                metas(&mut m.items, f);
+            }
+            abi::Decl::Class(c) => {
+                f(&mut c.meta, false);
+                c.members.iter_mut().for_each(|m| f(&mut m.meta, false));
+            }
+            abi::Decl::Enum(e) => {
+                f(&mut e.meta, false);
+                e.arms.iter_mut().for_each(|a| f(&mut a.meta, true));
+                e.members.iter_mut().for_each(|m| f(&mut m.meta, false));
+            }
+            abi::Decl::Member(m) => f(&mut m.meta, false),
+            abi::Decl::Alias(a) => f(&mut a.meta, false),
+        }
+    }
+}
+
 /// Each reference, innermost arguments first.
 pub(super) fn decls(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::TypeRef)) {
     for d in items {

@@ -67,6 +67,8 @@ const SOFT: &[&str] = &[
     "js",
     "fallback",
     "once",
+    "feature",
+    "deprecated",
     "unshared",
     "default",
 ];

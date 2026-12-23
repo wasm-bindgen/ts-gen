@@ -1,10 +1,12 @@
 //! Edits that keep an IR's meaning keep what the stages make of it: each
 //! member's key, role and signature. So does reading it as a lib, under
-//! an IR that declares its names (§5).
+//! an IR that declares its names (§5). Taking out what it states of no
+//! ABI (§4) keeps its lowered JSON too, but for what that says of them.
 
 use std::collections::BTreeMap;
 
 use ts_gen_abi::ir::*;
+use ts_gen_abi::json::{self, Json};
 use ts_gen_abi::key::{Keyed, Keys};
 use ts_gen_abi::layout::Layouts;
 use ts_gen_abi::profile::Profile;
@@ -12,7 +14,9 @@ use ts_gen_abi::resolve::{Context, Target};
 use ts_gen_abi::text::{self, Error};
 use ts_gen_abi::validate::{validate, validate_with, Options};
 
+use crate::gen::mutate::{each_meta, Stated};
 use crate::gen::{profile, valid};
+use crate::oracle::downstream::case;
 use crate::{gaps, stage, Failure, Oracle, Source};
 
 pub const ORDER: Oracle = Oracle {
@@ -33,6 +37,13 @@ pub const LIBS: Oracle = Oracle {
     name: "lib-scoped",
     about: "a lib's members have the same keys and signatures under an IR that declares the lib's names",
     check: libs,
+    cost: 4,
+};
+
+pub const FEATURES: Oracle = Oracle {
+    name: "features-inert",
+    about: "an IR without its `@feature`s and `@deprecated`s has the same keys and signatures, and the same JSON but for what it says of them",
+    check: features,
     cost: 4,
 };
 
@@ -472,6 +483,72 @@ fn libs(src: &mut Source) -> Result<(), Failure> {
     let after = lib_surface(&shadowing, &lib, &profile)
         .map_err(|e| fail(format!("the IR is invalid\n{e}")))?;
     agree(&before, &after, fail)
+}
+
+/// `json` without the features and the deprecations it says, and how
+/// many of each it said.
+fn unsaid(json: &Json, said: &mut [usize; 2]) -> Json {
+    match json {
+        Json::Arr(xs) => Json::Arr(xs.iter().map(|x| unsaid(x, said)).collect()),
+        Json::Obj(fields) => {
+            let kept = fields.iter().filter_map(|(k, v)| {
+                let at = ["features", "deprecated"].iter().position(|a| a == k);
+                match at {
+                    Some(at) => {
+                        said[at] += 1;
+                        None
+                    }
+                    None => Some((k.clone(), unsaid(v, said))),
+                }
+            });
+            Json::Obj(kept.collect())
+        }
+        other => other.clone(),
+    }
+}
+
+/// `@feature` and `@deprecated` state no ABI (§4): the IR without them
+/// has each member's key, role and signature, and lowers to the same
+/// JSON, which says each where the IR states it and nowhere else.
+fn features(src: &mut Source) -> Result<(), Failure> {
+    let ir = valid::ir(src);
+    let profile = profile::profile(src);
+    let input = case(&ir, &profile);
+    stage(&input);
+    let (mut edited, mut stated) = (ir.clone(), [0; 2]);
+    let mut states = |meta: &Meta| {
+        stated[0] += usize::from(!meta.attrs.feature.is_empty());
+        stated[1] += usize::from(meta.attrs.deprecated.is_some());
+    };
+    each_meta(&mut edited, &mut |meta, on| {
+        if on != Stated::Member {
+            states(meta);
+        }
+        (meta.attrs.feature, meta.attrs.deprecated) = (Vec::new(), None);
+    });
+    // The JSON has the members with a key: not a static or a constructor
+    // of what a module doesn't export (§5).
+    for k in Keys::new(&ir).members() {
+        states(&k.member.meta);
+    }
+    let what = "without its features and deprecations";
+    same(&ir, &edited, &profile, what)?;
+    let fail = |m: String| Failure::new(format!("{what}, the JSON differs\n{m}"), &input);
+    let mut said = [0; 2];
+    let with = unsaid(&json::lower(&ir, &profile), &mut said);
+    let without = json::lower(&edited, &profile);
+    if with != without {
+        let (with, without) = (with.pretty(), without.pretty());
+        let (was, is) = difference(&with, &without);
+        return Err(fail(format!("it was\n{was}\nand is\n{is}")));
+    }
+    if said != stated {
+        return Err(fail(format!(
+            "the IR states {} features and {} deprecations, and the JSON says {} and {}",
+            stated[0], stated[1], said[0], said[1]
+        )));
+    }
+    Ok(())
 }
 
 fn spelling(src: &mut Source) -> Result<(), Failure> {

@@ -54,6 +54,8 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [String and numeric enums](#string-and-numeric-enums)
 * [Type-level evaluation](#type-level-evaluation)
 * [External type mapping and web platform defaults](#external-type-mapping-and-web-platform-defaults)
+* [Deprecation](#deprecation)
+* [Features](#features)
 * [Producer options and warnings](#producer-options-and-warnings)
 
 ---
@@ -5190,6 +5192,247 @@ pub fn to_locale_string_with_slice_and_options(
     options: &::js_sys::Intl::DateTimeFormatOptions,
 ) -> String;
 ```
+
+## Deprecation
+
+`@deprecated` ([IR.md §4](IR.md#features-and-deprecation)) is Rust's
+`#[deprecated]`, with the IR's note, on what the declaration or member
+binds as. It is bound with no flag, and on nothing but what the IR
+states it on: a deprecated class's methods aren't deprecated, and each
+overload is deprecated by its own.
+
+```ts
+@deprecated("Use `Channel` instead.")
+class Socket {
+  @deprecated("Sockets are opened by `connect`.")
+  new(url: str);
+  @deprecated
+  close();
+  @deprecated("Send bytes.")
+  send(data: str);
+  send(data: Uint8Array);
+  @deprecated("It is negotiated.")
+  get protocol(): str;
+  @deprecated("It is negotiated.")
+  set protocol(value: str);
+}
+```
+
+```rust
+#[doc = " **Deprecated:** Use `Channel` instead."]
+#[wasm_bindgen(extends = Object)]
+pub type Socket;
+#[allow(deprecated)]
+#[deprecated(note = "Sockets are opened by `connect`.")]
+#[wasm_bindgen(constructor)]
+pub fn new(url: &str) -> Socket;
+#[allow(deprecated)]
+#[deprecated]
+#[wasm_bindgen(method)]
+pub fn close(this: &Socket);
+#[allow(deprecated)]
+#[deprecated(note = "Send bytes.")]
+#[wasm_bindgen(method)]
+pub fn send(this: &Socket, data: &str);
+#[wasm_bindgen(method, js_name = "send")]
+pub fn send_with_uint8_array(this: &Socket, data: &Uint8Array);
+#[allow(deprecated)]
+#[deprecated(note = "It is negotiated.")]
+#[wasm_bindgen(method, getter)]
+pub fn protocol(this: &Socket) -> String;
+#[allow(deprecated)]
+#[deprecated(note = "It is negotiated.")]
+#[wasm_bindgen(method, setter)]
+pub fn set_protocol(this: &Socket, val: &str);
+```
+
+| IR                                          | Rust                                                        |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| a method, static, getter, setter, constructor | `#[deprecated]` on each binding of it: its `try_` companion, its `_promise` form, each `_with_` variant of that overload, its `_typed` twin |
+| a function, a variable                      | `#[deprecated]` on the `fn`s, on the `static`                |
+| a dictionary's getter and setter            | those, and the builder's method of the setter               |
+| a type alias                                | `#[deprecated] pub type`                                    |
+| a namespace, a `module` block               | `#[deprecated] pub mod`; nothing for the `--lib-name` module, which is the root |
+| an enum of payload arms                     | `#[deprecated] pub enum`                                    |
+| an arm that is another's alias              | `#[deprecated] pub const`                                   |
+| a class, an interface                       | a doc line, `**Deprecated:** note`                          |
+| a string or numeric enum                    | a doc line                                                  |
+| a numeric enum's arm                        | a doc line                                                  |
+| a string enum's arm, a payload arm          | nothing                                                     |
+
+* **A doc line in place of the attribute.** `wasm_bindgen` expands an
+  imported type, an enum it converts and a numeric variant into `impl`s
+  that name them, outside the reach of any `#[allow]` the output could
+  state: `#[deprecated]` on one warns in every crate that compiles the
+  bindings, whether it uses the type or not. So a deprecated class says
+  so in its doc (`**Deprecated:** Use ...`, or `**Deprecated.**` with no
+  note) until the macro allows what it expands. The macro drops an
+  attribute on a string enum's variant, which has no doc either.
+* **The output never warns.** The macro copies `#[deprecated]` onto the
+  import it declares for a binding, so each deprecated import carries
+  `#[allow(deprecated)]` for its own expansion. An item the generator
+  writes that names a deprecated one does too: a wrapper that calls a
+  deprecated import, a builder method over a deprecated setter, a
+  factory that sets a deprecated field, a signature naming a deprecated
+  alias or a path through a deprecated module. A caller outside the
+  output is warned as for any deprecated item.
+* **A module the macro names into isn't deprecated.** A class outside a
+  deprecated namespace that extends a class inside it, or a static
+  declared on one, has the module's path in the macro's expansion. That
+  namespace is a plain `pub mod`.
+* **An alias read through** declares no Rust item
+  ([Type aliases](#type-aliases-and-export--x-as-y-)), so its
+  deprecation has nowhere to go; nor has an enum Rust
+  [declares no type for](#enums-rust-declares-no-type-for).
+* **A lib's declaration** (`js_sys`, an `--external` crate) is
+  deprecated by its own crate, or isn't.
+
+## Features
+
+`@feature("name")` ([IR.md §4](IR.md#features-and-deprecation)) names a
+group of API a declaration is part of. With `--cargo-features <FILE>`
+(library: `GenerateOptions::features(true)`), each is a cargo feature of
+the crate the output is compiled in, and the bindings compile under any
+set of them:
+
+> An emitted item is gated on the features of every declaration it
+> names, and on its own.
+
+```ts
+@feature("streams") interface Stream { read(): str; }
+@feature("r2") interface R2Object extends Stream { get key(): str; }
+@feature("queues")
+class Message {
+  body(): R2Object;
+  attach(to: R2Object | str);
+  @feature("retries")
+  retry(delay: f64);
+}
+interface Unfeatured extends R2Object {}
+type Body = R2Object | str;
+send(m: Message, to: R2Object);
+```
+
+```rust
+#[cfg(feature = "r2")]
+#[wasm_bindgen]
+extern "C" {
+    /// *This API requires the crate feature `r2`.*
+    #[wasm_bindgen(extends = Stream, extends = Object)]
+    pub type R2Object;
+    /// *This API requires the crate feature `r2`.*
+    #[wasm_bindgen(method, getter)]
+    pub fn key(this: &R2Object) -> String;
+}
+#[cfg(feature = "queues")]
+#[wasm_bindgen]
+extern "C" {
+    /// *This API requires the crate feature `queues`.*
+    #[wasm_bindgen(extends = Object)]
+    pub type Message;
+    #[cfg(feature = "r2")]
+    /// *This API requires the crate features `queues` and `r2`.*
+    #[wasm_bindgen(method)]
+    pub fn body(this: &Message) -> R2Object;
+    #[cfg(feature = "r2")]
+    /// *This API requires the crate features `queues` and `r2`.*
+    #[wasm_bindgen(method)]
+    pub fn attach(this: &Message, to: &R2Object);
+    /// *This API requires the crate feature `queues`.*
+    #[wasm_bindgen(method, js_name = "attach")]
+    pub fn attach_with_str(this: &Message, to: &str);
+    #[cfg(feature = "retries")]
+    /// *This API requires the crate features `queues` and `retries`.*
+    #[wasm_bindgen(method)]
+    pub fn retry(this: &Message, delay: f64);
+}
+#[cfg(feature = "r2")]
+#[wasm_bindgen]
+extern "C" {
+    /// *This API requires the crate feature `r2`.*
+    #[wasm_bindgen(extends = R2Object, extends = Object)]
+    pub type Unfeatured;
+}
+#[cfg(feature = "r2")]
+/// *This API requires the crate feature `r2`.*
+pub enum Body { R2Object(R2Object), String(String) }
+#[cfg(all(feature = "queues", feature = "r2"))]
+#[wasm_bindgen]
+extern "C" {
+    /// *This API requires the crate features `queues` and `r2`.*
+    pub fn send(m: &Message, to: &R2Object);
+}
+```
+
+```toml
+[features]
+queues = []
+r2 = ["streams"]
+retries = []
+streams = []
+```
+
+* **The flag** asks for the gates and names the file the `[features]`
+  table is written to, beside the Rust: a fragment for the crate's
+  `Cargo.toml`, with every feature the IR states as a key and both keys
+  and values sorted, so it is the same on every run. The two go
+  together, as the gates are written against the table. Without the
+  flag the IR's features are ignored and the output is what it is with
+  none stated.
+* **What an item names** is what the Rust of it names, so the rule
+  holds for everything the generator writes and not per kind of
+  binding: a type in a signature, in a generic argument
+  (`Holder<R2Object>`) or in an `extends`; the type a method or a static
+  is on; the import a wrapper calls; the setters a factory or a builder
+  calls. An `impl` is gated with what it is of and for, and each of its
+  items by what that one names. It is one pass over the generated file,
+  and no emitter states a gate.
+  * **A union's expansion** gates each `_with_` variant on the arm it
+    takes: `attach_with_str` above needs no `r2`.
+  * **An enum the generator declares**, for a union that is read
+    ([Unions](#unions)) or for `--error-enum`, is gated on the features
+    of all of its arms, as is every binding that names it. A variant is
+    no item to gate: the macro expands a union's variants with their
+    payloads whatever `#[cfg]` one has, and the error enum's conversions
+    match every variant. So with `--error-enum`, a binding of a typed
+    `throws` needs the feature of every class the output throws.
+  * **A keyed member**'s key ([Keyed members](#keyed-members)) is there
+    with its value's type: `impl MapKey<EventMap> for event_map::Object`
+    is gated on `r2`, and `on_typed::<K>` on nothing.
+  * **A `_typed` twin**, a mono variant and an associated type's family
+    are gated as any item is, by what each names.
+* **A declaration that states no feature** and names one that does is
+  gated on it, like any item: a class or an interface on the features of
+  what it extends (`Unfeatured` above), an alias on its target's, the
+  enum of a union on its arms'. It follows through any number of them.
+* **A feature enables its parents'.** A type's own feature, the
+  innermost it states, enables in the table the features of the types
+  it extends: `r2 = ["streams"]`, so `--features r2` is enough for
+  `R2Object`. Nothing else is in the table: a feature isn't made to
+  enable those of the types its members name, which stay gated on both
+  (`body` above).
+* **A gate states the least it can.** A feature another of the gate
+  enables is left out (`R2Object` is gated on `r2`, not on `streams`
+  too), and so is what the item is already inside: a block of imports
+  and a `pub mod` are gated on what everything in them needs, and an
+  item in one states only what it adds. `body` above is compiled with
+  `queues` and `r2`, and states `r2`.
+* **The doc** of a gated public item ends with what it needs in full,
+  as `web-sys` says it: `*This API requires the crate feature `r2`.*`.
+  There is no `#[doc(cfg(..))]`: rustdoc's `doc_auto_cfg`, which a crate
+  enables at its root, reads the `#[cfg]`s.
+* **A name `cargo` rejects** fails the run with the names it found
+  (`` `@feature("a b")`: not a name `cargo` takes for a feature ``). A
+  feature starts with a letter, a digit or `_`, and goes on with those,
+  `-`, `+` and `.`. The IR takes any name, and so does the generator
+  without the flag.
+* **A lib's features are its own.** A feature on a declaration of a
+  `with` lib isn't read, and a path into another crate (`js_sys`,
+  `web_sys`, an `--external`) is gated on nothing: that crate's own
+  features, if it has any, are its `Cargo.toml`'s to enable.
+* **A type read through** names nothing in Rust: an alias with no item
+  of its own and a literal enum bound as its values state a feature that
+  gates nothing.
 
 ## Producer options and warnings
 

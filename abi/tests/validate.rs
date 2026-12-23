@@ -757,6 +757,39 @@ fn attributes_belong_somewhere() {
 }
 
 #[test]
+fn a_feature_and_a_deprecation_are_stated_on_what_they_cover() {
+    ok("@feature(\"d1\") class A { @feature(\"exec\") @deprecated(\"Use `run`.\") f(); }");
+    ok("@feature(\"a\", \"b\") @deprecated namespace N { @feature(\"c\") f(); }");
+    ok("@feature(\"a\") @deprecated module \"m\" { @deprecated type T = str; }");
+    ok("@feature(\"a\") enum M { @deprecated(\"gone\") @js(\"a\") A; @js(\"b\") B; }");
+    ok("class A { f(); @deprecated f(x: str); @deprecated new(); }");
+    ok("enum M { @js(\"a\") A; @deprecated B = .A; }");
+    bad(
+        "enum M { @js(\"a\") A; @js(\"b\") B = .A; }",
+        "can't have a payload or attributes",
+    );
+    ok("@feature(\"not a cargo name/\") @deprecated get v(): str;");
+    bad("@feature(\"\") f();", "names no feature");
+    bad(
+        "@feature(\"a\", \"a\") f();",
+        "`@feature(\"a\")` is stated twice",
+    );
+    bad(
+        "@feature(\"a\") @feature(\"a\") class A {}",
+        "is stated twice",
+    );
+    bad("@deprecated(\"\") f();", "says nothing");
+    bad(
+        "enum M { @feature(\"a\") @js(\"a\") A; }",
+        "`@feature` goes on a declaration or a member",
+    );
+    bad(
+        "class C<T in (Str, F64)> { @deprecated type R = match T { Str => str, F64 => f64 }; }",
+        "go on the class of an associated type",
+    );
+}
+
+#[test]
 fn js_member_entries() {
     ok("class A {\n  get s(): Str!;\n  f(): future<Str!>;\n}");
     ok("interface I { @js(object) new(); }");

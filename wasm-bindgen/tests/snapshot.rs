@@ -50,6 +50,11 @@ const PROMISE_MODES: &[(&str, &[&str])] = &[
 
 const PROMISE_FIXTURES: &[&str] = &["promise-builtins", "promise-companion", "promise-returns"];
 
+/// The flag of a fixture that gates its bindings on cargo features. The
+/// file its directive names stands for the one the harness has the
+/// `[features]` table written to, snapshotted as `<config>.toml`.
+const CARGO_FEATURES: &str = "--cargo-features";
+
 /// The first line of a fixture's IR, before the generator's arguments.
 const GENERATOR: &str = "// ts-gen-wasm-bindgen";
 
@@ -114,19 +119,38 @@ impl Ir {
         out
     }
 
-    /// The generator on this IR as `ts-gen` runs it, writing `out`.
+    /// Whether its bindings are gated on cargo features.
+    fn gated(&self) -> bool {
+        self.args().iter().any(|a| a == CARGO_FEATURES)
+    }
+
+    /// The generator on this IR as `ts-gen` runs it, writing `out`, and
+    /// the `[features]` table of a gated one beside it.
     fn generator(&self, out: &Path) -> Command {
+        let mut args = self.args();
+        if let Some(flag) = args.iter().position(|a| a == CARGO_FEATURES) {
+            let table = table_of(out).to_string_lossy().into_owned();
+            match args.get_mut(flag + 1) {
+                Some(file) => *file = table,
+                None => args.push(table),
+            }
+        }
         let mut command = Command::new(env!("CARGO_BIN_EXE_ts-gen-wasm-bindgen"));
         command
             .current_dir(crate_root())
             .arg("--input")
             .arg(&self.path)
             .args(["--with", "abi/std.tw"])
-            .args(self.args())
+            .args(args)
             .arg("--output")
             .arg(out);
         command
     }
+}
+
+/// Where the `[features]` table of the bindings at `out` is written.
+fn table_of(out: &Path) -> PathBuf {
+    out.with_extension("toml")
 }
 
 /// Every IR of `tests/fixtures/`, by name.
@@ -263,6 +287,12 @@ fn render(job: &Job, out_dir: &Path) -> Vec<String> {
     });
     let snap_dir = crate_root().join("tests/snapshots").join(name);
     assert_snapshot(&snap_dir.join(format!("{config}.rs")), &rust_code);
+    if ir.gated() {
+        let table = table_of(&out_file);
+        let table = std::fs::read_to_string(&table)
+            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", table.display()));
+        assert_snapshot(&snap_dir.join(format!("{config}.toml")), &table);
+    }
     stderr
         .lines()
         .filter_map(|l| l.strip_prefix("[ts-gen warning]: "))
@@ -320,8 +350,13 @@ fn check_stale_snapshots(irs: &[Ir]) -> Vec<String> {
         let expected_files: Vec<String> = irs
             .iter()
             .filter(|ir| ir.name == name)
-            .flat_map(Ir::configs)
-            .map(|(config, _)| format!("{config}.rs"))
+            .flat_map(|ir| {
+                let table = |config: &String| ir.gated().then(|| format!("{config}.toml"));
+                let files = |(config, _): (String, _)| {
+                    table(&config).into_iter().chain([format!("{config}.rs")])
+                };
+                ir.configs().into_iter().flat_map(files).collect::<Vec<_>>()
+            })
             .collect();
         if !path.is_dir() || expected_files.is_empty() {
             stale.push(path.display().to_string());

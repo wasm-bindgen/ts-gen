@@ -71,6 +71,7 @@ pub const ORACLES: &[Oracle] = &[
     oracle::metamorphic::ORDER,
     oracle::metamorphic::ALIAS,
     oracle::metamorphic::LIBS,
+    oracle::metamorphic::FEATURES,
     oracle::mono::MONO,
     oracle::metamorphic::SPELLING,
     oracle::runtime::ECHO,

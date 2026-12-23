@@ -191,6 +191,36 @@ impl<'a> Validator<'a> {
         self.errors.borrow_mut().push(Error::new(span, message));
     }
 
+    /// `@feature` and `@deprecated` as a declaration or a member states
+    /// them: each feature once, by a name, and a note that says something.
+    fn annotated(&self, meta: &Meta) {
+        let features = &meta.attrs.feature;
+        for (i, f) in features.iter().enumerate() {
+            if f.is_empty() {
+                self.err(meta.span, "`@feature(\"\")` names no feature");
+            } else if features[..i].contains(f) {
+                self.err(meta.span, format!("`@feature(\"{f}\")` is stated twice"));
+            }
+        }
+        if let Some(Deprecated { note: Some(note) }) = &meta.attrs.deprecated {
+            if note.is_empty() {
+                self.err(
+                    meta.span,
+                    "`@deprecated(\"\")` says nothing: a deprecation with no note is `@deprecated`",
+                );
+            }
+        }
+    }
+
+    /// `@deprecated` alone as an enum arm states it: a feature is a
+    /// declaration's or a member's.
+    fn annotated_arm(&self, meta: &Meta) {
+        if !meta.attrs.feature.is_empty() {
+            self.err(meta.span, "`@feature` goes on a declaration or a member");
+        }
+        self.annotated(meta);
+    }
+
     fn builtin_name(&self, span: Span, name: &str) {
         if is_builtin_name(name) {
             self.err(
@@ -290,6 +320,7 @@ impl<'a> Validator<'a> {
         if matches!(d, Decl::Member(_)) {
             return;
         }
+        self.annotated(meta);
         for j in &meta.attrs.js {
             match (j, d) {
                 (JsEntry::Name(n), _) => self.rename(meta.span, n),
@@ -802,6 +833,12 @@ impl<'a> Validator<'a> {
         let mut names = HashSet::new();
         for a in &c.assoc {
             let span = a.meta.span;
+            if !a.meta.attrs.feature.is_empty() || a.meta.attrs.deprecated.is_some() {
+                self.err(
+                    span,
+                    "`@feature` and `@deprecated` go on the class of an associated type",
+                );
+            }
             let what = format!("`{}.{}`", c.name, a.name);
             if !names.insert(a.name.as_str()) || c.tparams.iter().any(|p| p.name == a.name) {
                 self.err(span, format!("{what} is declared twice"));
@@ -965,6 +1002,7 @@ impl<'a> Validator<'a> {
 
     fn arm(&self, a: &'a Arm, carrier: Option<Scalar>, cx: &Context<'a>) {
         let span = a.meta.span;
+        self.annotated_arm(&a.meta);
         if matches!(a.value, Some(ArmValue::Alias(_))) {
             return;
         }
@@ -1167,6 +1205,7 @@ impl<'a> Validator<'a> {
         if m.meta.attrs.once {
             self.err(span, "`@once` goes inline on a callback parameter");
         }
+        self.annotated(&m.meta);
 
         let mut names = HashSet::new();
         for p in &m.params {

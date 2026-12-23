@@ -15,6 +15,7 @@ mod enums;
 mod errors;
 mod externals;
 mod families;
+mod gates;
 mod generics;
 mod keyed;
 mod names;
@@ -108,6 +109,12 @@ pub struct GenerateOptions {
     /// A module that is fully covered by `--external` is always
     /// suppressed from emission regardless of its presence here.
     roots: Vec<Root>,
+
+    /// Gate each item on the cargo features its declarations state with
+    /// `@feature`, and on those of every item it names. Off, a feature
+    /// states nothing: a crate that declares no features of its own
+    /// compiles every binding.
+    features: bool,
 }
 
 impl GenerateOptions {
@@ -155,11 +162,31 @@ impl GenerateOptions {
         self
     }
 
+    /// Configure whether items are gated on the cargo features their
+    /// declarations state. The `[features]` table the gates are written
+    /// against is [`Generated::features`].
+    pub fn features(mut self, enabled: bool) -> Self {
+        self.features = enabled;
+        self
+    }
+
     /// Select the roots emitted as public Rust code.
     pub fn roots(mut self, roots: Vec<Root>) -> Self {
         self.roots = roots;
         self
     }
+}
+
+/// What a generation makes.
+#[derive(Clone, Debug)]
+pub struct Generated {
+    /// The Rust source.
+    pub rust: String,
+    /// The `[features]` table of a `Cargo.toml` the gates of
+    /// [`GenerateOptions::features`] are written against, in the order of
+    /// its names: `None` without them.
+    pub features: Option<String>,
+    pub diagnostics: Diagnostics,
 }
 
 /// The warnings a generation reports.
@@ -259,6 +286,8 @@ pub(crate) struct Gen<'a> {
     pub(crate) reads_bytes: std::cell::Cell<bool>,
     /// The member whose overloads are being bound, as a warning names it.
     pub(crate) site: RefCell<Option<String>>,
+    /// Whether an item of the output is `#[deprecated]`.
+    pub(crate) deprecates: std::cell::Cell<bool>,
     diagnostics: RefCell<Diagnostics>,
 }
 
@@ -349,6 +378,43 @@ fn accessors(items: &mut [Decl]) {
     }
 }
 
+/// Each declaration and member of `items` with the features of what
+/// encloses it before its own, each once: those it is part of (IR.md,
+/// "Features and deprecation"). None where `kept` is off, which gates
+/// nothing.
+fn features(items: &mut [Decl], outer: &[String], kept: bool) {
+    use ts_gen_abi::ir::Attrs;
+    let within = |attrs: &mut Attrs, outer: &[String]| {
+        let own = std::mem::take(&mut attrs.feature);
+        for f in outer.iter().cloned().chain(own).filter(|_| kept) {
+            if !attrs.feature.contains(&f) {
+                attrs.feature.push(f);
+            }
+        }
+        attrs.feature.clone()
+    };
+    for d in items {
+        match d {
+            Decl::Namespace(n) => features(&mut n.items, &within(&mut n.meta.attrs, outer), kept),
+            Decl::Module(m) => features(&mut m.items, &within(&mut m.meta.attrs, outer), kept),
+            Decl::Class(c) => {
+                let inner = within(&mut c.meta.attrs, outer);
+                for m in &mut c.members {
+                    within(&mut m.meta.attrs, &inner);
+                }
+            }
+            Decl::Enum(e) => {
+                let inner = within(&mut e.meta.attrs, outer);
+                for m in &mut e.members {
+                    within(&mut m.meta.attrs, &inner);
+                }
+            }
+            Decl::Member(m) => drop(within(&mut m.meta.attrs, outer)),
+            Decl::Alias(a) => drop(within(&mut a.meta.attrs, outer)),
+        }
+    }
+}
+
 /// Generate Rust source from an IR, with the generator's warnings.
 /// `lib_name` is the specifier of the `module` block emitted at the top
 /// level, and `externals` sets up the external map.
@@ -358,7 +424,18 @@ pub fn generate_from_ir(
     externals: impl FnOnce(&mut ExternalMap),
     options: &GenerateOptions,
 ) -> anyhow::Result<(String, Diagnostics)> {
+    generate(ir, lib_name, externals, options).map(|made| (made.rust, made.diagnostics))
+}
+
+/// [`generate_from_ir`], with the `[features]` table of its gates.
+pub fn generate(
+    ir: Ir,
+    lib_name: Option<&str>,
+    externals: impl FnOnce(&mut ExternalMap),
+    options: &GenerateOptions,
+) -> anyhow::Result<Generated> {
     let mut ir = ir;
+    features(&mut ir.items, &[], options.features);
     generics::apart(&mut ir.items);
     let mut map = ExternalMap::new();
     externals(&mut map);
@@ -400,6 +477,7 @@ pub fn generate_from_ir(
         uses: RefCell::default(),
         reads_bytes: Default::default(),
         site: RefCell::default(),
+        deprecates: Default::default(),
         diagnostics: RefCell::default(),
     };
     let mut gen = gen;
@@ -454,14 +532,20 @@ pub fn generate_from_ir(
         #error_enum
         #bytes
     };
-    let file = syn::parse2::<syn::File>(tokens.clone()).map_err(|e| {
+    let mut file = syn::parse2::<syn::File>(tokens.clone()).map_err(|e| {
         anyhow::anyhow!("generated tokens are not valid syn:\n{e}\n\nTokens:\n{tokens}")
     })?;
+    // An output with neither is left as its emitters made it.
+    let table = match options.features || gen.deprecates.get() {
+        true => gates::apply(&mut file, &gen.features_stated(&ir.items), options.features)?,
+        false => None,
+    };
     let formatted = rustfmt(&quote::ToTokens::to_token_stream(&file).to_string())?;
-    Ok((
-        format!("// Generated by ts-gen. Do not edit.\n\n{formatted}"),
-        gen.diagnostics.into_inner(),
-    ))
+    Ok(Generated {
+        rust: format!("// Generated by ts-gen. Do not edit.\n\n{formatted}"),
+        features: table.map(|table| table.toml()),
+        diagnostics: gen.diagnostics.into_inner(),
+    })
 }
 
 #[cfg(test)]

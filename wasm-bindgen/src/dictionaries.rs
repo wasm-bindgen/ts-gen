@@ -1408,7 +1408,10 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 let (pats, tys): (Vec<_>, Vec<_>) =
                     setter.variant.args.iter().filter_map(given).unzip();
                 let (views, abi) = self.gen.typed_array_generics(&views);
+                // As the setter it calls is.
+                let deprecated = self.gen.deprecated(&setter.variant.member.meta);
                 methods.push(quote! {
+                    #deprecated
                     pub fn #method #views (self, #(#pats: #tys),*) -> Self #abi {
                         self.inner.#call(#(#pats),*);
                         self

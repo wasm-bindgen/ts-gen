@@ -24,6 +24,8 @@ use crate::Gen;
 #[derive(Default)]
 pub(crate) struct Mod {
     entries: Vec<Entry>,
+    /// `#[deprecated]`, of a namespace or a module that is.
+    deprecated: Option<TokenStream>,
 }
 
 enum Entry {
@@ -78,7 +80,9 @@ impl Mod {
             Entry::Mod(name, m) => {
                 let id = ident(name);
                 let inner = m.tokens();
+                let deprecated = &m.deprecated;
                 quote! {
+                    #deprecated
                     pub mod #id {
                         #[allow(unused_imports)]
                         use super::*;
@@ -176,6 +180,9 @@ impl<'a> Gen<'a> {
                     if root.at(&inner).is_empty() {
                         continue;
                     }
+                    if let Some(deprecated) = self.deprecated(&n.meta) {
+                        root.at(&inner).deprecated = Some(deprecated);
+                    }
                     let outer = root.at(outer);
                     for alias in self.names.mod_aliases(&at.loc(&n.name)) {
                         let named = |e: &Entry| match e {
@@ -192,7 +199,14 @@ impl<'a> Gen<'a> {
                         module: Some(&m.spec),
                         ns: Vec::new(),
                     };
-                    self.declare(&m.items, &inner, root)
+                    self.declare(&m.items, &inner, root);
+                    // The library's own module is the root, and no `mod`.
+                    let inner = self.rust_mod_at(&inner);
+                    if !inner.is_empty() && !root.at(&inner).is_empty() {
+                        if let Some(deprecated) = self.deprecated(&m.meta) {
+                            root.at(&inner).deprecated = Some(deprecated);
+                        }
+                    }
                 }
                 Decl::Class(c) => {
                     let loc = at.loc(&c.name);
@@ -257,6 +271,44 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+    }
+
+    /// The features of each type of `items`, by where the output
+    /// declares it.
+    pub(crate) fn features_stated(&self, items: &[Decl]) -> crate::gates::Stated {
+        fn types(gen: &Gen<'_>, items: &[Decl], at: &At<'_>, stated: &mut crate::gates::Stated) {
+            for d in items {
+                let (name, meta) = match d {
+                    Decl::Namespace(n) => {
+                        types(gen, &n.items, &at.inside(&n.name), stated);
+                        continue;
+                    }
+                    Decl::Module(m) => {
+                        let inner = At {
+                            module: Some(&m.spec),
+                            ns: Vec::new(),
+                        };
+                        types(gen, &m.items, &inner, stated);
+                        continue;
+                    }
+                    Decl::Class(c) => (&c.name, &c.meta),
+                    Decl::Enum(e) => (&e.name, &e.meta),
+                    Decl::Alias(a) => (&a.name, &a.meta),
+                    Decl::Member(_) => continue,
+                };
+                if meta.attrs.feature.is_empty() {
+                    continue;
+                }
+                let module = gen.rust_mod_at(at);
+                let module = module.iter().map(|m| ident(m).to_string()).collect();
+                let declared = gen.type_ident(&at.loc(name)).to_string();
+                let features = meta.attrs.feature.clone();
+                stated.types.insert((module, declared), features);
+            }
+        }
+        let mut stated = crate::gates::Stated::default();
+        types(self, items, &At::default(), &mut stated);
+        stated
     }
 
     /// The bindings of the overload set `set` of functions of `at`, into
@@ -536,9 +588,11 @@ impl<'a> Gen<'a> {
             }
         };
         self.keyed.keep(&mut wrapped);
+        let deprecated = crate::callables::deprecated_doc(&c.meta);
         let block = self.extern_block(
             at,
             quote! {
+                #deprecated
                 #[wasm_bindgen(#(#attrs),*)]
                 #[derive(Debug, Clone, PartialEq, Eq)]
                 pub type #id #tparams;
