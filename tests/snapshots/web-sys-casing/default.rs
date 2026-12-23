@@ -268,12 +268,43 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "maybe")]
     pub fn try_maybe() -> Result<Option<String>, JsValue>;
 }
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Bag<Array2: ::wasm_bindgen::JsGeneric = JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn items<Array2: ::wasm_bindgen::JsGeneric>(this: &Bag<Array2>) -> Vec<Array2>;
+    #[wasm_bindgen(method, catch, js_name = "items")]
+    pub fn try_items<Array2: ::wasm_bindgen::JsGeneric>(
+        this: &Bag<Array2>,
+    ) -> Result<Vec<Array2>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub async fn pick<
+        Array2: ::wasm_bindgen::JsGeneric,
+        Promise2: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi,
+    >(
+        this: &Bag<Array2>,
+        x: &Promise2,
+    ) -> Result<Promise2, JsValue>;
+    #[wasm_bindgen(method, js_name = "pick")]
+    pub fn pick_promise<Array2: ::wasm_bindgen::JsGeneric, Promise2: ::wasm_bindgen::JsGeneric>(
+        this: &Bag<Array2>,
+        x: &Promise2,
+    ) -> Promise<Promise2>;
+}
 #[allow(dead_code)]
 pub type Handler<Params> = Function<fn(Params) -> Undefined>;
 #[allow(dead_code)]
 pub type Pair<TKey, TValue> = ArrayTuple<(TKey, TValue)>;
 #[allow(dead_code)]
 pub type Maybe<T> = JsNullable<T>;
+#[allow(dead_code)]
+pub type Listed = Array<Element>;
+#[allow(dead_code)]
+pub type Later = Function<fn() -> Promise<Element>>;
+#[allow(dead_code)]
+pub type Items<Array2> = Array<Array2>;
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum WebGl2RenderingContextGetParameterResult {

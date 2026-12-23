@@ -1101,7 +1101,14 @@ doesn't hold, is skipped with a warning.
   numbered too, the first declared keeping the name: `BGRA` is `Bgra`
   and a `Bgra` after it `Bgra2`. So are type parameters in scope
   together, a class's and its member's: `<T, _T>` is `<T, T2>`, and a
-  parameter the generator adds is named past them.
+  parameter the generator adds is named past them. A type parameter
+  cased as a name the output spells bare, one of the `js_sys` glob
+  import or of a prelude
+  ([below](#js-name-collisions-with-js_sys-glob-imports)), or as
+  `Self`, would shadow it, so it is numbered too, wherever it is
+  declared: `class Bag<array>` is `Bag<Array2>`, `pick<promise>(x:
+  promise): Promise<promise>` returns `Promise<Promise2>`, and `type
+  Items<array> = array[]` is `pub type Items<Array2> = Array<Array2>;`.
 * The functions that `declare const` / `let` / `var` lower to keep the
   same `snake_case` conversion (`caches` → `pub fn caches()`,
   `innerWidth` → `inner_width()` / `set_inner_width()`).
@@ -4905,6 +4912,11 @@ and a `module` block lists what it exports, and under which names
   IR doesn't declare the alias and each use reads `JsValue`
   ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)).
 
+  The target mentions a parameter by the name it is declared under
+  ([Naming conversion](#naming-conversion)): `type Listed<array> =
+  Element[]`, whose parameter would be `Array2`, is `pub type Listed =
+  Array<Element>;`.
+
   A path in the IR resolves where it is written
   ([IR.md §4](IR.md#paths)), and Rust qualifies it from where it is
   used, an enum by the path of its declaration (`use(a: Pair<.Inner,
@@ -5274,7 +5286,10 @@ The resolution order at each use site is:
    numbers it. So `"node:url".URL` is `node_sys::url::Url`, and
    `node_sys::url::Url2` where the module also declares a `Url`: an
    exported type claims before a local one, by the module's export
-   list, and a memberless class counts as one with members does. A
+   list, and a memberless class counts as one with members does. So
+   does one an explicit map gives another path, which has its name
+   there still: with `Url=::legacy::Url` beside `node:*`,
+   `"node:url".URL` is `node_sys::url::Url2` as before. A
    type moved aside for a prelude's name is named as it is declared
    (`node_sys::url::Option_`), as it has no other name there.
 3. **Built-in defaults**:

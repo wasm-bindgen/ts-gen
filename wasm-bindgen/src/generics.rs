@@ -21,7 +21,7 @@ use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
 use crate::callables::{names, Function};
 use crate::families::Family;
-use crate::names::{cased, At};
+use crate::names::{cased, reserved, At};
 use crate::naming::{rustify, Kind, LocalScope, Suffix};
 use crate::overloads::{Arg, Variant};
 use crate::sequences::is_js_value;
@@ -127,7 +127,9 @@ pub(crate) fn substituted(t: &Type, given: &HashMap<&str, Type>) -> Type {
 /// which Rust reads inside the type as the parameter, leaving the type
 /// none, takes a free letter; and one cased as a parameter in scope
 /// before it is numbered (`<T, _T>` is `<T, T2>`), the first declared
-/// keeping the name. The IR is renamed, so every binding reads one name.
+/// keeping the name, as is one cased as a name the output spells bare
+/// (`<array>` is `<Array2>`), which it would shadow. The IR is renamed,
+/// so every binding reads one name, the same cased and as an identifier.
 pub(crate) fn apart(items: &mut [Decl]) {
     for d in items {
         match d {
@@ -189,9 +191,10 @@ struct Scope {
 }
 
 /// Names `ps` apart from the type `owner` they are declared in, from the
-/// parameters `outer` in scope around them and from each other, with
-/// names no Rust name in `taken` has, and renames them in their own
-/// bounds and defaults. A parameter named as one of `outer` is that one.
+/// parameters `outer` in scope around them, from each other and from the
+/// names the output spells bare, with names no Rust name in `taken` has,
+/// and renames them in their own bounds and defaults. A parameter named
+/// as one of `outer` is that one.
 fn declared(
     ps: &mut [TypeParam],
     owner: Option<&str>,
@@ -208,7 +211,9 @@ fn declared(
         }
         let rust = rustify(Kind::Type, &from);
         let owned = owner.as_ref() == Some(&rust);
-        if !owned && names.iter().all(|(_, other)| *other != rust) {
+        // `Self` is no identifier, and names the type in its impls.
+        let spelled = reserved(&rust) || rust == "Self";
+        if !owned && !spelled && names.iter().all(|(_, other)| *other != rust) {
             names.push((from, rust));
             continue;
         }
@@ -915,6 +920,47 @@ mod tests {
                 "pub fn each<T, T2, T3, K, K2>(this: &Pair<T, T2, T3>, a: K, b: K2) -> T2",
                 "pub fn pick<A, A2>(x: A, y: A2) -> A2",
                 "pub fn set_bytes<T, U: ::js_sys::TypedArray>(this: &View<T>, val: &U)",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_parameter_cased_as_a_name_the_output_spells_bare_is_numbered() {
+        let ir = "ir 1;
+                  class Bag<array> { get(): arr<array>; one(): array; each<promise>(x: promise): array; }
+                  class Held<Self> { get(): Self; }
+                  class Tried<result> { get(): result throws; }
+                  pick<promise>(x: promise): future<promise>;
+                  take(b: Bag<Any>);
+                  keep<T, Item>(x: T, y: Item): Item;";
+        let out = bound(ir, &GenerateOptions::new());
+        has(
+            &out,
+            &[
+                "pub type Bag<Array2: JsGeneric = JsValue>;",
+                "pub fn get<Array2: JsGeneric>(this: &Bag<Array2>) -> Vec<Array2>;",
+                "pub fn one<Array2: JsGeneric>(this: &Bag<Array2>) -> Array2;",
+                "pub fn each<Array2: JsGeneric, Promise2: JsGeneric>(this: &Bag<Array2>, x: &Promise2) -> Array2;",
+                "pub type Held<Self2: JsGeneric = JsValue>;",
+                "pub fn get<Self2: JsGeneric>(this: &Held<Self2>) -> Self2;",
+                "pub fn try_get<Result2: JsGeneric>(this: &Tried<Result2>) -> Result<Result2, JsValue>;",
+                "pub fn pick_promise<Promise2: JsGeneric>(x: &Promise2) -> Promise<Promise2>;",
+                "pub fn take<Array2: JsGeneric>(b: &Bag<Array2>);",
+                "pub fn keep<T: JsGeneric, Item: JsGeneric>(x: &T, y: &Item) -> Item;",
+            ],
+        );
+        let out = bound(ir, &mono());
+        has(
+            &out,
+            &[
+                "pub type Bag<Array2 = JsValue>;",
+                "pub fn get<Array2>(this: &Bag<Array2>) -> Vec<Array2> where Vec<Array2>: FromWasmAbi;",
+                "pub fn each<Array2, Promise2>(this: &Bag<Array2>, x: Promise2) -> Array2 where Promise2: IntoWasmAbi, Array2: FromWasmAbi;",
+                "pub fn get<Self2>(this: &Held<Self2>) -> Self2 where Self2: FromWasmAbi;",
+                "pub fn get<Result2>(this: &Tried<Result2>) -> Result<Result2, JsValue> where Result2: FromWasmAbi;",
+                "pub fn pick_promise<Promise2>(x: Promise2) -> Promise<Promise2> where Promise2: IntoWasmAbi;",
+                "pub fn take<Array2>(b: &Bag<Array2>);",
+                "pub fn keep<T, Item>(x: T, y: Item) -> Item where T: IntoWasmAbi, Item: IntoWasmAbi + FromWasmAbi;",
             ],
         );
     }
