@@ -4007,7 +4007,9 @@ export class Counter extends DurableObject {
 * An exported class may extend an imported class, or nothing. In the IR an
   imported class is only its members, so `extends` means the prototype
   chain plus the inherited imported members applying to the instance (a free
-  upcast). An interface it implements is one whose members it exports.
+  upcast). An interface it implements is one whose members it exports,
+  so one with a member only an import states, element access among them
+  (`@js(index)`), is none it implements.
 * The bridge realizes it as a real JS class:
 
   ```js

@@ -1797,3 +1797,18 @@ fn an_interface_implements_nothing() {
         "{errors:?}"
     );
 }
+
+#[test]
+fn an_exported_class_implements_what_it_can_export() {
+    ok("interface Named { name(): str; }\nexport class C implements Named { name(): str; }");
+    // Its copy of the interface's member is an export, which element
+    // access is not.
+    bad(
+        "interface Slots { @js(index) at(key: str): str; }\nexport class C implements Slots { @js(index) at(key: str): str; }",
+        "`@js(index)` applies to an import",
+    );
+    bad(
+        "interface Slots { @js(index) at(key: str): str; }\nexport class C implements Slots {}",
+        "has no `at`: it declares each member of an interface it implements",
+    );
+}
