@@ -855,31 +855,22 @@ XMLHttpRequest.responseType=
 XMLHttpRequest.timeout=
 XMLHttpRequest.withCredentials=
 
-# Constructors Gecko marks `[Throws]`.
-AudioData.constructor
-CSSStyleSheet.constructor
-ClipboardItem.constructor
-EncodedAudioChunk.constructor
-EncodedVideoChunk.constructor
-ImageDecoder.constructor
-PerformanceMark.constructor
-ReadableStreamBYOBReader.constructor
-ReadableStreamDefaultReader.constructor
-StaticRange.constructor
-TransformStream.constructor
-VideoFrame.constructor
-WritableStream.constructor
-WritableStreamDefaultWriter.constructor
-
-# Constructors whose steps in the specification throw for arguments a typed
-# binding can pass: a string that doesn't parse, a number out of range, a
-# state the call can't be made in. Not vetted.
+# Constructors the specification has throw, each read from its constructor
+# steps: a string that doesn't parse, a number out of range, a state the
+# call can't be made in, what a callback it is given throws. What only a
+# conversion of an argument throws is never listed, that of a number the
+# binding types more widely than the WebIDL does included: an
+# `[EnforceRange] unsigned long long` it passes as a number. Four are
+# listed whose steps don't throw, which an engine or the web platform tests
+# have throw: `CSSStyleSheet` on a `baseURL` that doesn't parse,
+# `MediaElementAudioSourceNode` on an element already connected to one, and
+# `HTMLDocument` and `PaymentAddress`, which no engine constructs.
+# `CustomElementConstructor` is a custom element's own constructor, which
+# runs what its author wrote.
 AnalyserNode.constructor
 AudioBuffer.constructor
-AudioBufferSourceNode.constructor
 AudioContext.constructor
-AudioDecoder.constructor
-AudioEncoder.constructor
+AudioData.constructor
 AudioWorkletNode.constructor
 BiquadFilterNode.constructor
 CSSKeywordValue.constructor
@@ -894,14 +885,15 @@ CSSScale.constructor
 CSSSkew.constructor
 CSSSkewX.constructor
 CSSSkewY.constructor
+CSSStyleSheet.constructor
 CSSTransformValue.constructor
 CSSTranslate.constructor
 CSSUnitValue.constructor
 CSSVariableReferenceValue.constructor
 ChannelMergerNode.constructor
 ChannelSplitterNode.constructor
+ClipboardItem.constructor
 CompressionStream.constructor
-ConstantSourceNode.constructor
 ConvolverNode.constructor
 CustomElementConstructor.constructor
 DOMMatrix.constructor
@@ -909,6 +901,8 @@ DOMMatrixReadOnly.constructor
 DecompressionStream.constructor
 DelayNode.constructor
 DynamicsCompressorNode.constructor
+EncodedAudioChunk.constructor
+EncodedVideoChunk.constructor
 EventSource.constructor
 FormData.constructor
 GainNode.constructor
@@ -917,6 +911,7 @@ Headers.constructor
 IIRFilterNode.constructor
 ImageCapture.constructor
 ImageData.constructor
+ImageDecoder.constructor
 IntersectionObserver.constructor
 KeyframeEffect.constructor
 MediaElementAudioSourceNode.constructor
@@ -926,11 +921,11 @@ MediaStreamAudioDestinationNode.constructor
 MediaStreamAudioSourceNode.constructor
 Notification.constructor
 OfflineAudioContext.constructor
-OffscreenCanvas.constructor
 OscillatorNode.constructor
 PannerNode.constructor
 PaymentAddress.constructor
 PaymentRequest.constructor
+PerformanceMark.constructor
 PeriodicWave.constructor
 ProcessingInstruction.constructor
 RTCEncodedAudioFrame.constructor
@@ -939,18 +934,22 @@ RTCIceCandidate.constructor
 RTCPeerConnection.constructor
 RTCRtpScriptTransform.constructor
 ReadableStream.constructor
+ReadableStreamBYOBReader.constructor
+ReadableStreamDefaultReader.constructor
 Request.constructor
 Response.constructor
 Sanitizer.constructor
 SharedWorker.constructor
+StaticRange.constructor
 StereoPannerNode.constructor
 TextDecoder.constructor
 TextDecoderStream.constructor
+TransformStream.constructor
 URL.constructor
 URLPattern.constructor
 URLSearchParams.constructor
-VideoDecoder.constructor
-VideoEncoder.constructor
+VTTCue.constructor
+VideoFrame.constructor
 ViewTimeline.constructor
 WaveShaperNode.constructor
 WebAssembly.Exception.constructor
@@ -959,7 +958,8 @@ WebAssembly.Instance.constructor
 WebAssembly.Memory.constructor
 WebAssembly.Module.constructor
 WebAssembly.Table.constructor
-WebAssembly.Tag.constructor
 WebSocket.constructor
 WebTransport.constructor
 Worker.constructor
+WritableStream.constructor
+WritableStreamDefaultWriter.constructor

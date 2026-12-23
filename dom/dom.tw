@@ -20,9 +20,9 @@
 //      1  the TypeScript member has no parameter of the name
 // Typedefs of such a width with none:
 //      4  TypeScript declares no alias of the name
-// What throws, which the 931 paths of dom/throws.txt alone say, by signature:
+// What throws, which the 924 paths of dom/throws.txt alone say, by signature:
 //   1696  of a method or a function throw, 1167 never do, and 239 return a promise
-//    111  of a constructor throw, and 135 never do
+//    104  of a constructor throw, and 142 never do
 //    174  getters throw
 //     86  setters throw
 // parse (x2) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
@@ -6544,8 +6544,8 @@ class AudioBuffer {
 }
 
 class AudioBufferSourceNode extends AudioScheduledSourceNode {
-  new(context: BaseAudioContext) throws;
-  new(context: BaseAudioContext, options: AudioBufferSourceOptions) throws;
+  new(context: BaseAudioContext);
+  new(context: BaseAudioContext, options: AudioBufferSourceOptions);
   /// The **`buffer`** property of the AudioBufferSourceNode interface provides the ability to play back audio using an AudioBuffer as the source of the sound data.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBufferSourceNode/buffer)
@@ -6701,7 +6701,7 @@ interface AudioDecoderEventMap {
 }
 
 class AudioDecoder extends EventTarget {
-  new(init: AudioDecoderInit) throws;
+  new(init: AudioDecoderInit);
   /// The **`isConfigSupported()`** static method of the AudioDecoder interface checks if the given config is supported (that is, if AudioDecoder objects can be successfully configured with the given config).
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioDecoder/isConfigSupported_static)
@@ -6762,7 +6762,7 @@ interface AudioEncoderEventMap {
 }
 
 class AudioEncoder extends EventTarget {
-  new(init: AudioEncoderInit) throws;
+  new(init: AudioEncoderInit);
   /// The **`isConfigSupported()`** static method of the AudioEncoder interface checks if the given config is supported (that is, if AudioEncoder objects can be successfully configured with the given config).
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioEncoder/isConfigSupported_static)
@@ -11888,8 +11888,8 @@ class CompressionStream extends GenericTransformStream {
 }
 
 class ConstantSourceNode extends AudioScheduledSourceNode {
-  new(context: BaseAudioContext) throws;
-  new(context: BaseAudioContext, options: ConstantSourceOptions) throws;
+  new(context: BaseAudioContext);
+  new(context: BaseAudioContext, options: ConstantSourceOptions);
   /// The read-only **`offset`** property of the ConstantSourceNode interface returns an AudioParam object indicating the numeric a-rate value which is always returned by the source when asked for the next sample.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ConstantSourceNode/offset)
@@ -24344,7 +24344,7 @@ interface OffscreenCanvasEventMap {
 }
 
 class OffscreenCanvas extends EventTarget {
-  new(width: f64, height: f64) throws;
+  new(width: f64, height: f64);
   /// The **`height`** property returns and sets the height of an OffscreenCanvas object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/OffscreenCanvas/height)
@@ -31911,7 +31911,7 @@ class UserActivation {
 }
 
 class VTTCue extends TextTrackCue {
-  new(startTime: f64, endTime: f64, text: str);
+  new(startTime: f64, endTime: f64, text: str) throws;
   /// The **`align`** property of the VTTCue interface represents the alignment of all of the lines of text in the text box.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/VTTCue/align)
@@ -32076,7 +32076,7 @@ interface VideoDecoderEventMap {
 }
 
 class VideoDecoder extends EventTarget {
-  new(init: VideoDecoderInit) throws;
+  new(init: VideoDecoderInit);
   /// The **`isConfigSupported()`** static method of the VideoDecoder interface checks if the given config is supported (that is, if VideoDecoder objects can be successfully configured with the given config).
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/VideoDecoder/isConfigSupported_static)
@@ -32130,7 +32130,7 @@ interface VideoEncoderEventMap {
 }
 
 class VideoEncoder extends EventTarget {
-  new(init: VideoEncoderInit) throws;
+  new(init: VideoEncoderInit);
   /// The **`isConfigSupported()`** static method of the VideoEncoder interface checks if VideoEncoder can be successfully configured with the given config.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/VideoEncoder/isConfigSupported_static)
@@ -36532,7 +36532,7 @@ namespace WebAssembly {
   }
 
   class Tag {
-    new(type: TagType) throws;
+    new(type: TagType);
   }
 
   interface ExceptionOptions {
