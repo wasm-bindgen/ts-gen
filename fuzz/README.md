@@ -66,14 +66,18 @@ arms apart (§7, §8). An alias's body is
 any type, a function type, a future and a nullable one too, and a
 function alias may name itself (§3). A member may be keyed by a map's
 property (§13), and a template may read a property through a parameter
-(§7). Module specifiers and property names are of what the text quotes
+(§7). A method of an imported class may be element access (§6), of an
+instance or of the class's value: a read, a write or a delete, by a
+string, an index, or each as two overloads, with no other `@js` entry.
+Module specifiers and property names are of what the text quotes
 and the protocol's names nest: commas, brackets, quotes and spaces. It
 writes one IR and no lib (§5), since each oracle validates, lays out and
 bridges one IR alone, but for `lib-scoped`: that one reads the IR as a
 lib, under an IR that is `with` it and declares another type at each of
 its types' paths. `tests/smoke.rs` lists the constructs it doesn't
 build yet, and holds its IRs to every kind of layout in each position,
-and to each way a parameter takes a payload enum.
+to each way a parameter takes a payload enum, and to each element
+access.
 
 `gen::mutate` is a list of edits that each break one rule, with the error
 the rule earns. A type edit picks its site among every type nested in the
@@ -121,7 +125,10 @@ empty.
 `gen::data` writes a type whose values JS can make and compare (§8 to
 §13), in an IR that echoes one through the language: an export `echo`
 lends its argument to an import and returns it, and an export `make`
-returns what an import gives. A payload enum's arms each take what no
+returns what an import gives. One case in four has these imports as
+element access (§6) on a class's value, at an index the language gives:
+`echo` writes the element, and `make` reads it and then deletes it. A
+payload enum's arms each take what no
 other's test passes (§8), so a value has one arm, and the import is
 called with the enum, never a variant of it. A unit arm's literal is a
 string, `true`, `0` or `-1`, and none is beside a boolean or a number
@@ -136,7 +143,9 @@ module doing so, over
 generated profile, sends seeded values of the type, and compares what
 comes back and what the language's import saw with what the type says
 of each: an empty comes back as the one its type writes (§9), and a box
-or a host array as it was (§12, §13). It then sends a value that isn't
+or a host array as it was (§12, §13). An element the language wrote is
+what its import saw, and one it read is deleted. It then sends a value
+that isn't
 of the type, an `undefined` where a `T!` holds none, which is a
 `TypeError` where it's validated and the absence where it's trusted
 (§10). A profile under which

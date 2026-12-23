@@ -1191,6 +1191,48 @@ impl Valid<'_, '_> {
         }
     }
 
+    /// Makes a plain method of an imported class element access (§6),
+    /// one in four: `o[k]`, `o[k] = v` or `delete o[k]`, by a string or
+    /// an index, of the result or the first parameter it had, and gives
+    /// its overload by the other key at times. It has a key in place of a
+    /// JS name and makes no call, so it keeps no other entry. Which it is
+    /// goes by the names given so far, and takes nothing from the source.
+    fn element(&mut self, m: &mut Member) -> Option<Member> {
+        let plain = matches!(m.kind, MemberKind::Method(_)) && m.tparams.is_empty();
+        let n = self.next as usize;
+        if !plain || !n.is_multiple_of(4) {
+            return None;
+        }
+        let mut keys = [Type::Str, Type::Scalar(Scalar::U32)];
+        keys.rotate_left(n / 4 % 2);
+        let [key, other] = keys;
+        let value = m.params.drain(..).next();
+        m.params.push(param("key", key));
+        let entry = match n / 8 % 3 {
+            // A read that returns nothing is a read still.
+            0 => JsEntry::Index,
+            1 => {
+                let value = value.unwrap_or(param("value", Type::Str));
+                m.params.push(Param {
+                    rest: false,
+                    ..value
+                });
+                m.result = Type::Unit;
+                JsEntry::Index
+            }
+            _ => {
+                m.result = Type::Unit;
+                JsEntry::Delete
+            }
+        };
+        m.meta.attrs.js = vec![entry];
+        (n / 24 % 2 == 1).then(|| {
+            let mut overload = m.clone();
+            overload.params[0].ty = other;
+            overload
+        })
+    }
+
     /// A map's properties: getters, by names the text quotes too.
     fn map(&mut self, c: usize) -> Class {
         let mut names: Vec<&str> = Vec::new();
@@ -1345,7 +1387,10 @@ impl Valid<'_, '_> {
             if unnamed(&m) && members.iter().any(unnamed) {
                 continue;
             }
-            let other = self.overload(&mut m);
+            let mut other = self.overload(&mut m);
+            if role == Role::Import && other.is_none() {
+                other = self.element(&mut m);
+            }
             if let (MemberKind::Get(name), false) = (&m.kind, m.is_static) {
                 self.world.getters.push((c, name.clone()));
             }

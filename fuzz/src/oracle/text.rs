@@ -170,6 +170,7 @@ const WORDS: &[&str] = &[
     "name",
     "object",
     "index",
+    "delete",
     "symbol",
     "this",
     "args",

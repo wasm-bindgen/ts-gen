@@ -10,6 +10,17 @@
 //!
 //! `T` is the type as it's written, or an alias of it: `type A = T`, the
 //! generic `type G<X> = X` as `G<T>`, and an empty over `A` (§9).
+//!
+//! One time in four the imports are element access (§6), on a class's
+//! value at the index the language gives:
+//!
+//! ```ts
+//! class Slots {
+//!   @js(index) static observe(at: u32, x: T);   // `Slots[at] = x`
+//!   @js(index) static produce(at: u32): T;      // `Slots[at]`
+//!   @js(delete) static forget(at: u32);         // `delete Slots[at]`, once `make` has read it
+//! }
+//! ```
 
 use ts_gen_abi::ir::*;
 
@@ -165,7 +176,12 @@ impl ArmShape {
 pub struct Echo {
     pub ir: Ir,
     pub shape: Shape,
+    /// The index its imports are element access at, where they are.
+    pub at: Option<u32>,
 }
+
+/// The index of an echo's element access.
+pub const AT: u32 = 7;
 
 const VEC_ELEMS: [Scalar; 11] = [
     Scalar::U8,
@@ -441,9 +457,9 @@ fn alias(name: &str, tparams: &[&str], ty: Type) -> Decl {
     })
 }
 
-fn param(ty: &Type) -> Param {
+fn param(name: &str, ty: &Type) -> Param {
     Param {
-        name: "x".into(),
+        name: name.into(),
         ty: ty.clone(),
         once: false,
         unshared: false,
@@ -452,8 +468,8 @@ fn param(ty: &Type) -> Param {
     }
 }
 
-fn member(name: &str, export: bool, params: Vec<Param>, result: Type) -> Decl {
-    Decl::Member(Member {
+fn member(name: &str, export: bool, params: Vec<Param>, result: Type) -> Member {
+    Member {
         meta: Meta::default(),
         export,
         is_static: false,
@@ -462,6 +478,33 @@ fn member(name: &str, export: bool, params: Vec<Param>, result: Type) -> Decl {
         params,
         result,
         throws: None,
+    }
+}
+
+/// The imports as element access on a class's value (§6): `observe`
+/// writes the element at an index, `produce` reads it and `forget`
+/// deletes it.
+fn slots(ty: &Type) -> Decl {
+    let at = || param("at", &Type::Scalar(Scalar::U32));
+    let element = |entry, name, params, result| {
+        let mut m = member(name, false, params, result);
+        (m.is_static, m.meta.attrs.js) = (true, vec![entry]);
+        m
+    };
+    let observe = vec![at(), param("x", ty)];
+    Decl::Class(Class {
+        meta: Meta::default(),
+        kind: ClassKind::Class,
+        export: false,
+        name: "Slots".into(),
+        tparams: Vec::new(),
+        extends: Vec::new(),
+        assoc: Vec::new(),
+        members: vec![
+            element(JsEntry::Index, "observe", observe, Type::Unit),
+            element(JsEntry::Index, "produce", vec![at()], ty.clone()),
+            element(JsEntry::Delete, "forget", vec![at()], Type::Unit),
+        ],
     })
 }
 
@@ -496,7 +539,11 @@ pub fn echo(src: &mut Source) -> Echo {
         _ => g.nested(3),
     };
     let mut aliases = Vec::new();
-    let (ty, shape) = match g.src.below(4) {
+    // Whether the imports are element access goes by what the draw of the
+    // alias leaves over, so that no other draw moves.
+    let draw = g.src.byte() as usize;
+    let at = (draw / 4 % 4 == 3).then_some(AT);
+    let (ty, shape) = match draw % 4 {
         0 => (ty, shape),
         1 => {
             aliases.push(alias("A", &[], ty));
@@ -516,16 +563,22 @@ pub fn echo(src: &mut Source) -> Echo {
     let mut items: Vec<Decl> = g.enums.into_iter().map(|(e, _)| Decl::Enum(e)).collect();
     items.extend(g.carriers.into_iter().map(Decl::Enum));
     items.extend(aliases);
+    let x = || vec![param("x", &ty)];
+    match at {
+        Some(_) => items.push(slots(&ty)),
+        None => items.extend([
+            Decl::Member(member("observe", false, x(), Type::Unit)),
+            Decl::Member(member("produce", false, Vec::new(), ty.clone())),
+        ]),
+    }
     items.extend([
-        member("observe", false, vec![param(&ty)], Type::Unit),
-        member("produce", false, Vec::new(), ty.clone()),
-        member("echo", true, vec![param(&ty)], ty.clone()),
-        member("make", true, Vec::new(), ty),
+        Decl::Member(member("echo", true, x(), ty.clone())),
+        Decl::Member(member("make", true, Vec::new(), ty)),
     ]);
     let ir = Ir {
         lib: None,
         with: Vec::new(),
         items,
     };
-    Echo { ir, shape }
+    Echo { ir, shape, at }
 }

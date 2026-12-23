@@ -3,8 +3,10 @@
 // For each profile it instantiates the bridge over the language module,
 // sends values through `echo` and `make`, and checks that each comes back
 // as it went, that the language saw the same, and that no allocation is
-// left; then a value that isn't of the type, which is a `TypeError`. It
-// answers `ok`, or `fail` and what differed.
+// left; then a value that isn't of the type, which is a `TypeError`. Where
+// the language's imports are element access, it sees a value as the element
+// of `Slots` at the case's index, reads one there, and deletes what it read.
+// It answers `ok`, or `fail` and what differed.
 
 import { createInterface } from "node:readline";
 
@@ -231,13 +233,16 @@ function show(v) {
 // text, so each import is told apart.
 let imported = 0;
 
-async function run(variant, shape, seed, rounds) {
+async function run(variant, shape, at, seed, rounds) {
   const js = `${variant.js}\n// ${imported++}\n`;
   const mod = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
   let seen = [];
   let next;
   globalThis.observe = (x) => void seen.push(x);
   globalThis.produce = () => next;
+  // The class whose value the imports index (IR.md §6), where `at` is one.
+  const slots = (globalThis.Slots = class {});
+  const held = () => at !== null && Object.hasOwn(slots, at);
   const wasm = (hex) => new WebAssembly.Module(Buffer.from(hex, "hex"));
   const ex = mod.instantiate(wasm(variant.lang), wasm(variant.bridge)).exports;
   const live = () => [ex["test:live"](), ex["test:bytes"](), mod.tableLive()].join(" ");
@@ -261,12 +266,17 @@ async function run(variant, shape, seed, rounds) {
       return true;
     };
     seen = [];
+    if (at !== null) delete slots[at];
     if (step("the echo", variant.validation !== "off", () => mod.echo(v))) {
+      if (held()) seen.push(slots[at]);
       if (seen.length !== 1) throw new Error(`the language observed ${seen.length} values`);
       if (!same(seen[0], want)) throw new Error(`the language observed ${show(seen[0])} of ${show(v)}, not ${show(want)}`);
     }
     next = v;
-    step("the value made", variant.validation === "on", () => mod.make());
+    if (at !== null) slots[at] = v;
+    if (step("the value made", variant.validation === "on", () => mod.make()) && held()) {
+      throw new Error(`the language left element ${at}, which it read ${show(v)} at`);
+    }
     if (live() !== before) {
       throw new Error(`${show(v)} left allocations, slots: ${before} before, ${live()} after`);
     }
@@ -280,11 +290,11 @@ async function run(variant, shape, seed, rounds) {
 }
 
 for await (const line of createInterface({ input: process.stdin })) {
-  const { variants, shape, seed, rounds } = JSON.parse(line);
+  const { variants, shape, at, seed, rounds } = JSON.parse(line);
   let answer = "ok";
   for (const variant of variants) {
     try {
-      await run(variant, shape, seed, rounds);
+      await run(variant, shape, at, seed, rounds);
     } catch (e) {
       const text = `under ${variant.name}\n${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`;
       answer = `fail ${JSON.stringify(text)}`;

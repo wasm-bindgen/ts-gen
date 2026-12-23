@@ -497,7 +497,7 @@ impl Syntax<'_, '_> {
     }
 
     fn js_entry(&mut self) -> JsEntry {
-        match self.src.below(14) {
+        match self.src.below(15) {
             0 => JsEntry::Name(string(self.src)),
             1 => JsEntry::Literal(match self.src.below(5) {
                 0 => Literal::Bool(self.src.flip()),
@@ -507,15 +507,16 @@ impl Syntax<'_, '_> {
             }),
             2 => JsEntry::Object(Expr::object(Vec::new())),
             3 => JsEntry::Index,
-            4 => JsEntry::Symbol(ident(self.src)),
-            5 => JsEntry::This(ident(self.src)),
-            6 => JsEntry::Args(self.template()),
-            7 => JsEntry::Super(self.template()),
-            8 => JsEntry::Let(ident(self.src), self.expr(2)),
-            9 => JsEntry::Cancel(self.expr(2)),
-            10 => JsEntry::New(self.path()),
-            11 => JsEntry::Getter,
-            12 => JsEntry::Setter,
+            4 => JsEntry::Delete,
+            5 => JsEntry::Symbol(ident(self.src)),
+            6 => JsEntry::This(ident(self.src)),
+            7 => JsEntry::Args(self.template()),
+            8 => JsEntry::Super(self.template()),
+            9 => JsEntry::Let(ident(self.src), self.expr(2)),
+            10 => JsEntry::Cancel(self.expr(2)),
+            11 => JsEntry::New(self.path()),
+            12 => JsEntry::Getter,
+            13 => JsEntry::Setter,
             _ => JsEntry::Instance(self.instance()),
         }
     }
