@@ -25,6 +25,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [Function types](#function-types)
 * [Outer-type ABI fan-out](#outer-type-abi-fan-out)
 * [Property accessors](#property-accessors)
+* [Indexed access](#indexed-access)
 * [Naming conversion](#naming-conversion)
 * [JS-name collisions with `js_sys` glob imports](#js-name-collisions-with-js_sys-glob-imports)
 * [Classes](#classes)
@@ -721,6 +722,59 @@ pub fn set_class_list(this: &Element, val: &str);
 
 A top-level getter method is the global's `static`, as a top-level
 getter is, and a top-level setter method binds nothing.
+
+## Indexed access
+
+Element access ([IR.md §6](IR.md#member-forms)) binds as wasm-bindgen's
+indexing imports, which take the key where a method takes its
+arguments: `@js(index)` with one parameter is an `indexing_getter`
+(`o[k]`), with two an `indexing_setter` (`o[k] = v`), and `@js(delete)`
+an `indexing_deleter` (`delete o[k]`). An index signature lowers to the
+first two, `at` and, unless it is `readonly`, `setAt`, so
+`interface StringMap { [key: string]: string }` is
+
+```rust
+#[wasm_bindgen(method, indexing_getter)]
+pub fn at(this: &StringMap, key: &str) -> Option<String>;
+#[wasm_bindgen(method, indexing_setter)]
+pub fn set_at(this: &StringMap, key: &str, value: &str);
+```
+
+and a `@js(delete) removeAt(key: str);` beside them
+
+```rust
+#[wasm_bindgen(method, indexing_deleter)]
+pub fn remove_at(this: &StringMap, key: &str);
+```
+
+A missing key reads as `undefined`, which the IR states as a nullable
+result, so a read is an `Option`.
+
+Each is a member like any other: its types, its docs, its overloads
+and what it throws bind as a method's do, and a parent's are
+[inherited](#inherited-members) as its methods are.
+
+* **Names** are the IR's, in snake case (`at`, `set_at`), and never
+  web-sys's `get`, `set` and `delete`, which are names methods have. An
+  access named as a method or property of the type is takes `_index`,
+  the member keeping its name: beside methods `at` and `setAt`, the
+  access is `at_index` and `set_at_index`.
+* **Overloads**: access by a number and by a string are one callable's
+  [variants](#variant-names), `at(i: u32)` and `at_with_key(key: &str)`,
+  `set_at` and `set_at_with_key`. The setter of a value that may be
+  `null` passes it [through a wrapper](#inline-wrappers),
+  `set_at_with_null(key)`.
+* **Throws**: the IR's `throws` is the method rule
+  ([`try_<name>`](#methods--the-try_name-companion), or the one `Result`
+  under `--fallible`). An index signature lowers without one, so its
+  access doesn't catch.
+* **Statics**: `@js(index) static at(key: str): f64?;` reads the class's
+  own property, `C[key]`, through `static_method_of`, and is `at_static`
+  beside an instance member `at`.
+* **Outside a type** there is no receiver to index, and the member is
+  skipped with a warning.
+* **`Record`** stays an `Object` of its values: the interface the
+  producer declares for it binds nothing.
 
 ## Naming conversion
 

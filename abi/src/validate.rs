@@ -1234,7 +1234,7 @@ impl<'a> Validator<'a> {
         let what = match () {
             () if js.object().is_some() => "builds an object",
             () if js.contains(&JsEntry::Setter) => "writes a property",
-            () if js.contains(&JsEntry::Index) => "indexes its receiver",
+            () if m.indexing().is_some() => "indexes its receiver",
             () => return,
         };
         self.err(
@@ -1325,6 +1325,18 @@ impl<'a> Validator<'a> {
                         );
                     }
                     "index"
+                }
+                JsEntry::Delete => {
+                    if !matches!(m.kind, MemberKind::Method(_))
+                        || m.params.len() != 1
+                        || m.result != Type::Unit
+                    {
+                        self.err(
+                            span,
+                            format!("`@js(delete)` applies to a method taking an index, with no result; not `{label}`"),
+                        );
+                    }
+                    "delete"
                 }
                 JsEntry::Getter => {
                     if !matches!(m.kind, MemberKind::Method(_)) || !m.params.is_empty() {
@@ -1427,6 +1439,12 @@ impl<'a> Validator<'a> {
                 self.err(span, format!("`{label}` has more than one `@js({k} ...)`"));
             }
         }
+        if kinds.contains_key("index") && kinds.contains_key("delete") {
+            self.err(
+                span,
+                format!("`{label}`: `@js(index)` and `@js(delete)` exclude each other"),
+            );
+        }
         let access = ["getter", "setter"]
             .into_iter()
             .filter(|k| kinds.contains_key(k));
@@ -1436,7 +1454,7 @@ impl<'a> Validator<'a> {
                 format!("`{label}`: `@js(getter)` and `@js(setter)` exclude each other"),
             ),
             [k] => {
-                for other in ["args", "index", "this"] {
+                for other in ["args", "index", "delete", "this"] {
                     if kinds.contains_key(other) {
                         self.err(
                             span,

@@ -24096,6 +24096,17 @@ extern "C" {
     pub fn ai_search_options(this: &AiSearchChatCompletionsRequest) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
     pub fn set_ai_search_options(this: &AiSearchChatCompletionsRequest, val: &Object);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(
+        this: &AiSearchChatCompletionsRequest,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(
+        this: &AiSearchChatCompletionsRequest,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: &JsValue,
+    );
 }
 impl AiSearchChatCompletionsRequest {
     pub fn new(
@@ -24315,6 +24326,10 @@ extern "C" {
     pub fn source_js_string(this: &AiSearchInstance) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_source(this: &AiSearchInstance, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &AiSearchInstance, key: impl ::wasm_bindgen::JsStringLike) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &AiSearchInstance, key: impl ::wasm_bindgen::JsStringLike, value: &JsValue);
 }
 impl AiSearchInstance {
     pub fn new(id: impl ::wasm_bindgen::JsStringLike) -> AiSearchInstance {
@@ -42536,6 +42551,35 @@ extern "C" {
     pub fn content_type_js_string(this: &AiGatewayHeaders) -> JsString;
     #[wasm_bindgen(method, setter, js_name = "Content-Type")]
     pub fn set_content_type(this: &AiGatewayHeaders, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(
+        this: &AiGatewayHeaders,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Option<AiGatewayHeadersAtResult>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(
+        this: &AiGatewayHeaders,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: impl ::wasm_bindgen::JsStringLike,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_f64(
+        this: &AiGatewayHeaders,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: f64,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_bool(
+        this: &AiGatewayHeaders,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: bool,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_object(
+        this: &AiGatewayHeaders,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: &Object,
+    );
 }
 impl AiGatewayHeaders {
     pub fn new(
@@ -55053,6 +55097,52 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type VectorizeVectorMetadataFilter;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(
+        this: &VectorizeVectorMetadataFilter,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Option<VectorizeVectorMetadataFilterAtResult>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(
+        this: &VectorizeVectorMetadataFilter,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: impl ::wasm_bindgen::JsStringLike,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_f64(
+        this: &VectorizeVectorMetadataFilter,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: f64,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_bool(
+        this: &VectorizeVectorMetadataFilter,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: bool,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_vectorize_vector_metadata_filter_op_map(
+        this: &VectorizeVectorMetadataFilter,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: &VectorizeVectorMetadataFilterOpMap,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_vectorize_vector_metadata_filter_collection_op_map(
+        this: &VectorizeVectorMetadataFilter,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: &VectorizeVectorMetadataFilterCollectionOpMap,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    fn __set_at_with_null(
+        this: &VectorizeVectorMetadataFilter,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: &::wasm_bindgen::JsValue,
+    );
+}
+impl VectorizeVectorMetadataFilter {
+    pub fn set_at_with_null(&self, key: impl ::wasm_bindgen::JsStringLike) {
+        self.__set_at_with_null(key, &::wasm_bindgen::JsValue::NULL)
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56506,6 +56596,14 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DispatchNamespaceArgs;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &DispatchNamespaceArgs, key: impl ::wasm_bindgen::JsStringLike) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(
+        this: &DispatchNamespaceArgs,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: &JsValue,
+    );
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

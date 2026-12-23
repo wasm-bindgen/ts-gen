@@ -7,7 +7,7 @@
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
-use ts_gen_abi::ir::{JsEntry, MemberKind, Param, Path, Type, TypeParam};
+use ts_gen_abi::ir::{Indexing, JsEntry, MemberKind, Param, Path, Type, TypeParam};
 use ts_gen_abi::resolve::{Context, Location};
 
 use crate::buffers::Bytes;
@@ -304,8 +304,23 @@ impl<'a> Gen<'a> {
             Some(v) => quote! { Result<#v, #error> },
             None => quote! { Result<(), #error> },
         };
+        // Element access has a key in place of a JS name, and the JS call
+        // of no argument list: `o[k]`, `o[k] = v`, `delete o[k]`.
+        let indexing = match m.indexing() {
+            Some(_) if matches!(owner, Owner::Free) => {
+                return Err("element access outside a type".into())
+            }
+            Some(Indexing::Get) if params.len() == 1 => Some(quote! { indexing_getter }),
+            Some(Indexing::Set) if params.len() == 2 => Some(quote! { indexing_setter }),
+            Some(Indexing::Delete) if params.len() == 1 => Some(quote! { indexing_deleter }),
+            Some(_) => return Err("element access of no one key".into()),
+            None => None,
+        };
         // The JS name a binding named `name` states, if it must.
-        let stated = |name: &str| (wrapped || needs_js_name(&fn_ident(name), js)).then_some(js);
+        let stated = |name: &str| {
+            let named = wrapped || needs_js_name(&fn_ident(name), js);
+            (named && indexing.is_none()).then_some(js)
+        };
         let (instance, statics) = match owner {
             Owner::Type {
                 ident,
@@ -361,6 +376,7 @@ impl<'a> Gen<'a> {
                 };
                 let attrs = |catch: bool| {
                     let mut attrs = head.clone();
+                    attrs.extend(indexing.clone());
                     attrs.extend(variadic.clone());
                     attrs.extend(catch.then(|| quote! { catch }));
                     attrs
@@ -472,6 +488,7 @@ impl<'a> Gen<'a> {
                 // `toString()` is `Display`, which `ToString` reads: only
                 // the catching binding stands, `Display` calling it.
                 let display = !m.is_static && v.args.is_empty() && m.result == Type::Str;
+                let display = display && indexing.is_none();
                 if let (true, "toString", Owner::Type { path, .. }) = (display, js, owner) {
                     let read = &values[0].1;
                     bound.retain(|(_, _, value)| !std::ptr::eq(*value, read));
@@ -692,6 +709,7 @@ fn js_entry(e: &JsEntry) -> &'static str {
         JsEntry::Name(_) => "name",
         JsEntry::Object(_) => "object",
         JsEntry::Index => "index",
+        JsEntry::Delete => "delete",
         JsEntry::Symbol(_) => "symbol",
         JsEntry::This(_) => "this",
         JsEntry::Args(_) => "args",
@@ -739,6 +757,52 @@ mod tests {
         has(&out, &format!("impl<T: {g}, U: {g}> C<T, U> {{ pub fn b_k() -> C<T, U> {{ Self::__b_k(\"k\") }} }}"));
         has(&out, &format!("impl<U: {g}> C<JsString, U> {{ pub fn c_k() -> C<JsString, U> {{ Self::__c_k(\"k\") }} }}"));
         has(&out, &format!("impl<U: {g}, M: {g}> C<M, U> {{ pub fn h_k(m: &M) -> C<M, U> {{ Self::__h_k(\"k\", m) }} }}"));
+    }
+
+    #[test]
+    fn element_access_is_an_indexing_import() {
+        let ir = "ir 1;\nclass A {}\nclass C {\n  @js(index) at(i: u32): A?;\n  @js(index) at(key: str): A?;\n  @js(index) setAt(i: u32, value: A) throws;\n  @js(delete) removeAt(key: str) throws;\n  @js(index) static at(key: str): f64?;\n  @js(delete) static removeAt(key: str);\n}\n@js(index) free(i: u32): A?;";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "#[wasm_bindgen(method, indexing_getter)] pub fn at(this: &C, i: u32) -> Option<A>;",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_with_key(this: &C, key: &str) -> Option<A>;");
+        has(
+            &out,
+            "#[wasm_bindgen(method, indexing_setter)] pub fn set_at(this: &C, i: u32, value: &A);",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_setter, catch)] pub fn try_set_at(this: &C, i: u32, value: &A) -> Result<(), JsValue>;");
+        has(
+            &out,
+            "#[wasm_bindgen(method, indexing_deleter)] pub fn remove_at(this: &C, key: &str);",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_deleter, catch)] pub fn try_remove_at(this: &C, key: &str) -> Result<(), JsValue>;");
+        has(&out, "# [wasm_bindgen (static_method_of = C , indexing_getter)] pub fn at_static(key: &str) -> Option<f64>;");
+        has(&out, "# [wasm_bindgen (static_method_of = C , indexing_deleter)] pub fn remove_at_static(key: &str);");
+        assert!(!out.contains("js_name"), "{out}");
+        let said = crate::warnings(ir, &GenerateOptions::new());
+        assert_eq!(
+            said,
+            "`free`: no binding for element access outside a type; skipped"
+        );
+    }
+
+    #[test]
+    fn element_access_named_as_a_member_is_takes_index() {
+        let ir = "ir 1;\nclass C {\n  @js(index) at(i: u32): str?;\n  @js(index) setAt(i: u32, value: str);\n  @js(index) toString(i: u32): str?;\n  at(index: i32): str?;\n  get setAt(): f64;\n}";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "#[wasm_bindgen(method)] pub fn at(this: &C, index: i32) -> Option<String>;",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &C, i: u32) -> Option<String>;");
+        has(
+            &out,
+            "#[wasm_bindgen(method, getter, js_name = \"setAt\")] pub fn set_at(this: &C) -> f64;",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_setter)] pub fn set_at_index(this: &C, i: u32, value: &str);");
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn to_string(this: &C, i: u32) -> Option<String>;");
     }
 
     #[test]

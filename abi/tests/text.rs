@@ -262,6 +262,21 @@ fn rest_parameters_print() {
     );
 }
 
+/// Element access is told by its entry and its parameters.
+#[test]
+fn element_access_prints() {
+    let src = "ir 1;\n\nclass C {\n  @js(index)\n  at(i: u32): Str?;\n  @js(index)\n  setAt(i: u32, v: Str);\n  @js(delete)\n  removeAt(i: u32) throws;\n  @js(index)\n  touch(i: u32);\n}\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let forms: Vec<_> = class(&ir, "C")
+        .members
+        .iter()
+        .map(Member::indexing)
+        .collect();
+    use Indexing::*;
+    assert_eq!(forms, [Some(Get), Some(Set), Some(Delete), Some(Get)]);
+}
+
 /// A member's rest parameter is `...name: T`, the last parameter.
 #[test]
 fn a_member_rest_parameter_prints() {

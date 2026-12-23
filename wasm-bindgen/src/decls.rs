@@ -92,7 +92,7 @@ impl Mod {
 }
 
 /// Whether `a` and `b` are overloads of one callable: one kind and JS
-/// name.
+/// name, or one element access.
 fn same_callable(a: &Member, b: &Member) -> bool {
     // A constructor named for the constant it passes makes the call of
     // the unnamed one: one that builds an object, or that a variable
@@ -103,7 +103,8 @@ fn same_callable(a: &Member, b: &Member) -> bool {
     };
     let same = std::mem::discriminant(&a.kind) == std::mem::discriminant(&b.kind);
     let constructs = matches!(a.kind, MemberKind::New(_)) && !own(a) && !own(b);
-    same && (constructs || js_name(a) == js_name(b)) && a.is_static == b.is_static
+    let named = js_name(a) == js_name(b) && a.indexing() == b.indexing();
+    same && (constructs || named) && a.is_static == b.is_static
 }
 
 /// The name the bindings of the overload set of `primary` are named

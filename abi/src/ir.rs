@@ -687,6 +687,30 @@ pub struct FnType {
     pub throws: Option<Path>,
 }
 
+/// The element access a member is, which its `@js` entries and its
+/// parameters state: never its name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Indexing {
+    /// `o[k]`.
+    Get,
+    /// `o[k] = v`.
+    Set,
+    /// `delete o[k]`.
+    Delete,
+}
+
+impl Member {
+    /// The element access `self` is, if it is one.
+    pub fn indexing(&self) -> Option<Indexing> {
+        self.meta.attrs.js.iter().find_map(|e| match e {
+            JsEntry::Index if self.params.len() == 1 => Some(Indexing::Get),
+            JsEntry::Index => Some(Indexing::Set),
+            JsEntry::Delete => Some(Indexing::Delete),
+            _ => None,
+        })
+    }
+}
+
 /// One entry of `@js(...)` (§7).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JsEntry {
@@ -701,7 +725,12 @@ pub enum JsEntry {
     /// `object = { ... }`: a constructor builds the plain object its fill
     /// makes; `object` alone is `object = {}` (§7).
     Object(Expr),
+    /// `index`: a method that is JS element access (§6), reading `o[k]`
+    /// with one parameter and writing `o[k] = v` with two.
     Index,
+    /// `delete`: a method of one parameter and no result that is
+    /// `delete o[k]`.
+    Delete,
     /// `getter`: a method of no parameter that reads the JS property of
     /// its name, for a TypeScript accessor that is no field (§6).
     Getter,

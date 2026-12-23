@@ -29,6 +29,7 @@ class Bag {
   @js(let c = AbortController.new(), args = (c.signal)) signal(): AbortSignal;
   @js(index) at(i: u32): str?;
   @js(index) setAt(i: u32, v: str);
+  @js(delete) removeAt(i: u32);
   @js(symbol = iterator) iterator(): Any;
   isBag(v: Any): bool;
   fill(buf: *mut u8[]);

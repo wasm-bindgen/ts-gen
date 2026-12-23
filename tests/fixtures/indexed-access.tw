@@ -1,0 +1,68 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class Item {
+  new(name: str) throws;
+  get name(): str;
+}
+
+interface StringMap {
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str);
+}
+
+interface ItemList {
+  @js(object = { length = length })
+  new(length: f64);
+  get length(): f64;
+  @js(index)
+  at(i: u32): Item?;
+}
+
+class Collection {
+  new() throws;
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+  @js(index)
+  at(key: str): Item?;
+  @js(index)
+  setAt(key: str, value: Item);
+}
+
+interface NullableMap {
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str!);
+}
+
+interface Table<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+interface Sequence {
+  at(index: f64): Item? throws;
+  setAt(index: f64, value: Item) throws;
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface NamedItems extends ItemList {
+  namedItem(name: str): Item! throws;
+}
+
+makeMap(): StringMap throws;
+makeItems(): NamedItems throws;
+makeCollection(): Collection throws;
+makeNullable(): NullableMap throws;
+makeTable(): Table<F64> throws;
+makeSequence(): Sequence throws;

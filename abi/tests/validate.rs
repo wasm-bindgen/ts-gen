@@ -769,6 +769,28 @@ fn js_member_entries() {
         "class A { @js(index) get x(): u8; }",
         "`@js(index)` applies to a method",
     );
+    ok("class A { @js(delete) removeAt(i: u32); @js(delete) static removeAt(key: str) throws; }");
+    // A read with no result is no delete, which has an entry of its own.
+    ok("class A { @js(index) touch(i: u32); @js(delete) touch(key: str); }");
+    for member in [
+        "@js(delete) get x(): u8;",
+        "@js(delete) f();",
+        "@js(delete) f(i: u32, v: Str);",
+        "@js(delete) f(i: u32): bool;",
+    ] {
+        bad(
+            &format!("class A {{ {member} }}"),
+            "`@js(delete)` applies to a method taking an index, with no result",
+        );
+    }
+    bad(
+        "class A { @js(index, delete) f(i: u32); }",
+        "`@js(index)` and `@js(delete)` exclude each other",
+    );
+    bad(
+        "class A { @js(getter, delete) f(i: u32); }",
+        "`@js(getter)` reads or writes the property, so it excludes `delete`",
+    );
     ok("class A { @js(symbol = iterator) iterator(): Any; }");
     bad(
         "class A { @js(symbol = nope) f(): Any; }",
@@ -852,6 +874,7 @@ fn rest_parameters() {
         "@js(setter) setItems(...xs: arr<str>);",
         "@js(index) get(...k: arr<str>): Any;",
         "@js(index) set(k: str, ...v: arr<str>);",
+        "@js(delete) remove(...k: arr<str>);",
     ] {
         bad(
             &format!("class C {{ {member} }}"),

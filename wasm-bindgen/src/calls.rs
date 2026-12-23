@@ -34,19 +34,21 @@ pub(crate) type Passed = Vec<(usize, usize)>;
 /// the bridge's own, which a call through wasm-bindgen does without.
 pub(crate) fn bound(e: &JsEntry) -> bool {
     use JsEntry::*;
-    matches!(e, Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_))
+    matches!(
+        e,
+        Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_) | Index | Delete
+    )
 }
 
 /// A member whose form no binding states, with why, or `Ok` for one left
-/// out without a word: `@js(index)` element access, and a property
-/// under a symbol.
+/// out without a word: a property under a symbol.
 pub(crate) fn form(m: &Member) -> Option<Result<(), Unbound>> {
     if m.meta.attrs.once {
         return Some(Err("`@once`".into()));
     }
     m.meta.attrs.js.iter().find_map(|e| match e {
         // A constructor variable's is bound where the variable is.
-        JsEntry::Index | JsEntry::New(_) => Some(Ok(())),
+        JsEntry::New(_) => Some(Ok(())),
         JsEntry::Symbol(_) if !matches!(m.kind, MemberKind::Method(_)) => Some(Ok(())),
         JsEntry::This(_) => Some(Err("`@js(this)`".into())),
         JsEntry::Super(_) => Some(Err("`@js(super)`".into())),
@@ -671,7 +673,7 @@ mod tests {
 
     #[test]
     fn forms_without_a_binding_are_skipped() {
-        let ir = "ir 1;\nclass A {}\nclass C {\n  @js(index) at(i: f64): A;\n  @js(symbol = toStringTag) get tag(): str;\n  @js(this = a) g(a: A);\n  @js(let x = 1) h();\n}";
+        let ir = "ir 1;\nclass A {}\nclass C {\n  @js(symbol = toStringTag) get tag(): str;\n  @js(this = a) g(a: A);\n  @js(let x = 1) h();\n}";
         let ir = ts_gen_abi::text::parse(ir).unwrap();
         let (out, diagnostics) =
             crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
@@ -680,8 +682,8 @@ mod tests {
             said.contains("`C.g`: no binding for `@js(this)`; skipped"),
             "{said}"
         );
-        assert!(!said.contains("C.at") && !said.contains("C.tag"), "{said}");
-        assert!(!out.contains("fn at(") && !out.contains("fn g("));
+        assert!(!said.contains("C.tag"), "{said}");
+        assert!(!out.contains("fn g("));
         assert!(!out.contains("fn tag("), "{out}");
         assert!(out.contains("pub fn h(this: &C);"), "{out}");
     }

@@ -2954,7 +2954,6 @@ impl<'a, 'b> Glue<'a, 'b> {
             .map(String::from)
             .or_else(|| m.kind.name().map(String::from));
         let symbol = js.symbol().map(String::from);
-        let index = js.iter().any(|j| matches!(j, JsEntry::Index));
         let (getter, setter) = (js.contains(&JsEntry::Getter), js.contains(&JsEntry::Setter));
         // The constructor of a type a separate value constructs, which may
         // have no JS value of its own (§6).
@@ -3019,12 +3018,13 @@ impl<'a, 'b> Glue<'a, 'b> {
         let list = argv.join(", ");
         Ok(match &m.kind {
             MemberKind::New(_) => format!("new {base}({list})"),
-            MemberKind::Method(_) if index => match argv {
-                [i] => format!("{base}[{i}]"),
-                [i, v] => format!("({base}[{i}] = {v}, undefined)"),
+            MemberKind::Method(_) if m.indexing().is_some() => match (m.indexing(), argv) {
+                (Some(Indexing::Get), [i]) => format!("{base}[{i}]"),
+                (Some(Indexing::Set), [i, v]) => format!("({base}[{i}] = {v}, undefined)"),
+                (Some(Indexing::Delete), [i]) => format!("(delete {base}[{i}], undefined)"),
                 _ => {
                     return Err(Error::Import(format!(
-                        "{}: `@js(index)` takes one or two arguments",
+                        "{}: `@js(index)` takes one or two arguments, and `@js(delete)` one",
                         k.key
                     )))
                 }

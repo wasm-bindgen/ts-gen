@@ -892,8 +892,28 @@ interface Event {
   not (`@js(symbol = toStringTag) get toStringTag(): str;`). The IR name is
   the symbol's, renamed like any member when its key collides, and
   `symbol` excludes `name`. Only well-known symbols are supported.
-* `@js(index)` marks producer-named element access (`at(i: u32)`,
-  `setAt(i: u32, v: T)`) as JS indexing `o[i]`.
+* **Element access** is a method the producer names, with a key in
+  place of a JS name: `@js(index) at(i: u32): T?` reads `o[i]`,
+  `@js(index) setAt(i: u32, v: T)` writes `o[i] = v`, and
+  `@js(delete) removeAt(i: u32)` is `delete o[i]`.
+  * Which of the three a member is follows from its entry and its
+    parameters, never from its name, which is the producer's and takes
+    the usual conflict numbering: `index` with one parameter reads and
+    with two writes, and `delete` has one parameter and no result. A
+    read that returns nothing (`@js(index) touch(i: u32);`) is still a
+    read, so a delete has an entry of its own.
+  * The key is the first parameter, of any type JS takes as a property
+    key. A read of a key the object doesn't hold is `undefined`, so its
+    result is nullable wherever that can happen.
+  * Each is a method, keyed as one (`C#at(u32)`), and static where the
+    access is of the class's own properties. Access by a number and by
+    a string are overloads (`at(i: u32)`, `at(key: str)`), and a method
+    of the name is another overload still (`at(index: i32)`).
+  * `throws` is as on any method: a `Proxy`'s trap may throw, and
+    `delete` throws where the property can't be deleted.
+  * No TypeScript declaration states a delete, so no `.d.ts` lowers to
+    one: it is for a producer that knows of one, as of a WebIDL
+    `deleter`.
 * A result of the enclosing type stands for TS `this` results.
 
 ### Generic members in keys
@@ -1329,9 +1349,9 @@ The producer writes these from a dictionary's `.d.ts`:
 ### Other `@js` entries
 
 * `name = "..."` renames, and only renames.
-* `object` (above), and `new = ...`, `symbol = ...`, `index`, `getter`
-  and `setter` (§6). `getter` and `setter` exclude each other, `args`,
-  `index` and `this`.
+* `object` (above), and `new = ...`, `symbol = ...`, `index`, `delete`,
+  `getter` and `setter` (§6). `getter` and `setter` exclude each other,
+  `args`, `index`, `delete` and `this`, and `index` excludes `delete`.
 * A literal on an enum arm ([§8](#8-enums)).
 * `instance = ...` on a class, an interface or an enum arm: the test that a
   JS value is one ([§4](#instance)).

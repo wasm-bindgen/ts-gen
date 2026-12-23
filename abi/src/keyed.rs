@@ -97,8 +97,7 @@ fn fields_at(
             let mut props: Vec<(String, Type)> = Vec::new();
             let mut open = None;
             for m in c.members.iter().filter(|m| !m.is_static) {
-                let index = m.meta.attrs.js.iter().any(|e| matches!(e, JsEntry::Index));
-                if index && m.params.len() == 1 && open.is_none() {
+                if m.indexing() == Some(Indexing::Get) && open.is_none() {
                     let v = match &m.result {
                         Type::Nullable(v, _) => v,
                         v => v,
