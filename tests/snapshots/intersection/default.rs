@@ -166,7 +166,7 @@ extern "C" {
     pub type Store;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &Store, key: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &Store, key: &str) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_store_options(
@@ -174,7 +174,7 @@ extern "C" {
         key: &str,
         options: &StoreOptions,
     ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_store_options_promise(
         this: &Store,
         key: &str,
@@ -186,55 +186,34 @@ extern "C" {
         key: &str,
         options: &GetOptions,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_get_options_promise(
         this: &Store,
         key: &str,
         options: &GetOptions,
     ) -> Promise<JsString>;
-    #[wasm_bindgen(method)]
-    pub fn refine(this: &Store, value: &Derived);
-    #[wasm_bindgen(method, catch, js_name = "refine")]
-    pub fn try_refine(this: &Store, value: &Derived) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn covered(this: &Store, value: &Derived);
+    #[wasm_bindgen(method, catch)]
+    pub fn refine(this: &Store, value: &Derived) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn covered(this: &Store, value: &Derived) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "covered")]
-    pub fn try_covered(this: &Store, value: &Derived) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "covered")]
-    pub fn covered_with_again(this: &Store, value: &Derived, again: &Derived);
-    #[wasm_bindgen(method, catch, js_name = "covered")]
-    pub fn try_covered_with_again(
+    pub fn covered_with_again(
         this: &Store,
         value: &Derived,
         again: &Derived,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn same(this: &Store, value: &Derived);
-    #[wasm_bindgen(method, catch, js_name = "same")]
-    pub fn try_same(this: &Store, value: &Derived) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn unrelated(this: &Store, value: &Derived);
-    #[wasm_bindgen(method, catch, js_name = "unrelated")]
-    pub fn try_unrelated(this: &Store, value: &Derived) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn shape(this: &Store, value: &StoreValue);
-    #[wasm_bindgen(method, catch, js_name = "shape")]
-    pub fn try_shape(this: &Store, value: &StoreValue) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn generic<T: ::wasm_bindgen::JsGeneric>(this: &Store, value: &T);
-    #[wasm_bindgen(method, catch, js_name = "generic")]
-    pub fn try_generic<T: ::wasm_bindgen::JsGeneric>(
-        this: &Store,
-        value: &T,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn primitive(this: &Store, value: &str);
-    #[wasm_bindgen(method, catch, js_name = "primitive")]
-    pub fn try_primitive(this: &Store, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn anything(this: &Store, value: &JsValue);
-    #[wasm_bindgen(method, catch, js_name = "anything")]
-    pub fn try_anything(this: &Store, value: &JsValue) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn same(this: &Store, value: &Derived) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn unrelated(this: &Store, value: &Derived) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn shape(this: &Store, value: &StoreValue) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn generic<T: ::wasm_bindgen::JsGeneric>(this: &Store, value: &T) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn primitive(this: &Store, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn anything(this: &Store, value: &JsValue) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
@@ -388,7 +367,7 @@ extern "C" {
     pub type Fetcher;
     #[wasm_bindgen(method, catch)]
     pub async fn fetch(this: &Fetcher, input: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise(this: &Fetcher, input: &str) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "intersection")]
@@ -404,10 +383,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Provider<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn call<T: ::wasm_bindgen::JsGeneric>(this: &Provider<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "call")]
-    pub fn try_call<T: ::wasm_bindgen::JsGeneric>(this: &Provider<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn call<T: ::wasm_bindgen::JsGeneric>(this: &Provider<T>) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
@@ -419,7 +396,7 @@ extern "C" {
         this: &GenericStub<T>,
         input: &str,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &GenericStub<T>,
         input: &str,
@@ -434,7 +411,7 @@ extern "C" {
     pub type Unknown;
     #[wasm_bindgen(method, catch)]
     pub async fn fetch(this: &Unknown, input: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise(this: &Unknown, input: &str) -> Promise<JsString>;
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Unknown) -> String;

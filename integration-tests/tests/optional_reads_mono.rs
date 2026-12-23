@@ -10,7 +10,7 @@ use ts_gen_integration_tests::optional_reads_mono::*;
 
 #[wasm_bindgen_test]
 fn absent_fields_read_as_none() {
-    let settings = settings("empty");
+    let settings = settings("empty").unwrap();
     assert_eq!(settings.stamp(), None);
     assert_eq!(settings.cleared(), None);
     assert_eq!(settings.maybe(), None);
@@ -19,7 +19,7 @@ fn absent_fields_read_as_none() {
 
 #[wasm_bindgen_test]
 fn null_reads_as_none_off_an_erased_field() {
-    let settings = settings("null");
+    let settings = settings("null").unwrap();
     assert_eq!(settings.data(), JsValue::NULL);
     assert_eq!(settings.cleared(), None);
     assert_eq!(Registry::missing(), None);

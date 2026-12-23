@@ -32,7 +32,7 @@ extern "C" {
         this: &DefaultFlags,
         default_value: &str,
     ) -> Result<DefaultDetails<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringDetails")]
+    #[wasm_bindgen(method, catch, js_name = "getStringDetails")]
     pub fn get_string_details_promise(
         this: &DefaultFlags,
         default_value: &str,
@@ -42,7 +42,7 @@ extern "C" {
         this: &DefaultFlags,
         default_value: bool,
     ) -> Result<DefaultDetails<Boolean>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getBooleanDetails")]
+    #[wasm_bindgen(method, catch, js_name = "getBooleanDetails")]
     pub fn get_boolean_details_promise(
         this: &DefaultFlags,
         default_value: bool,
@@ -52,13 +52,13 @@ extern "C" {
         this: &DefaultFlags,
         default_value: f64,
     ) -> Result<DefaultDetails<Number>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getNumberDetails")]
+    #[wasm_bindgen(method, catch, js_name = "getNumberDetails")]
     pub fn get_number_details_promise(
         this: &DefaultFlags,
         default_value: f64,
     ) -> Promise<DefaultDetails<Number>>;
     #[wasm_bindgen(method, catch, js_name = "getStringArray")]
     pub async fn get_string_array(this: &DefaultFlags) -> Result<Vec<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringArray")]
+    #[wasm_bindgen(method, catch, js_name = "getStringArray")]
     pub fn get_string_array_promise(this: &DefaultFlags) -> Promise<Array<JsString>>;
 }

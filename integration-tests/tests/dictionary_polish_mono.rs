@@ -197,28 +197,36 @@ fn associated_types_resolve_within_their_family() {
 // takes its instantiation.
 #[allow(dead_code)]
 fn use_sites_take_their_instantiation(rounder: &Rounder) {
-    rounder.round(&Rounding::new());
-    rounder.round_time(&Rounding::<TimeUnit>::new_typed());
-    rounder.round_again(&Rounding::<TimeUnit>::new_typed());
-    rounder.step(&HourStepping::new_typed());
-    rounder.bound(&Bounded::<DayOrHour>::new_typed());
-    let _: HourOrHours = rounder.clock().now();
-    rounder.snap(RounderTo::Hours);
-    rounder.snap_with_to(&Rounding::<TimeUnit>::new_typed());
-    rounder.nudge(&Rounding::<TimeUnit>::new_typed());
-    rounder.nudge_with_rounding(&Rounding::<Hour>::new_typed());
+    rounder.round(&Rounding::new()).unwrap();
+    rounder
+        .round_time(&Rounding::<TimeUnit>::new_typed())
+        .unwrap();
+    rounder
+        .round_again(&Rounding::<TimeUnit>::new_typed())
+        .unwrap();
+    rounder.step(&HourStepping::new_typed()).unwrap();
+    rounder.bound(&Bounded::<DayOrHour>::new_typed()).unwrap();
+    let _: HourOrHours = rounder.clock().unwrap().now().unwrap();
+    rounder.snap(RounderTo::Hours).unwrap();
+    rounder
+        .snap_with_to(&Rounding::<TimeUnit>::new_typed())
+        .unwrap();
+    rounder.nudge(&Rounding::<TimeUnit>::new_typed()).unwrap();
+    rounder
+        .nudge_with_rounding(&Rounding::<Hour>::new_typed())
+        .unwrap();
 }
 
 // Compile-only: a merged class reads its literal-only parameter as its
 // primitive.
 #[allow(dead_code)]
 fn merged_classes_erase_literal_only_parameters(gauge: &Gauge) {
-    let _: String = gauge.level();
+    let _: String = gauge.level().unwrap();
 }
 
 // Compile-only: a literal argument the parse can't evaluate past still
 // instantiates the family at its enum.
 #[allow(dead_code)]
 fn literal_arguments_instantiate_where_evaluation_stops(approx: &Approximate) {
-    approx.fuzzy(&Rounding::<Hour>::new_typed());
+    approx.fuzzy(&Rounding::<Hour>::new_typed()).unwrap();
 }

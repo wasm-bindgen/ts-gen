@@ -181,7 +181,7 @@ extern "C" {
     pub type Bucket;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &Bucket, key: &str) -> Result<Option<BucketObject>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &Bucket, key: &str) -> Promise<JsNullable<BucketObject>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_options(
@@ -189,30 +189,21 @@ extern "C" {
         key: &str,
         options: &GetOptions,
     ) -> Result<Option<BucketObject>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options_promise(
         this: &Bucket,
         key: &str,
         options: &GetOptions,
     ) -> Promise<JsNullable<BucketObject>>;
-    #[wasm_bindgen(method)]
-    pub fn kind(this: &Bucket) -> BucketKind;
-    #[wasm_bindgen(method, catch, js_name = "kind")]
-    pub fn try_kind(this: &Bucket) -> Result<BucketKind, JsValue>;
-    #[wasm_bindgen(method, js_name = "setKind")]
-    pub fn set_kind(this: &Bucket, kind: BucketKind);
+    #[wasm_bindgen(method, catch)]
+    pub fn kind(this: &Bucket) -> Result<BucketKind, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setKind")]
-    pub fn try_set_kind(this: &Bucket, kind: BucketKind) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "openBucket")]
-    pub fn open_bucket(name: &str) -> Bucket;
+    pub fn set_kind(this: &Bucket, kind: BucketKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "openBucket")]
-    pub fn try_open_bucket(name: &str) -> Result<Bucket, JsValue>;
+    pub fn open_bucket(name: &str) -> Result<Bucket, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -262,34 +253,18 @@ impl From<ListDefaults> for ListDefaultsBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "listBuckets")]
-    pub fn list_buckets() -> Map<JsString, ListDefaults>;
+    #[wasm_bindgen(catch, js_name = "listBuckets")]
+    pub fn list_buckets() -> Result<Map<JsString, ListDefaults>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "listBuckets")]
-    pub fn try_list_buckets() -> Result<Map<JsString, ListDefaults>, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "listBuckets")]
-    pub fn list_buckets_with_prefix(prefix: &str) -> Vec<String>;
+    pub fn list_buckets_with_prefix(prefix: &str) -> Result<Vec<String>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "listBuckets")]
-    pub fn try_list_buckets_with_prefix(prefix: &str) -> Result<Vec<String>, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "listBuckets")]
-    pub fn list_buckets_typed<T: ::wasm_bindgen::JsGeneric>() -> Map<JsString, T>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "listBuckets")]
-    pub fn try_list_buckets_typed<T: ::wasm_bindgen::JsGeneric>(
-    ) -> Result<Map<JsString, T>, JsValue>;
+    pub fn list_buckets_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Map<JsString, T>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -384,14 +359,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Listeners<M: ::wasm_bindgen::JsGeneric = Object<Object>>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn on<M: ::wasm_bindgen::JsGeneric>(
-        this: &Listeners<M>,
-        r#type: &str,
-        handler: &Function<fn(Object) -> Undefined>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on<M: ::wasm_bindgen::JsGeneric>(
         this: &Listeners<M>,
         r#type: &str,
         handler: &Function<fn(Object) -> Undefined>,
@@ -401,17 +370,8 @@ impl<M: ::wasm_bindgen::JsGeneric> Listeners<M> {
     pub fn on_typed<K: MapKey<M>>(
         &self,
         handler: &Function<fn(<K as MapKey<M>>::Value) -> Undefined>,
-    ) {
-        self.on(
-            <K as MapKey<M>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    pub fn try_on_typed<K: MapKey<M>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<M>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_on(
+        self.on(
             <K as MapKey<M>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -475,10 +435,8 @@ extern "C" {
     # [wasm_bindgen (extends = Listeners , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Feed;
-    #[wasm_bindgen(method)]
-    pub fn latest(this: &Feed) -> Notice;
-    #[wasm_bindgen(method, catch, js_name = "latest")]
-    pub fn try_latest(this: &Feed) -> Result<Notice, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn latest(this: &Feed) -> Result<Notice, JsValue>;
 }
 #[allow(dead_code)]
 pub type NoticeListener<E = Notice> = Function<fn(E) -> Undefined>;
@@ -492,25 +450,13 @@ pub mod cloudflare {
         use super::*;
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
-            pub fn connect(address: &str) -> super::super::Socket;
+            #[wasm_bindgen(catch)]
+            pub fn connect(address: &str) -> Result<super::super::Socket, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect(address: &str) -> Result<super::super::Socket, JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "connect")]
             pub fn connect_with_options(
-                address: &str,
-                options: &super::super::SocketOptions,
-            ) -> super::super::Socket;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect_with_options(
                 address: &str,
                 options: &super::super::SocketOptions,
             ) -> Result<super::super::Socket, JsValue>;
@@ -557,17 +503,8 @@ impl Feed {
     pub fn on_typed<K: MapKey<FeedEvents>>(
         &self,
         handler: &Function<fn(<K as MapKey<FeedEvents>>::Value) -> Undefined>,
-    ) {
-        self.on(
-            <K as MapKey<FeedEvents>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    pub fn try_on_typed<K: MapKey<FeedEvents>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<FeedEvents>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_on(
+        self.on(
             <K as MapKey<FeedEvents>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )

@@ -15,16 +15,16 @@ use ts_gen_integration_tests::node_nullable_strict_mono::*;
 
 #[wasm_bindgen_test]
 fn optional_nullable_argument_sends_each_state() {
-    assert_eq!(classify(), "undefined");
-    assert_eq!(classify_with_null(), "null");
-    assert_eq!(classify_with_value("v"), "value:v");
+    assert_eq!(classify().unwrap(), "undefined");
+    assert_eq!(classify_with_null().unwrap(), "null");
+    assert_eq!(classify_with_value("v").unwrap(), "value:v");
 }
 
 #[wasm_bindgen_test]
 fn optional_nullable_return_tells_null_from_undefined() {
-    assert!(matches!(lookup("known"), Nullable::Value(Some(v)) if v == "value"));
-    assert!(matches!(lookup("other"), Nullable::Null));
-    assert!(matches!(lookup("empty"), Nullable::Value(None)));
+    assert!(matches!(lookup("known").unwrap(), Nullable::Value(Some(v)) if v == "value"));
+    assert!(matches!(lookup("other").unwrap(), Nullable::Null));
+    assert!(matches!(lookup("empty").unwrap(), Nullable::Value(None)));
 }
 
 #[wasm_bindgen_test]

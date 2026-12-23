@@ -17,7 +17,7 @@ fn eval(js: &str) -> JsValue {
 
 // The library's `Map` that `chart` gives for `key`.
 fn charted(key: &str) -> JsValue {
-    match chart(key) {
+    match chart(key).unwrap() {
         ChartResult::Map(map) => map.into(),
         ChartResult::Pinned(pinned) => pinned.into(),
     }
@@ -25,7 +25,7 @@ fn charted(key: &str) -> JsValue {
 
 #[wasm_bindgen_test]
 fn an_interface_is_told_by_the_standard_librarys_class_of_the_librarys_name() {
-    let tagged: JsValue = tag_entries("four").into();
+    let tagged: JsValue = tag_entries("four").unwrap().into();
     assert!(tagged.has_type::<Tagged>() && tagged.is_instance_of::<js_sys::Map>());
     assert!(!tagged.is_instance_of::<Map>());
     let global = eval("Object.assign(new Map(), { kind: 'tagged', at: 1 })");
@@ -43,9 +43,15 @@ fn an_interface_is_told_by_the_standard_librarys_class_of_the_librarys_name() {
 // is told by the number its `at` is, in a test on the variant.
 #[wasm_bindgen_test]
 fn an_arm_is_told_by_the_standard_librarys_class_of_the_librarys_name() {
-    assert!(matches!(label_entries("tagged"), LabelEntriesResult::Tagged(t) if t.at() == 1.0));
-    assert!(matches!(label_entries("named"), LabelEntriesResult::Labelled(l) if l.at() == "one"));
-    assert!(matches!(label_entries("other"), LabelEntriesResult::Labelled(l) if l.at() == "two"));
+    assert!(
+        matches!(label_entries("tagged").unwrap(), LabelEntriesResult::Tagged(t) if t.at() == 1.0)
+    );
+    assert!(
+        matches!(label_entries("named").unwrap(), LabelEntriesResult::Labelled(l) if l.at() == "one")
+    );
+    assert!(
+        matches!(label_entries("other").unwrap(), LabelEntriesResult::Labelled(l) if l.at() == "two")
+    );
     for key in ["tagged", "labelled"] {
         assert!(LabelEntriesResult::try_from_js_value(charted(key)).is_err());
     }
@@ -55,8 +61,8 @@ fn an_arm_is_told_by_the_standard_librarys_class_of_the_librarys_name() {
 
 #[wasm_bindgen_test]
 fn the_librarys_interface_is_told_by_the_librarys_class() {
-    assert!(matches!(chart("pinned"), ChartResult::Pinned(p) if p.zoom() == 6.0));
-    assert!(matches!(chart("plain"), ChartResult::Map(m) if m.zoom() == 5.0));
+    assert!(matches!(chart("pinned").unwrap(), ChartResult::Pinned(p) if p.zoom() == 6.0));
+    assert!(matches!(chart("plain").unwrap(), ChartResult::Map(m) if m.zoom() == 5.0));
     assert!(charted("pinned").has_type::<Pinned>());
     let global = eval("Object.assign(new Map(), { kind: 'pinned' })");
     assert!(!global.has_type::<Pinned>());

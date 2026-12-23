@@ -21,37 +21,37 @@ async fn enum_positions_mono_compile(
     probe.set_level(Level::High);
     let _: Level = probe.level();
     let alias: ModeAlias = Mode::Fast;
-    probe.alias(alias);
+    probe.alias(alias)?;
 
     let holder: Holder<Mode> = Holder::new(Mode::Slow)?;
-    holder.set(Mode::Fast);
-    let _: Mode = holder.get();
-    let levels: Holder<Level> = probe.holder(&holder);
-    let _: Level = levels.get();
-    let maybe: Holder<Nullable<Mode>> = probe.maybe_holder();
-    let _: Nullable<Mode> = maybe.get();
+    holder.set(Mode::Fast)?;
+    let _: Mode = holder.get()?;
+    let levels: Holder<Level> = probe.holder(&holder)?;
+    let _: Level = levels.get()?;
+    let maybe: Holder<Nullable<Mode>> = probe.maybe_holder()?;
+    let _: Nullable<Mode> = maybe.get()?;
 
     let details: Details<Mode> = Details::builder(Mode::Fast).fallback(Mode::Slow).build();
     let _: Mode = details.value();
     let _: Option<Mode> = details.fallback();
-    let _: Level = probe.details(&details).value();
+    let _: Level = probe.details(&details)?.value();
 
     let _: Mode = probe.next_mode().await?;
     let _: Option<Level> = probe.next_level().await?;
     let _: Mode = probe.next_details().await?.value();
 
-    let _: Vec<Level> = probe.levels(&[Level::Low]);
-    let _: Vec<Mode> = probe.modes(&[Mode::Fast]);
-    let _: Array<JsString> = probe.mode_array(modes);
-    probe.on_mode(callback);
+    let _: Vec<Level> = probe.levels(&[Level::Low])?;
+    let _: Vec<Mode> = probe.modes(&[Mode::Fast])?;
+    let _: Array<JsString> = probe.mode_array(modes)?;
+    probe.on_mode(callback)?;
 
-    match probe.mode_or_number_arg(Mode::Fast) {
-        ProbeModeOrNumberArgResult::Mode(mode) => probe.alias(mode),
+    match probe.mode_or_number_arg(Mode::Fast)? {
+        ProbeModeOrNumberArgResult::Mode(mode) => probe.alias(mode)?,
         ProbeModeOrNumberArgResult::F64(_) => {}
     }
-    probe.mode_or_number_arg_with_f64(1.0);
-    probe.mode_or_number_or_string(Mode::Slow);
-    probe.mode_or_number_or_string_with_str("fast");
-    probe.mode_or_number_or_string_with_f64(2.0);
+    probe.mode_or_number_arg_with_f64(1.0)?;
+    probe.mode_or_number_or_string(Mode::Slow)?;
+    probe.mode_or_number_or_string_with_str("fast")?;
+    probe.mode_or_number_or_string_with_f64(2.0)?;
     Ok(())
 }

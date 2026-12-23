@@ -24,15 +24,8 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — if the body has already been used"]
-    #[wasm_bindgen(method)]
-    pub fn clone(this: &Response) -> Response;
-    #[doc = " Creates a clone of the response."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError` — if the body has already been used"]
-    #[wasm_bindgen(method, catch, js_name = "clone")]
-    pub fn try_clone(this: &Response) -> Result<Response, TypeError>;
+    #[wasm_bindgen(method, catch)]
+    pub fn clone(this: &Response) -> Result<Response, TypeError>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -122,15 +115,15 @@ extern "C" {
     pub type Cache;
     #[wasm_bindgen(method, catch)]
     pub async fn put(this: &Cache, url: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(this: &Cache, url: &str) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_ttl(this: &Cache, url: &str, ttl: u32) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_ttl_promise(this: &Cache, url: &str, ttl: u32) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_request(this: &Cache, request: &Response) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_request_promise(this: &Cache, request: &Response) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_request_and_ttl(
@@ -138,7 +131,7 @@ extern "C" {
         request: &Response,
         ttl: u32,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_request_and_ttl_promise(
         this: &Cache,
         request: &Response,
@@ -152,11 +145,11 @@ extern "C" {
     pub type Storage;
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &Storage, key: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &Storage, key: &str) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_keys(this: &Storage, keys: &[String]) -> Result<u32, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_keys_promise(this: &Storage, keys: &[String]) -> Promise<Number>;
 }
 #[wasm_bindgen]
@@ -174,7 +167,7 @@ extern "C" {
     pub type Bucket;
     #[wasm_bindgen(method, catch)]
     pub async fn put(this: &Bucket, key: &str, body_bytes: &Uint8Array) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(this: &Bucket, key: &str, body_bytes: &Uint8Array) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_slice(
@@ -182,7 +175,7 @@ extern "C" {
         key: &str,
         #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_slice_promise(
         this: &Bucket,
         key: &str,
@@ -194,7 +187,7 @@ extern "C" {
         key: &str,
         #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_body_bytes_slice_promise(
         this: &Bucket,
         key: &str,
@@ -202,7 +195,7 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn upload(this: &Bucket, key: &str, data: &ArrayBuffer) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_promise(this: &Bucket, key: &str, data: &ArrayBuffer) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "upload")]
     pub async fn upload_with_typed_array(
@@ -210,7 +203,7 @@ extern "C" {
         key: &str,
         data: &Object,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_with_typed_array_promise(
         this: &Bucket,
         key: &str,
@@ -222,7 +215,7 @@ extern "C" {
         key: &str,
         #[wasm_bindgen(slice = "view")] data: &[u8],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_with_slice_promise(
         this: &Bucket,
         key: &str,
@@ -236,23 +229,13 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "setTimeout")]
-    pub fn set_timeout(callback: &Function<fn() -> Undefined>) -> i32;
+    #[wasm_bindgen(catch, js_name = "setTimeout")]
+    pub fn set_timeout(callback: &Function<fn() -> Undefined>) -> Result<i32, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setTimeout")]
-    pub fn try_set_timeout(callback: &Function<fn() -> Undefined>) -> Result<i32, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "setTimeout")]
-    pub fn set_timeout_with_ms(callback: &Function<fn() -> Undefined>, ms: f64) -> i32;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_ms(
+    pub fn set_timeout_with_ms(
         callback: &Function<fn() -> Undefined>,
         ms: f64,
     ) -> Result<i32, JsValue>;
@@ -269,22 +252,13 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn size(key: &str) -> u32;
+    #[wasm_bindgen(catch)]
+    pub fn size(key: &str) -> Result<u32, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "size")]
-    pub fn try_size(key: &str) -> Result<u32, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "size")]
-    pub fn size_with_keys_and_n(keys: &[String], n: u32) -> u32;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "size")]
-    pub fn try_size_with_keys_and_n(keys: &[String], n: u32) -> Result<u32, JsValue>;
+    pub fn size_with_keys_and_n(keys: &[String], n: u32) -> Result<u32, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -365,7 +339,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_promise(input: &Request) -> Promise<Request>;
 }
 #[wasm_bindgen]
@@ -375,7 +349,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_str_promise(input: &str) -> Promise<Request>;
 }
 pub type CfProperties = Object;

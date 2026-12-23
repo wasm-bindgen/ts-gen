@@ -9,14 +9,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Walker;
-    #[wasm_bindgen(method)]
-    pub fn step(this: &Walker) -> IteratorNext;
-    #[wasm_bindgen(method, catch, js_name = "step")]
-    pub fn try_step(this: &Walker) -> Result<IteratorNext, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn feed(this: &Walker, result: &IteratorNext);
-    #[wasm_bindgen(method, catch, js_name = "feed")]
-    pub fn try_feed(this: &Walker, result: &IteratorNext) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn step(this: &Walker) -> Result<IteratorNext, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn feed(this: &Walker, result: &IteratorNext) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn style(this: &Walker) -> DurationFormatStyle;
     #[wasm_bindgen(method, setter)]
@@ -28,22 +24,13 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn format(style: DurationFormatStyle);
+    #[wasm_bindgen(catch)]
+    pub fn format(style: DurationFormatStyle) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "format")]
-    pub fn try_format(style: DurationFormatStyle) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "format")]
-    pub fn format_with_display(style: DurationFormatStyle, display: DurationFormatDisplayOption);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "format")]
-    pub fn try_format_with_display(
+    pub fn format_with_display(
         style: DurationFormatStyle,
         display: DurationFormatDisplayOption,
     ) -> Result<(), JsValue>;
@@ -53,13 +40,8 @@ pub mod clock {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Clock")]
-        pub fn style() -> DurationFormatStyle;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "style", js_namespace = "Clock")]
-        pub fn try_style() -> Result<DurationFormatStyle, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Clock")]
+        pub fn style() -> Result<DurationFormatStyle, JsValue>;
     }
 }
 #[doc = " A value of `Walker.written`."]

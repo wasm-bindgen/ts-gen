@@ -6,208 +6,107 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
-    pub fn uniform(location: f64, values: &Float32List);
+    #[wasm_bindgen(catch)]
+    pub fn uniform(location: f64, values: &Float32List) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "uniform")]
-    pub fn try_uniform(location: f64, values: &Float32List) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "uniform")]
-    pub fn uniform_with_float32_array(location: f64, values: &Float32Array);
+    pub fn uniform_with_float32_array(location: f64, values: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "uniform")]
-    pub fn try_uniform_with_float32_array(
-        location: f64,
-        values: &Float32Array,
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "uniform")]
-    pub fn uniform_with_slice(location: f64, #[wasm_bindgen(slice = "copy")] values: &[f32]);
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "uniform")]
-    pub fn try_uniform_with_slice(
+    pub fn uniform_with_slice(
         location: f64,
         #[wasm_bindgen(slice = "copy")] values: &[f32],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
-    #[wasm_bindgen(js_name = "uniformMaybe")]
-    pub fn uniform_maybe(values: &Float32List);
+    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
+    pub fn uniform_maybe(values: &Float32List) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn try_uniform_maybe(values: &Float32List) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "uniformMaybe")]
-    pub fn uniform_maybe_with_float32_array(values: &Float32Array);
+    pub fn uniform_maybe_with_float32_array(values: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn try_uniform_maybe_with_float32_array(values: &Float32Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "uniformMaybe")]
-    pub fn uniform_maybe_with_slice(#[wasm_bindgen(slice = "copy")] values: &[f32]);
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn try_uniform_maybe_with_slice(
+    pub fn uniform_maybe_with_slice(
         #[wasm_bindgen(slice = "copy")] values: &[f32],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
-    #[wasm_bindgen(js_name = "uniformMaybe")]
-    fn __uniform_maybe_with_null(values: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
+    fn __uniform_maybe_with_null(values: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-pub fn uniform_maybe_with_null() {
+pub fn uniform_maybe_with_null() -> Result<(), JsValue> {
     __uniform_maybe_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    fn __try_uniform_maybe_with_null(values: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_uniform_maybe_with_null() -> Result<(), JsValue> {
-    __try_uniform_maybe_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    pub fn label(value: &Float32List);
+    #[wasm_bindgen(catch)]
+    pub fn label(value: &Float32List) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "label")]
-    pub fn try_label(value: &Float32List) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "label")]
-    pub fn label_with_float32_array(value: &Float32Array);
+    pub fn label_with_float32_array(value: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "label")]
-    pub fn try_label_with_float32_array(value: &Float32Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "label")]
-    pub fn label_with_str(value: &str);
+    pub fn label_with_str(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "label")]
-    pub fn try_label_with_str(value: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "label")]
-    pub fn label_with_slice(#[wasm_bindgen(slice = "copy")] value: &[f32]);
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "label")]
-    pub fn try_label_with_slice(
-        #[wasm_bindgen(slice = "copy")] value: &[f32],
-    ) -> Result<(), JsValue>;
+    pub fn label_with_slice(#[wasm_bindgen(slice = "copy")] value: &[f32]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[doc = " * `data` - copied by the callee"]
-    pub fn write(data: &Float32List);
+    #[wasm_bindgen(catch)]
+    pub fn write(data: &Float32List) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[doc = " * `data` - copied by the callee"]
     #[wasm_bindgen(catch, js_name = "write")]
-    pub fn try_write(data: &Float32List) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[doc = " * `data` - copied by the callee"]
-    #[wasm_bindgen(js_name = "write")]
-    pub fn write_with_float32_array(data: &Float32Array);
+    pub fn write_with_float32_array(data: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[doc = " * `data` - copied by the callee"]
     #[wasm_bindgen(catch, js_name = "write")]
-    pub fn try_write_with_float32_array(data: &Float32Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[doc = " * `data` - copied by the callee"]
-    #[wasm_bindgen(js_name = "write")]
-    pub fn write_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f32]);
+    pub fn write_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f32]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[doc = " * `data` - copied by the callee"]
     #[wasm_bindgen(catch, js_name = "write")]
-    pub fn try_write_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[f32],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[doc = " * `data` - copied by the callee"]
-    #[wasm_bindgen(js_name = "write")]
-    pub fn write_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[f32]);
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[doc = " * `data` - copied by the callee"]
-    #[wasm_bindgen(catch, js_name = "write")]
-    pub fn try_write_with_data_slice(
+    pub fn write_with_data_slice(
         #[wasm_bindgen(slice = "view")] data: &[f32],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
-    pub fn current() -> Float32List;
+    #[wasm_bindgen(catch)]
+    pub fn current() -> Result<Float32List, JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "current")]
-    pub fn try_current() -> Result<Float32List, JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    pub fn half(values: &Float16Array);
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "half")]
-    pub fn try_half(values: &Float16Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias")]
-extern "C" {
-    #[wasm_bindgen(js_name = "half")]
-    pub fn half_with_slice(#[wasm_bindgen(slice = "array")] values: &[f64]);
+    #[wasm_bindgen(catch)]
+    pub fn half(values: &Float16Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "half")]
-    pub fn try_half_with_slice(
-        #[wasm_bindgen(slice = "array")] values: &[f64],
-    ) -> Result<(), JsValue>;
+    pub fn half_with_slice(#[wasm_bindgen(slice = "array")] values: &[f64]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias")]
 extern "C" {

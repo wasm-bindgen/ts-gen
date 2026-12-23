@@ -14,7 +14,7 @@ extern "C" {
         this: &ForwardableEmailMessage,
         message: &cloudflare::email::EmailMessage,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "reply")]
+    #[wasm_bindgen(method, catch, js_name = "reply")]
     pub fn reply_promise(
         this: &ForwardableEmailMessage,
         message: &cloudflare::email::EmailMessage,
@@ -22,12 +22,8 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn arrival() -> late::Late;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "arrival")]
-    pub fn try_arrival() -> Result<late::Late, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn arrival() -> Result<late::Late, JsValue>;
 }
 #[doc = " Bindings of the `cloudflare:` modules."]
 pub mod cloudflare {
@@ -94,13 +90,8 @@ pub mod msg {
         }
         #[wasm_bindgen(module = "msg:b")]
         extern "C" {
-            #[wasm_bindgen(js_name = "use")]
-            pub fn use_(m: &Msg);
-        }
-        #[wasm_bindgen(module = "msg:b")]
-        extern "C" {
             #[wasm_bindgen(catch, js_name = "use")]
-            pub fn try_use_(m: &Msg) -> Result<(), JsValue>;
+            pub fn use_(m: &Msg) -> Result<(), JsValue>;
         }
     }
 }

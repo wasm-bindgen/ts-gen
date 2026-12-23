@@ -14,11 +14,8 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Stream;
     #[doc = " *This API requires the crate feature `streams`.*"]
-    #[wasm_bindgen(method)]
-    pub fn read(this: &Stream) -> String;
-    #[doc = " *This API requires the crate feature `streams`.*"]
-    #[wasm_bindgen(method, catch, js_name = "read")]
-    pub fn try_read(this: &Stream) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn read(this: &Stream) -> Result<String, JsValue>;
 }
 #[cfg(feature = "r2")]
 #[wasm_bindgen]
@@ -130,81 +127,45 @@ extern "C" {
     pub fn id(this: &Message) -> String;
     #[cfg(feature = "r2")]
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method)]
-    pub fn body(this: &Message) -> R2Object;
+    #[wasm_bindgen(method, catch)]
+    pub fn body(this: &Message) -> Result<R2Object, JsValue>;
     #[cfg(feature = "r2")]
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "body")]
-    pub fn try_body(this: &Message) -> Result<R2Object, JsValue>;
-    #[cfg(feature = "r2")]
-    #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method)]
-    pub fn attach(this: &Message, to: &R2Object);
-    #[cfg(feature = "r2")]
-    #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "attach")]
-    pub fn try_attach(this: &Message, to: &R2Object) -> Result<(), JsValue>;
-    #[doc = " *This API requires the crate feature `queues`.*"]
-    #[wasm_bindgen(method, js_name = "attach")]
-    pub fn attach_with_str(this: &Message, to: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn attach(this: &Message, to: &R2Object) -> Result<(), JsValue>;
     #[doc = " *This API requires the crate feature `queues`.*"]
     #[wasm_bindgen(method, catch, js_name = "attach")]
-    pub fn try_attach_with_str(this: &Message, to: &str) -> Result<(), JsValue>;
+    pub fn attach_with_str(this: &Message, to: &str) -> Result<(), JsValue>;
     #[cfg(feature = "r2")]
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method)]
-    pub fn payload(this: &Message) -> MessagePayloadResult;
-    #[cfg(feature = "r2")]
-    #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "payload")]
-    pub fn try_payload(this: &Message) -> Result<MessagePayloadResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn payload(this: &Message) -> Result<MessagePayloadResult, JsValue>;
     #[cfg(feature = "r2")]
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
     #[wasm_bindgen(method, catch)]
     pub async fn all(this: &Message) -> Result<Vec<R2Object>, JsValue>;
     #[cfg(feature = "r2")]
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method, js_name = "all")]
+    #[wasm_bindgen(method, catch, js_name = "all")]
     pub fn all_promise(this: &Message) -> Promise<Array<R2Object>>;
     #[doc = " *This API requires the crate feature `queues`.*"]
-    #[wasm_bindgen(method)]
-    pub fn list(this: &Message) -> Vec<String>;
-    #[doc = " *This API requires the crate feature `queues`.*"]
-    #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list(this: &Message) -> Result<Vec<String>, JsValue>;
-    #[cfg(feature = "r2")]
-    #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(method, js_name = "list")]
-    pub fn list_with_options(this: &Message, options: &R2Options) -> Vec<String>;
+    #[wasm_bindgen(method, catch)]
+    pub fn list(this: &Message) -> Result<Vec<String>, JsValue>;
     #[cfg(feature = "r2")]
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
     #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list_with_options(
-        this: &Message,
-        options: &R2Options,
-    ) -> Result<Vec<String>, JsValue>;
+    pub fn list_with_options(this: &Message, options: &R2Options) -> Result<Vec<String>, JsValue>;
     #[cfg(feature = "retries")]
     #[doc = " *This API requires the crate features `queues` and `retries`.*"]
-    #[wasm_bindgen(method)]
-    pub fn retry(this: &Message, delay: f64);
-    #[cfg(feature = "retries")]
-    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
-    #[wasm_bindgen(method, catch, js_name = "retry")]
-    pub fn try_retry(this: &Message, delay: f64) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn retry(this: &Message, delay: f64) -> Result<(), JsValue>;
     #[doc = " *This API requires the crate feature `queues`.*"]
-    #[wasm_bindgen(method)]
-    pub fn ack(this: &Message);
-    #[doc = " *This API requires the crate feature `queues`.*"]
-    #[wasm_bindgen(method, catch, js_name = "ack")]
-    pub fn try_ack(this: &Message) -> Result<(), JsValue>;
-    #[cfg(feature = "batch")]
-    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
-    #[wasm_bindgen(method, js_name = "ack")]
-    pub fn ack_with_all(this: &Message, all: bool);
+    #[wasm_bindgen(method, catch)]
+    pub fn ack(this: &Message) -> Result<(), JsValue>;
     #[cfg(feature = "batch")]
     #[doc = " *This API requires the crate features `batch` and `queues`.*"]
     #[wasm_bindgen(method, catch, js_name = "ack")]
-    pub fn try_ack_with_all(this: &Message, all: bool) -> Result<(), JsValue>;
+    pub fn ack_with_all(this: &Message, all: bool) -> Result<(), JsValue>;
     #[cfg(feature = "retries")]
     #[doc = " Seconds before redelivery."]
     #[doc = ""]
@@ -219,12 +180,8 @@ extern "C" {
     pub fn set_delay(this: &Message, val: f64);
     #[cfg(feature = "batch")]
     #[doc = " *This API requires the crate features `batch` and `queues`.*"]
-    # [wasm_bindgen (static_method_of = Message)]
-    pub fn of(ids: &[String]) -> Vec<Message>;
-    #[cfg(feature = "batch")]
-    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
-    # [wasm_bindgen (static_method_of = Message , catch , js_name = "of")]
-    pub fn try_of(ids: &[String]) -> Result<Vec<Message>, JsValue>;
+    # [wasm_bindgen (static_method_of = Message , catch)]
+    pub fn of(ids: &[String]) -> Result<Vec<Message>, JsValue>;
 }
 #[cfg(feature = "queues")]
 impl Message {
@@ -272,58 +229,29 @@ impl<T: ::wasm_bindgen::JsGeneric> Holder<T> {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate feature `r2`.*"]
-    pub fn held() -> Holder<R2Object>;
-}
-#[cfg(feature = "r2")]
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(catch, js_name = "held")]
-    pub fn try_held() -> Result<Holder<R2Object>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn held() -> Result<Holder<R2Object>, JsValue>;
 }
 #[cfg(all(feature = "queues", feature = "r2"))]
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    pub fn send(m: &Message, to: &R2Object, body: &R2Object) -> Vec<Message>;
+    #[wasm_bindgen(catch)]
+    pub fn send(m: &Message, to: &R2Object, body: &R2Object) -> Result<Vec<Message>, JsValue>;
 }
 #[cfg(all(feature = "queues", feature = "r2"))]
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
     #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send(m: &Message, to: &R2Object, body: &R2Object) -> Result<Vec<Message>, JsValue>;
-}
-#[cfg(all(feature = "queues", feature = "r2"))]
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(js_name = "send")]
-    pub fn send_with_str(m: &Message, to: &R2Object, body: &str) -> Vec<Message>;
-}
-#[cfg(all(feature = "queues", feature = "r2"))]
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send_with_str(
-        m: &Message,
-        to: &R2Object,
-        body: &str,
-    ) -> Result<Vec<Message>, JsValue>;
+    pub fn send_with_str(m: &Message, to: &R2Object, body: &str) -> Result<Vec<Message>, JsValue>;
 }
 #[cfg(feature = "d1")]
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate feature `d1`.*"]
-    pub fn query(sql: &str) -> String;
-}
-#[cfg(feature = "d1")]
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " *This API requires the crate feature `d1`.*"]
-    #[wasm_bindgen(catch, js_name = "query")]
-    pub fn try_query(sql: &str) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn query(sql: &str) -> Result<String, JsValue>;
 }
 #[cfg(feature = "d1")]
 #[wasm_bindgen]
@@ -347,23 +275,14 @@ pub mod d1 {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Db;
         #[doc = " *This API requires the crate feature `d1`.*"]
-        #[wasm_bindgen(method)]
-        pub fn run(this: &Db, sql: &str);
-        #[doc = " *This API requires the crate feature `d1`.*"]
-        #[wasm_bindgen(method, catch, js_name = "run")]
-        pub fn try_run(this: &Db, sql: &str) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn run(this: &Db, sql: &str) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
         #[doc = " *This API requires the crate feature `d1`.*"]
-        #[wasm_bindgen(js_namespace = "D1")]
-        pub fn open() -> Db;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[doc = " *This API requires the crate feature `d1`.*"]
-        #[wasm_bindgen(catch, js_name = "open", js_namespace = "D1")]
-        pub fn try_open() -> Result<Db, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "D1")]
+        pub fn open() -> Result<Db, JsValue>;
     }
     #[doc = " *This API requires the crate feature `d1`.*"]
     pub const MAX_PARAMS: f64 = 100.0;
@@ -415,10 +334,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Target;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Target, r#type: &str, listener: &Function<fn(JsValue) -> Undefined>);
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(
+    #[wasm_bindgen(method, catch)]
+    pub fn on(
         this: &Target,
         r#type: &str,
         listener: &Function<fn(JsValue) -> Undefined>,
@@ -428,17 +345,8 @@ impl Target {
     pub fn on_typed<K: MapKey<EventMap>>(
         &self,
         listener: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-    ) {
-        self.on(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(listener),
-        )
-    }
-    pub fn try_on_typed<K: MapKey<EventMap>>(
-        &self,
-        listener: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_on(
+        self.on(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(listener),
         )
@@ -477,35 +385,23 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Namespace;
     #[doc = " *This API requires the crate features `cache` and `kv`.*"]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Namespace, key: &str) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Namespace, key: &str) -> Result<String, JsValue>;
     #[doc = " *This API requires the crate features `cache` and `kv`.*"]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Namespace, key: &str) -> Result<String, JsValue>;
-    #[doc = " *This API requires the crate features `cache` and `kv`.*"]
-    #[wasm_bindgen(method)]
-    pub fn put(this: &Namespace, key: &str, value: &str);
-    #[doc = " *This API requires the crate features `cache` and `kv`.*"]
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put(this: &Namespace, key: &str, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn put(this: &Namespace, key: &str, value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cache;
-    #[wasm_bindgen(method, js_name = "match")]
-    pub fn match_(this: &Cache, key: &str) -> String;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub fn try_match_(this: &Cache, key: &str) -> Result<String, JsValue>;
+    pub fn match_(this: &Cache, key: &str) -> Result<String, JsValue>;
     #[cfg(feature = "cache")]
     #[doc = " *This API requires the crate feature `cache`.*"]
-    # [wasm_bindgen (static_method_of = Cache)]
-    pub fn open(name: &str) -> Cache;
-    #[cfg(feature = "cache")]
-    #[doc = " *This API requires the crate feature `cache`.*"]
-    # [wasm_bindgen (static_method_of = Cache , catch , js_name = "open")]
-    pub fn try_open(name: &str) -> Result<Cache, JsValue>;
+    # [wasm_bindgen (static_method_of = Cache , catch)]
+    pub fn open(name: &str) -> Result<Cache, JsValue>;
 }
 impl Cache {
     pub const MAX_AGE: f64 = 300.0;
@@ -521,19 +417,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Closable;
     #[doc = " *This API requires the crate feature `streams`.*"]
-    #[wasm_bindgen(method)]
-    pub fn close(this: &Closable);
-    #[doc = " *This API requires the crate feature `streams`.*"]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &Closable) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &Closable) -> Result<(), JsValue>;
     #[cfg(feature = "retries")]
     #[doc = " *This API requires the crate features `retries` and `streams`.*"]
-    #[wasm_bindgen(method)]
-    pub fn reopen(this: &Closable);
-    #[cfg(feature = "retries")]
-    #[doc = " *This API requires the crate features `retries` and `streams`.*"]
-    #[wasm_bindgen(method, catch, js_name = "reopen")]
-    pub fn try_reopen(this: &Closable) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn reopen(this: &Closable) -> Result<(), JsValue>;
     #[cfg(feature = "retries")]
     #[doc = " *This API requires the crate features `retries` and `streams`.*"]
     #[wasm_bindgen(method, getter, js_name = "ATTEMPTS")]
@@ -550,25 +439,15 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<R2Upload, JsValue>;
     #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(method)]
-    pub fn part(this: &R2Upload, n: f64);
+    #[wasm_bindgen(method, catch)]
+    pub fn part(this: &R2Upload, n: f64) -> Result<(), JsValue>;
     #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "part")]
-    pub fn try_part(this: &R2Upload, n: f64) -> Result<(), JsValue>;
-    #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(method)]
-    pub fn close(this: &R2Upload);
-    #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &R2Upload) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &R2Upload) -> Result<(), JsValue>;
     #[cfg(feature = "retries")]
     #[doc = " *This API requires the crate features `r2` and `retries`.*"]
-    #[wasm_bindgen(method)]
-    pub fn reopen(this: &R2Upload);
-    #[cfg(feature = "retries")]
-    #[doc = " *This API requires the crate features `r2` and `retries`.*"]
-    #[wasm_bindgen(method, catch, js_name = "reopen")]
-    pub fn try_reopen(this: &R2Upload) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn reopen(this: &R2Upload) -> Result<(), JsValue>;
     #[cfg(feature = "retries")]
     #[doc = " *This API requires the crate features `r2` and `retries`.*"]
     #[wasm_bindgen(method, getter, js_name = "ATTEMPTS")]
@@ -589,12 +468,8 @@ extern "C" {
     pub type Tail;
     #[cfg(feature = "flush")]
     #[doc = " *This API requires the crate features `flush` and `tail`.*"]
-    #[wasm_bindgen(method)]
-    pub fn flush(this: &Tail);
-    #[cfg(feature = "flush")]
-    #[doc = " *This API requires the crate features `flush` and `tail`.*"]
-    #[wasm_bindgen(method, catch, js_name = "flush")]
-    pub fn try_flush(this: &Tail) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn flush(this: &Tail) -> Result<(), JsValue>;
     #[cfg(feature = "sized")]
     #[doc = " *This API requires the crate features `sized` and `tail`.*"]
     #[wasm_bindgen(method, getter)]
@@ -612,14 +487,8 @@ pub enum TailEvent {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate feature `tail`.*"]
-    pub fn tail(event: TailEvent) -> Tail;
-}
-#[cfg(feature = "tail")]
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " *This API requires the crate feature `tail`.*"]
-    #[wasm_bindgen(catch, js_name = "tail")]
-    pub fn try_tail(event: TailEvent) -> Result<Tail, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn tail(event: TailEvent) -> Result<Tail, JsValue>;
 }
 #[cfg(feature = "r2")]
 #[wasm_bindgen]
@@ -629,26 +498,16 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2Body;
     #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(method, js_name = "bytes")]
-    pub fn bytes_js_buffer(this: &R2Body) -> Buffer;
-    #[wasm_bindgen(method, js_name = "bytes")]
-    fn __bytes(this: &R2Body) -> JsValue;
-    #[doc = " *This API requires the crate feature `r2`.*"]
     #[wasm_bindgen(method, catch, js_name = "bytes")]
-    pub fn try_bytes_js_buffer(this: &R2Body) -> Result<Buffer, JsValue>;
+    pub fn bytes_js_buffer(this: &R2Body) -> Result<Buffer, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "bytes")]
-    fn __try_bytes(this: &R2Body) -> Result<JsValue, JsValue>;
+    fn __bytes(this: &R2Body) -> Result<JsValue, JsValue>;
 }
 #[cfg(feature = "r2")]
 impl R2Body {
     #[doc = " *This API requires the crate feature `r2`.*"]
-    pub fn bytes(&self) -> Vec<u8> {
-        let v = self.__bytes();
-        __ts_gen_buffer_bytes(&v)
-    }
-    #[doc = " *This API requires the crate feature `r2`.*"]
-    pub fn try_bytes(&self) -> Result<Vec<u8>, JsValue> {
-        self.__try_bytes().map(|v| __ts_gen_buffer_bytes(&v))
+    pub fn bytes(&self) -> Result<Vec<u8>, JsValue> {
+        self.__bytes().map(|v| __ts_gen_buffer_bytes(&v))
     }
 }
 #[cfg(feature = "d1")]
@@ -659,26 +518,16 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1Blob;
     #[doc = " *This API requires the crate feature `d1`.*"]
-    #[wasm_bindgen(method, js_name = "bytes")]
-    pub fn bytes_js_buffer(this: &D1Blob) -> Buffer;
-    #[wasm_bindgen(method, js_name = "bytes")]
-    fn __bytes(this: &D1Blob) -> JsValue;
-    #[doc = " *This API requires the crate feature `d1`.*"]
     #[wasm_bindgen(method, catch, js_name = "bytes")]
-    pub fn try_bytes_js_buffer(this: &D1Blob) -> Result<Buffer, JsValue>;
+    pub fn bytes_js_buffer(this: &D1Blob) -> Result<Buffer, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "bytes")]
-    fn __try_bytes(this: &D1Blob) -> Result<JsValue, JsValue>;
+    fn __bytes(this: &D1Blob) -> Result<JsValue, JsValue>;
 }
 #[cfg(feature = "d1")]
 impl D1Blob {
     #[doc = " *This API requires the crate feature `d1`.*"]
-    pub fn bytes(&self) -> Vec<u8> {
-        let v = self.__bytes();
-        __ts_gen_buffer_bytes(&v)
-    }
-    #[doc = " *This API requires the crate feature `d1`.*"]
-    pub fn try_bytes(&self) -> Result<Vec<u8>, JsValue> {
-        self.__try_bytes().map(|v| __ts_gen_buffer_bytes(&v))
+    pub fn bytes(&self) -> Result<Vec<u8>, JsValue> {
+        self.__bytes().map(|v| __ts_gen_buffer_bytes(&v))
     }
 }
 #[wasm_bindgen]
@@ -740,49 +589,32 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Store;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `R2Error` — when the bucket is gone"]
-    #[wasm_bindgen(method)]
-    pub fn put(this: &Store, key: &str);
     #[cfg(all(feature = "d1", feature = "r2"))]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `R2Error` — when the bucket is gone"]
     #[doc = ""]
     #[doc = " *This API requires the crate features `d1` and `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put(this: &Store, key: &str) -> Result<(), JsException>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `D1Error | TypeError` — on a bad statement"]
-    #[wasm_bindgen(method)]
-    pub fn run(this: &Store, sql: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn put(this: &Store, key: &str) -> Result<(), JsException>;
     #[cfg(all(feature = "d1", feature = "r2"))]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `D1Error | TypeError` — on a bad statement"]
     #[doc = ""]
     #[doc = " *This API requires the crate features `d1` and `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn try_run(this: &Store, sql: &str) -> Result<(), JsException>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError`"]
-    #[wasm_bindgen(method)]
-    pub fn check(this: &Store);
+    #[wasm_bindgen(method, catch)]
+    pub fn run(this: &Store, sql: &str) -> Result<(), JsException>;
     #[cfg(all(feature = "d1", feature = "r2"))]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError`"]
     #[doc = ""]
     #[doc = " *This API requires the crate features `d1` and `r2`.*"]
-    #[wasm_bindgen(method, catch, js_name = "check")]
-    pub fn try_check(this: &Store) -> Result<(), JsException>;
-    #[wasm_bindgen(method)]
-    pub fn size(this: &Store) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "size")]
-    pub fn try_size(this: &Store) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn check(this: &Store) -> Result<(), JsException>;
+    #[wasm_bindgen(method, catch)]
+    pub fn size(this: &Store) -> Result<f64, JsValue>;
 }
 impl Store {
     #[cfg(feature = "sized")]

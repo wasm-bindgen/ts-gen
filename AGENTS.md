@@ -195,16 +195,14 @@ Four layers:
      write are listed apart, the write as `Interface.property=`. What a
      class has of an interface it implements throws as the interface's
      does. The IR
-     is headed by `--fallible`, which every binding of it is generated
-     under, so one that throws is a single `Result` and any other a plain
-     call, and by counts of what was stated and of the WebIDL's sites
+     is headed by counts of what was stated and of the WebIDL's sites
      left as they were, by why. A path of the list that names nothing
      fails the test, as does a write of what has no setter.
    * The generator's (`cargo test -p ts-gen-wasm-bindgen --test snapshot`):
      every `tests/fixtures/<name>.tw` is rendered by the
      `ts-gen-wasm-bindgen` binary under each configuration in
      `wasm-bindgen/tests/snapshot.rs` (`default`, and `mono` for
-     `--experimental-generic-mono --fallible`) into
+     `--experimental-generic-mono`) into
      `tests/snapshots/<name>/`. It reads no `.d.ts`.
 
    Re-bless with `just test-overwrite`, which blesses `dom/dom.tw`, the
@@ -223,9 +221,8 @@ Four layers:
    A `webidl_<construct>.rs` test runs what `lib.dom.d.ts` makes of a
    WebIDL construct, one file per file of wasm-bindgen's `webidl-tests`:
    its `//! @ts-gen --ir dom/dom.tw --export <root>...` header binds
-   those declarations of `dom/dom.tw` and what they reach, under the
-   `--fallible` that heads it, with js-sys as the standard library and
-   no `web_sys` type. Node backs them, or a
+   those declarations of `dom/dom.tw` and what they reach, with js-sys
+   as the standard library and no `web_sys` type. Node backs them, or a
    class the test installs under the interface's name. A root that
    reaches `Node` reaches the whole DOM, so none does.
    `just test-features` compiles the snapshots of the `features`
@@ -237,7 +234,7 @@ Four layers:
 4. **Corpus check** (`just test-corpus`) — the whole pipeline on real
    declaration files: `@cloudflare/workers-types` (default and mono),
    at the version `integration-tests/package.json` pins, and TypeScript's
-   `lib.dom.d.ts` (`--fallible`), as `dom/dom.tw`, generate Rust that
+   `lib.dom.d.ts`, as `dom/dom.tw`, generate Rust that
    `cargo check` accepts for
    `wasm32`, against the stable js-sys API and the unstable one. Nothing
    is snapshotted. A construct the fixtures lack that

@@ -9,14 +9,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Win;
-    #[wasm_bindgen(method)]
-    pub fn a(this: &Win);
-    #[wasm_bindgen(method, catch, js_name = "a")]
-    pub fn try_a(this: &Win) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn b(this: &Win);
-    #[wasm_bindgen(method, catch, js_name = "b")]
-    pub fn try_b(this: &Win) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn a(this: &Win) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn b(this: &Win) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -53,14 +49,10 @@ extern "C" {
     pub type Xv;
     #[wasm_bindgen(constructor, js_class = "XV", catch)]
     pub fn new() -> Result<Xv, JsValue>;
-    # [wasm_bindgen (static_method_of = Xv , js_class = "XV")]
-    pub fn stat();
-    # [wasm_bindgen (static_method_of = Xv , js_class = "XV" , catch , js_name = "stat")]
-    pub fn try_stat() -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn inst(this: &Xv);
-    #[wasm_bindgen(method, catch, js_name = "inst")]
-    pub fn try_inst(this: &Xv) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = Xv , js_class = "XV" , catch)]
+    pub fn stat() -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn inst(this: &Xv) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -69,14 +61,10 @@ extern "C" {
     pub type Vx;
     #[wasm_bindgen(constructor, js_class = "VX", catch)]
     pub fn new() -> Result<Vx, JsValue>;
-    # [wasm_bindgen (static_method_of = Vx , js_class = "VX")]
-    pub fn stat();
-    # [wasm_bindgen (static_method_of = Vx , js_class = "VX" , catch , js_name = "stat")]
-    pub fn try_stat() -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn inst(this: &Vx);
-    #[wasm_bindgen(method, catch, js_name = "inst")]
-    pub fn try_inst(this: &Vx) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = Vx , js_class = "VX" , catch)]
+    pub fn stat() -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn inst(this: &Vx) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -85,14 +73,10 @@ extern "C" {
     pub type Xc;
     #[wasm_bindgen(constructor, js_class = "XC", catch)]
     pub fn new() -> Result<Xc, JsValue>;
-    # [wasm_bindgen (static_method_of = Xc , js_class = "XC")]
-    pub fn stat();
-    # [wasm_bindgen (static_method_of = Xc , js_class = "XC" , catch , js_name = "stat")]
-    pub fn try_stat() -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn inst(this: &Xc);
-    #[wasm_bindgen(method, catch, js_name = "inst")]
-    pub fn try_inst(this: &Xc) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = Xc , js_class = "XC" , catch)]
+    pub fn stat() -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn inst(this: &Xc) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -114,13 +98,8 @@ impl Xf {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "FX")]
-    pub fn fx() -> Fx;
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "FX")]
-    pub fn try_fx() -> Result<Fx, JsValue>;
+    pub fn fx() -> Result<Fx, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -131,14 +110,10 @@ extern "C" {
     pub fn new() -> Result<Xs, JsValue>;
     #[wasm_bindgen(constructor, js_class = "XS", catch)]
     pub fn new_with_n(n: f64) -> Result<Xs, JsValue>;
-    # [wasm_bindgen (static_method_of = Xs , js_class = "XS")]
-    pub fn added() -> Xs;
-    # [wasm_bindgen (static_method_of = Xs , js_class = "XS" , catch , js_name = "added")]
-    pub fn try_added() -> Result<Xs, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn inst(this: &Xs);
-    #[wasm_bindgen(method, catch, js_name = "inst")]
-    pub fn try_inst(this: &Xs) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = Xs , js_class = "XS" , catch)]
+    pub fn added() -> Result<Xs, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn inst(this: &Xs) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -160,12 +135,8 @@ impl Proc {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn f(w: &Win, o: &OnlyA);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "f")]
-    pub fn try_f(w: &Win, o: &OnlyA) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn f(w: &Win, o: &OnlyA) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -174,24 +145,15 @@ extern "C" {
     pub type Cx;
     #[wasm_bindgen(constructor, js_class = "CX", catch)]
     pub fn new() -> Result<Cx, JsValue>;
-    # [wasm_bindgen (static_method_of = Cx , js_class = "CX")]
-    pub fn stat();
-    # [wasm_bindgen (static_method_of = Cx , js_class = "CX" , catch , js_name = "stat")]
-    pub fn try_stat() -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn inst(this: &Cx);
-    #[wasm_bindgen(method, catch, js_name = "inst")]
-    pub fn try_inst(this: &Cx) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "XF")]
-    pub fn xf() -> Xf;
+    # [wasm_bindgen (static_method_of = Cx , js_class = "CX" , catch)]
+    pub fn stat() -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn inst(this: &Cx) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "XF")]
-    pub fn try_xf() -> Result<Xf, JsValue>;
+    pub fn xf() -> Result<Xf, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -218,12 +180,8 @@ extern "C" {
     pub type Sx;
     #[wasm_bindgen(constructor, js_class = "SX", catch)]
     pub fn new() -> Result<Sx, JsValue>;
-    # [wasm_bindgen (static_method_of = Sx , js_class = "SX")]
-    pub fn added() -> Sx;
-    # [wasm_bindgen (static_method_of = Sx , js_class = "SX" , catch , js_name = "added")]
-    pub fn try_added() -> Result<Sx, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn inst(this: &Sx);
-    #[wasm_bindgen(method, catch, js_name = "inst")]
-    pub fn try_inst(this: &Sx) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = Sx , js_class = "SX" , catch)]
+    pub fn added() -> Result<Sx, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn inst(this: &Sx) -> Result<(), JsValue>;
 }

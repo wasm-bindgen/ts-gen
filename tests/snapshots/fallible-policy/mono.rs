@@ -13,13 +13,13 @@ extern "C" {
     pub fn new() -> Result<Headers, crate::Error>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_init(init: &Object<JsString>) -> Result<Headers, crate::Error>;
-    #[doc = " Sync method — `Result<Nullable<String>, crate::Error>`, no `try_get`."]
+    #[doc = " Sync method — `Result<Nullable<String>, crate::Error>`."]
     #[wasm_bindgen(method, catch)]
     pub fn get(
         this: &Headers,
         name: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<String>, crate::Error>;
-    #[doc = " Sync method — `Result<Nullable<String>, crate::Error>`, no `try_get`."]
+    #[doc = " Sync method — `Result<Nullable<String>, crate::Error>`."]
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_js_string(
         this: &Headers,
@@ -39,13 +39,13 @@ extern "C" {
     #[doc = " Declared infallible — plain `bool`."]
     #[wasm_bindgen(method)]
     pub fn has(this: &Headers, name: impl ::wasm_bindgen::JsStringLike) -> bool;
-    #[doc = " Async — unchanged: already a single `Result` form."]
+    #[doc = " Async — a single `Result` form too."]
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &Headers) -> Result<String, crate::Error>;
-    #[doc = " Async — unchanged: already a single `Result` form."]
+    #[doc = " Async — a single `Result` form too."]
     #[wasm_bindgen(method, catch, js_name = "text")]
     pub async fn text_js_string(this: &Headers) -> Result<JsString, crate::Error>;
-    #[doc = " Async — unchanged: already a single `Result` form."]
+    #[doc = " Async — a single `Result` form too."]
     #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Headers) -> Promise<JsString, crate::Error>;
     #[doc = " Getter — infallible by default."]

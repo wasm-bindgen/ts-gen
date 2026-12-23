@@ -57,48 +57,28 @@ impl From<D> for DBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn media(r#type: MediaType);
+    #[wasm_bindgen(catch)]
+    pub fn media(r#type: MediaType) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "media")]
-    pub fn try_media(r#type: MediaType) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn dotted(a: DottedA) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dotted(a: DottedA);
+    #[wasm_bindgen(catch)]
+    pub fn dashed(a: DashedA) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "dotted")]
-    pub fn try_dotted(a: DottedA) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn callback(a: &Promise<Function>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dashed(a: DashedA);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "dashed")]
-    pub fn try_dashed(a: DashedA) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn callback(a: &Promise<Function>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "callback")]
-    pub fn try_callback(a: &Promise<Function>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn pair(a: &Promise<ArrayTuple<(PartialD, JsString)>>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(a: &Promise<ArrayTuple<(PartialD, JsString)>>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn pair(a: &Promise<ArrayTuple<(PartialD, JsString)>>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -107,11 +87,11 @@ extern "C" {
     pub type HelloWorldBinding;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &HelloWorldBinding) -> Result<PromiseValueStringMsNumber, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &HelloWorldBinding) -> Promise<PromiseValueStringMsNumber>;
     #[wasm_bindgen(method, catch)]
     pub async fn set(this: &HelloWorldBinding, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "set")]
+    #[wasm_bindgen(method, catch, js_name = "set")]
     pub fn set_promise(this: &HelloWorldBinding, value: &str) -> Promise<Undefined>;
 }
 pub mod n {
@@ -119,13 +99,8 @@ pub mod n {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "N")]
-        pub fn media(r#type: MediaType);
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "media", js_namespace = "N")]
-        pub fn try_media(r#type: MediaType) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "N")]
+        pub fn media(r#type: MediaType) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -134,7 +109,7 @@ pub mod n {
         pub type Binding;
         #[wasm_bindgen(method, catch)]
         pub async fn get(this: &Binding) -> Result<PromiseValueStringAtNumber, JsValue>;
-        #[wasm_bindgen(method, js_name = "get")]
+        #[wasm_bindgen(method, catch, js_name = "get")]
         pub fn get_promise(this: &Binding) -> Promise<PromiseValueStringAtNumber>;
     }
     #[wasm_bindgen]

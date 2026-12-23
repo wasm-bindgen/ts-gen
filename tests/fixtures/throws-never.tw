@@ -2,15 +2,13 @@
 ir 1;
 
 class NeverThrows {
-  /// Always succeeds — no `try_safe_op` companion.
+  /// Always succeeds — a plain `String`.
   safeOp(x: f64): str;
   /// Promise, declared infallible — a plain `Promise<Loaded>`.
   loaded(): future<Loaded, never>;
-  /// Sync method without `@throws {never}` — keeps the `try_normal_op`
-  /// companion as usual.
+  /// Sync method without `@throws {never}` — catches as usual.
   normalOp(x: f64): str throws;
-  /// Sync with a typed throws — keeps `try_typed_op` returning the
-  /// typed error. `Throws::Type` is the existing behavior.
+  /// Sync with a typed throws — returns the typed error.
   ///
   /// ## Errors
   ///
@@ -27,7 +25,7 @@ interface Loaded {
   get ready(): bool;
 }
 
-/// Free function with `@throws {never}` — no `try_pure_compute`.
+/// Free function with `@throws {never}` — a plain `f64`.
 pureCompute(x: f64): f64;
 /// Promise-returning free function with `@throws {never}` — no `catch`.
 infallibleFetch(url: str): future<str, never>;

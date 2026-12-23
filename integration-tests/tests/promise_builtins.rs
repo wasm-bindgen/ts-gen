@@ -1,4 +1,4 @@
-//! @ts-gen --experimental-generic-mono --fallible
+//! @ts-gen --experimental-generic-mono
 
 #![cfg(target_arch = "wasm32")]
 
@@ -9,8 +9,8 @@ use ts_gen_integration_tests::promise_builtins::{
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
-// coverage that under `--fallible` the `_promise` form of an async callable
-// is its `Promise`, wherever the callable is bound.
+// coverage that the `_promise` form of an async callable is its `Promise`,
+// wherever the callable is bound.
 #[allow(dead_code)]
 async fn promise_builtins_compile(
     store: &Store,

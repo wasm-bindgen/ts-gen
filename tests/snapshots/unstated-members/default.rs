@@ -31,11 +31,8 @@ extern "C" {
     pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Boxed<T>) -> T;
     #[wasm_bindgen(method, setter)]
     pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Boxed<T>, val: &T);
-    #[wasm_bindgen(method)]
-    pub fn put<T: ::wasm_bindgen::JsGeneric>(this: &Boxed<T>, value: &T);
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put<T: ::wasm_bindgen::JsGeneric>(this: &Boxed<T>, value: &T)
-        -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn put<T: ::wasm_bindgen::JsGeneric>(this: &Boxed<T>, value: &T) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -46,13 +43,8 @@ extern "C" {
     pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Wide<T>) -> Vec<T>;
     #[wasm_bindgen(method, setter)]
     pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Wide<T>, val: &[T]);
-    #[wasm_bindgen(method)]
-    pub fn put<T: ::wasm_bindgen::JsGeneric>(this: &Wide<T>, value: &[T]);
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put<T: ::wasm_bindgen::JsGeneric>(
-        this: &Wide<T>,
-        value: &[T],
-    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn put<T: ::wasm_bindgen::JsGeneric>(this: &Wide<T>, value: &[T]) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn id<T: ::wasm_bindgen::JsGeneric>(this: &Wide<T>) -> f64;
     #[wasm_bindgen(method, setter)]

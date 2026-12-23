@@ -45,12 +45,8 @@ pub mod declared_modules {
         }
         #[wasm_bindgen(module = "declared-modules/fs")]
         extern "C" {
-            pub fn open(path: &str) -> super::super::Handle;
-        }
-        #[wasm_bindgen(module = "declared-modules/fs")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "open")]
-            pub fn try_open(path: &str) -> Result<super::super::Handle, JsValue>;
+            #[wasm_bindgen(catch)]
+            pub fn open(path: &str) -> Result<super::super::Handle, JsValue>;
         }
     }
     #[doc = " Bindings of the `declared-modules/os` module."]
@@ -77,12 +73,8 @@ pub mod declared_modules {
         }
         #[wasm_bindgen(module = "declared-modules/os")]
         extern "C" {
-            pub fn hostname() -> String;
-        }
-        #[wasm_bindgen(module = "declared-modules/os")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "hostname")]
-            pub fn try_hostname() -> Result<String, JsValue>;
+            #[wasm_bindgen(catch)]
+            pub fn hostname() -> Result<String, JsValue>;
         }
     }
 }
@@ -106,10 +98,6 @@ impl Options {
 }
 #[wasm_bindgen(module = "declared-modules")]
 extern "C" {
-    pub fn options() -> Options;
-}
-#[wasm_bindgen(module = "declared-modules")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "options")]
-    pub fn try_options() -> Result<Options, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn options() -> Result<Options, JsValue>;
 }

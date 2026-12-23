@@ -1,11 +1,10 @@
 //! @ts-gen --lib-name never-returns --export never-returns
 
 // Fixture: a callable returning `never` always throws, rejects or never
-// returns, so only its catching form is emitted, with a `()` success type,
-// under the bare name in every mode (no twin, so no `try_`). `Promise<never>`
-// is a catching `Promise<()>`. A `never` return
+// returns, so it always catches, with a `()` success type.
+// `Promise<never>` is a catching `Promise<()>`. A `never` return
 // overrides `@throws {never}`, and overloads apply the rule one by one,
-// literal-keyed arms included: each arm's wrapper is catch-only and bare.
+// literal-keyed arms included: each arm's wrapper catches.
 // A `never`-typed property is unaffected.
 
 /** Always throws an `Error` carrying `message`. */

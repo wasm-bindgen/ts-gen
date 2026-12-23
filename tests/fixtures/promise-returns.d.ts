@@ -5,9 +5,9 @@
 // and their `mono-` siblings).
 // * `both` (the default) binds an `async fn name()`, which calls JS when
 //   it is first polled, beside a sync `name_promise()` returning the
-//   promise as a handle (`Promise<JsString>`). Under `--fallible` (the
-//   `mono` configurations) the sync form catches, and a synchronous
-//   throw is its promise's rejection, unless it is `@throws {never}`.
+//   promise as a handle (`Promise<JsString>`). The sync form catches,
+//   and a synchronous throw is its promise's rejection, unless it is
+//   `@throws {never}`.
 // * `promise` binds one sync `name()` returning `Promise<T, E>`. The call
 //   starts at once, a synchronous throw is its rejection, and awaiting it
 //   yields `Result<T, E>`, with `T` lowered like a sync return.

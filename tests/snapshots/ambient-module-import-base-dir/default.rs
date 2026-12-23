@@ -10,42 +10,23 @@ pub mod lib {
     use super::*;
     #[wasm_bindgen(module = "lib")]
     extern "C" {
-        #[wasm_bindgen(js_name = "fromPackage")]
-        pub fn from_package(p: &str);
-    }
-    #[wasm_bindgen(module = "lib")]
-    extern "C" {
         #[wasm_bindgen(catch, js_name = "fromPackage")]
-        pub fn try_from_package(p: &str) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(module = "lib")]
-    extern "C" {
-        #[wasm_bindgen(js_name = "fromRelative")]
-        pub fn from_relative(r: &super::Rel);
+        pub fn from_package(p: &str) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "lib")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "fromRelative")]
-        pub fn try_from_relative(r: &super::Rel) -> Result<(), JsValue>;
+        pub fn from_relative(r: &super::Rel) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "lib")]
     extern "C" {
-        pub fn augmented(r: f64);
-    }
-    #[wasm_bindgen(module = "lib")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "augmented")]
-        pub fn try_augmented(r: f64) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(module = "lib")]
-    extern "C" {
-        #[wasm_bindgen(js_name = "augmentedPkg")]
-        pub fn augmented_pkg(p: &super::Pkg);
+        #[wasm_bindgen(catch)]
+        pub fn augmented(r: f64) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "lib")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "augmentedPkg")]
-        pub fn try_augmented_pkg(p: &super::Pkg) -> Result<(), JsValue>;
+        pub fn augmented_pkg(p: &super::Pkg) -> Result<(), JsValue>;
     }
 }
 #[wasm_bindgen]

@@ -54,10 +54,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EventListenerObject<E: ::wasm_bindgen::JsGeneric = Event>;
-    #[wasm_bindgen(method, js_name = "handleEvent")]
-    pub fn handle_event<E: ::wasm_bindgen::JsGeneric>(this: &EventListenerObject<E>, event: &E);
     #[wasm_bindgen(method, catch, js_name = "handleEvent")]
-    pub fn try_handle_event<E: ::wasm_bindgen::JsGeneric>(
+    pub fn handle_event<E: ::wasm_bindgen::JsGeneric>(
         this: &EventListenerObject<E>,
         event: &E,
     ) -> Result<(), JsValue>;
@@ -71,37 +69,20 @@ extern "C" {
     pub fn new() -> Result<EventTarget, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_typed<EventMap: ::wasm_bindgen::JsGeneric>() -> Result<EventTarget<EventMap>, JsValue>;
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_event_listener_object<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &EventListenerObject,
-    );
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_event_listener_object<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &EventListenerObject,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "dispatchEvent")]
-    pub fn dispatch_event<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        event: &Event,
-    ) -> bool;
     #[wasm_bindgen(method, catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event<EventMap: ::wasm_bindgen::JsGeneric>(
+    pub fn dispatch_event<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         event: &Event,
     ) -> Result<bool, JsValue>;
@@ -110,17 +91,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
     pub fn add_event_listener_typed<K: MapKey<EventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-    ) {
-        self.add_event_listener(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    pub fn try_add_event_listener_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener(
+        self.add_event_listener(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -128,17 +100,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
     pub fn add_event_listener_with_event_listener_object_typed<K: MapKey<EventMap>>(
         &self,
         handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
-    ) {
-        self.add_event_listener_with_event_listener_object(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    pub fn try_add_event_listener_with_event_listener_object_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object(
+        self.add_event_listener_with_event_listener_object(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -172,10 +135,8 @@ extern "C" {
     # [wasm_bindgen (extends = EventTarget , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Socket;
-    #[wasm_bindgen(method)]
-    pub fn last(this: &Socket, r#type: &str) -> Event;
-    #[wasm_bindgen(method, catch, js_name = "last")]
-    pub fn try_last(this: &Socket, r#type: &str) -> Result<Event, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn last(this: &Socket, r#type: &str) -> Result<Event, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -205,40 +166,23 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Settings;
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Settings, key: &str) -> SettingMapKind;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Settings, key: &str) -> Result<SettingMapKind, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn set(this: &Settings, key: &str, value: &SettingMapKind);
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &Settings, key: &str, value: &SettingMapKind) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "addEventListener")]
-    pub fn add_event_listener(r#type: &str, handler: &Function<fn(Event) -> Undefined>);
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Settings, key: &str) -> Result<SettingMapKind, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &Settings, key: &str, value: &SettingMapKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener(
+    pub fn add_event_listener(
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
     ) -> Result<(), JsValue>;
 }
 pub fn add_event_listener_typed<K: MapKey<SocketEventMap>>(
     handler: &Function<fn(<K as MapKey<SocketEventMap>>::Value) -> Undefined>,
-) {
-    add_event_listener(
-        <K as MapKey<SocketEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-    )
-}
-pub fn try_add_event_listener_typed<K: MapKey<SocketEventMap>>(
-    handler: &Function<fn(<K as MapKey<SocketEventMap>>::Value) -> Undefined>,
 ) -> Result<(), JsValue> {
-    try_add_event_listener(
+    add_event_listener(
         <K as MapKey<SocketEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
     )
@@ -386,22 +330,18 @@ extern "C" {
     pub type Labelled<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<Labelled<T>, JsValue>;
-    # [wasm_bindgen (static_method_of = Labelled)]
-    pub fn empty() -> Labelled;
-    # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "empty")]
-    pub fn try_empty() -> Result<Labelled, JsValue>;
-    # [wasm_bindgen (static_method_of = Labelled)]
-    pub fn of<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Labelled<T>;
-    # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "of")]
-    pub fn try_of<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<Labelled<T>, JsValue>;
+    # [wasm_bindgen (static_method_of = Labelled , catch)]
+    pub fn empty() -> Result<Labelled, JsValue>;
+    # [wasm_bindgen (static_method_of = Labelled , catch)]
+    pub fn of<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<Labelled<T>, JsValue>;
     # [wasm_bindgen (static_method_of = Labelled , catch)]
     pub async fn load() -> Result<JsValue, JsValue>;
-    # [wasm_bindgen (static_method_of = Labelled , js_name = "load")]
+    # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "load")]
     pub fn load_promise() -> Promise;
     # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "load")]
     pub async fn load_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
     ) -> Result<T, JsValue>;
-    # [wasm_bindgen (static_method_of = Labelled , js_name = "load")]
+    # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "load")]
     pub fn load_typed_promise<T: ::wasm_bindgen::JsGeneric>() -> Promise<T>;
     #[wasm_bindgen(method, getter)]
     pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>) -> T;
@@ -438,7 +378,7 @@ extern "C" {
         this: &Storage<Props>,
         key: &str,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise<Props: ::wasm_bindgen::JsGeneric>(
         this: &Storage<Props>,
         key: &str,
@@ -450,7 +390,7 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_typed_promise<Props: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
         this: &Storage<Props>,
         key: &str,
@@ -463,17 +403,14 @@ extern "C" {
         this: &Storage<Props>,
         callback: &Function<fn() -> Promise<T>>,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_promise<Props: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
         this: &Storage<Props>,
         callback: &Function<fn() -> Promise<T>>,
     ) -> Promise<T>;
-    #[wasm_bindgen(method)]
-    pub fn props<Props: ::wasm_bindgen::JsGeneric>(this: &Storage<Props>) -> Props;
-    #[wasm_bindgen(method, catch, js_name = "props")]
-    pub fn try_props<Props: ::wasm_bindgen::JsGeneric>(
-        this: &Storage<Props>,
-    ) -> Result<Props, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn props<Props: ::wasm_bindgen::JsGeneric>(this: &Storage<Props>)
+        -> Result<Props, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -482,7 +419,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "loadValue")]
+    #[wasm_bindgen(catch, js_name = "loadValue")]
     pub fn load_value_promise() -> Promise;
 }
 #[wasm_bindgen]
@@ -494,7 +431,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "loadValue")]
+    #[wasm_bindgen(catch, js_name = "loadValue")]
     pub fn load_value_typed_promise<T: ::wasm_bindgen::JsGeneric>() -> Promise<T>;
 }
 #[allow(dead_code)]
@@ -562,17 +499,8 @@ impl Socket {
     pub fn add_event_listener_typed<K: MapKey<SocketEventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<SocketEventMap>>::Value) -> Undefined>,
-    ) {
-        self.add_event_listener(
-            <K as MapKey<SocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    pub fn try_add_event_listener_typed<K: MapKey<SocketEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<SocketEventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener(
+        self.add_event_listener(
             <K as MapKey<SocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -580,17 +508,8 @@ impl Socket {
     pub fn add_event_listener_with_event_listener_object_typed<K: MapKey<SocketEventMap>>(
         &self,
         handler: &EventListenerObject<<K as MapKey<SocketEventMap>>::Value>,
-    ) {
-        self.add_event_listener_with_event_listener_object(
-            <K as MapKey<SocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    pub fn try_add_event_listener_with_event_listener_object_typed<K: MapKey<SocketEventMap>>(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<SocketEventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object(
+        self.add_event_listener_with_event_listener_object(
             <K as MapKey<SocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )

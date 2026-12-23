@@ -12,7 +12,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "fallible", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Pure arithmetic — stays a plain `f64` return under `--fallible`."]
+    #[doc = " Pure arithmetic — a plain `f64` return."]
     pub fn double(n: f64) -> f64;
 }
 #[wasm_bindgen(module = "fallible", experimental_generic_mono)]

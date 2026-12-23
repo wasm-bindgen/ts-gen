@@ -45,8 +45,7 @@ export declare class Gate {
 
 /**
  * Iterable where every binding catches: `iterator()` is a `Result` of the
- * `--error-type` default under `--fallible`, which only converts from a
- * thrown value.
+ * `--error-type` default, which only converts from a thrown value.
  */
 export declare class Kinds {
   constructor();

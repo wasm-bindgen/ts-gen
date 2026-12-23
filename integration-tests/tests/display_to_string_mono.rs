@@ -1,4 +1,4 @@
-//! @ts-gen --experimental-generic-mono --fallible
+//! @ts-gen --experimental-generic-mono
 
 #![cfg(target_arch = "wasm32")]
 
@@ -34,8 +34,8 @@ fn install() {
     .unwrap();
 }
 
-// Under `--fallible` the catching form keeps its `try_` name, so
-// `.to_string()` is still `ToString`; the `_js_string` variant stays.
+// The catching form keeps its `try_` name, so `.to_string()` is still
+// `ToString`; the `_js_string` variant stays.
 #[wasm_bindgen_test]
 fn display_calls_to_string() {
     install();

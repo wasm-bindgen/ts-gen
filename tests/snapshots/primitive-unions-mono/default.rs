@@ -6,268 +6,136 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    #[wasm_bindgen(js_name = "setValue")]
-    pub fn set_value(value: &str);
+    #[wasm_bindgen(catch, js_name = "setValue")]
+    pub fn set_value(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setValue")]
-    pub fn try_set_value(value: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setValue")]
-    pub fn set_value_with_f64(value: f64);
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "setValue")]
-    pub fn try_set_value_with_f64(value: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setFlag")]
-    pub fn set_flag(value: bool);
+    pub fn set_value_with_f64(value: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setFlag")]
-    pub fn try_set_flag(value: bool) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setFlag")]
-    pub fn set_flag_with_big_int(value: &BigInt);
+    pub fn set_flag(value: bool) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setFlag")]
-    pub fn try_set_flag_with_big_int(value: &BigInt) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setAny")]
-    pub fn set_any(value: &BigInt);
+    pub fn set_flag_with_big_int(value: &BigInt) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setAny")]
-    pub fn try_set_any(value: &BigInt) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setAny")]
-    pub fn set_any_with_bool(value: bool);
+    pub fn set_any(value: &BigInt) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setAny")]
-    pub fn try_set_any_with_bool(value: bool) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setAny")]
-    pub fn set_any_with_f64(value: f64);
+    pub fn set_any_with_bool(value: bool) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setAny")]
-    pub fn try_set_any_with_f64(value: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setAny")]
-    pub fn set_any_with_str(value: &str);
+    pub fn set_any_with_f64(value: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setAny")]
-    pub fn try_set_any_with_str(value: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setAny")]
-    pub fn set_any_with_symbol(value: &Symbol);
+    pub fn set_any_with_str(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setAny")]
-    pub fn try_set_any_with_symbol(value: &Symbol) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setKeyed")]
-    pub fn set_keyed(value: &str);
+    pub fn set_any_with_symbol(value: &Symbol) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setKeyed")]
-    pub fn try_set_keyed(value: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setKeyed")]
-    pub fn set_keyed_with_symbol(value: &Symbol);
+    pub fn set_keyed(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setKeyed")]
-    pub fn try_set_keyed_with_symbol(value: &Symbol) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setLevel")]
-    pub fn set_level(level: SetLevelLevel);
+    pub fn set_keyed_with_symbol(value: &Symbol) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setLevel")]
-    pub fn try_set_level(level: SetLevelLevel) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setNullable")]
-    pub fn set_nullable(value: &str);
+    pub fn set_level(level: SetLevelLevel) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setNullable")]
-    pub fn try_set_nullable(value: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setNullable")]
-    pub fn set_nullable_with_f64(value: f64);
+    pub fn set_nullable(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setNullable")]
-    pub fn try_set_nullable_with_f64(value: f64) -> Result<(), JsValue>;
+    pub fn set_nullable_with_f64(value: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    #[wasm_bindgen(js_name = "setNullable")]
-    fn __set_nullable_with_null(value: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(catch, js_name = "setNullable")]
+    fn __set_nullable_with_null(value: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-pub fn set_nullable_with_null() {
+pub fn set_nullable_with_null() -> Result<(), JsValue> {
     __set_nullable_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "setNullable")]
-    fn __try_set_nullable_with_null(value: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_set_nullable_with_null() -> Result<(), JsValue> {
-    __try_set_nullable_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setMaybe")]
-    pub fn set_maybe();
+    #[wasm_bindgen(catch, js_name = "setMaybe")]
+    pub fn set_maybe() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setMaybe")]
-    pub fn try_set_maybe() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setMaybe")]
-    pub fn set_maybe_with_str(value: &str);
+    pub fn set_maybe_with_str(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setMaybe")]
-    pub fn try_set_maybe_with_str(value: &str) -> Result<(), JsValue>;
+    pub fn set_maybe_with_f64(value: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    #[wasm_bindgen(js_name = "setMaybe")]
-    pub fn set_maybe_with_f64(value: f64);
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "setMaybe")]
-    pub fn try_set_maybe_with_f64(value: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    pub fn lookup(id: &str);
+    #[wasm_bindgen(catch)]
+    pub fn lookup(id: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup(id: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "lookup")]
-    pub fn lookup_with_f64(id: f64);
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup_with_f64(id: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKey")]
-    pub fn has_key(key: &str) -> bool;
+    pub fn lookup_with_f64(id: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKey")]
-    pub fn try_has_key(key: &str) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKey")]
-    pub fn has_key_with_f64(key: f64) -> bool;
+    pub fn has_key(key: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKey")]
-    pub fn try_has_key_with_f64(key: f64) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKey")]
-    pub fn has_key_with_symbol(key: &Symbol) -> bool;
+    pub fn has_key_with_f64(key: f64) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKey")]
-    pub fn try_has_key_with_symbol(key: &Symbol) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKeyExplicit")]
-    pub fn has_key_explicit(key: &str) -> bool;
+    pub fn has_key_with_symbol(key: &Symbol) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKeyExplicit")]
-    pub fn try_has_key_explicit(key: &str) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKeyExplicit")]
-    pub fn has_key_explicit_with_f64(key: f64) -> bool;
+    pub fn has_key_explicit(key: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKeyExplicit")]
-    pub fn try_has_key_explicit_with_f64(key: f64) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKeyExplicit")]
-    pub fn has_key_explicit_with_symbol(key: &Symbol) -> bool;
+    pub fn has_key_explicit_with_f64(key: f64) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKeyExplicit")]
-    pub fn try_has_key_explicit_with_symbol(key: &Symbol) -> Result<bool, JsValue>;
+    pub fn has_key_explicit_with_symbol(key: &Symbol) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -289,51 +157,28 @@ impl Target {
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    pub fn send(to: &Target);
+    #[wasm_bindgen(catch)]
+    pub fn send(to: &Target) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send(to: &Target) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "send")]
-    pub fn send_with_str(to: &str);
+    pub fn send_with_str(to: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send_with_str(to: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "send")]
-    pub fn send_with_f64(to: f64);
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send_with_f64(to: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setMode")]
-    pub fn set_mode(mode: &SetModeMode);
+    pub fn send_with_f64(to: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setMode")]
-    pub fn try_set_mode(mode: &SetModeMode) -> Result<(), JsValue>;
+    pub fn set_mode(mode: &SetModeMode) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    pub fn current() -> CurrentResult;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "current")]
-    pub fn try_current() -> Result<CurrentResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn current() -> Result<CurrentResult, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -346,22 +191,14 @@ extern "C" {
     pub fn new_with_f64(key: f64) -> Result<Store, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_symbol(key: &Symbol) -> Result<Store, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Store, key: &str) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Store, key: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Store, key: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    pub fn get_with_f64(this: &Store, key: f64) -> String;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get_with_f64(this: &Store, key: f64) -> Result<String, JsValue>;
-    # [wasm_bindgen (static_method_of = Store)]
-    pub fn of(value: bool) -> Store;
+    pub fn get_with_f64(this: &Store, key: f64) -> Result<String, JsValue>;
+    # [wasm_bindgen (static_method_of = Store , catch)]
+    pub fn of(value: bool) -> Result<Store, JsValue>;
     # [wasm_bindgen (static_method_of = Store , catch , js_name = "of")]
-    pub fn try_of(value: bool) -> Result<Store, JsValue>;
-    # [wasm_bindgen (static_method_of = Store , js_name = "of")]
-    pub fn of_with_f64(value: f64) -> Store;
-    # [wasm_bindgen (static_method_of = Store , catch , js_name = "of")]
-    pub fn try_of_with_f64(value: f64) -> Result<Store, JsValue>;
+    pub fn of_with_f64(value: f64) -> Result<Store, JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {

@@ -67,7 +67,8 @@ fn typed_listener_receives_its_event() {
         *sink.borrow_mut() = Some(event.data());
     });
     socket
-        .add_event_listener_typed::<socket_event_map::Message>(on_message.as_ref().unchecked_ref());
+        .add_event_listener_typed::<socket_event_map::Message>(on_message.as_ref().unchecked_ref())
+        .unwrap();
 
     let closed = Rc::new(RefCell::new(None));
     let sink = closed.clone();
@@ -75,21 +76,25 @@ fn typed_listener_receives_its_event() {
         *sink.borrow_mut() = Some(event.type_());
     });
     let target: &EventTarget<SocketEventMap> = socket.unchecked_ref();
-    target.add_event_listener_typed::<socket_event_map::Close>(on_close.as_ref().unchecked_ref());
+    target
+        .add_event_listener_typed::<socket_event_map::Close>(on_close.as_ref().unchecked_ref())
+        .unwrap();
 
     let message: MessageEvent = js_sys::eval("new MessageEvent('message', { data: 'hi' })")
         .unwrap()
         .unchecked_into();
-    socket.dispatch_event(&message);
+    socket.dispatch_event(&message).unwrap();
     assert_eq!(data.borrow().as_deref(), Some("hi"));
     assert_eq!(*closed.borrow(), None);
 
     let close: Event = js_sys::eval("new Event('close')").unwrap().unchecked_into();
-    socket.dispatch_event(&close);
+    socket.dispatch_event(&close).unwrap();
     assert_eq!(closed.borrow().as_deref(), Some("close"));
 
     let any = Closure::<dyn FnMut(Event)>::new(|_: Event| {});
-    socket.add_event_listener("open", any.as_ref().unchecked_ref());
+    socket
+        .add_event_listener("open", any.as_ref().unchecked_ref())
+        .unwrap();
 }
 
 // A map of unrelated values reads as their enum where its key is erased:
@@ -98,10 +103,10 @@ fn typed_listener_receives_its_event() {
 fn an_erased_lookup_of_unrelated_values_is_their_enum() {
     let js = "({ map: { retries: 3, label: 'x' }, get(k) { return this.map[k]; }, set(k, v) { this.map[k] = v; } })";
     let settings: Settings = js_sys::eval(js).unwrap().unchecked_into();
-    assert!(matches!(settings.get("retries"), SettingMapKind::F64(n) if n == 3.0));
-    assert!(matches!(settings.get("label"), SettingMapKind::String(s) if s == "x"));
-    settings.set("label", &"y".into());
-    assert!(matches!(settings.get("label"), SettingMapKind::String(s) if s == "y"));
-    settings.set("retries", &SettingMapKind::F64(4.0));
-    assert!(matches!(settings.get("retries"), SettingMapKind::F64(n) if n == 4.0));
+    assert!(matches!(settings.get("retries").unwrap(), SettingMapKind::F64(n) if n == 3.0));
+    assert!(matches!(settings.get("label").unwrap(), SettingMapKind::String(s) if s == "x"));
+    settings.set("label", &"y".into()).unwrap();
+    assert!(matches!(settings.get("label").unwrap(), SettingMapKind::String(s) if s == "y"));
+    settings.set("retries", &SettingMapKind::F64(4.0)).unwrap();
+    assert!(matches!(settings.get("retries").unwrap(), SettingMapKind::F64(n) if n == 4.0));
 }

@@ -15,14 +15,10 @@ pub mod dep {
         pub type Foo;
         #[wasm_bindgen(constructor, catch)]
         pub fn new() -> Result<Foo, JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn bar(this: &Foo);
-        #[wasm_bindgen(method, catch, js_name = "bar")]
-        pub fn try_bar(this: &Foo) -> Result<(), JsValue>;
-        # [wasm_bindgen (static_method_of = Foo)]
-        pub fn helper();
-        # [wasm_bindgen (static_method_of = Foo , catch , js_name = "helper")]
-        pub fn try_helper() -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn bar(this: &Foo) -> Result<(), JsValue>;
+        # [wasm_bindgen (static_method_of = Foo , catch)]
+        pub fn helper() -> Result<(), JsValue>;
     }
     pub mod foo {
         #[allow(unused_imports)]
@@ -36,13 +32,8 @@ pub mod dep {
     }
     #[wasm_bindgen(module = "dep")]
     extern "C" {
-        #[wasm_bindgen(js_name = "makeFoo")]
-        pub fn make_foo() -> Foo;
-    }
-    #[wasm_bindgen(module = "dep")]
-    extern "C" {
         #[wasm_bindgen(catch, js_name = "makeFoo")]
-        pub fn try_make_foo() -> Result<Foo, JsValue>;
+        pub fn make_foo() -> Result<Foo, JsValue>;
     }
     #[wasm_bindgen(module = "dep")]
     extern "C" {
@@ -76,19 +67,8 @@ pub mod main {
     use super::*;
     #[wasm_bindgen(module = "main")]
     extern "C" {
+        #[wasm_bindgen(catch)]
         pub fn take(
-            f: &super::dep::Foo,
-            a: &super::dep::Foo,
-            h: &super::dep::Holder,
-            d: &super::dep::Foo,
-            da: &super::dep::Foo,
-            m: super::dep::foo::Mode,
-        ) -> super::dep::Foo;
-    }
-    #[wasm_bindgen(module = "main")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "take")]
-        pub fn try_take(
             f: &super::dep::Foo,
             a: &super::dep::Foo,
             h: &super::dep::Holder,

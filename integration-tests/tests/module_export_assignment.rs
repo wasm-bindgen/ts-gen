@@ -14,18 +14,18 @@ use ts_gen_integration_tests::module_export_assignment::{
 // rather than through a `check` export the module does not have.
 #[wasm_bindgen_test]
 fn export_assigned_namespace_members_are_module_exports() {
-    assert!(strict_equal(&JsValue::from(1), &JsValue::from(1)));
-    assert!(!strict_equal(&JsValue::from(1), &JsValue::from(2)));
+    assert!(strict_equal(&JsValue::from(1), &JsValue::from(1)).unwrap());
+    assert!(!strict_equal(&JsValue::from(1), &JsValue::from(2)).unwrap());
     assert_eq!(version(), "1.0");
-    assert_eq!(nested::run(), "nested");
+    assert_eq!(nested::run().unwrap(), "nested");
 }
 
 // The assigned binding is the module's default export.
 #[wasm_bindgen_test]
 fn export_assigned_binding_is_the_default_export() {
-    check(&JsValue::TRUE);
+    check(&JsValue::TRUE).unwrap();
     let counter = Counter::new(1.0).unwrap();
-    counter.increment();
+    counter.increment().unwrap();
     assert_eq!(counter.value(), 2.0);
 }
 
@@ -33,7 +33,7 @@ fn export_assigned_binding_is_the_default_export() {
 // the module's exports rather than through a `SharedGreeter` global.
 #[wasm_bindgen_test]
 fn export_assigned_global_namespace_members_are_module_exports() {
-    assert_eq!(global::greet("a"), "hello a");
+    assert_eq!(global::greet("a").unwrap(), "hello a");
     let greeter = global::Greeter::new("hi").unwrap();
-    assert_eq!(greeter.greet("b"), "hi b");
+    assert_eq!(greeter.greet("b").unwrap(), "hi b");
 }

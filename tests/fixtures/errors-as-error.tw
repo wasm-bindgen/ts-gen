@@ -2,7 +2,7 @@
 ir 1;
 
 interface Foo {
-  /// Plain method — fallible variant uses the new default error type.
+  /// Plain method — fails with the new default error type.
   bar(x: f64): str throws;
   /// Async method — `Result<T, Error>` instead of `Result<T, JsValue>`.
   baz(): future<f64>;

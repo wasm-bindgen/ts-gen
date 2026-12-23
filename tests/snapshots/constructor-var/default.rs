@@ -9,10 +9,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type WebSocket;
-    #[wasm_bindgen(method)]
-    pub fn send(this: &WebSocket, data: &str);
-    #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send(this: &WebSocket, data: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn send(this: &WebSocket, data: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {

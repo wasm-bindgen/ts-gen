@@ -66,10 +66,8 @@ pub mod shapes {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Handle;
-        #[wasm_bindgen(method)]
-        pub fn close(this: &Handle);
-        #[wasm_bindgen(method, catch, js_name = "close")]
-        pub fn try_close(this: &Handle) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn close(this: &Handle) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,14 +88,10 @@ pub mod shapes {
         pub fn hours(this: &Span) -> f64;
         #[wasm_bindgen(method, getter)]
         pub fn unit(this: &Span) -> Unit;
-        #[wasm_bindgen(method)]
-        pub fn round(this: &Span, options: &RoundingOptions) -> Span;
-        #[wasm_bindgen(method, catch, js_name = "round")]
-        pub fn try_round(this: &Span, options: &RoundingOptions) -> Result<Span, JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn handle(this: &Span) -> Handle;
-        #[wasm_bindgen(method, catch, js_name = "handle")]
-        pub fn try_handle(this: &Span) -> Result<Handle, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn round(this: &Span, options: &RoundingOptions) -> Result<Span, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn handle(this: &Span) -> Result<Handle, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -157,33 +151,18 @@ pub mod shapes {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Shapes")]
-        pub fn pick(kind: f64) -> PickResult;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "pick", js_namespace = "Shapes")]
-        pub fn try_pick(kind: f64) -> Result<PickResult, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_name = "pickAny", js_namespace = "Shapes")]
-        pub fn pick_any(kind: f64) -> PickAnyResult;
+        #[wasm_bindgen(catch, js_namespace = "Shapes")]
+        pub fn pick(kind: f64) -> Result<PickResult, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickAny", js_namespace = "Shapes")]
-        pub fn try_pick_any(kind: f64) -> Result<PickAnyResult, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_name = "pickOrText", js_namespace = "Shapes")]
-        pub fn pick_or_text(kind: f64) -> PickOrTextResult;
+        pub fn pick_any(kind: f64) -> Result<PickAnyResult, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickOrText", js_namespace = "Shapes")]
-        pub fn try_pick_or_text(kind: f64) -> Result<PickOrTextResult, JsValue>;
+        pub fn pick_or_text(kind: f64) -> Result<PickOrTextResult, JsValue>;
     }
     #[doc = " What `pick` returns."]
     #[wasm_bindgen(private, fallback)]

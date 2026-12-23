@@ -13,34 +13,24 @@ extern "C" {
     pub fn new() -> Result<Headers, crate::Error>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_init(init: &Object<JsString>) -> Result<Headers, crate::Error>;
-    #[doc = " Sync method — `Result<Nullable<String>, crate::Error>`, no `try_get`."]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Headers, name: &str) -> Option<String>;
-    #[doc = " Sync method — `Result<Nullable<String>, crate::Error>`, no `try_get`."]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Headers, name: &str) -> Result<Option<String>, crate::Error>;
+    #[doc = " Sync method — `Result<Nullable<String>, crate::Error>`."]
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Headers, name: &str) -> Result<Option<String>, crate::Error>;
     #[doc = " Sync void method with a typed throws — `Result<(), TypeError>`."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — on an invalid header name"]
-    #[wasm_bindgen(method)]
-    pub fn set(this: &Headers, name: &str, value: &str);
-    #[doc = " Sync void method with a typed throws — `Result<(), TypeError>`."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError` — on an invalid header name"]
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &Headers, name: &str, value: &str) -> Result<(), TypeError>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &Headers, name: &str, value: &str) -> Result<(), TypeError>;
     #[doc = " Declared infallible — plain `bool`."]
     #[wasm_bindgen(method)]
     pub fn has(this: &Headers, name: &str) -> bool;
-    #[doc = " Async — unchanged: already a single `Result` form."]
+    #[doc = " Async — a single `Result` form too."]
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &Headers) -> Result<String, crate::Error>;
-    #[doc = " Async — unchanged: already a single `Result` form."]
-    #[wasm_bindgen(method, js_name = "text")]
+    #[doc = " Async — a single `Result` form too."]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Headers) -> Promise<JsString, crate::Error>;
     #[doc = " Getter — infallible by default."]
     #[wasm_bindgen(method, getter)]
@@ -59,11 +49,8 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Headers, val: &str);
     #[doc = " Static method — same rule as instance methods."]
-    # [wasm_bindgen (static_method_of = Headers)]
-    pub fn parse(raw: &str) -> Headers;
-    #[doc = " Static method — same rule as instance methods."]
-    # [wasm_bindgen (static_method_of = Headers , catch , js_name = "parse")]
-    pub fn try_parse(raw: &str) -> Result<Headers, crate::Error>;
+    # [wasm_bindgen (static_method_of = Headers , catch)]
+    pub fn parse(raw: &str) -> Result<Headers, crate::Error>;
     #[doc = " Static getter with a typed throws."]
     #[doc = ""]
     #[doc = " ## Errors"]
@@ -75,13 +62,8 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " Free function — `Result<f64, crate::Error>`."]
-    pub fn compute(x: f64) -> f64;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " Free function — `Result<f64, crate::Error>`."]
-    #[wasm_bindgen(catch, js_name = "compute")]
-    pub fn try_compute(x: f64) -> Result<f64, crate::Error>;
+    #[wasm_bindgen(catch)]
+    pub fn compute(x: f64) -> Result<f64, crate::Error>;
 }
 #[wasm_bindgen]
 extern "C" {

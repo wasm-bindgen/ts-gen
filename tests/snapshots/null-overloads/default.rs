@@ -12,26 +12,14 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn p1(a: &A);
+    #[wasm_bindgen(catch)]
+    pub fn p1(a: &A) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "p1")]
-    pub fn try_p1(a: &A) -> Result<(), JsValue>;
+    fn __p1_with_null(a: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "p1")]
-    fn __p1_with_null(a: &::wasm_bindgen::JsValue);
-}
-pub fn p1_with_null() {
+pub fn p1_with_null() -> Result<(), JsValue> {
     __p1_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "p1")]
-    fn __try_p1_with_null(a: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_p1_with_null() -> Result<(), JsValue> {
-    __try_p1_with_null(&::wasm_bindgen::JsValue::NULL)
 }

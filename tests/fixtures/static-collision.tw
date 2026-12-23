@@ -17,7 +17,7 @@ interface ResponseInit {
   set status(value: f64);
 }
 
-class Counter {
-  count(): f64 throws;
-  try_count(): f64 throws;
+class Loader {
+  load(): future<f64>;
+  load_promise(): f64 throws;
 }

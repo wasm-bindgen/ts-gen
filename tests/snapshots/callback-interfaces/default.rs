@@ -9,10 +9,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ListenerObject;
-    #[wasm_bindgen(method, js_name = "handleEvent")]
-    pub fn handle_event(this: &ListenerObject, event: &TickEvent);
     #[wasm_bindgen(method, catch, js_name = "handleEvent")]
-    pub fn try_handle_event(this: &ListenerObject, event: &TickEvent) -> Result<(), JsValue>;
+    pub fn handle_event(this: &ListenerObject, event: &TickEvent) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {
@@ -77,10 +75,8 @@ extern "C" {
     pub type Ticker;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Ticker, JsValue>;
-    #[wasm_bindgen(method, js_name = "requestFrame")]
-    pub fn request_frame(this: &Ticker, callback: &Function<fn(Number) -> Undefined>) -> f64;
     #[wasm_bindgen(method, catch, js_name = "requestFrame")]
-    pub fn try_request_frame(
+    pub fn request_frame(
         this: &Ticker,
         callback: &Function<fn(Number) -> Undefined>,
     ) -> Result<f64, JsValue>;
@@ -90,47 +86,28 @@ extern "C" {
     pub fn set_onframe(this: &Ticker, val: &Function<fn(Number) -> Undefined>);
     #[wasm_bindgen(method, setter, js_name = "onframe")]
     fn __set_onframe_with_null(this: &Ticker, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, js_name = "addListener")]
-    pub fn add_listener(this: &Ticker, listener: &Function<fn(TickEvent) -> Undefined>);
     #[wasm_bindgen(method, catch, js_name = "addListener")]
-    pub fn try_add_listener(
+    pub fn add_listener(
         this: &Ticker,
         listener: &Function<fn(TickEvent) -> Undefined>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "addListener")]
-    pub fn add_listener_with_listener_object(this: &Ticker, listener: &ListenerObject);
     #[wasm_bindgen(method, catch, js_name = "addListener")]
-    pub fn try_add_listener_with_listener_object(
+    pub fn add_listener_with_listener_object(
         this: &Ticker,
         listener: &ListenerObject,
     ) -> Result<(), JsValue>;
     #[doc = " Read back, a function is told from an object."]
-    #[wasm_bindgen(method)]
-    pub fn listener(this: &Ticker, index: f64) -> TickerListenerResult;
-    #[doc = " Read back, a function is told from an object."]
-    #[wasm_bindgen(method, catch, js_name = "listener")]
-    pub fn try_listener(this: &Ticker, index: f64) -> Result<TickerListenerResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn log(this: &Ticker, logger: &Function);
-    #[wasm_bindgen(method, catch, js_name = "log")]
-    pub fn try_log(this: &Ticker, logger: &Function) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn probe(this: &Ticker, probe: &Function, value: &JsValue) -> JsValue;
-    #[wasm_bindgen(method, catch, js_name = "probe")]
-    pub fn try_probe(this: &Ticker, probe: &Function, value: &JsValue) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn finish(this: &Ticker, done: &Function<fn(Number) -> Undefined>);
-    #[wasm_bindgen(method, catch, js_name = "finish")]
-    pub fn try_finish(
-        this: &Ticker,
-        done: &Function<fn(Number) -> Undefined>,
-    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn listener(this: &Ticker, index: f64) -> Result<TickerListenerResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn log(this: &Ticker, logger: &Function) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn probe(this: &Ticker, probe: &Function, value: &JsValue) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn finish(this: &Ticker, done: &Function<fn(Number) -> Undefined>) -> Result<(), JsValue>;
     #[doc = " Runs what is registered, and returns the count of ticks."]
-    #[wasm_bindgen(method)]
-    pub fn tick(this: &Ticker, time: f64) -> f64;
-    #[doc = " Runs what is registered, and returns the count of ticks."]
-    #[wasm_bindgen(method, catch, js_name = "tick")]
-    pub fn try_tick(this: &Ticker, time: f64) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn tick(this: &Ticker, time: f64) -> Result<f64, JsValue>;
 }
 impl Ticker {
     pub fn set_onframe_with_null(&self) {
@@ -139,16 +116,8 @@ impl Ticker {
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn fold(
-        #[wasm_bindgen(slice = "array")] items: &[f64],
-        reducer: &Function<fn(JsString, Number) -> JsString>,
-        initial: &str,
-    ) -> String;
-}
-#[wasm_bindgen(module = "callback-interfaces")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fold")]
-    pub fn try_fold(
         #[wasm_bindgen(slice = "array")] items: &[f64],
         reducer: &Function<fn(JsString, Number) -> JsString>,
         initial: &str,
@@ -156,41 +125,24 @@ extern "C" {
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {
-    pub fn labelled() -> Labelled;
+    #[wasm_bindgen(catch)]
+    pub fn labelled() -> Result<Labelled, JsValue>;
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "labelled")]
-    pub fn try_labelled() -> Result<Labelled, JsValue>;
-}
-#[wasm_bindgen(module = "callback-interfaces")]
-extern "C" {
-    pub fn tagged(tag: &str) -> Tagged;
-}
-#[wasm_bindgen(module = "callback-interfaces")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "tagged")]
-    pub fn try_tagged(tag: &str) -> Result<Tagged, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn tagged(tag: &str) -> Result<Tagged, JsValue>;
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {
     #[doc = " An object that counts the events it handles."]
-    pub fn counter() -> ListenerObject;
+    #[wasm_bindgen(catch)]
+    pub fn counter() -> Result<ListenerObject, JsValue>;
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {
-    #[doc = " An object that counts the events it handles."]
-    #[wasm_bindgen(catch, js_name = "counter")]
-    pub fn try_counter() -> Result<ListenerObject, JsValue>;
-}
-#[wasm_bindgen(module = "callback-interfaces")]
-extern "C" {
-    pub fn counted(counter: &ListenerObject) -> f64;
-}
-#[wasm_bindgen(module = "callback-interfaces")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "counted")]
-    pub fn try_counted(counter: &ListenerObject) -> Result<f64, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn counted(counter: &ListenerObject) -> Result<f64, JsValue>;
 }
 #[doc = " Called with the time of a frame."]
 #[allow(dead_code)]

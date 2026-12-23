@@ -1053,8 +1053,7 @@ pub(crate) fn handed(dts: &str) -> Result<Ir, Failure> {
 }
 
 /// The Rust of `ir`, which `dts` lowers to, by default or with
-/// `--experimental-generic-mono --fallible`, and with `--cargo-features`
-/// if `gates`.
+/// `--experimental-generic-mono`, and with `--cargo-features` if `gates`.
 pub(crate) fn generate_from(
     ir: Ir,
     dts: &str,
@@ -1063,7 +1062,6 @@ pub(crate) fn generate_from(
 ) -> Result<Generated, Failure> {
     let options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(mono)
-        .fallible(mono)
         .features(gates);
     let made = ts_gen_wasm_bindgen::generate(ir, None, |_| {}, &options);
     let made = made.map_err(|e| fails(e, dts))?;
@@ -1075,15 +1073,14 @@ pub(crate) fn generate_from(
 }
 
 /// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it from the IR
-/// `ts-gen` hands it, by default or with `--experimental-generic-mono
-/// --fallible`.
+/// `ts-gen` hands it, by default or with `--experimental-generic-mono`.
 fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
     generate_from(handed(dts)?, dts, mono, false)
 }
 
 pub(crate) fn config(mono: bool) -> &'static str {
     match mono {
-        true => "--experimental-generic-mono --fallible",
+        true => "--experimental-generic-mono",
         false => "by default",
     }
 }

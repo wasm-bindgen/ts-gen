@@ -12,32 +12,32 @@ async fn nested_array_signatures_compile(
     callback: &Function<fn(Array<Array<JsString>>) -> Undefined>,
 ) {
     let _: Vec<Array<JsString>> = grid.rows().await.unwrap();
-    grid.put_rows(&[Array::<Number>::new_typed()]);
-    let _: Vec<String> = grid.names();
+    grid.put_rows(&[Array::<Number>::new_typed()]).unwrap();
+    let _: Vec<String> = grid.names().unwrap();
     let tags: Vec<Array<Boolean>> = grid.tags();
     grid.set_tags(&tags);
 
-    let deep_rows: Vec<Array<Array<JsString>>> = deep();
-    put_deep(&deep_rows);
+    let deep_rows: Vec<Array<Array<JsString>>> = deep().unwrap();
+    put_deep(&deep_rows).unwrap();
 
-    let rows: Vec<Array<JsString>> = readonly_rows(&[]);
-    let _: Vec<Array<JsString>> = generic_rows(&rows);
-    let _: Vec<Row> = alias_rows(&rows);
-    let _: Option<Vec<Array<JsString>>> = maybe_rows(&rows);
-    let _: Option<Vec<Array<JsString>>> = maybe_rows_with_null();
-    for_each_row(callback);
+    let rows: Vec<Array<JsString>> = readonly_rows(&[]).unwrap();
+    let _: Vec<Array<JsString>> = generic_rows(&rows).unwrap();
+    let _: Vec<Row> = alias_rows(&rows).unwrap();
+    let _: Option<Vec<Array<JsString>>> = maybe_rows(&rows).unwrap();
+    let _: Option<Vec<Array<JsString>>> = maybe_rows_with_null().unwrap();
+    for_each_row(callback).unwrap();
 
-    let strings: Vec<JsNullable<JsString>> = nullable_strings(&[]);
-    let _ = nullable_strings(&strings);
-    let nullable: Vec<JsNullable<Array<JsString>>> = nullable_rows(&[]);
-    let _ = nullable_rows(&nullable);
+    let strings: Vec<JsNullable<JsString>> = nullable_strings(&[]).unwrap();
+    let _ = nullable_strings(&strings).unwrap();
+    let nullable: Vec<JsNullable<Array<JsString>>> = nullable_rows(&[]).unwrap();
+    let _ = nullable_rows(&nullable).unwrap();
 
-    let bools: Vec<bool> = flags(&[]);
-    let _ = flags(&bools);
-    let _: Vec<String> = ids(&["a".to_string()]);
-    let _: Vec<String> = modes(&["a".to_string()]);
-    let _: Vec<f64> = counts(&[1.0]);
-    let big: Vec<BigInt> = bigints(&[]);
-    let _ = bigints(&big);
-    let _: Vec<Grid> = grids(&[grid.clone()]);
+    let bools: Vec<bool> = flags(&[]).unwrap();
+    let _ = flags(&bools).unwrap();
+    let _: Vec<String> = ids(&["a".to_string()]).unwrap();
+    let _: Vec<String> = modes(&["a".to_string()]).unwrap();
+    let _: Vec<f64> = counts(&[1.0]).unwrap();
+    let big: Vec<BigInt> = bigints(&[]).unwrap();
+    let _ = bigints(&big).unwrap();
+    let _: Vec<Grid> = grids(&[grid.clone()]).unwrap();
 }

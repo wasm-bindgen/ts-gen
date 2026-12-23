@@ -7,18 +7,12 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "fallible")]
 extern "C" {
     #[doc = " Throws when `n` is negative."]
-    #[wasm_bindgen(js_name = "checkedSqrt")]
-    pub fn checked_sqrt(n: f64) -> f64;
-}
-#[wasm_bindgen(module = "fallible")]
-extern "C" {
-    #[doc = " Throws when `n` is negative."]
     #[wasm_bindgen(catch, js_name = "checkedSqrt")]
-    pub fn try_checked_sqrt(n: f64) -> Result<f64, JsValue>;
+    pub fn checked_sqrt(n: f64) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "fallible")]
 extern "C" {
-    #[doc = " Pure arithmetic — stays a plain `f64` return under `--fallible`."]
+    #[doc = " Pure arithmetic — a plain `f64` return."]
     pub fn double(n: f64) -> f64;
 }
 #[wasm_bindgen(module = "fallible")]
@@ -26,16 +20,8 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError` — when `n` is out of range"]
-    #[wasm_bindgen(js_name = "clampIndex")]
-    pub fn clamp_index(n: f64, len: f64) -> f64;
-}
-#[wasm_bindgen(module = "fallible")]
-extern "C" {
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError` — when `n` is out of range"]
     #[wasm_bindgen(catch, js_name = "clampIndex")]
-    pub fn try_clamp_index(n: f64, len: f64) -> Result<f64, RangeError>;
+    pub fn clamp_index(n: f64, len: f64) -> Result<f64, RangeError>;
 }
 #[wasm_bindgen(module = "fallible")]
 extern "C" {
@@ -44,7 +30,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "fallible")]
 extern "C" {
-    #[wasm_bindgen(js_name = "parseLater")]
+    #[wasm_bindgen(catch, js_name = "parseLater")]
     pub fn parse_later_promise(s: &str) -> Promise<Number>;
 }
 #[wasm_bindgen(module = "fallible")]
@@ -55,17 +41,11 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new(start: f64) -> Result<Counter, JsValue>;
     #[doc = " Throws when the counter would overflow `max`."]
-    #[wasm_bindgen(method)]
-    pub fn increment(this: &Counter) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn increment(this: &Counter) -> Result<f64, JsValue>;
     #[doc = " Throws when the counter would overflow `max`."]
     #[wasm_bindgen(method, catch, js_name = "increment")]
-    pub fn try_increment(this: &Counter) -> Result<f64, JsValue>;
-    #[doc = " Throws when the counter would overflow `max`."]
-    #[wasm_bindgen(method, js_name = "increment")]
-    pub fn increment_with_by(this: &Counter, by: f64) -> f64;
-    #[doc = " Throws when the counter would overflow `max`."]
-    #[wasm_bindgen(method, catch, js_name = "increment")]
-    pub fn try_increment_with_by(this: &Counter, by: f64) -> Result<f64, JsValue>;
+    pub fn increment_with_by(this: &Counter, by: f64) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn value(this: &Counter) -> f64;
     #[wasm_bindgen(method, getter)]

@@ -4,7 +4,7 @@ ir 1;
 class Headers {
   new() throws;
   new(init: Record<Str>) throws;
-  /// Sync method — `Result<Nullable<String>, crate::Error>`, no `try_get`.
+  /// Sync method — `Result<Nullable<String>, crate::Error>`.
   get(name: str): str! throws;
   /// Sync void method with a typed throws — `Result<(), TypeError>`.
   ///
@@ -14,7 +14,7 @@ class Headers {
   set(name: str, value: str) throws TypeErr;
   /// Declared infallible — plain `bool`.
   has(name: str): bool;
-  /// Async — unchanged: already a single `Result` form.
+  /// Async — a single `Result` form too.
   text(): future<str>;
   /// Getter — infallible by default.
   get size(): f64;

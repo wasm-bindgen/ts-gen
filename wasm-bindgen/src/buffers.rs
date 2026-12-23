@@ -662,20 +662,16 @@ mod tests {
 
     #[test]
     fn a_buffer_result_is_read_as_its_bytes_beside_the_handle() {
-        let ir = "ir 1;\nclass Kv { read(key: str): buffer? throws; get all(): buffer; }";
+        let ir = "ir 1;\nclass Kv { read(key: str): buffer? throws; peek(key: str): buffer?; get all(): buffer; }";
         let out = rust(ir, &GenerateOptions::new());
         has(
             &out,
             "pub enum Buffer { ArrayBuffer(ArrayBuffer), Uint8Array(Uint8Array), }",
         );
-        has(&out, "#[wasm_bindgen(method, js_name = \"read\")] pub fn read_js_buffer(this: &Kv, key: &str) -> Option<Buffer>;");
-        has(&out, "#[wasm_bindgen(method, js_name = \"read\")] fn __read(this: &Kv, key: &str) -> Option<JsValue>;");
-        has(&out, "pub fn read(&self, key: &str) -> Option<Vec<u8>> { let v = self.__read(key); v.map(|v| __ts_gen_buffer_bytes(&v)) }");
-        has(
-            &out,
-            "pub fn try_read(&self, key: &str) -> Result<Option<Vec<u8>>, JsValue> {",
-        );
-        has(&out, ".map(|v| v.map(|v| __ts_gen_buffer_bytes(&v)))");
+        has(&out, "#[wasm_bindgen(method, catch, js_name = \"read\")] pub fn read_js_buffer(this: &Kv, key: &str) -> Result<Option<Buffer>, JsValue>;");
+        has(&out, "#[wasm_bindgen(method, catch, js_name = \"read\")] fn __read(this: &Kv, key: &str) -> Result<Option<JsValue>, JsValue>;");
+        has(&out, "pub fn read(&self, key: &str) -> Result<Option<Vec<u8>>, JsValue> { self.__read(key) .map(|v| v.map(|v| __ts_gen_buffer_bytes(&v))) }");
+        has(&out, "pub fn peek(&self, key: &str) -> Option<Vec<u8>> { let v = self.__peek(key); v.map(|v| __ts_gen_buffer_bytes(&v)) }");
         has(
             &out,
             "#[wasm_bindgen(method, getter, js_name = \"all\")] fn __all(this: &Kv) -> JsValue;",

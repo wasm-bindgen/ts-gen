@@ -12,30 +12,18 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn k(cb: &Function<fn(JsOption<A>) -> Undefined>);
+    #[wasm_bindgen(catch)]
+    pub fn k(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "k")]
-    pub fn try_k(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn k2(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn k2(cb: &Function<fn(JsOption<A>) -> Undefined>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "k2")]
-    pub fn try_k2(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn a(x: &[JsOption<JsString>]);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "a")]
-    pub fn try_a(x: &[JsOption<JsString>]) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn a(x: &[JsOption<JsString>]) -> Result<(), JsValue>;
 }
 #[allow(dead_code)]
 pub type Cb = Function<fn(JsOption<A>) -> Undefined>;

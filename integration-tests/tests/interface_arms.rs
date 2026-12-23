@@ -127,7 +127,7 @@ fn install() -> Depot {
         globalThis.depot = () => depot;",
     )
     .unwrap();
-    depot()
+    depot().unwrap()
 }
 
 fn parcel(read: Option<DepotGetResult>) -> String {
@@ -136,7 +136,12 @@ fn parcel(read: Option<DepotGetResult>) -> String {
             // The interface's own members, and its class's through `Deref`.
             assert!(!body.body_used());
             assert_eq!(body.range(), None);
-            format!("body:{}:{}:{}", body.key(), body.body(), body.text())
+            format!(
+                "body:{}:{}:{}",
+                body.key(),
+                body.body(),
+                body.text().unwrap()
+            )
         }
         Some(DepotGetResult::Parcel(parcel)) => format!("parcel:{}", parcel.key()),
         None => "none".into(),
@@ -147,15 +152,11 @@ fn parcel(read: Option<DepotGetResult>) -> String {
 fn a_body_is_the_interface_and_a_plain_object_its_class() {
     let depot = install();
     assert_eq!(
-        parcel(depot.get("body-1")),
+        parcel(depot.get("body-1").unwrap()),
         "body:body-1:body of body-1:body of body-1"
     );
-    assert_eq!(parcel(depot.get("plain")), "parcel:plain");
-    assert_eq!(parcel(depot.get("none")), "none");
-    assert_eq!(
-        parcel(depot.try_get("body-2").unwrap()),
-        "body:body-2:body of body-2:body of body-2"
-    );
+    assert_eq!(parcel(depot.get("plain").unwrap()), "parcel:plain");
+    assert_eq!(parcel(depot.get("none").unwrap()), "none");
 }
 
 // `Parcel | ParcelBody` is tested as `ParcelBody | Parcel` is.
@@ -163,16 +164,20 @@ fn a_body_is_the_interface_and_a_plain_object_its_class() {
 fn the_interface_is_tested_first_however_the_union_is_written() {
     let depot = install();
     assert!(
-        matches!(depot.head("body"), DepotHeadResult::ParcelBody(b) if b.body() == "body of body")
+        matches!(depot.head("body").unwrap(), DepotHeadResult::ParcelBody(b) if b.body() == "body of body")
     );
-    assert!(matches!(depot.head("plain"), DepotHeadResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.head("plain").unwrap(), DepotHeadResult::Parcel(p) if p.key() == "plain")
+    );
 }
 
 #[wasm_bindgen_test]
 async fn an_awaited_value_is_told_apart_too() {
     let depot = install();
     let body = depot.fetch("body").await.unwrap();
-    assert!(matches!(body, Some(DepotFetchResult::ParcelBody(b)) if b.text() == "body of body"));
+    assert!(
+        matches!(body, Some(DepotFetchResult::ParcelBody(b)) if b.text().unwrap() == "body of body")
+    );
     let plain = depot.fetch("plain").await.unwrap();
     assert!(matches!(plain, Some(DepotFetchResult::Parcel(p)) if p.key() == "plain"));
     assert!(depot.fetch("none").await.unwrap().is_none());
@@ -181,9 +186,12 @@ async fn an_awaited_value_is_told_apart_too() {
 #[wasm_bindgen_test]
 fn a_primitive_arm_stands_beside_the_two() {
     let depot = install();
-    assert!(matches!(depot.find("text"), DepotFindResult::String(s) if s == "a string"));
-    assert!(matches!(depot.find("body"), DepotFindResult::ParcelBody(_)));
-    assert!(matches!(depot.find("plain"), DepotFindResult::Parcel(p) if p.size() == 5.0));
+    assert!(matches!(depot.find("text").unwrap(), DepotFindResult::String(s) if s == "a string"));
+    assert!(matches!(
+        depot.find("body").unwrap(),
+        DepotFindResult::ParcelBody(_)
+    ));
+    assert!(matches!(depot.find("plain").unwrap(), DepotFindResult::Parcel(p) if p.size() == 5.0));
 }
 
 // As `R2Bucket#get` reads an `R2ObjectBody` and an `R2Object`: the one
@@ -194,7 +202,7 @@ async fn an_interface_is_told_from_the_interface_it_extends() {
     let body = depot.load("body").await.unwrap();
     assert!(matches!(
         body,
-        Some(DepotLoadResult::PalletBody(b)) if b.text() == "body of body" && b.key() == "body"
+        Some(DepotLoadResult::PalletBody(b)) if b.text().unwrap() == "body of body" && b.key() == "body"
     ));
     let plain = depot.load("plain").await.unwrap();
     assert!(matches!(plain, Some(DepotLoadResult::Pallet(p)) if p.size() == 5.0));
@@ -206,10 +214,12 @@ async fn an_interface_is_told_from_the_interface_it_extends() {
 fn the_interface_that_adds_is_tested_first_however_the_union_is_written() {
     let depot = install();
     assert!(
-        matches!(depot.peek("body"), DepotPeekResult::PalletBody(b) if b.body() == "body of body")
+        matches!(depot.peek("body").unwrap(), DepotPeekResult::PalletBody(b) if b.body() == "body of body")
     );
-    assert!(matches!(depot.peek("plain"), DepotPeekResult::Pallet(p) if p.key() == "plain"));
-    let body: JsValue = match depot.peek("body") {
+    assert!(
+        matches!(depot.peek("plain").unwrap(), DepotPeekResult::Pallet(p) if p.key() == "plain")
+    );
+    let body: JsValue = match depot.peek("body").unwrap() {
         DepotPeekResult::PalletBody(body) => body.into(),
         DepotPeekResult::Pallet(_) => panic!("expected the interface that adds"),
     };
@@ -224,11 +234,11 @@ fn the_interface_that_adds_is_tested_first_however_the_union_is_written() {
 #[wasm_bindgen_test]
 fn a_cast_tests_for_the_properties() {
     let depot = install();
-    let body: JsValue = match depot.head("body") {
+    let body: JsValue = match depot.head("body").unwrap() {
         DepotHeadResult::ParcelBody(body) => body.into(),
         DepotHeadResult::Parcel(_) => panic!("expected the interface"),
     };
-    let plain: JsValue = match depot.head("plain") {
+    let plain: JsValue = match depot.head("plain").unwrap() {
         DepotHeadResult::Parcel(parcel) => parcel.into(),
         DepotHeadResult::ParcelBody(_) => panic!("expected the class"),
     };
@@ -251,12 +261,22 @@ fn a_cast_tests_for_the_properties() {
 #[wasm_bindgen_test]
 fn a_literal_property_tells_interfaces_apart() {
     let depot = install();
-    assert!(matches!(depot.track("sent"), DepotTrackResult::Sent(s) if s.at() == 4.0));
-    assert!(matches!(depot.track("lost"), DepotTrackResult::Lost(l) if l.reason() == "rain"));
-    assert!(matches!(depot.trace("sent"), DepotTraceResult::Sent(_)));
-    assert!(matches!(depot.trace("lost"), DepotTraceResult::Lost(_)));
-    assert!(matches!(depot.trace("count"), DepotTraceResult::F64(n) if n == 7.0));
-    assert!(matches!(depot.trace("plain"), DepotTraceResult::Parcel(p) if p.key() == "plain"));
+    assert!(matches!(depot.track("sent").unwrap(), DepotTrackResult::Sent(s) if s.at() == 4.0));
+    assert!(
+        matches!(depot.track("lost").unwrap(), DepotTrackResult::Lost(l) if l.reason() == "rain")
+    );
+    assert!(matches!(
+        depot.trace("sent").unwrap(),
+        DepotTraceResult::Sent(_)
+    ));
+    assert!(matches!(
+        depot.trace("lost").unwrap(),
+        DepotTraceResult::Lost(_)
+    ));
+    assert!(matches!(depot.trace("count").unwrap(), DepotTraceResult::F64(n) if n == 7.0));
+    assert!(
+        matches!(depot.trace("plain").unwrap(), DepotTraceResult::Parcel(p) if p.key() == "plain")
+    );
 }
 
 // A tag that no arm's interface declares is none of them: the enum's
@@ -273,10 +293,7 @@ fn an_unknown_tag_fails_the_read() {
         DepotTrackResult::try_from_js_value(lost),
         Ok(DepotTrackResult::Lost(_))
     ));
-    assert!(matches!(
-        depot.try_track("sent"),
-        Ok(DepotTrackResult::Sent(_))
-    ));
+    assert!(matches!(depot.track("sent"), Ok(DepotTrackResult::Sent(_))));
 }
 
 // A `Reply` has a `body` and a `bodyUsed`, as a `Response` does beside an
@@ -285,9 +302,11 @@ fn an_unknown_tag_fails_the_read() {
 #[wasm_bindgen_test]
 fn an_object_of_another_class_with_the_properties_is_its_class() {
     let depot = install();
-    assert!(matches!(depot.reply("reply"), DepotReplyResult::Reply(r) if r.status() == 200.0));
     assert!(
-        matches!(depot.reply("body"), DepotReplyResult::ParcelBody(b) if b.body() == "body of body")
+        matches!(depot.reply("reply").unwrap(), DepotReplyResult::Reply(r) if r.status() == 200.0)
+    );
+    assert!(
+        matches!(depot.reply("body").unwrap(), DepotReplyResult::ParcelBody(b) if b.body() == "body of body")
     );
 }
 
@@ -297,31 +316,44 @@ fn an_object_of_another_class_with_the_properties_is_its_class() {
 #[wasm_bindgen_test]
 async fn an_array_a_function_a_promise_and_bytes_are_read_ahead_of_the_interface() {
     let depot = install();
-    assert!(matches!(depot.row("list"), DepotRowResult::VecOfString(v) if v == ["a", "b"]));
-    assert!(matches!(depot.row("row"), DepotRowResult::ParcelRow(r) if r.length() == 2.0));
-    assert!(matches!(depot.call("call"), DepotCallResult::Function(_)));
-    assert!(matches!(depot.call("named"), DepotCallResult::ParcelCall(c) if c.name() == "named"));
-    match depot.later("later") {
+    assert!(
+        matches!(depot.row("list").unwrap(), DepotRowResult::VecOfString(v) if v == ["a", "b"])
+    );
+    assert!(matches!(depot.row("row").unwrap(), DepotRowResult::ParcelRow(r) if r.length() == 2.0));
+    assert!(matches!(
+        depot.call("call").unwrap(),
+        DepotCallResult::Function(_)
+    ));
+    assert!(
+        matches!(depot.call("named").unwrap(), DepotCallResult::ParcelCall(c) if c.name() == "named")
+    );
+    match depot.later("later").unwrap() {
         DepotLaterResult::Promise(p) => {
             let late = wasm_bindgen_futures::JsFuture::from(p).await.unwrap();
             assert_eq!(late.as_string().as_deref(), Some("late"));
         }
         DepotLaterResult::ParcelLater(_) => panic!("expected the promise"),
     }
-    assert!(matches!(depot.later("soon"), DepotLaterResult::ParcelLater(l) if l.then() == 3.0));
-    assert!(matches!(depot.bytes("bytes"), DepotBytesResult::Uint8Array(b) if b.length() == 3));
     assert!(
-        matches!(depot.bytes("sized"), DepotBytesResult::ParcelBytes(b) if b.byte_length() == 5.0)
+        matches!(depot.later("soon").unwrap(), DepotLaterResult::ParcelLater(l) if l.then() == 3.0)
+    );
+    assert!(
+        matches!(depot.bytes("bytes").unwrap(), DepotBytesResult::Uint8Array(b) if b.length() == 3)
+    );
+    assert!(
+        matches!(depot.bytes("sized").unwrap(), DepotBytesResult::ParcelBytes(b) if b.byte_length() == 5.0)
     );
     // And the interface is still read ahead of the class it extends.
     assert!(
-        matches!(depot.buffer("buffer"), DepotBufferResult::ArrayBuffer(b) if b.byte_length() == 4)
+        matches!(depot.buffer("buffer").unwrap(), DepotBufferResult::ArrayBuffer(b) if b.byte_length() == 4)
     );
     assert!(matches!(
-        depot.buffer("sized"),
+        depot.buffer("sized").unwrap(),
         DepotBufferResult::ParcelBytes(_)
     ));
-    assert!(matches!(depot.buffer("plain"), DepotBufferResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.buffer("plain").unwrap(), DepotBufferResult::Parcel(p) if p.key() == "plain")
+    );
 }
 
 // An `Error` arm takes every `ParcelError`, so the subclass is read ahead
@@ -330,10 +362,14 @@ async fn an_array_a_function_a_promise_and_bytes_are_read_ahead_of_the_interface
 fn a_subclass_is_read_ahead_of_the_class_it_extends() {
     let depot = install();
     assert!(
-        matches!(depot.failed("denied"), DepotFailedResult::ParcelDenied(d) if d.code() == 7.0)
+        matches!(depot.failed("denied").unwrap(), DepotFailedResult::ParcelDenied(d) if d.code() == 7.0)
     );
-    assert!(matches!(depot.failed("parcel"), DepotFailedResult::ParcelError(e) if e.code() == 7.0));
-    assert!(matches!(depot.failed("plain"), DepotFailedResult::Error(e) if e.message() == "plain"));
+    assert!(
+        matches!(depot.failed("parcel").unwrap(), DepotFailedResult::ParcelError(e) if e.code() == 7.0)
+    );
+    assert!(
+        matches!(depot.failed("plain").unwrap(), DepotFailedResult::Error(e) if e.message() == "plain")
+    );
 }
 
 // Each `ParcelSigned` is a `Parcel`, though its test names only its
@@ -342,9 +378,11 @@ fn a_subclass_is_read_ahead_of_the_class_it_extends() {
 fn an_interface_told_by_a_literal_is_read_ahead_of_the_class_it_extends() {
     let depot = install();
     assert!(
-        matches!(depot.signed("signed"), DepotSignedResult::ParcelSigned(s) if s.key() == "signed")
+        matches!(depot.signed("signed").unwrap(), DepotSignedResult::ParcelSigned(s) if s.key() == "signed")
     );
-    assert!(matches!(depot.signed("plain"), DepotSignedResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.signed("plain").unwrap(), DepotSignedResult::Parcel(p) if p.key() == "plain")
+    );
 }
 
 // `ParcelSent` extends the class and an interface told by its `status`,
@@ -354,12 +392,14 @@ fn an_interface_told_by_a_literal_is_read_ahead_of_the_class_it_extends() {
 fn an_interface_over_a_class_and_a_tested_interface_is_told_by_the_interface() {
     let depot = install();
     assert!(
-        matches!(depot.stamped("stamped"), DepotStampedResult::ParcelStamped(s) if s.stamp() == "paid")
+        matches!(depot.stamped("stamped").unwrap(), DepotStampedResult::ParcelStamped(s) if s.stamp() == "paid")
     );
     assert!(
-        matches!(depot.stamped("sent"), DepotStampedResult::ParcelSent(s) if s.key() == "sent")
+        matches!(depot.stamped("sent").unwrap(), DepotStampedResult::ParcelSent(s) if s.key() == "sent")
     );
-    assert!(matches!(depot.stamped("plain"), DepotStampedResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.stamped("plain").unwrap(), DepotStampedResult::Parcel(p) if p.key() == "plain")
+    );
 }
 
 // A buffer and a view have a `byteLength` too and are read ahead of the
@@ -369,40 +409,55 @@ fn an_interface_over_a_class_and_a_tested_interface_is_told_by_the_interface() {
 fn a_buffer_the_interface_and_its_class_are_each_read_however_they_are_written() {
     let depot = install();
     assert!(
-        matches!(depot.view("buffer"), DepotViewResult::ArrayBuffer(b) if b.byte_length() == 4)
+        matches!(depot.view("buffer").unwrap(), DepotViewResult::ArrayBuffer(b) if b.byte_length() == 4)
     );
-    assert!(matches!(depot.view("view"), DepotViewResult::Uint8Array(b) if b.length() == 3));
+    assert!(
+        matches!(depot.view("view").unwrap(), DepotViewResult::Uint8Array(b) if b.length() == 3)
+    );
     assert!(matches!(
-        depot.view("sized"),
+        depot.view("sized").unwrap(),
         DepotViewResult::ParcelBytes(_)
     ));
-    assert!(matches!(depot.view("plain"), DepotViewResult::Parcel(p) if p.key() == "plain"));
     assert!(
-        matches!(depot.window("buffer"), DepotWindowResult::ArrayBuffer(b) if b.byte_length() == 4)
+        matches!(depot.view("plain").unwrap(), DepotViewResult::Parcel(p) if p.key() == "plain")
     );
-    assert!(matches!(depot.window("view"), DepotWindowResult::Uint8Array(b) if b.length() == 3));
+    assert!(
+        matches!(depot.window("buffer").unwrap(), DepotWindowResult::ArrayBuffer(b) if b.byte_length() == 4)
+    );
+    assert!(
+        matches!(depot.window("view").unwrap(), DepotWindowResult::Uint8Array(b) if b.length() == 3)
+    );
     assert!(matches!(
-        depot.window("sized"),
+        depot.window("sized").unwrap(),
         DepotWindowResult::ParcelBytes(_)
     ));
-    assert!(matches!(depot.window("plain"), DepotWindowResult::Parcel(p) if p.key() == "plain"));
     assert!(
-        matches!(depot.chunk("buffer"), DepotChunkResult::ArrayBuffer(b) if b.byte_length() == 4)
+        matches!(depot.window("plain").unwrap(), DepotWindowResult::Parcel(p) if p.key() == "plain")
     );
-    assert!(matches!(depot.chunk("view"), DepotChunkResult::Uint8Array(b) if b.length() == 3));
+    assert!(
+        matches!(depot.chunk("buffer").unwrap(), DepotChunkResult::ArrayBuffer(b) if b.byte_length() == 4)
+    );
+    assert!(
+        matches!(depot.chunk("view").unwrap(), DepotChunkResult::Uint8Array(b) if b.length() == 3)
+    );
     assert!(matches!(
-        depot.chunk("sized"),
+        depot.chunk("sized").unwrap(),
         DepotChunkResult::ParcelBytes(_)
     ));
-    assert!(matches!(depot.chunk("plain"), DepotChunkResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.chunk("plain").unwrap(), DepotChunkResult::Parcel(p) if p.key() == "plain")
+    );
 }
 
 // A property named `true` is a name in the test, and no literal.
 #[wasm_bindgen_test]
 fn a_property_named_as_a_literal_is_tested_for() {
     let depot = install();
-    assert!(matches!(depot.flag("flag"), DepotFlagResult::ParcelFlag(f) if f.true_()));
-    assert!(matches!(depot.flag("plain"), DepotFlagResult::Parcel(_)));
+    assert!(matches!(depot.flag("flag").unwrap(), DepotFlagResult::ParcelFlag(f) if f.true_()));
+    assert!(matches!(
+        depot.flag("plain").unwrap(),
+        DepotFlagResult::Parcel(_)
+    ));
     assert!(js_sys::eval("({ true: 0 })")
         .unwrap()
         .has_type::<ParcelFlag>());
@@ -416,7 +471,7 @@ fn a_property_named_as_a_literal_is_tested_for() {
 #[wasm_bindgen_test]
 fn an_interface_that_adds_nothing_required_reads_as_its_class() {
     let depot = install();
-    assert!(matches!(depot.note("a"), DepotNoteResult::Parcel(p) if p.key() == "a"));
+    assert!(matches!(depot.note("a").unwrap(), DepotNoteResult::Parcel(p) if p.key() == "a"));
 }
 
 // Two properties tell the branches of a `Verdict`, so its test is an
@@ -426,12 +481,14 @@ fn an_interface_that_adds_nothing_required_reads_as_its_class() {
 fn a_union_of_object_types_is_tested_as_each_of_them() {
     let depot = install();
     assert!(
-        matches!(depot.verdict("ok"), DepotVerdictResult::Verdict(v) if v.ok() && v.code() == VerdictCode::_0)
+        matches!(depot.verdict("ok").unwrap(), DepotVerdictResult::Verdict(v) if v.ok() && v.code() == VerdictCode::_0)
     );
     assert!(
-        matches!(depot.verdict("failed"), DepotVerdictResult::Verdict(v) if !v.ok() && v.code() == VerdictCode::_Neg1)
+        matches!(depot.verdict("failed").unwrap(), DepotVerdictResult::Verdict(v) if !v.ok() && v.code() == VerdictCode::_Neg1)
     );
-    assert!(matches!(depot.verdict("plain"), DepotVerdictResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.verdict("plain").unwrap(), DepotVerdictResult::Parcel(p) if p.key() == "plain")
+    );
     let mixed = js_sys::eval("({ ok: true, code: -1 })").unwrap();
     assert!(!mixed.has_type::<Verdict>());
     assert!(DepotVerdictResult::try_from_js_value(mixed).is_err());
@@ -446,13 +503,17 @@ fn a_union_of_object_types_is_tested_as_each_of_them() {
 fn a_class_of_a_namespace_heads_a_test_by_its_path() {
     let depot = install();
     assert!(
-        matches!(depot.sealed("wax"), DepotSealedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Wax)
+        matches!(depot.sealed("wax").unwrap(), DepotSealedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Wax)
     );
     assert!(
-        matches!(depot.sealed("lead"), DepotSealedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Lead)
+        matches!(depot.sealed("lead").unwrap(), DepotSealedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Lead)
     );
-    assert!(matches!(depot.sealed("glue"), DepotSealedResult::Crate(c) if c.key() == "glue"));
-    assert!(matches!(depot.sealed("open"), DepotSealedResult::Crate(c) if c.key() == "open"));
+    assert!(
+        matches!(depot.sealed("glue").unwrap(), DepotSealedResult::Crate(c) if c.key() == "glue")
+    );
+    assert!(
+        matches!(depot.sealed("open").unwrap(), DepotSealedResult::Crate(c) if c.key() == "open")
+    );
     let loose = js_sys::eval("({ seal: 'wax' })").unwrap();
     assert!(!loose.has_type::<CrateSealed>());
     assert!(DepotSealedResult::try_from_js_value(loose).is_err());
@@ -465,16 +526,18 @@ fn a_class_of_a_namespace_heads_a_test_by_its_path() {
 fn an_arm_of_a_namespaces_class_is_told_by_the_kind_of_a_property() {
     let depot = install();
     assert!(
-        matches!(depot.listed("listed"), DepotListedResult::CrateListed(c) if c.contents() == ["a", "b"])
+        matches!(depot.listed("listed").unwrap(), DepotListedResult::CrateListed(c) if c.contents() == ["a", "b"])
     );
     assert!(
-        matches!(depot.listed("wax"), DepotListedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Wax)
+        matches!(depot.listed("wax").unwrap(), DepotListedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Wax)
     );
     assert!(matches!(
-        depot.listed("lead"),
+        depot.listed("lead").unwrap(),
         DepotListedResult::CrateSealed(_)
     ));
-    assert!(matches!(depot.listed("open"), DepotListedResult::Crate(c) if c.key() == "open"));
+    assert!(
+        matches!(depot.listed("open").unwrap(), DepotListedResult::Crate(c) if c.key() == "open")
+    );
     let loose = js_sys::eval("({ seal: 'wax', contents: [] })").unwrap();
     assert!(DepotListedResult::try_from_js_value(loose).is_err());
 }
@@ -485,10 +548,12 @@ fn an_arm_of_a_namespaces_class_is_told_by_the_kind_of_a_property() {
 fn a_property_named_as_no_identifier_is_tested_for() {
     let depot = install();
     assert!(matches!(
-        depot.tagged("tag"),
+        depot.tagged("tag").unwrap(),
         DepotTaggedResult::Tagged(t) if t.ref_() == TaggedRef::Tag
     ));
-    assert!(matches!(depot.tagged("plain"), DepotTaggedResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.tagged("plain").unwrap(), DepotTaggedResult::Parcel(p) if p.key() == "plain")
+    );
     assert!(JsValue::from(Tagged::new()).has_type::<Tagged>());
     for other in [
         "({ _: 1, 'ünï': 'é' })",
@@ -508,13 +573,15 @@ fn a_property_named_as_no_identifier_is_tested_for() {
 #[wasm_bindgen_test]
 fn an_interface_that_narrows_a_tag_is_told_by_its_own_literal() {
     let depot = install();
-    assert!(matches!(depot.graded("pass"), DepotGradedResult::Passed(p) if p.score() == 9.0));
     assert!(
-        matches!(depot.graded("fail"), DepotGradedResult::Graded(g) if g.grade() == GradedGrade::Fail)
+        matches!(depot.graded("pass").unwrap(), DepotGradedResult::Passed(p) if p.score() == 9.0)
+    );
+    assert!(
+        matches!(depot.graded("fail").unwrap(), DepotGradedResult::Graded(g) if g.grade() == GradedGrade::Fail)
     );
     // The arm is told from `Graded` by the number its `score` is.
     assert!(matches!(
-        depot.graded("high"),
+        depot.graded("high").unwrap(),
         DepotGradedResult::Graded(g) if g.grade() == GradedGrade::Pass
     ));
     assert!(js_sys::eval("({ grade: 'pass' })")

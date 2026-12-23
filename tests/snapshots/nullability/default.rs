@@ -341,10 +341,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Holder<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Option<T>;
 }
@@ -364,22 +362,14 @@ extern "C" {
         body: &::wasm_bindgen::JsValue,
         length: f64,
     ) -> Result<Body, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn put(this: &Body, value: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn put(this: &Body, value: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put(this: &Body, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
-    fn __put_with_null(this: &Body, value: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    fn __try_put_with_null(this: &Body, value: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-    # [wasm_bindgen (static_method_of = Body)]
-    pub fn from(owner: &Registry) -> Body;
+    fn __put_with_null(this: &Body, value: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = Body , catch)]
+    pub fn from(owner: &Registry) -> Result<Body, JsValue>;
     # [wasm_bindgen (static_method_of = Body , catch , js_name = "from")]
-    pub fn try_from(owner: &Registry) -> Result<Body, JsValue>;
-    # [wasm_bindgen (static_method_of = Body , js_name = "from")]
-    fn __from_with_null(owner: &::wasm_bindgen::JsValue) -> Body;
-    # [wasm_bindgen (static_method_of = Body , catch , js_name = "from")]
-    fn __try_from_with_null(owner: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
+    fn __from_with_null(owner: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
 }
 impl Body {
     pub fn new_with_null() -> Result<Body, JsValue> {
@@ -388,573 +378,295 @@ impl Body {
     pub fn new_with_null_and_length(length: f64) -> Result<Body, JsValue> {
         Self::__new_with_null_and_length(&::wasm_bindgen::JsValue::NULL, length)
     }
-    pub fn put_with_null(&self) {
+    pub fn put_with_null(&self) -> Result<(), JsValue> {
         self.__put_with_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn try_put_with_null(&self) -> Result<(), JsValue> {
-        self.__try_put_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn from_with_null() -> Body {
+    pub fn from_with_null() -> Result<Body, JsValue> {
         Self::__from_with_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn try_from_with_null() -> Result<Body, JsValue> {
-        Self::__try_from_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn optional();
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "optional")]
-    pub fn try_optional() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "optional")]
-    pub fn optional_with_x(x: &str);
+    #[wasm_bindgen(catch)]
+    pub fn optional() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "optional")]
-    pub fn try_optional_with_x(x: &str) -> Result<(), JsValue>;
+    pub fn optional_with_x(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn nullable(x: &str);
+    #[wasm_bindgen(catch)]
+    pub fn nullable(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "nullable")]
-    pub fn try_nullable(x: &str) -> Result<(), JsValue>;
+    fn __nullable_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "nullable")]
-    fn __nullable_with_null(x: &::wasm_bindgen::JsValue);
-}
-pub fn nullable_with_null() {
+pub fn nullable_with_null() -> Result<(), JsValue> {
     __nullable_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "nullable")]
-    fn __try_nullable_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_nullable_with_null() -> Result<(), JsValue> {
-    __try_nullable_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn both() -> Option<String>;
+    #[wasm_bindgen(catch)]
+    pub fn both() -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "both")]
-    pub fn try_both() -> Result<Option<String>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "both")]
-    pub fn both_with_x(x: &str) -> Option<String>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "both")]
-    pub fn try_both_with_x(x: &str) -> Result<Option<String>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "optionalBoth")]
-    pub fn optional_both();
+    pub fn both_with_x(x: &str) -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "optionalBoth")]
-    pub fn try_optional_both() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "optionalBoth")]
-    pub fn optional_both_with_x(x: &str);
+    pub fn optional_both() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "optionalBoth")]
-    pub fn try_optional_both_with_x(x: &str) -> Result<(), JsValue>;
+    pub fn optional_both_with_x(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn aliased() -> Option<String>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "aliased")]
-    pub fn try_aliased() -> Result<Option<String>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "aliased")]
-    pub fn aliased_with_x(x: &str) -> Option<String>;
+    #[wasm_bindgen(catch)]
+    pub fn aliased() -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "aliased")]
-    pub fn try_aliased_with_x(x: &str) -> Result<Option<String>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "aliasedNull")]
-    pub fn aliased_null(x: &str) -> Option<String>;
+    pub fn aliased_with_x(x: &str) -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "aliasedNull")]
-    pub fn try_aliased_null(x: &str) -> Result<Option<String>, JsValue>;
+    pub fn aliased_null(x: &str) -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "aliasedNull")]
-    fn __aliased_null_with_null(x: &::wasm_bindgen::JsValue) -> Option<String>;
+    #[wasm_bindgen(catch, js_name = "aliasedNull")]
+    fn __aliased_null_with_null(x: &::wasm_bindgen::JsValue) -> Result<Option<String>, JsValue>;
 }
-pub fn aliased_null_with_null() -> Option<String> {
+pub fn aliased_null_with_null() -> Result<Option<String>, JsValue> {
     __aliased_null_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "aliasedNull")]
-    fn __try_aliased_null_with_null(x: &::wasm_bindgen::JsValue)
-        -> Result<Option<String>, JsValue>;
-}
-pub fn try_aliased_null_with_null() -> Result<Option<String>, JsValue> {
-    __try_aliased_null_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "optAliasedNull")]
-    pub fn opt_aliased_null() -> Option<String>;
+    #[wasm_bindgen(catch, js_name = "optAliasedNull")]
+    pub fn opt_aliased_null() -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "optAliasedNull")]
-    pub fn try_opt_aliased_null() -> Result<Option<String>, JsValue>;
+    pub fn opt_aliased_null_with_x(x: &str) -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "optAliasedNull")]
-    pub fn opt_aliased_null_with_x(x: &str) -> Option<String>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "optAliasedNull")]
-    pub fn try_opt_aliased_null_with_x(x: &str) -> Result<Option<String>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn count() -> Option<f64>;
+    #[wasm_bindgen(catch)]
+    pub fn count() -> Result<Option<f64>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "count")]
-    pub fn try_count() -> Result<Option<f64>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "count")]
-    pub fn count_with_x(x: f64) -> Option<f64>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "count")]
-    pub fn try_count_with_x(x: f64) -> Result<Option<f64>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "countNull")]
-    pub fn count_null(x: f64);
+    pub fn count_with_x(x: f64) -> Result<Option<f64>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "countNull")]
-    pub fn try_count_null(x: f64) -> Result<(), JsValue>;
+    pub fn count_null(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "countNull")]
-    fn __count_null_with_null(x: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(catch, js_name = "countNull")]
+    fn __count_null_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-pub fn count_null_with_null() {
+pub fn count_null_with_null() -> Result<(), JsValue> {
     __count_null_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "countNull")]
-    fn __try_count_null_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_count_null_with_null() -> Result<(), JsValue> {
-    __try_count_null_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "countOptional")]
-    pub fn count_optional();
+    #[wasm_bindgen(catch, js_name = "countOptional")]
+    pub fn count_optional() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "countOptional")]
-    pub fn try_count_optional() -> Result<(), JsValue>;
+    pub fn count_optional_with_x(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "countOptional")]
-    pub fn count_optional_with_x(x: f64);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "countOptional")]
-    pub fn try_count_optional_with_x(x: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn flag(x: bool) -> Option<bool>;
+    #[wasm_bindgen(catch)]
+    pub fn flag(x: bool) -> Result<Option<bool>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "flag")]
-    pub fn try_flag(x: bool) -> Result<Option<bool>, JsValue>;
+    fn __flag_with_null(x: &::wasm_bindgen::JsValue) -> Result<Option<bool>, JsValue>;
 }
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "flag")]
-    fn __flag_with_null(x: &::wasm_bindgen::JsValue) -> Option<bool>;
-}
-pub fn flag_with_null() -> Option<bool> {
+pub fn flag_with_null() -> Result<Option<bool>, JsValue> {
     __flag_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "flag")]
-    fn __try_flag_with_null(x: &::wasm_bindgen::JsValue) -> Result<Option<bool>, JsValue>;
-}
-pub fn try_flag_with_null() -> Result<Option<bool>, JsValue> {
-    __try_flag_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn registry() -> Option<Registry>;
+    #[wasm_bindgen(catch)]
+    pub fn registry() -> Result<Option<Registry>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "registry")]
-    pub fn try_registry() -> Result<Option<Registry>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "registry")]
-    pub fn registry_with_r(r: &Registry) -> Option<Registry>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "registry")]
-    pub fn try_registry_with_r(r: &Registry) -> Result<Option<Registry>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "registryNull")]
-    pub fn registry_null(r: &Registry);
+    pub fn registry_with_r(r: &Registry) -> Result<Option<Registry>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "registryNull")]
-    pub fn try_registry_null(r: &Registry) -> Result<(), JsValue>;
+    pub fn registry_null(r: &Registry) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "registryNull")]
-    fn __registry_null_with_null(r: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(catch, js_name = "registryNull")]
+    fn __registry_null_with_null(r: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-pub fn registry_null_with_null() {
+pub fn registry_null_with_null() -> Result<(), JsValue> {
     __registry_null_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "registryNull")]
-    fn __try_registry_null_with_null(r: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_registry_null_with_null() -> Result<(), JsValue> {
-    __try_registry_null_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "registryOptional")]
-    pub fn registry_optional();
+    #[wasm_bindgen(catch, js_name = "registryOptional")]
+    pub fn registry_optional() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "registryOptional")]
-    pub fn try_registry_optional() -> Result<(), JsValue>;
+    pub fn registry_optional_with_r(r: &Registry) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "registryOptional")]
-    pub fn registry_optional_with_r(r: &Registry);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "registryOptional")]
-    pub fn try_registry_optional_with_r(r: &Registry) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn scalar();
+    #[wasm_bindgen(catch)]
+    pub fn scalar() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "scalar")]
-    pub fn try_scalar() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "scalar")]
-    pub fn scalar_with_str(x: &str);
+    pub fn scalar_with_str(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "scalar")]
-    pub fn try_scalar_with_str(x: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "scalar")]
-    pub fn scalar_with_f64(x: f64);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "scalar")]
-    pub fn try_scalar_with_f64(x: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "scalarNull")]
-    pub fn scalar_null(x: &str);
+    pub fn scalar_with_f64(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "scalarNull")]
-    pub fn try_scalar_null(x: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "scalarNull")]
-    pub fn scalar_null_with_f64(x: f64);
+    pub fn scalar_null(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "scalarNull")]
-    pub fn try_scalar_null_with_f64(x: f64) -> Result<(), JsValue>;
+    pub fn scalar_null_with_f64(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "scalarNull")]
-    fn __scalar_null_with_null(x: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(catch, js_name = "scalarNull")]
+    fn __scalar_null_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-pub fn scalar_null_with_null() {
+pub fn scalar_null_with_null() -> Result<(), JsValue> {
     __scalar_null_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "scalarNull")]
-    fn __try_scalar_null_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_scalar_null_with_null() -> Result<(), JsValue> {
-    __try_scalar_null_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "scalarOptional")]
-    pub fn scalar_optional();
+    #[wasm_bindgen(catch, js_name = "scalarOptional")]
+    pub fn scalar_optional() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "scalarOptional")]
-    pub fn try_scalar_optional() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "scalarOptional")]
-    pub fn scalar_optional_with_str(x: &str);
+    pub fn scalar_optional_with_str(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "scalarOptional")]
-    pub fn try_scalar_optional_with_str(x: &str) -> Result<(), JsValue>;
+    pub fn scalar_optional_with_f64(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "scalarOptional")]
-    pub fn scalar_optional_with_f64(x: f64);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "scalarOptional")]
-    pub fn try_scalar_optional_with_f64(x: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn pair(x: &str);
+    #[wasm_bindgen(catch)]
+    pub fn pair(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(x: &str) -> Result<(), JsValue>;
+    pub fn pair_with_f64(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "pair")]
-    pub fn pair_with_f64(x: f64);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair_with_f64(x: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn leading(a: Option<&str>, b: f64);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "leading")]
-    pub fn try_leading(a: Option<&str>, b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "leadingNull")]
-    pub fn leading_null(a: Option<&str>, b: f64);
+    #[wasm_bindgen(catch)]
+    pub fn leading(a: Option<&str>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "leadingNull")]
-    pub fn try_leading_null(a: Option<&str>, b: f64) -> Result<(), JsValue>;
+    pub fn leading_null(a: Option<&str>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn trailing(a: f64);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "trailing")]
-    pub fn try_trailing(a: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "trailing")]
-    pub fn trailing_with_b(a: f64, b: &str);
+    #[wasm_bindgen(catch)]
+    pub fn trailing(a: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "trailing")]
-    pub fn try_trailing_with_b(a: f64, b: &str) -> Result<(), JsValue>;
+    pub fn trailing_with_b(a: f64, b: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn chain();
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "chain")]
-    pub fn try_chain() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chain")]
-    pub fn chain_with_a(a: &str);
+    #[wasm_bindgen(catch)]
+    pub fn chain() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chain")]
-    pub fn try_chain_with_a(a: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chain")]
-    pub fn chain_with_a_and_b(a: Option<&str>, b: f64);
+    pub fn chain_with_a(a: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chain")]
-    pub fn try_chain_with_a_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainOptional")]
-    pub fn chain_optional();
+    pub fn chain_with_a_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainOptional")]
-    pub fn try_chain_optional() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainOptional")]
-    pub fn chain_optional_with_a(a: &str);
+    pub fn chain_optional() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainOptional")]
-    pub fn try_chain_optional_with_a(a: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainOptional")]
-    pub fn chain_optional_with_a_and_b(a: Option<&str>, b: f64);
+    pub fn chain_optional_with_a(a: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainOptional")]
-    pub fn try_chain_optional_with_a_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainThree")]
-    pub fn chain_three();
+    pub fn chain_optional_with_a_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainThree")]
-    pub fn try_chain_three() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainThree")]
-    pub fn chain_three_with_a(a: &str);
+    pub fn chain_three() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainThree")]
-    pub fn try_chain_three_with_a(a: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainThree")]
-    pub fn chain_three_with_a_and_b(a: Option<&str>, b: f64);
+    pub fn chain_three_with_a(a: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainThree")]
-    pub fn try_chain_three_with_a_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainThree")]
-    pub fn chain_three_with_a_and_b_and_c(a: Option<&str>, b: Option<f64>, c: bool);
+    pub fn chain_three_with_a_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainThree")]
-    pub fn try_chain_three_with_a_and_b_and_c(
+    pub fn chain_three_with_a_and_b_and_c(
         a: Option<&str>,
         b: Option<f64>,
         c: bool,
@@ -962,327 +674,165 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "chainUnion")]
-    pub fn chain_union();
+    #[wasm_bindgen(catch, js_name = "chainUnion")]
+    pub fn chain_union() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainUnion")]
-    pub fn try_chain_union() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainUnion")]
-    pub fn chain_union_with_str(a: &str);
+    pub fn chain_union_with_str(a: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainUnion")]
-    pub fn try_chain_union_with_str(a: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainUnion")]
-    pub fn chain_union_with_slice(a: &[String]);
+    pub fn chain_union_with_slice(a: &[String]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainUnion")]
-    pub fn try_chain_union_with_slice(a: &[String]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainUnion")]
-    pub fn chain_union_with_str_and_b(a: Option<&str>, b: f64);
+    pub fn chain_union_with_str_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainUnion")]
-    pub fn try_chain_union_with_str_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainUnion")]
-    pub fn chain_union_with_slice_and_b(a: &[String], b: f64);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "chainUnion")]
-    pub fn try_chain_union_with_slice_and_b(a: &[String], b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias();
+    pub fn chain_union_with_slice_and_b(a: &[String], b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias_with_str(a: &str);
+    pub fn chain_alias() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias_with_str(a: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias_with_registry(a: &Registry);
+    pub fn chain_alias_with_str(a: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias_with_registry(a: &Registry) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias_with_str_and_b(a: Option<&str>, b: f64);
+    pub fn chain_alias_with_registry(a: &Registry) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias_with_str_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias_with_registry_and_b(a: &Registry, b: f64);
+    pub fn chain_alias_with_str_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias_with_registry_and_b(a: &Registry, b: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "modeArg")]
-    pub fn mode_arg(m: Mode) -> Option<Mode>;
+    pub fn chain_alias_with_registry_and_b(a: &Registry, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "modeArg")]
-    pub fn try_mode_arg(m: Mode) -> Result<Option<Mode>, JsValue>;
+    pub fn mode_arg(m: Mode) -> Result<Option<Mode>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "modeArg")]
-    fn __mode_arg_with_null(m: &::wasm_bindgen::JsValue) -> Option<Mode>;
+    #[wasm_bindgen(catch, js_name = "modeArg")]
+    fn __mode_arg_with_null(m: &::wasm_bindgen::JsValue) -> Result<Option<Mode>, JsValue>;
 }
-pub fn mode_arg_with_null() -> Option<Mode> {
+pub fn mode_arg_with_null() -> Result<Option<Mode>, JsValue> {
     __mode_arg_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "modeArg")]
-    fn __try_mode_arg_with_null(m: &::wasm_bindgen::JsValue) -> Result<Option<Mode>, JsValue>;
-}
-pub fn try_mode_arg_with_null() -> Result<Option<Mode>, JsValue> {
-    __try_mode_arg_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "modeBoth")]
-    pub fn mode_both() -> Option<Mode>;
+    #[wasm_bindgen(catch, js_name = "modeBoth")]
+    pub fn mode_both() -> Result<Option<Mode>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "modeBoth")]
-    pub fn try_mode_both() -> Result<Option<Mode>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "modeBoth")]
-    pub fn mode_both_with_m(m: Mode) -> Option<Mode>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "modeBoth")]
-    pub fn try_mode_both_with_m(m: Mode) -> Result<Option<Mode>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "modeOptional")]
-    pub fn mode_optional();
+    pub fn mode_both_with_m(m: Mode) -> Result<Option<Mode>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "modeOptional")]
-    pub fn try_mode_optional() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "modeOptional")]
-    pub fn mode_optional_with_m(m: Mode);
+    pub fn mode_optional() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "modeOptional")]
-    pub fn try_mode_optional_with_m(m: Mode) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "emptiesOnly")]
-    pub fn empties_only() -> JsValue;
+    pub fn mode_optional_with_m(m: Mode) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "emptiesOnly")]
-    pub fn try_empties_only() -> Result<JsValue, JsValue>;
+    pub fn empties_only() -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "emptiesOnly")]
-    fn __empties_only_with_null(arg0: &::wasm_bindgen::JsValue) -> JsValue;
+    #[wasm_bindgen(catch, js_name = "emptiesOnly")]
+    fn __empties_only_with_null(arg0: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
 }
-pub fn empties_only_with_null() -> JsValue {
+pub fn empties_only_with_null() -> Result<JsValue, JsValue> {
     __empties_only_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "emptiesOnly")]
-    fn __try_empties_only_with_null(arg0: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
-}
-pub fn try_empties_only_with_null() -> Result<JsValue, JsValue> {
-    __try_empties_only_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn generic<T: ::wasm_bindgen::JsGeneric>(x: &T) -> Option<T>;
+    #[wasm_bindgen(catch)]
+    pub fn generic<T: ::wasm_bindgen::JsGeneric>(x: &T) -> Result<Option<T>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "generic")]
-    pub fn try_generic<T: ::wasm_bindgen::JsGeneric>(x: &T) -> Result<Option<T>, JsValue>;
+    fn __generic_with_null(x: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
 }
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "generic")]
-    fn __generic_with_null(x: &::wasm_bindgen::JsValue) -> JsValue;
-}
-pub fn generic_with_null() -> JsValue {
+pub fn generic_with_null() -> Result<JsValue, JsValue> {
     __generic_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "generic")]
-    fn __try_generic_with_null(x: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
-}
-pub fn try_generic_with_null() -> Result<JsValue, JsValue> {
-    __try_generic_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "generic")]
     fn __generic_with_null_typed<T: ::wasm_bindgen::JsGeneric>(
         x: &::wasm_bindgen::JsValue,
-    ) -> Option<T>;
+    ) -> Result<Option<T>, JsValue>;
 }
-pub fn generic_with_null_typed<T: ::wasm_bindgen::JsGeneric>() -> Option<T> {
+pub fn generic_with_null_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Option<T>, JsValue> {
     __generic_with_null_typed(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "generic")]
-    fn __try_generic_with_null_typed<T: ::wasm_bindgen::JsGeneric>(
-        x: &::wasm_bindgen::JsValue,
-    ) -> Result<Option<T>, JsValue>;
-}
-pub fn try_generic_with_null_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Option<T>, JsValue> {
-    __try_generic_with_null_typed(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "genericBoth")]
-    pub fn generic_both() -> JsValue;
+    #[wasm_bindgen(catch, js_name = "genericBoth")]
+    pub fn generic_both() -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "genericBoth")]
-    pub fn try_generic_both() -> Result<JsValue, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "genericBoth")]
-    pub fn generic_both_with_x<T: ::wasm_bindgen::JsGeneric>(x: &T) -> Option<T>;
+    pub fn generic_both_with_x<T: ::wasm_bindgen::JsGeneric>(x: &T) -> Result<Option<T>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "genericBoth")]
-    pub fn try_generic_both_with_x<T: ::wasm_bindgen::JsGeneric>(
-        x: &T,
-    ) -> Result<Option<T>, JsValue>;
+    pub fn generic_both_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Option<T>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "genericBoth")]
-    pub fn generic_both_typed<T: ::wasm_bindgen::JsGeneric>() -> Option<T>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "genericBoth")]
-    pub fn try_generic_both_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Option<T>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn inner(xs: &Promise<JsNullable<JsString>>, ys: &[JsOption<Number>]);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "inner")]
-    pub fn try_inner(
+    #[wasm_bindgen(catch)]
+    pub fn inner(
         xs: &Promise<JsNullable<JsString>>,
         ys: &[JsOption<Number>],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "innerBoth")]
-    pub fn inner_both(xs: &Promise<JsOption<JsString>>);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "innerBoth")]
-    pub fn try_inner_both(xs: &Promise<JsOption<JsString>>) -> Result<(), JsValue>;
+    pub fn inner_both(xs: &Promise<JsOption<JsString>>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn callback(cb: &Function<fn(JsNullable<JsString>) -> Undefined>);
+    #[wasm_bindgen(catch)]
+    pub fn callback(cb: &Function<fn(JsNullable<JsString>) -> Undefined>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "callback")]
-    pub fn try_callback(
-        cb: &Function<fn(JsNullable<JsString>) -> Undefined>,
-    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn record(r: &Object<JsNullable<JsString>>) -> Result<Object<JsOption<Number>>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn record(r: &Object<JsNullable<JsString>>) -> Object<JsOption<Number>>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "record")]
-    pub fn try_record(
-        r: &Object<JsNullable<JsString>>,
-    ) -> Result<Object<JsOption<Number>>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn holder(h: &Holder<JsNullable<JsString>>) -> Holder<JsOption<Number>>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "holder")]
-    pub fn try_holder(
-        h: &Holder<JsNullable<JsString>>,
-    ) -> Result<Holder<JsOption<Number>>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn holder(h: &Holder<JsNullable<JsString>>) -> Result<Holder<JsOption<Number>>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
@@ -1291,7 +841,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetchNull")]
+    #[wasm_bindgen(catch, js_name = "fetchNull")]
     pub fn fetch_null_promise() -> Promise<JsNullable<Registry>>;
 }
 #[wasm_bindgen(module = "nullability")]
@@ -1301,7 +851,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetchOptional")]
+    #[wasm_bindgen(catch, js_name = "fetchOptional")]
     pub fn fetch_optional_promise() -> Promise<JsOption<Number>>;
 }
 #[wasm_bindgen(module = "nullability")]
@@ -1311,7 +861,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetchBoth")]
+    #[wasm_bindgen(catch, js_name = "fetchBoth")]
     pub fn fetch_both_promise() -> Promise<JsOption<JsString>>;
 }
 #[wasm_bindgen(module = "nullability")]
@@ -1321,7 +871,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetchGeneric")]
+    #[wasm_bindgen(catch, js_name = "fetchGeneric")]
     pub fn fetch_generic_promise() -> Promise;
 }
 #[wasm_bindgen(module = "nullability")]
@@ -1333,190 +883,103 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetchGeneric")]
+    #[wasm_bindgen(catch, js_name = "fetchGeneric")]
     pub fn fetch_generic_typed_promise<T: ::wasm_bindgen::JsGeneric>() -> Promise<JsNullable<T>>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn numbers(#[wasm_bindgen(slice = "array")] xs: &[f64]) -> Option<Vec<f64>>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "numbers")]
-    pub fn try_numbers(
+    #[wasm_bindgen(catch)]
+    pub fn numbers(
         #[wasm_bindgen(slice = "array")] xs: &[f64],
     ) -> Result<Option<Vec<f64>>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "numbers")]
-    fn __numbers_with_null(xs: &::wasm_bindgen::JsValue) -> Option<Vec<f64>>;
+    #[wasm_bindgen(catch, js_name = "numbers")]
+    fn __numbers_with_null(xs: &::wasm_bindgen::JsValue) -> Result<Option<Vec<f64>>, JsValue>;
 }
-pub fn numbers_with_null() -> Option<Vec<f64>> {
+pub fn numbers_with_null() -> Result<Option<Vec<f64>>, JsValue> {
     __numbers_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "numbers")]
-    fn __try_numbers_with_null(xs: &::wasm_bindgen::JsValue) -> Result<Option<Vec<f64>>, JsValue>;
-}
-pub fn try_numbers_with_null() -> Result<Option<Vec<f64>>, JsValue> {
-    __try_numbers_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "numbersBoth")]
-    pub fn numbers_both() -> Option<Vec<f64>>;
+    #[wasm_bindgen(catch, js_name = "numbersBoth")]
+    pub fn numbers_both() -> Result<Option<Vec<f64>>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "numbersBoth")]
-    pub fn try_numbers_both() -> Result<Option<Vec<f64>>, JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "numbersBoth")]
-    pub fn numbers_both_with_xs(#[wasm_bindgen(slice = "array")] xs: &[f64]) -> Option<Vec<f64>>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "numbersBoth")]
-    pub fn try_numbers_both_with_xs(
+    pub fn numbers_both_with_xs(
         #[wasm_bindgen(slice = "array")] xs: &[f64],
     ) -> Result<Option<Vec<f64>>, JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "numbersOptional")]
-    pub fn numbers_optional();
+    #[wasm_bindgen(catch, js_name = "numbersOptional")]
+    pub fn numbers_optional() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "numbersOptional")]
-    pub fn try_numbers_optional() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "numbersOptional")]
-    pub fn numbers_optional_with_xs(#[wasm_bindgen(slice = "array")] xs: &[f64]);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "numbersOptional")]
-    pub fn try_numbers_optional_with_xs(
+    pub fn numbers_optional_with_xs(
         #[wasm_bindgen(slice = "array")] xs: &[f64],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn bytes(xs: &Uint8Array);
+    #[wasm_bindgen(catch)]
+    pub fn bytes(xs: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn try_bytes(xs: &Uint8Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "bytes")]
-    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]);
+    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn try_bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
+    fn __bytes_with_null(xs: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "bytes")]
-    fn __bytes_with_null(xs: &::wasm_bindgen::JsValue);
-}
-pub fn bytes_with_null() {
+pub fn bytes_with_null() -> Result<(), JsValue> {
     __bytes_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytes")]
-    fn __try_bytes_with_null(xs: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_bytes_with_null() -> Result<(), JsValue> {
-    __try_bytes_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "bytesBoth")]
-    pub fn bytes_both();
+    #[wasm_bindgen(catch, js_name = "bytesBoth")]
+    pub fn bytes_both() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn try_bytes_both() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "bytesBoth")]
-    pub fn bytes_both_with_uint8_array(xs: &Uint8Array);
+    pub fn bytes_both_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn try_bytes_both_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
+    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(js_name = "bytesBoth")]
-    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn try_bytes_both_with_slice(
-        #[wasm_bindgen(slice = "copy")] xs: &[u8],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn jsdoc(x: &str);
+    #[wasm_bindgen(catch)]
+    pub fn jsdoc(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "jsdoc")]
-    pub fn try_jsdoc(x: &str) -> Result<(), JsValue>;
+    fn __jsdoc_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "jsdoc")]
-    fn __jsdoc_with_null(x: &::wasm_bindgen::JsValue);
-}
-pub fn jsdoc_with_null() {
+pub fn jsdoc_with_null() -> Result<(), JsValue> {
     __jsdoc_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "jsdoc")]
-    fn __try_jsdoc_with_null(x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_jsdoc_with_null() -> Result<(), JsValue> {
-    __try_jsdoc_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    pub fn absent();
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "absent")]
-    pub fn try_absent() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "absentAfter")]
-    pub fn absent_after(x: &str);
+    #[wasm_bindgen(catch)]
+    pub fn absent() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "absentAfter")]
-    pub fn try_absent_after(x: &str) -> Result<(), JsValue>;
+    pub fn absent_after(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
@@ -1587,12 +1050,8 @@ impl From<Attachment> for AttachmentBuilder {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn send(attachment: &Attachment);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send(attachment: &Attachment) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn send(attachment: &Attachment) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
@@ -1678,12 +1137,8 @@ impl From<Upload> for UploadBuilder {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn upload(upload: &Upload);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "upload")]
-    pub fn try_upload(upload: &Upload) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn upload(upload: &Upload) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
@@ -1729,12 +1184,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    pub fn cover(cover: &Cover);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "cover")]
-    pub fn try_cover(cover: &Cover) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn cover(cover: &Cover) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

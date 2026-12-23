@@ -30,9 +30,6 @@ const ERROR_CLASSES: &[&str] = &[
 pub(crate) struct Failure {
     /// The `E` of the `Result` its catching bindings return.
     pub(crate) error: TokenStream,
-    /// Whether the IR names its classes: a getter or a setter catches
-    /// only then, `--fallible` aside.
-    pub(crate) typed: bool,
 }
 
 /// A class of an error's ancestry: a declaration of the IR, or the name
@@ -240,10 +237,7 @@ impl<'a> Gen<'a> {
         let thrown = thrown?;
         if thrown.is_empty() {
             let error = self.error_type();
-            return Ok(Some(Failure {
-                error,
-                typed: false,
-            }));
+            return Ok(Some(Failure { error }));
         }
         let error = match &self.options.error_enum {
             Some(name) => {
@@ -252,7 +246,7 @@ impl<'a> Gen<'a> {
             }
             None => self.nearest(&thrown, at)?,
         };
-        Ok(Some(Failure { error, typed: true }))
+        Ok(Some(Failure { error }))
     }
 
     /// [`Gen::fails`], but a result no binding returns is the reason
@@ -269,14 +263,6 @@ impl<'a> Gen<'a> {
             self.binds(&m.result, cx, at, Pos::Ret)?;
         }
         failure
-    }
-
-    /// Whether the binding of a getter or a setter that fails with
-    /// `failure` catches it: the classes the IR names, and under
-    /// `--fallible` whatever it states.
-    pub(crate) fn catches(&self, failure: &Option<Failure>) -> bool {
-        let caught = |f: &Failure| f.typed || self.options.fallible;
-        failure.as_ref().is_some_and(caught)
     }
 
     /// Whether `m`, written in `cx`, throws an enum with an error class of
@@ -572,23 +558,22 @@ mod tests {
     #[test]
     fn a_typed_throw_is_the_error_of_the_catching_binding() {
         has(
-            "class A { new() throws RangeErr; go(): str throws RangeErr; get size(): f64 throws RangeErr; get plain(): f64 throws; }",
+            "class A { new() throws RangeErr; go(): str throws RangeErr; get size(): f64 throws RangeErr; }",
             &GenerateOptions::new(),
             &[
                 "#[wasm_bindgen(constructor, catch)]\n    pub fn new() -> Result<A, RangeError>;",
-                "pub fn try_go(this: &A) -> Result<String, RangeError>;",
+                "#[wasm_bindgen(method, catch)]\n    pub fn go(this: &A) -> Result<String, RangeError>;",
                 "#[wasm_bindgen(method, getter, catch)]\n    pub fn size(this: &A) -> Result<f64, RangeError>;",
-                "#[wasm_bindgen(method, getter)]\n    pub fn plain(this: &A) -> f64;",
             ],
         );
     }
 
     #[test]
-    fn a_getter_that_throws_catches_under_fallible() {
+    fn a_getter_that_throws_catches() {
         let ir = "class A { get plain(): f64 throws; get safe(): f64; }";
         has(
             ir,
-            &GenerateOptions::new().fallible(true),
+            &GenerateOptions::new(),
             &[
                 "#[wasm_bindgen(method, getter, catch)]\n    pub fn plain(this: &A) -> Result<f64, JsValue>;",
                 "#[wasm_bindgen(method, getter)]\n    pub fn safe(this: &A) -> f64;",
@@ -601,18 +586,9 @@ mod tests {
         let ir = "class A { set typed(value: str) throws RangeErr; set plain(value: f64) throws;
             set safe(value: f64); static set shared(value: f64) throws;
             set held(value: str?!) throws; set bytes(value: buffer) throws; }";
-        has(
-            ir,
-            &GenerateOptions::new(),
-            &[
-                "#[wasm_bindgen(method, setter, catch)]\n    pub fn set_typed(this: &A, val: &str) -> Result<(), RangeError>;",
-                "#[wasm_bindgen(method, setter)]\n    pub fn set_plain(this: &A, val: f64);",
-                "pub fn set_shared(val: f64);",
-            ],
-        );
         let out = has(
             ir,
-            &GenerateOptions::new().fallible(true),
+            &GenerateOptions::new(),
             &[
                 "#[wasm_bindgen(method, setter, catch)]\n    pub fn set_typed(this: &A, val: &str) -> Result<(), RangeError>;",
                 "#[wasm_bindgen(method, setter, catch)]\n    pub fn set_plain(this: &A, val: f64) -> Result<(), JsValue>;",
@@ -631,7 +607,7 @@ mod tests {
         );
         has(
             ir,
-            &GenerateOptions::new().fallible(true).errors_as_error(true),
+            &GenerateOptions::new().errors_as_error(true),
             &["pub fn set_plain(this: &A, val: f64) -> Result<(), ::js_sys::Error>;"],
         );
         has(
@@ -683,9 +659,9 @@ mod tests {
             "two(): str throws TwoErr;\nfaults(): str throws FaultErr;\nmixed(): str throws MixedErr;",
             &GenerateOptions::new(),
             &[
-                "pub fn try_two() -> Result<String, Error>;",
-                "pub fn try_faults() -> Result<String, Fault>;",
-                "pub fn try_mixed() -> Result<String, JsValue>;",
+                "pub fn two() -> Result<String, Error>;",
+                "pub fn faults() -> Result<String, Fault>;",
+                "pub fn mixed() -> Result<String, JsValue>;",
             ],
         );
     }
@@ -696,8 +672,8 @@ mod tests {
             "go(): str throws;\ntyped(): str throws RangeErr;",
             &GenerateOptions::new().errors_as_error(true),
             &[
-                "pub fn try_go() -> Result<String, ::js_sys::Error>;",
-                "pub fn try_typed() -> Result<String, RangeError>;",
+                "pub fn go() -> Result<String, ::js_sys::Error>;",
+                "pub fn typed() -> Result<String, RangeError>;",
             ],
         );
     }
@@ -715,11 +691,11 @@ mod tests {
         };
         let dom = "@js(instance = DOMException) Dom(Str);";
         let go = "go(): str throws DomErr;";
-        let one = whole(dom, go, "pub fn try_go() -> Result<String, DomException>;");
+        let one = whole(dom, go, "pub fn go() -> Result<String, DomException>;");
         assert!(one.contains(import), "{one}");
         // The classes' common ancestor stands for them.
         let two = format!("{dom} @js(instance = TypeError) Type(Str);");
-        let two = whole(&two, go, "pub fn try_go() -> Result<String, Error>;");
+        let two = whole(&two, go, "pub fn go() -> Result<String, Error>;");
         assert!(!two.contains(import), "{two}");
         let skipped = whole(dom, "go(x: Vec<u32>): str throws DomErr;", "");
         assert!(!skipped.contains(import), "{skipped}");
@@ -735,17 +711,9 @@ mod tests {
             &GenerateOptions::new(),
             &[
                 "pub async fn load() -> Result<String, RangeError>;",
-                "pub fn load_promise() -> Promise<JsString, RangeError>;",
+                "#[wasm_bindgen(catch, js_name = \"load\")]\n    pub fn load_promise() -> Promise<JsString, RangeError>;",
                 "pub async fn safe() -> String;",
                 "pub fn safe_promise() -> Promise<JsString>;",
-            ],
-        );
-        let fallible = GenerateOptions::new().fallible(true);
-        has(
-            "load(): future<str, RangeErr>;\nboth(): future<str, RangeErr> throws RangeErr;",
-            &fallible,
-            &[
-                "#[wasm_bindgen(catch, js_name = \"load\")]\n    pub fn load_promise() -> Promise<JsString, RangeError>;",
                 "pub fn both_promise() -> Result<Promise<JsString, RangeError>, RangeError>;",
             ],
         );
@@ -753,7 +721,7 @@ mod tests {
 
     #[test]
     fn what_never_returns_is_only_caught() {
-        let out = has(
+        has(
             "fail(): never throws;\nlater(): future<never>;",
             &GenerateOptions::new(),
             &[
@@ -762,7 +730,6 @@ mod tests {
                 "pub fn later_promise() -> Promise<Undefined>;",
             ],
         );
-        assert!(!out.contains("try_fail"), "{out}");
     }
 
     #[test]
@@ -798,7 +765,7 @@ mod tests {
                 "pub fn try_to_string(this: &S) -> Result<String, JsValue>;",
                 "impl core::fmt::Display for S {",
                 "f.write_str(&self.try_to_string().map_err(|_| core::fmt::Error)?)",
-                "pub fn to_string_with_radix(this: &S, radix: f64) -> String;",
+                "pub fn to_string_with_radix(this: &S, radix: f64) -> Result<String, JsValue>;",
                 "#[wasm_bindgen(method, catch, js_name = \"toString\")]\n    fn __to_string<T: ::wasm_bindgen::JsGeneric>(this: &P<T>) -> Result<String, JsValue>;",
                 "impl<T: ::wasm_bindgen::JsGeneric> core::fmt::Display for P<T> {",
                 "f.write_str(&self.__to_string().map_err(|_| core::fmt::Error)?)",
@@ -814,8 +781,8 @@ mod tests {
         let options = GenerateOptions::new().error_enum("AppError");
         let (out, diagnostics) = crate::generate_from_ir(ir, None, |_| {}, &options).unwrap();
         for item in [
-            "pub fn try_a() -> Result<String, AppError>;",
-            "pub fn try_d() -> Result<String, JsValue>;",
+            "pub fn a() -> Result<String, AppError>;",
+            "pub fn d() -> Result<String, JsValue>;",
             "pub enum AppError {\n    Sub(Sub),\n    RangeError(RangeError),\n    Fault(Fault),\n    TypeError(TypeError),\n    Error(Error),\n    Other(JsValue),\n}",
             "impl From<JsValue> for AppError {",
             "let value = match value.dyn_into::<Sub>() {\n            Ok(error) => return Self::Sub(error),",
@@ -852,7 +819,7 @@ mod tests {
         let options = GenerateOptions::new();
         let (out, diagnostics) = crate::generate_from_ir(ir, None, |_| {}, &options).unwrap();
         assert!(
-            out.contains("pub fn try_a() -> Result<String, JsValue>;"),
+            out.contains("pub fn a() -> Result<String, JsValue>;"),
             "{out}"
         );
         let erased = "union `Fault | Map` has no common supertype, erased to JsValue";

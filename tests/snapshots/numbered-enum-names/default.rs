@@ -39,39 +39,23 @@ impl Hosts {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn pair(x1: PairX1, x2: PairX2);
+    #[wasm_bindgen(catch)]
+    pub fn pair(x1: PairX1, x2: PairX2) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(x1: PairX1, x2: PairX2) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn utf8() -> Result<Utf8Result, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn utf8() -> Utf8Result;
+    #[wasm_bindgen(catch)]
+    pub fn utf16() -> Result<Utf16Result, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "utf8")]
-    pub fn try_utf8() -> Result<Utf8Result, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn utf16() -> Utf16Result;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "utf16")]
-    pub fn try_utf16() -> Result<Utf16Result, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn open(mode: OpenMode);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "open")]
-    pub fn try_open(mode: OpenMode) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn open(mode: OpenMode) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -96,13 +80,8 @@ pub mod n {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "N")]
-        pub fn open(mode: OpenMode);
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "open", js_namespace = "N")]
-        pub fn try_open(mode: OpenMode) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "N")]
+        pub fn open(mode: OpenMode) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -142,13 +121,8 @@ pub mod m {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "M")]
-        pub fn open(mode: OpenMode) -> OpenResult;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "open", js_namespace = "M")]
-        pub fn try_open(mode: OpenMode) -> Result<OpenResult, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "M")]
+        pub fn open(mode: OpenMode) -> Result<OpenResult, JsValue>;
     }
     #[doc = " The `mode` argument of `open`."]
     #[wasm_bindgen(private)]
@@ -167,43 +141,26 @@ pub mod m {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> GradeResult;
+    #[wasm_bindgen(catch)]
+    pub fn grade() -> Result<GradeResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<GradeResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn grade2() -> Result<Grade2Result, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade2() -> Grade2Result;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "grade2")]
-    pub fn try_grade2() -> Result<Grade2Result, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn t3() -> T3Result;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "t3")]
-    pub fn try_t3() -> Result<T3Result, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn t3() -> Result<T3Result, JsValue>;
 }
 pub mod fourth {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Fourth")]
-        pub fn t4() -> T4Result;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "t4", js_namespace = "Fourth")]
-        pub fn try_t4() -> Result<T4Result, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Fourth")]
+        pub fn t4() -> Result<T4Result, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {

@@ -45,23 +45,13 @@ pub mod events {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Events")]
-        pub fn listen(name: &str, options: &Options) -> String;
+        #[wasm_bindgen(catch, js_namespace = "Events")]
+        pub fn listen(name: &str, options: &Options) -> Result<String, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "listen", js_namespace = "Events")]
-        pub fn try_listen(name: &str, options: &Options) -> Result<String, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_namespace = "Events")]
-        pub fn pair(p: &ArrayTuple<(JsString, Number)>) -> ArrayTuple<(Number, JsString)>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "pair", js_namespace = "Events")]
-        pub fn try_pair(
+        #[wasm_bindgen(catch, js_namespace = "Events")]
+        pub fn pair(
             p: &ArrayTuple<(JsString, Number)>,
         ) -> Result<ArrayTuple<(Number, JsString)>, JsValue>;
     }
@@ -70,13 +60,8 @@ pub mod events {
         use super::*;
         #[wasm_bindgen]
         extern "C" {
-            # [wasm_bindgen (js_namespace = ["Events" , "Inner"])]
-            pub fn find(id: &str) -> super::Options;
-        }
-        #[wasm_bindgen]
-        extern "C" {
-            # [wasm_bindgen (catch , js_name = "find" , js_namespace = ["Events" , "Inner"])]
-            pub fn try_find(id: &str) -> Result<super::Options, JsValue>;
+            # [wasm_bindgen (catch , js_namespace = ["Events" , "Inner"])]
+            pub fn find(id: &str) -> Result<super::Options, JsValue>;
         }
         #[allow(dead_code)]
         pub type Id = JsString;
@@ -116,76 +101,44 @@ impl Shadowed {
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
-    pub fn emit(name: &str, options: &events::Options) -> String;
-}
-#[wasm_bindgen(module = "namespace-type-aliases")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "emit")]
-    pub fn try_emit(name: &str, options: &events::Options) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "namespace-type-aliases")]
-extern "C" {
-    #[wasm_bindgen(js_name = "onEvent")]
-    pub fn on_event(listener: &Function<fn(JsString) -> Undefined>);
+    #[wasm_bindgen(catch)]
+    pub fn emit(name: &str, options: &events::Options) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "onEvent")]
-    pub fn try_on_event(listener: &Function<fn(JsString) -> Undefined>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "namespace-type-aliases")]
-extern "C" {
-    #[wasm_bindgen(js_name = "outerPair")]
-    pub fn outer_pair(r: &ArrayTuple<(Number, JsString)>);
+    pub fn on_event(listener: &Function<fn(JsString) -> Undefined>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "outerPair")]
-    pub fn try_outer_pair(r: &ArrayTuple<(Number, JsString)>) -> Result<(), JsValue>;
+    pub fn outer_pair(r: &ArrayTuple<(Number, JsString)>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
-    pub fn loose(x: &str);
-}
-#[wasm_bindgen(module = "namespace-type-aliases")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "loose")]
-    pub fn try_loose(x: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "namespace-type-aliases")]
-extern "C" {
-    #[wasm_bindgen(js_name = "loose")]
-    pub fn loose_with_f64(x: f64);
+    #[wasm_bindgen(catch)]
+    pub fn loose(x: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "loose")]
-    pub fn try_loose_with_f64(x: f64) -> Result<(), JsValue>;
+    pub fn loose_with_f64(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Holder<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn on<T: ::wasm_bindgen::JsGeneric>(
-        this: &Holder<T>,
-        listener: &Function<fn(T) -> Undefined>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on<T: ::wasm_bindgen::JsGeneric>(
         this: &Holder<T>,
         listener: &Function<fn(T) -> Undefined>,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
-    pub fn tagged(t: &ArrayTuple<(Number, events::Shadowed)>);
-}
-#[wasm_bindgen(module = "namespace-type-aliases")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "tagged")]
-    pub fn try_tagged(t: &ArrayTuple<(Number, events::Shadowed)>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn tagged(t: &ArrayTuple<(Number, events::Shadowed)>) -> Result<(), JsValue>;
 }
 #[doc = " The `x` argument of `loose`."]
 #[wasm_bindgen(private)]

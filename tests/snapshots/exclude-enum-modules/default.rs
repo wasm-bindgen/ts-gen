@@ -6,21 +6,13 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> GradeResult;
+    #[wasm_bindgen(catch)]
+    pub fn grade() -> Result<GradeResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<GradeResult, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn level() -> LevelResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "level")]
-    pub fn try_level() -> Result<LevelResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn level() -> Result<LevelResult, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,13 +43,8 @@ pub mod scale {
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
-    #[wasm_bindgen(js_name = "grade")]
-    pub fn grade_2() -> GradeResult2;
-}
-#[wasm_bindgen(module = "grades")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade_2() -> Result<GradeResult2, JsValue>;
+    pub fn grade_2() -> Result<GradeResult2, JsValue>;
 }
 pub mod inner {
     #[allow(unused_imports)]
@@ -75,23 +62,13 @@ pub mod inner {
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Inner")]
-        pub fn grade() -> GradeResult;
+        #[wasm_bindgen(catch, js_namespace = "Inner")]
+        pub fn grade() -> Result<GradeResult, JsValue>;
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "grade", js_namespace = "Inner")]
-        pub fn try_grade() -> Result<GradeResult, JsValue>;
-    }
-    #[wasm_bindgen(module = "grades")]
-    extern "C" {
-        #[wasm_bindgen(js_namespace = "Inner")]
-        pub fn outer() -> OuterResult;
-    }
-    #[wasm_bindgen(module = "grades")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "outer", js_namespace = "Inner")]
-        pub fn try_outer() -> Result<OuterResult, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Inner")]
+        pub fn outer() -> Result<OuterResult, JsValue>;
     }
     #[doc = " What `grade` returns."]
     #[wasm_bindgen(private, js_namespace = "Inner")]
@@ -142,12 +119,8 @@ pub mod slow {
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
-    pub fn rate() -> RateResult;
-}
-#[wasm_bindgen(module = "grades")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "rate")]
-    pub fn try_rate() -> Result<RateResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn rate() -> Result<RateResult, JsValue>;
 }
 #[doc = " What `grade` returns."]
 #[wasm_bindgen(private)]
@@ -183,21 +156,13 @@ pub mod other {
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn grade() -> GradeResult;
+        #[wasm_bindgen(catch)]
+        pub fn grade() -> Result<GradeResult, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "grade")]
-        pub fn try_grade() -> Result<GradeResult, JsValue>;
-    }
-    #[wasm_bindgen(module = "other")]
-    extern "C" {
-        pub fn global() -> GlobalResult;
-    }
-    #[wasm_bindgen(module = "other")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "global")]
-        pub fn try_global() -> Result<GlobalResult, JsValue>;
+        #[wasm_bindgen(catch)]
+        pub fn global() -> Result<GlobalResult, JsValue>;
     }
     pub mod tier {
         #[allow(unused_imports)]
@@ -212,22 +177,13 @@ pub mod other {
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn level() -> LevelResult;
-    }
-    #[wasm_bindgen(module = "other")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "level")]
-        pub fn try_level() -> Result<LevelResult, JsValue>;
-    }
-    #[wasm_bindgen(module = "other")]
-    extern "C" {
-        #[wasm_bindgen(js_name = "rootLevel")]
-        pub fn root_level() -> RootLevelResult;
+        #[wasm_bindgen(catch)]
+        pub fn level() -> Result<LevelResult, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "rootLevel")]
-        pub fn try_root_level() -> Result<RootLevelResult, JsValue>;
+        pub fn root_level() -> Result<RootLevelResult, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
@@ -260,12 +216,8 @@ pub mod other {
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn rate() -> RateResult;
-    }
-    #[wasm_bindgen(module = "other")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "rate")]
-        pub fn try_rate() -> Result<RateResult, JsValue>;
+        #[wasm_bindgen(catch)]
+        pub fn rate() -> Result<RateResult, JsValue>;
     }
     #[doc = " What `grade` returns."]
     #[wasm_bindgen(private)]

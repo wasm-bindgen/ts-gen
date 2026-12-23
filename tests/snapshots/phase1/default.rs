@@ -33,10 +33,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EventTarget;
-    #[wasm_bindgen(method, js_name = "addEventListener")]
-    pub fn add_event_listener(this: &EventTarget, r#type: &str, listener: &Function);
     #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener(
+    pub fn add_event_listener(
         this: &EventTarget,
         r#type: &str,
         listener: &Function,
@@ -47,24 +45,18 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Serializable;
-    #[wasm_bindgen(method, js_name = "toJSON")]
-    pub fn to_json(this: &Serializable) -> JsValue;
     #[wasm_bindgen(method, catch, js_name = "toJSON")]
-    pub fn try_to_json(this: &Serializable) -> Result<JsValue, JsValue>;
+    pub fn to_json(this: &Serializable) -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = EventTarget , extends = Serializable , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EventEmitter;
-    #[wasm_bindgen(method, js_name = "toJSON")]
-    pub fn to_json(this: &EventEmitter) -> JsValue;
     #[wasm_bindgen(method, catch, js_name = "toJSON")]
-    pub fn try_to_json(this: &EventEmitter) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn emit(this: &EventEmitter, event: &str) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "emit")]
-    pub fn try_emit(this: &EventEmitter, event: &str) -> Result<bool, JsValue>;
+    pub fn to_json(this: &EventEmitter) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn emit(this: &EventEmitter, event: &str) -> Result<bool, JsValue>;
 }
 pub mod node_js {
     #[allow(unused_imports)]
@@ -74,10 +66,8 @@ pub mod node_js {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type EventEmitter;
-        #[wasm_bindgen(method)]
-        pub fn on(this: &EventEmitter, event: &str, listener: &Function) -> EventEmitter;
-        #[wasm_bindgen(method, catch, js_name = "on")]
-        pub fn try_on(
+        #[wasm_bindgen(method, catch)]
+        pub fn on(
             this: &EventEmitter,
             event: &str,
             listener: &Function,
@@ -89,54 +79,38 @@ extern "C" {
     # [wasm_bindgen (extends = Object , extends = node_js :: EventEmitter)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Stream;
-    #[wasm_bindgen(method)]
-    pub fn pipe(this: &Stream, destination: &Stream) -> Stream;
-    #[wasm_bindgen(method, catch, js_name = "pipe")]
-    pub fn try_pipe(this: &Stream, destination: &Stream) -> Result<Stream, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Stream, event: &str, listener: &Function) -> Stream;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(this: &Stream, event: &str, listener: &Function) -> Result<Stream, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn pipe(this: &Stream, destination: &Stream) -> Result<Stream, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(this: &Stream, event: &str, listener: &Function) -> Result<Stream, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Counter;
-    #[wasm_bindgen(method)]
-    pub fn count(this: &Counter) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "count")]
-    pub fn try_count_2(this: &Counter) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn try_count(this: &Counter) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "try_count")]
-    pub fn try_try_count(this: &Counter) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn reset(this: &Counter);
-    #[wasm_bindgen(method, catch, js_name = "reset")]
-    pub fn try_reset(this: &Counter) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub async fn load(this: &Counter) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    pub fn load_promise_2(this: &Counter) -> Promise<Number>;
+    #[wasm_bindgen(method, catch)]
+    pub fn load_promise(this: &Counter) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn reset(this: &Counter) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Duplex;
-    #[wasm_bindgen(method)]
-    pub fn read(this: &Duplex) -> JsValue;
-    #[wasm_bindgen(method, catch, js_name = "read")]
-    pub fn try_read(this: &Duplex) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn write(this: &Duplex, data: &ArrayBuffer) -> bool;
+    #[wasm_bindgen(method, catch)]
+    pub fn read(this: &Duplex) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn write(this: &Duplex, data: &ArrayBuffer) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "write")]
-    pub fn try_write(this: &Duplex, data: &ArrayBuffer) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "write")]
-    pub fn write_with_str(this: &Duplex, data: &str) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "write")]
-    pub fn try_write_with_str(this: &Duplex, data: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn end(this: &Duplex);
-    #[wasm_bindgen(method, catch, js_name = "end")]
-    pub fn try_end(this: &Duplex) -> Result<(), JsValue>;
+    pub fn write_with_str(this: &Duplex, data: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn end(this: &Duplex) -> Result<(), JsValue>;
 }
 pub mod intl {
     #[allow(unused_imports)]
@@ -146,10 +120,8 @@ pub mod intl {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Collator;
-        #[wasm_bindgen(method)]
-        pub fn compare(this: &Collator, a: &str, b: &str) -> f64;
-        #[wasm_bindgen(method, catch, js_name = "compare")]
-        pub fn try_compare(this: &Collator, a: &str, b: &str) -> Result<f64, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn compare(this: &Collator, a: &str, b: &str) -> Result<f64, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {

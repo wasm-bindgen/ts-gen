@@ -90,35 +90,23 @@ extern "C" {
     pub fn exports(this: &Context) -> JsValue;
     #[wasm_bindgen(method, getter)]
     pub fn stub(this: &Context) -> cloudflare::Stub;
-    #[wasm_bindgen(method)]
-    pub fn open(this: &Context, kind: cloudflare::Kind);
-    #[wasm_bindgen(method, catch, js_name = "open")]
-    pub fn try_open(this: &Context, kind: cloudflare::Kind) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn connect(this: &Context, target: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn open(this: &Context, kind: cloudflare::Kind) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn connect(this: &Context, target: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect(this: &Context, target: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "connect")]
-    pub fn connect_with_cloudflare_stub(this: &Context, target: &cloudflare::Stub);
-    #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect_with_cloudflare_stub(
+    pub fn connect_with_cloudflare_stub(
         this: &Context,
         target: &cloudflare::Stub,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "connect")]
-    pub fn connect_with_cloudflare_socket(this: &Context, target: &cloudflare::Socket);
     #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect_with_cloudflare_socket(
+    pub fn connect_with_cloudflare_socket(
         this: &Context,
         target: &cloudflare::Socket,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "connect")]
-    pub fn connect_with_storage_stub(this: &Context, target: &storage::Stub);
     #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect_with_storage_stub(
-        this: &Context,
-        target: &storage::Stub,
-    ) -> Result<(), JsValue>;
+    pub fn connect_with_storage_stub(this: &Context, target: &storage::Stub)
+        -> Result<(), JsValue>;
 }
 #[doc = " The `target` argument of `Context.connect`."]
 #[wasm_bindgen(private, fallback)]

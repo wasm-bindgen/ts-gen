@@ -226,10 +226,8 @@ extern "C" {
     pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>) -> T;
     #[wasm_bindgen(method, setter)]
     pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>, val: &T);
-    #[wasm_bindgen(method)]
-    pub fn unwrap<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "unwrap")]
-    pub fn try_unwrap<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn unwrap<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>) -> Result<T, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -258,10 +256,8 @@ extern "C" {
     pub fn value(this: &Named) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_value(this: &Named, val: &str);
-    #[wasm_bindgen(method)]
-    pub fn unwrap(this: &Named) -> String;
-    #[wasm_bindgen(method, catch, js_name = "unwrap")]
-    pub fn try_unwrap(this: &Named) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn unwrap(this: &Named) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -272,10 +268,8 @@ extern "C" {
     pub fn shared(this: &Left) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_shared(this: &Left, val: &str);
-    #[wasm_bindgen(method, js_name = "onlyLeft")]
-    pub fn only_left(this: &Left);
     #[wasm_bindgen(method, catch, js_name = "onlyLeft")]
-    pub fn try_only_left(this: &Left) -> Result<(), JsValue>;
+    pub fn only_left(this: &Left) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -286,10 +280,8 @@ extern "C" {
     pub fn shared(this: &Right) -> f64;
     #[wasm_bindgen(method, setter)]
     pub fn set_shared(this: &Right, val: f64);
-    #[wasm_bindgen(method, js_name = "onlyRight")]
-    pub fn only_right(this: &Right);
     #[wasm_bindgen(method, catch, js_name = "onlyRight")]
-    pub fn try_only_right(this: &Right) -> Result<(), JsValue>;
+    pub fn only_right(this: &Right) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn own(this: &Right) -> String;
     #[wasm_bindgen(method, setter)]
@@ -304,14 +296,10 @@ extern "C" {
     pub fn shared(this: &Siblings) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_shared(this: &Siblings, val: &str);
-    #[wasm_bindgen(method, js_name = "onlyLeft")]
-    pub fn only_left(this: &Siblings);
     #[wasm_bindgen(method, catch, js_name = "onlyLeft")]
-    pub fn try_only_left(this: &Siblings) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "onlyRight")]
-    pub fn only_right(this: &Siblings);
+    pub fn only_left(this: &Siblings) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "onlyRight")]
-    pub fn try_only_right(this: &Siblings) -> Result<(), JsValue>;
+    pub fn only_right(this: &Siblings) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn own(this: &Siblings) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -324,18 +312,14 @@ extern "C" {
     pub type Resource;
     #[wasm_bindgen(constructor, catch)]
     pub fn new(id: &str) -> Result<Resource, JsValue>;
-    # [wasm_bindgen (static_method_of = Resource)]
-    pub fn open(id: &str) -> Resource;
-    # [wasm_bindgen (static_method_of = Resource , catch , js_name = "open")]
-    pub fn try_open(id: &str) -> Result<Resource, JsValue>;
+    # [wasm_bindgen (static_method_of = Resource , catch)]
+    pub fn open(id: &str) -> Result<Resource, JsValue>;
     # [wasm_bindgen (static_method_of = Resource , getter)]
     pub fn kind() -> String;
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Resource) -> String;
-    #[wasm_bindgen(method)]
-    pub fn close(this: &Resource);
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &Resource) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &Resource) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -344,10 +328,8 @@ extern "C" {
     pub type Handle;
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Handle) -> String;
-    #[wasm_bindgen(method)]
-    pub fn close(this: &Handle);
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &Handle) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &Handle) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -356,8 +338,6 @@ extern "C" {
     pub type Opened;
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Opened) -> String;
-    #[wasm_bindgen(method)]
-    pub fn close(this: &Opened);
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &Opened) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &Opened) -> Result<(), JsValue>;
 }

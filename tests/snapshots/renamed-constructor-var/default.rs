@@ -11,14 +11,10 @@ extern "C" {
     pub type Foo;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Foo, JsValue>;
-    # [wasm_bindgen (static_method_of = Foo)]
-    pub fn from(n: f64) -> Foo;
-    # [wasm_bindgen (static_method_of = Foo , catch , js_name = "from")]
-    pub fn try_from(n: f64) -> Result<Foo, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn bar(this: &Foo);
-    #[wasm_bindgen(method, catch, js_name = "bar")]
-    pub fn try_bar(this: &Foo) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = Foo , catch)]
+    pub fn from(n: f64) -> Result<Foo, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn bar(this: &Foo) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "x")]
 extern "C" {
@@ -29,10 +25,8 @@ extern "C" {
     pub fn new(n: f64) -> Result<Bar, JsValue>;
     # [wasm_bindgen (static_method_of = Bar , getter , js_name = "VERSION")]
     pub fn version() -> String;
-    #[wasm_bindgen(method)]
-    pub fn baz(this: &Bar) -> String;
-    #[wasm_bindgen(method, catch, js_name = "baz")]
-    pub fn try_baz(this: &Bar) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn baz(this: &Bar) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "x")]
 extern "C" {
@@ -41,10 +35,8 @@ extern "C" {
     pub type Late;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Late, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn go(this: &Late);
-    #[wasm_bindgen(method, catch, js_name = "go")]
-    pub fn try_go(this: &Late) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn go(this: &Late) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "x")]
 extern "C" {

@@ -190,23 +190,14 @@ pub mod packets {
     }
     #[wasm_bindgen(module = "numeric-consts")]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Packets")]
-        pub fn tag(packet: &Tagged) -> String;
-    }
-    #[wasm_bindgen(module = "numeric-consts")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "tag", js_namespace = "Packets")]
-        pub fn try_tag(packet: &Tagged) -> Result<String, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Packets")]
+        pub fn tag(packet: &Tagged) -> Result<String, JsValue>;
     }
 }
 #[wasm_bindgen(module = "numeric-consts")]
 extern "C" {
-    pub fn read(path: &str) -> f64;
-}
-#[wasm_bindgen(module = "numeric-consts")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "read")]
-    pub fn try_read(path: &str) -> Result<f64, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn read(path: &str) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "numeric-consts")]
 extern "C" {

@@ -352,7 +352,7 @@ impl<'a> Gen<'a> {
             }
             false => (types[0].clone(), quote! { next.value() }),
         };
-        let private = m.throws.is_some() && self.options.fallible;
+        let private = m.throws.is_some();
         let method = match private {
             true => quote! { __iterator },
             false => quote! { iterator },
@@ -480,9 +480,7 @@ mod tests {
     use crate::{rust, GenerateOptions};
 
     fn mono() -> GenerateOptions {
-        GenerateOptions::new()
-            .experimental_generic_mono(true)
-            .fallible(true)
+        GenerateOptions::new().experimental_generic_mono(true)
     }
 
     /// The bindings of `members` in a class `C`, beside a class `A` and an
@@ -770,9 +768,10 @@ mod tests {
     fn a_symbol_iterator_makes_a_reference_iterable() {
         let ir = "ir 1;\nclass R<T> { @js(symbol = iterator) iterator(): IterableIterator<Tuple<str, T>> throws; }";
         let out = rust(ir, &GenerateOptions::new());
+        has(&out, "#[wasm_bindgen(method, catch, js_name = \"[Symbol.iterator]\")]\n    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(");
         has(
             &out,
-            "#[wasm_bindgen(method, js_name = \"[Symbol.iterator]\")]",
+            ") -> Result<Iterator<ArrayTuple<(JsString, T)>>, JsValue>;",
         );
         has(
             &out,
@@ -792,15 +791,17 @@ mod tests {
             &out,
             "false => Some(ArrayTuple::<(JsString, T)>::into_tuple(next.value())),",
         );
-        let scan = "::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)";
+        // The public binding catches, so a private one is iterated.
+        has(&out, "#[wasm_bindgen(method, js_name = \"[Symbol.iterator]\")]\n    fn __iterator<T: ::wasm_bindgen::JsGeneric>(this: &R<T>)");
+        let scan =
+            "::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)";
         has(&out, scan);
-        // Every public binding catches, so a private one is iterated.
         let out = rust(ir, &mono());
         has(
             &out,
             "fn __iterator<T>(this: &R<T>) -> Iterator<ArrayTuple<(JsString, T)>>;",
         );
-        has(&out, &scan.replace("self.iterator()", "self.__iterator()"));
+        has(&out, scan);
     }
 
     #[test]

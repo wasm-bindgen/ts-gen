@@ -44,11 +44,8 @@ extern "C" {
     #[wasm_bindgen(method)]
     pub fn ready(this: &State) -> Promise<bool>;
     #[doc = " Sync methods are untouched."]
-    #[wasm_bindgen(method)]
-    pub fn id(this: &State) -> String;
-    #[doc = " Sync methods are untouched."]
-    #[wasm_bindgen(method, catch, js_name = "id")]
-    pub fn try_id(this: &State) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn id(this: &State) -> Result<String, JsValue>;
     #[doc = " A `Promise`-typed property is already sync; no companion."]
     #[wasm_bindgen(method, getter)]
     pub fn done(this: &State) -> Promise<Undefined>;

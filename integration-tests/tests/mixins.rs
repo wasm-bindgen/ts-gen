@@ -11,21 +11,21 @@ use ts_gen_integration_tests::mixins::*;
 #[wasm_bindgen_test]
 fn a_mixins_member_is_called_on_each_class_that_includes_it() {
     let button = Button::new("ok").unwrap();
-    assert_eq!(button.click(), 1.0);
-    assert_eq!(button.click_with_times(2.0), 3.0);
-    assert_eq!(button.on("key"), "on:key");
-    assert_eq!(button.on_click(2.0), "on:click:2");
+    assert_eq!(button.click().unwrap(), 1.0);
+    assert_eq!(button.click_with_times(2.0).unwrap(), 3.0);
+    assert_eq!(button.on("key").unwrap(), "on:key");
+    assert_eq!(button.on_click(2.0).unwrap(), "on:click:2");
     // A mixin's own mixin.
     assert_eq!(button.title(), "title:ok");
-    assert_eq!(button.describe(), "Button:ok");
+    assert_eq!(button.describe().unwrap(), "Button:ok");
 
     let link = Link::new("/home").unwrap();
-    assert_eq!(link.click(), 1.0);
+    assert_eq!(link.click().unwrap(), 1.0);
     // The same mixin at another argument.
     link.set_label(7.0);
     assert_eq!(link.label(), 7.0);
     // The class's own member is the one it has.
-    assert_eq!(link.describe(), "link:/home");
+    assert_eq!(link.describe().unwrap(), "link:/home");
 }
 
 #[wasm_bindgen_test]
@@ -37,7 +37,7 @@ fn a_property_of_a_mixin_is_the_classes() {
     let handler =
         Closure::<dyn FnMut(Number)>::new(move |count: Number| sink.set(count.value_of()));
     button.set_onclick(handler.as_ref().unchecked_ref());
-    button.click_with_times(4.0);
+    button.click_with_times(4.0).unwrap();
     assert_eq!(seen.get(), 4.0);
     button.set_onclick_with_null();
     assert!(button.onclick().is_none());
@@ -45,18 +45,18 @@ fn a_property_of_a_mixin_is_the_classes() {
 
 #[wasm_bindgen_test]
 fn this_is_the_class() {
-    let button: Button = Button::new("ok").unwrap().relabel("go");
+    let button: Button = Button::new("ok").unwrap().relabel("go").unwrap();
     assert_eq!(button.label(), "go");
-    let link: Link = Link::new("/home").unwrap().relabel(2.0);
+    let link: Link = Link::new("/home").unwrap().relabel(2.0).unwrap();
     assert_eq!(link.label(), 2.0);
 }
 
 #[wasm_bindgen_test]
 fn what_a_mixins_member_throws_each_copy_does() {
     let toggle = Toggle::new("t").unwrap();
-    let error: RangeError = toggle.try_click_with_times(-1.0).unwrap_err();
+    let error: RangeError = toggle.click_with_times(-1.0).unwrap_err();
     assert_eq!(error.message(), "a click can't be undone");
-    assert_eq!(toggle.try_click(), Ok(1.0));
+    assert_eq!(toggle.click(), Ok(1.0));
 }
 
 #[wasm_bindgen_test]
@@ -65,11 +65,11 @@ fn a_class_derefs_to_the_class_it_extends() {
     let toggle = Toggle::new("t").unwrap();
     assert_eq!(toggle.id(), "t");
     assert!(toggle.is_instance_of::<Widget>());
-    toggle.click();
+    toggle.click().unwrap();
     assert!(toggle.checked());
     // With no class to extend it is an object.
     let surface = Surface::new().unwrap();
-    assert_eq!(surface.describe(), "Surface:surface");
+    assert_eq!(surface.describe().unwrap(), "Surface:surface");
     assert!(!surface.is_instance_of::<Widget>());
     let _: &Object = &surface;
 }
@@ -77,33 +77,33 @@ fn a_class_derefs_to_the_class_it_extends() {
 #[wasm_bindgen_test]
 fn a_class_is_upcast_to_what_it_implements() {
     let button = Button::new("ok").unwrap();
-    button.click();
+    button.click().unwrap();
     let clickable: &Clickable = button.as_ref();
-    assert_eq!(clicks(clickable), 1.0);
-    assert_eq!(clickable.click(), 2.0);
+    assert_eq!(clicks(clickable).unwrap(), 1.0);
+    assert_eq!(clickable.click().unwrap(), 2.0);
     let surface = Surface::new().unwrap();
-    assert_eq!(clicks(surface.as_ref()), 0.0);
+    assert_eq!(clicks(surface.as_ref()).unwrap(), 0.0);
     let labelled: Labelled<JsString> = surface.into();
-    assert_eq!(labelled.describe(), "Surface:surface");
+    assert_eq!(labelled.describe().unwrap(), "Surface:surface");
 }
 
 #[wasm_bindgen_test]
 fn what_the_class_it_extends_implements_is_reached_through_it() {
     let icon = IconButton::new("ok", "star").unwrap();
     // `Button`'s, by deref.
-    assert_eq!(icon.click(), 1.0);
+    assert_eq!(icon.click().unwrap(), 1.0);
     assert_eq!(icon.title(), "title:ok");
     // Its own mixin's.
-    assert!(icon.hover());
-    assert_eq!(icon.describe(), "hovered:IconButton");
+    assert!(icon.hover().unwrap());
+    assert_eq!(icon.describe().unwrap(), "hovered:IconButton");
     assert_eq!(icon.icon(), "star");
 }
 
 #[wasm_bindgen_test]
 fn the_first_mixin_to_name_a_member_gives_it() {
     let chip = Chip::new("tag").unwrap();
-    assert_eq!(chip.describe(), "Chip:tag");
-    assert!(chip.hover());
+    assert_eq!(chip.describe().unwrap(), "Chip:tag");
+    assert!(chip.hover().unwrap());
 }
 
 fn id_of(widget: impl AsRef<Widget>) -> String {

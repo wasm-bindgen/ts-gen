@@ -2,7 +2,7 @@
 // share one extern block. The instance member keeps the base name
 // regardless of declaration order; the static one takes `_static`, as in
 // MDN's `Response/json_static`. Declared instance names also beat
-// synthesized companions (`try_`, `_static`) that would spell the same.
+// derived names (`_promise`, `_static`) that would spell the same.
 
 declare class Response {
   static json(data: any, init?: ResponseInit): Response;
@@ -16,7 +16,7 @@ interface ResponseInit {
   status?: number;
 }
 
-declare class Counter {
-  count(): number;
-  try_count(): number;
+declare class Loader {
+  load(): Promise<number>;
+  load_promise(): number;
 }

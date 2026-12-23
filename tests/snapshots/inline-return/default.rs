@@ -9,22 +9,16 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cursor<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn next<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> CursorNextReturn<T>;
-    #[wasm_bindgen(method, catch, js_name = "next")]
-    pub fn try_next<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn next<T: ::wasm_bindgen::JsGeneric>(
         this: &Cursor<T>,
     ) -> Result<CursorNextReturn<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn address<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> CursorAddressReturn;
-    #[wasm_bindgen(method, catch, js_name = "address")]
-    pub fn try_address<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn address<T: ::wasm_bindgen::JsGeneric>(
         this: &Cursor<T>,
     ) -> Result<CursorAddressReturn, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> CursorCostResult;
-    #[wasm_bindgen(method, catch, js_name = "cost")]
-    pub fn try_cost<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn cost<T: ::wasm_bindgen::JsGeneric>(
         this: &Cursor<T>,
     ) -> Result<CursorCostResult, JsValue>;
 }

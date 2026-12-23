@@ -2,7 +2,7 @@
 // - Numeric enums with negative values (1.1)
 // - Multiple extends (1.2)
 // - Heritage dotted paths (1.3)
-// - try_ collision (1.4)
+// - Derived name collision (1.4)
 // - Member dedup after merge (1.5)
 
 // 1.1: Numeric enum with negative values → should use #[repr(i32)]
@@ -53,11 +53,11 @@ declare class Stream extends NodeJS.EventEmitter {
   pipe(destination: Stream): Stream;
 }
 
-// 1.4: try_ collision — class has both `count` and `try_count`; the declared
-// `try_count` keeps its name
+// 1.4: derived name collision — class has both `load` and `load_promise`;
+// the declared `load_promise` keeps its name
 declare class Counter {
-  count(): number;
-  try_count(): number;
+  load(): Promise<number>;
+  load_promise(): number;
   reset(): void;
 }
 

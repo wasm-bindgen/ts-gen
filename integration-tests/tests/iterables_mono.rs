@@ -22,8 +22,8 @@ fn install() {
 fn a_reference_iterates_what_the_iterator_yields() {
     install();
     let pairs = Pairs::new().unwrap();
-    pairs.set("a", 1.0);
-    pairs.set("b", 2.0);
+    pairs.set("a", 1.0).unwrap();
+    pairs.set("b", 2.0).unwrap();
     let mut seen = Vec::new();
     for (key, value) in &pairs {
         seen.push((String::from(key), value.value_of()));
@@ -34,14 +34,14 @@ fn a_reference_iterates_what_the_iterator_yields() {
     let rows: Vec<JsString> = (&rows).into_iter().collect();
     assert_eq!(rows, ["x", "y"]);
 
-    let lines: Vec<String> = lines().into_iter().map(String::from).collect();
+    let lines: Vec<String> = lines().unwrap().into_iter().map(String::from).collect();
     assert_eq!(lines, ["one", "two"]);
 }
 
 // Compile-only: a synthesized `Iterable<T>` wrapper iterates the same way.
 #[allow(dead_code)]
 fn wrappers_iterate(store: &KeyValueStore) {
-    for (key, value) in &store.list() {
+    for (key, value) in &store.list().unwrap() {
         let _: (JsString, wasm_bindgen::JsValue) = (key, value);
     }
 }

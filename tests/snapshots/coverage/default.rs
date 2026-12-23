@@ -220,20 +220,16 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Serializable;
-    #[wasm_bindgen(method)]
-    pub fn serialize(this: &Serializable) -> String;
-    #[wasm_bindgen(method, catch, js_name = "serialize")]
-    pub fn try_serialize(this: &Serializable) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn serialize(this: &Serializable) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Person , extends = Serializable , extends = HasName , extends = HasAge , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SerializablePerson;
-    #[wasm_bindgen(method)]
-    pub fn serialize(this: &SerializablePerson) -> String;
-    #[wasm_bindgen(method, catch, js_name = "serialize")]
-    pub fn try_serialize(this: &SerializablePerson) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn serialize(this: &SerializablePerson) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -257,20 +253,13 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type GlobalMixin;
-    #[wasm_bindgen(method, js_name = "customMethod")]
-    pub fn custom_method(this: &GlobalMixin);
     #[wasm_bindgen(method, catch, js_name = "customMethod")]
-    pub fn try_custom_method(this: &GlobalMixin) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "globalHelper")]
-    pub fn global_helper(x: f64) -> String;
+    pub fn custom_method(this: &GlobalMixin) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "globalHelper")]
-    pub fn try_global_helper(x: f64) -> Result<String, JsValue>;
+    pub fn global_helper(x: f64) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -286,20 +275,15 @@ extern "C" {
     pub fn new(config: &Object) -> Result<DefaultProcessor, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn process(this: &DefaultProcessor, input: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "process")]
+    #[wasm_bindgen(method, catch, js_name = "process")]
     pub fn process_promise(this: &DefaultProcessor, input: &str) -> Promise<JsString>;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &DefaultProcessor) -> String;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "createProcessor")]
-    pub fn create_processor(name: &str) -> DefaultProcessor;
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "createProcessor")]
-    pub fn try_create_processor(name: &str) -> Result<DefaultProcessor, JsValue>;
+    pub fn create_processor(name: &str) -> Result<DefaultProcessor, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -394,9 +378,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Iterable;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &Iterable) -> Iterator;
+    fn __iterator(this: &Iterable) -> Iterator;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(this: &Iterable) -> Result<Iterator, JsValue>;
+    pub fn iterator(this: &Iterable) -> Result<Iterator, JsValue>;
 }
 impl<'a> ::core::iter::IntoIterator for &'a Iterable {
     type Item = JsValue;
@@ -416,7 +400,7 @@ impl<'a> ::core::iter::IntoIterator for &'a Iterable {
                 false => Some(next.value()),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -424,75 +408,39 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AsyncIterable;
-    #[wasm_bindgen(method, js_name = "[Symbol.asyncIterator]")]
-    pub fn async_iterator(this: &AsyncIterable) -> AsyncIterator;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.asyncIterator]")]
-    pub fn try_async_iterator(this: &AsyncIterable) -> Result<AsyncIterator, JsValue>;
+    pub fn async_iterator(this: &AsyncIterable) -> Result<AsyncIterator, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn parse(input: &str) -> Object;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "parse")]
-    pub fn try_parse(input: &str) -> Result<Object, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "parse")]
-    pub fn parse_with_array_buffer(input: &ArrayBuffer) -> Object;
+    #[wasm_bindgen(catch)]
+    pub fn parse(input: &str) -> Result<Object, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "parse")]
-    pub fn try_parse_with_array_buffer(input: &ArrayBuffer) -> Result<Object, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "parse")]
-    pub fn parse_with_reviver(input: &str, reviver: &Function) -> Object;
+    pub fn parse_with_array_buffer(input: &ArrayBuffer) -> Result<Object, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "parse")]
-    pub fn try_parse_with_reviver(input: &str, reviver: &Function) -> Result<Object, JsValue>;
+    pub fn parse_with_reviver(input: &str, reviver: &Function) -> Result<Object, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn stringify(value: &JsValue) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn stringify(value: &JsValue) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "stringify")]
-    pub fn try_stringify(value: &JsValue) -> Result<String, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "stringify")]
-    pub fn stringify_with_replacer(value: &JsValue, replacer: &Function) -> String;
+    pub fn stringify_with_replacer(value: &JsValue, replacer: &Function)
+        -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "stringify")]
-    pub fn try_stringify_with_replacer(
-        value: &JsValue,
-        replacer: &Function,
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "stringify")]
     pub fn stringify_with_replacer_and_space(
-        value: &JsValue,
-        replacer: &Function,
-        space: f64,
-    ) -> String;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "stringify")]
-    pub fn try_stringify_with_replacer_and_space(
         value: &JsValue,
         replacer: &Function,
         space: f64,
@@ -512,10 +460,8 @@ extern "C" {
     # [wasm_bindgen (extends = Serializable , extends = GlobalMixin , extends = Object , is_type_of = { id })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MultiExtend;
-    #[wasm_bindgen(method, js_name = "customMethod")]
-    pub fn custom_method(this: &MultiExtend);
     #[wasm_bindgen(method, catch, js_name = "customMethod")]
-    pub fn try_custom_method(this: &MultiExtend) -> Result<(), JsValue>;
+    pub fn custom_method(this: &MultiExtend) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &MultiExtend) -> String;
     #[wasm_bindgen(method, setter)]
@@ -526,26 +472,20 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EventTarget;
-    #[wasm_bindgen(method, js_name = "addEventListener")]
-    pub fn add_event_listener(this: &EventTarget, r#type: &str, listener: &Function);
     #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener(
+    pub fn add_event_listener(
         this: &EventTarget,
         r#type: &str,
         listener: &Function,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "removeEventListener")]
-    pub fn remove_event_listener(this: &EventTarget, r#type: &str, listener: &Function);
     #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener(
+    pub fn remove_event_listener(
         this: &EventTarget,
         r#type: &str,
         listener: &Function,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "dispatchEvent")]
-    pub fn dispatch_event(this: &EventTarget, event: &Object) -> bool;
     #[wasm_bindgen(method, catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event(this: &EventTarget, event: &Object) -> Result<bool, JsValue>;
+    pub fn dispatch_event(this: &EventTarget, event: &Object) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -554,30 +494,20 @@ extern "C" {
     pub type EventEmitter;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<EventEmitter, JsValue>;
-    # [wasm_bindgen (static_method_of = EventEmitter , js_name = "listenerCount")]
-    pub fn listener_count(emitter: &EventEmitter, event: &str) -> f64;
     # [wasm_bindgen (static_method_of = EventEmitter , catch , js_name = "listenerCount")]
-    pub fn try_listener_count(emitter: &EventEmitter, event: &str) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &EventEmitter, event: &str, listener: &Function) -> EventEmitter;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(
+    pub fn listener_count(emitter: &EventEmitter, event: &str) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(
         this: &EventEmitter,
         event: &str,
         listener: &Function,
     ) -> Result<EventEmitter, JsValue>;
-    #[wasm_bindgen(method, variadic)]
-    pub fn emit(this: &EventEmitter, event: &str, args: &[JsValue]) -> bool;
-    #[wasm_bindgen(method, variadic, catch, js_name = "emit")]
-    pub fn try_emit(this: &EventEmitter, event: &str, args: &[JsValue]) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "removeAllListeners")]
-    pub fn remove_all_listeners(this: &EventEmitter) -> EventEmitter;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn emit(this: &EventEmitter, event: &str, args: &[JsValue]) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "removeAllListeners")]
-    pub fn try_remove_all_listeners(this: &EventEmitter) -> Result<EventEmitter, JsValue>;
-    #[wasm_bindgen(method, js_name = "removeAllListeners")]
-    pub fn remove_all_listeners_with_event(this: &EventEmitter, event: &str) -> EventEmitter;
+    pub fn remove_all_listeners(this: &EventEmitter) -> Result<EventEmitter, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "removeAllListeners")]
-    pub fn try_remove_all_listeners_with_event(
+    pub fn remove_all_listeners_with_event(
         this: &EventEmitter,
         event: &str,
     ) -> Result<EventEmitter, JsValue>;
@@ -587,22 +517,14 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Storage;
-    #[wasm_bindgen(method, js_name = "getItem")]
-    pub fn get_item(this: &Storage, key: &str) -> Option<String>;
     #[wasm_bindgen(method, catch, js_name = "getItem")]
-    pub fn try_get_item(this: &Storage, key: &str) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "setItem")]
-    pub fn set_item(this: &Storage, key: &str, value: &str);
+    pub fn get_item(this: &Storage, key: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setItem")]
-    pub fn try_set_item(this: &Storage, key: &str, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "removeItem")]
-    pub fn remove_item(this: &Storage, key: &str);
+    pub fn set_item(this: &Storage, key: &str, value: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "removeItem")]
-    pub fn try_remove_item(this: &Storage, key: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn clear(this: &Storage);
-    #[wasm_bindgen(method, catch, js_name = "clear")]
-    pub fn try_clear(this: &Storage) -> Result<(), JsValue>;
+    pub fn remove_item(this: &Storage, key: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn clear(this: &Storage) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn length(this: &Storage) -> f64;
 }
@@ -616,7 +538,7 @@ extern "C" {
         this: &Cache,
         key: &str,
     ) -> Result<Option<Map<JsString, Array<JsString>>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &Cache,
         key: &str,
@@ -627,7 +549,7 @@ extern "C" {
         key: &str,
         value: &Map<JsString, Array<JsString>>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "set")]
+    #[wasm_bindgen(method, catch, js_name = "set")]
     pub fn set_promise(
         this: &Cache,
         key: &str,
@@ -925,7 +847,7 @@ pub mod my_module {
     }
     #[wasm_bindgen(module = "my-module")]
     extern "C" {
-        #[wasm_bindgen(js_name = "doWork")]
+        #[wasm_bindgen(catch, js_name = "doWork")]
         pub fn do_work_promise(input: &str) -> Promise<JsString>;
     }
     #[wasm_bindgen(module = "my-module")]

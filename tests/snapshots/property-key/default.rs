@@ -6,72 +6,38 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "property-key")]
 extern "C" {
-    #[wasm_bindgen(js_name = "hasKey")]
-    pub fn has_key(key: &str) -> bool;
+    #[wasm_bindgen(catch, js_name = "hasKey")]
+    pub fn has_key(key: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "property-key")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKey")]
-    pub fn try_has_key(key: &str) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "property-key")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKey")]
-    pub fn has_key_with_f64(key: f64) -> bool;
+    pub fn has_key_with_f64(key: f64) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "property-key")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "hasKey")]
-    pub fn try_has_key_with_f64(key: f64) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "property-key")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hasKey")]
-    pub fn has_key_with_symbol(key: &Symbol) -> bool;
-}
-#[wasm_bindgen(module = "property-key")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "hasKey")]
-    pub fn try_has_key_with_symbol(key: &Symbol) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "property-key")]
-extern "C" {
-    #[wasm_bindgen(js_name = "firstKey")]
-    pub fn first_key() -> FirstKeyResult;
+    pub fn has_key_with_symbol(key: &Symbol) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "property-key")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "firstKey")]
-    pub fn try_first_key() -> Result<FirstKeyResult, JsValue>;
+    pub fn first_key() -> Result<FirstKeyResult, JsValue>;
 }
 #[wasm_bindgen(module = "property-key")]
 extern "C" {
-    pub fn keys() -> Vec<KeysResult>;
-}
-#[wasm_bindgen(module = "property-key")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "keys")]
-    pub fn try_keys() -> Result<Vec<KeysResult>, JsValue>;
-}
-#[wasm_bindgen(module = "property-key")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setValue")]
-    pub fn set_value(value: &str);
+    #[wasm_bindgen(catch)]
+    pub fn keys() -> Result<Vec<KeysResult>, JsValue>;
 }
 #[wasm_bindgen(module = "property-key")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setValue")]
-    pub fn try_set_value(value: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "property-key")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setValue")]
-    pub fn set_value_with_f64(value: f64);
+    pub fn set_value(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "property-key")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setValue")]
-    pub fn try_set_value_with_f64(value: f64) -> Result<(), JsValue>;
+    pub fn set_value_with_f64(value: f64) -> Result<(), JsValue>;
 }
 #[doc = " The `key` argument of `hasKey`."]
 #[wasm_bindgen(private)]

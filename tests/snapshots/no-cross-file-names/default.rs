@@ -6,41 +6,23 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "no-cross-file-names")]
 extern "C" {
-    #[wasm_bindgen(js_name = "useSecret")]
-    pub fn use_secret(s: &Secret);
-}
-#[wasm_bindgen(module = "no-cross-file-names")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "useSecret")]
-    pub fn try_use_secret(s: &Secret) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "no-cross-file-names")]
-extern "C" {
-    #[wasm_bindgen(js_name = "useShared")]
-    pub fn use_shared(s: &Shared);
+    pub fn use_secret(s: &Secret) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "no-cross-file-names")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "useShared")]
-    pub fn try_use_shared(s: &Shared) -> Result<(), JsValue>;
+    pub fn use_shared(s: &Shared) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "no-cross-file-names")]
 extern "C" {
-    pub fn a();
+    #[wasm_bindgen(catch)]
+    pub fn a() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "no-cross-file-names")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "a")]
-    pub fn try_a() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "no-cross-file-names")]
-extern "C" {
-    pub fn b();
-}
-#[wasm_bindgen(module = "no-cross-file-names")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "b")]
-    pub fn try_b() -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn b() -> Result<(), JsValue>;
 }
 #[doc = " Bindings of the `no-cross-file-names-dep` module."]
 pub mod no_cross_file_names_dep {
@@ -48,13 +30,8 @@ pub mod no_cross_file_names_dep {
     use super::*;
     #[wasm_bindgen(module = "no-cross-file-names-dep")]
     extern "C" {
-        #[wasm_bindgen(js_name = "useHidden")]
-        pub fn use_hidden(h: &super::Hidden);
-    }
-    #[wasm_bindgen(module = "no-cross-file-names-dep")]
-    extern "C" {
         #[wasm_bindgen(catch, js_name = "useHidden")]
-        pub fn try_use_hidden(h: &super::Hidden) -> Result<(), JsValue>;
+        pub fn use_hidden(h: &super::Hidden) -> Result<(), JsValue>;
     }
 }
 #[wasm_bindgen]

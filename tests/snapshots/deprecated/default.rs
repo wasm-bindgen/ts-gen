@@ -19,39 +19,21 @@ extern "C" {
     #[doc = " Closes it."]
     #[allow(deprecated)]
     #[deprecated]
-    #[wasm_bindgen(method)]
-    pub fn close(this: &Socket);
-    #[doc = " Closes it."]
-    #[allow(deprecated)]
-    #[deprecated]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &Socket) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &Socket) -> Result<(), JsValue>;
     #[allow(deprecated)]
     #[deprecated(note = "Use `connect`.")]
-    # [wasm_bindgen (static_method_of = Socket)]
-    pub fn open(url: &str) -> Socket;
-    #[allow(deprecated)]
-    #[deprecated(note = "Use `connect`.")]
-    # [wasm_bindgen (static_method_of = Socket , catch , js_name = "open")]
-    pub fn try_open(url: &str) -> Result<Socket, JsValue>;
+    # [wasm_bindgen (static_method_of = Socket , catch)]
+    pub fn open(url: &str) -> Result<Socket, JsValue>;
     #[doc = " Sends text."]
     #[allow(deprecated)]
     #[deprecated(note = "Send bytes: text is encoded as UTF-8 either way.")]
-    #[wasm_bindgen(method)]
-    pub fn send(this: &Socket, data: &str);
-    #[doc = " Sends text."]
-    #[allow(deprecated)]
-    #[deprecated(note = "Send bytes: text is encoded as UTF-8 either way.")]
+    #[wasm_bindgen(method, catch)]
+    pub fn send(this: &Socket, data: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send(this: &Socket, data: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
-    pub fn send_with_uint8_array(this: &Socket, data: &Uint8Array);
+    pub fn send_with_uint8_array(this: &Socket, data: &Uint8Array) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send_with_uint8_array(this: &Socket, data: &Uint8Array) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
-    pub fn send_with_slice(this: &Socket, #[wasm_bindgen(slice = "copy")] data: &[u8]);
-    #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send_with_slice(
+    pub fn send_with_slice(
         this: &Socket,
         #[wasm_bindgen(slice = "copy")] data: &[u8],
     ) -> Result<(), JsValue>;
@@ -86,12 +68,8 @@ impl Socket {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn connect(url: &str) -> Socket;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "connect")]
-    pub fn try_connect(url: &str) -> Result<Socket, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn connect(url: &str) -> Result<Socket, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -176,13 +154,8 @@ pub mod sockets {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Sockets")]
-        pub fn count() -> f64;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "count", js_namespace = "Sockets")]
-        pub fn try_count() -> Result<f64, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Sockets")]
+        pub fn count() -> Result<f64, JsValue>;
     }
     #[deprecated]
     pub const LIMIT: f64 = 8.0;
@@ -212,17 +185,8 @@ extern "C" {
     #[doc = " * `url` - where to"]
     #[allow(deprecated)]
     #[deprecated(note = "Use `connect`.")]
-    pub fn open(url: &str) -> Socket;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " Opens a socket."]
-    #[doc = ""]
-    #[doc = " * `url` - where to"]
-    #[allow(deprecated)]
-    #[deprecated(note = "Use `connect`.")]
-    #[wasm_bindgen(catch, js_name = "open")]
-    pub fn try_open(url: &str) -> Result<Socket, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn open(url: &str) -> Result<Socket, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -259,10 +223,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = { CAPACITY : 4096 })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Pooled;
-    #[wasm_bindgen(method)]
-    pub fn release(this: &Pooled);
-    #[wasm_bindgen(method, catch, js_name = "release")]
-    pub fn try_release(this: &Pooled) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn release(this: &Pooled) -> Result<(), JsValue>;
     #[allow(deprecated)]
     #[deprecated(note = "Use `Buffer.CAPACITY`.")]
     #[wasm_bindgen(method, getter, js_name = "CAPACITY")]
@@ -275,10 +237,8 @@ extern "C" {
     pub type Buffer;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Buffer, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn release(this: &Buffer);
-    #[wasm_bindgen(method, catch, js_name = "release")]
-    pub fn try_release(this: &Buffer) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn release(this: &Buffer) -> Result<(), JsValue>;
     #[allow(deprecated)]
     #[deprecated(note = "Use `Buffer.CAPACITY`.")]
     #[wasm_bindgen(method, getter, js_name = "CAPACITY")]
@@ -289,12 +249,8 @@ impl Buffer {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn parse(url: &str) -> String;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "parse")]
-    pub fn try_parse(url: &str) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn parse(url: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -353,12 +309,8 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn receive() -> Packet;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "receive")]
-    pub fn try_receive() -> Result<Packet, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn receive() -> Result<Packet, JsValue>;
 }
 pub mod wire {
     #[allow(unused_imports)]
@@ -374,12 +326,8 @@ pub mod wire {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn part() -> Part;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "part")]
-    pub fn try_part() -> Result<Part, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn part() -> Result<Part, JsValue>;
 }
 #[doc = " **Deprecated:** Use `Frame`."]
 #[wasm_bindgen(private)]

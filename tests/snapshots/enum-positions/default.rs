@@ -34,17 +34,10 @@ extern "C" {
     pub type Holder<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<Holder<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn set<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>, value: &T);
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set<T: ::wasm_bindgen::JsGeneric>(
-        this: &Holder<T>,
-        value: &T,
-    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>, value: &T) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "enum-positions")]
 extern "C" {
@@ -100,123 +93,75 @@ extern "C" {
     pub fn level(this: &Probe) -> Level;
     #[wasm_bindgen(method, setter)]
     pub fn set_level(this: &Probe, val: Level);
-    #[wasm_bindgen(method)]
-    pub fn region(this: &Probe, r: codes::Region);
-    #[wasm_bindgen(method, catch, js_name = "region")]
-    pub fn try_region(this: &Probe, r: codes::Region) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "regionOf")]
-    pub fn region_of(this: &Probe) -> codes::Region;
+    #[wasm_bindgen(method, catch)]
+    pub fn region(this: &Probe, r: codes::Region) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "regionOf")]
-    pub fn try_region_of(this: &Probe) -> Result<codes::Region, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn alias(this: &Probe, m: Mode);
-    #[wasm_bindgen(method, catch, js_name = "alias")]
-    pub fn try_alias(this: &Probe, m: Mode) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn levels(this: &Probe, #[wasm_bindgen(slice = "array")] ls: &[f64]) -> Vec<f64>;
-    #[wasm_bindgen(method, catch, js_name = "levels")]
-    pub fn try_levels(
+    pub fn region_of(this: &Probe) -> Result<codes::Region, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn alias(this: &Probe, m: Mode) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn levels(
         this: &Probe,
         #[wasm_bindgen(slice = "array")] ls: &[f64],
     ) -> Result<Vec<f64>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn modes(this: &Probe, ms: &[String]) -> Vec<String>;
-    #[wasm_bindgen(method, catch, js_name = "modes")]
-    pub fn try_modes(this: &Probe, ms: &[String]) -> Result<Vec<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeArray")]
-    pub fn mode_array(this: &Probe, ms: &Array<JsString>) -> Array<JsString>;
+    #[wasm_bindgen(method, catch)]
+    pub fn modes(this: &Probe, ms: &[String]) -> Result<Vec<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeArray")]
-    pub fn try_mode_array(this: &Probe, ms: &Array<JsString>) -> Result<Array<JsString>, JsValue>;
-    #[wasm_bindgen(method, variadic)]
-    pub fn rest(this: &Probe, ms: &[JsValue]);
-    #[wasm_bindgen(method, variadic, catch, js_name = "rest")]
-    pub fn try_rest(this: &Probe, ms: &[JsValue]) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "onMode")]
-    pub fn on_mode(this: &Probe, cb: &Function<fn(JsString) -> Number>);
+    pub fn mode_array(this: &Probe, ms: &Array<JsString>) -> Result<Array<JsString>, JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn rest(this: &Probe, ms: &[JsValue]) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "onMode")]
-    pub fn try_on_mode(this: &Probe, cb: &Function<fn(JsString) -> Number>) -> Result<(), JsValue>;
+    pub fn on_mode(this: &Probe, cb: &Function<fn(JsString) -> Number>) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "nextMode")]
     pub async fn next_mode(this: &Probe) -> Result<Mode, JsValue>;
-    #[wasm_bindgen(method, js_name = "nextMode")]
+    #[wasm_bindgen(method, catch, js_name = "nextMode")]
     pub fn next_mode_promise(this: &Probe) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "maybeMode")]
     pub async fn maybe_mode(this: &Probe) -> Result<Option<Mode>, JsValue>;
-    #[wasm_bindgen(method, js_name = "maybeMode")]
+    #[wasm_bindgen(method, catch, js_name = "maybeMode")]
     pub fn maybe_mode_promise(this: &Probe) -> Promise<JsNullable<JsString>>;
-    #[wasm_bindgen(method, js_name = "modeMap")]
-    pub fn mode_map(this: &Probe) -> Map<JsString, JsString>;
     #[wasm_bindgen(method, catch, js_name = "modeMap")]
-    pub fn try_mode_map(this: &Probe) -> Result<Map<JsString, JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeRecord")]
-    pub fn mode_record(this: &Probe) -> Object<JsString>;
+    pub fn mode_map(this: &Probe) -> Result<Map<JsString, JsString>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeRecord")]
-    pub fn try_mode_record(this: &Probe) -> Result<Object<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn pair(this: &Probe) -> ArrayTuple<(JsString, Number)>;
-    #[wasm_bindgen(method, catch, js_name = "pair")]
-    pub fn try_pair(this: &Probe) -> Result<ArrayTuple<(JsString, Number)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrNumber")]
-    pub fn mode_or_number(this: &Probe) -> ProbeModeOrNumberResult;
+    pub fn mode_record(this: &Probe) -> Result<Object<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn pair(this: &Probe) -> Result<ArrayTuple<(JsString, Number)>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumber")]
-    pub fn try_mode_or_number(this: &Probe) -> Result<ProbeModeOrNumberResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrString")]
-    pub fn mode_or_string(this: &Probe) -> ProbeModeOrStringResult;
+    pub fn mode_or_number(this: &Probe) -> Result<ProbeModeOrNumberResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrString")]
-    pub fn try_mode_or_string(this: &Probe) -> Result<ProbeModeOrStringResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrRegion")]
-    pub fn mode_or_region(this: &Probe) -> ProbeModeOrRegionResult;
+    pub fn mode_or_string(this: &Probe) -> Result<ProbeModeOrStringResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrRegion")]
-    pub fn try_mode_or_region(this: &Probe) -> Result<ProbeModeOrRegionResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "levelOrString")]
-    pub fn level_or_string(this: &Probe) -> ProbeLevelOrStringResult;
+    pub fn mode_or_region(this: &Probe) -> Result<ProbeModeOrRegionResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "levelOrString")]
-    pub fn try_level_or_string(this: &Probe) -> Result<ProbeLevelOrStringResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn holder(this: &Probe, h: &Holder<JsString>) -> Holder<Number>;
-    #[wasm_bindgen(method, catch, js_name = "holder")]
-    pub fn try_holder(this: &Probe, h: &Holder<JsString>) -> Result<Holder<Number>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn details(this: &Probe, d: &Details<JsString>) -> Details<Number>;
-    #[wasm_bindgen(method, catch, js_name = "details")]
-    pub fn try_details(this: &Probe, d: &Details<JsString>) -> Result<Details<Number>, JsValue>;
-    #[wasm_bindgen(method, js_name = "maybeHolder")]
-    pub fn maybe_holder(this: &Probe) -> Holder<JsNullable<JsString>>;
+    pub fn level_or_string(this: &Probe) -> Result<ProbeLevelOrStringResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn holder(this: &Probe, h: &Holder<JsString>) -> Result<Holder<Number>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn details(this: &Probe, d: &Details<JsString>) -> Result<Details<Number>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "maybeHolder")]
-    pub fn try_maybe_holder(this: &Probe) -> Result<Holder<JsNullable<JsString>>, JsValue>;
+    pub fn maybe_holder(this: &Probe) -> Result<Holder<JsNullable<JsString>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "nextLevel")]
     pub async fn next_level(this: &Probe) -> Result<Option<Level>, JsValue>;
-    #[wasm_bindgen(method, js_name = "nextLevel")]
+    #[wasm_bindgen(method, catch, js_name = "nextLevel")]
     pub fn next_level_promise(this: &Probe) -> Promise<JsOption<Number>>;
     #[wasm_bindgen(method, catch, js_name = "nextDetails")]
     pub async fn next_details(this: &Probe) -> Result<Details<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "nextDetails")]
+    #[wasm_bindgen(method, catch, js_name = "nextDetails")]
     pub fn next_details_promise(this: &Probe) -> Promise<Details<JsString>>;
-    #[wasm_bindgen(method, js_name = "modeOrNumberArg")]
-    pub fn mode_or_number_arg(this: &Probe, x: Mode) -> ProbeModeOrNumberArgResult;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
-    pub fn try_mode_or_number_arg(
-        this: &Probe,
-        x: Mode,
-    ) -> Result<ProbeModeOrNumberArgResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrNumberArg")]
-    pub fn mode_or_number_arg_with_f64(this: &Probe, x: f64) -> ProbeModeOrNumberArgResult;
+    pub fn mode_or_number_arg(this: &Probe, x: Mode)
+        -> Result<ProbeModeOrNumberArgResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
-    pub fn try_mode_or_number_arg_with_f64(
+    pub fn mode_or_number_arg_with_f64(
         this: &Probe,
         x: f64,
     ) -> Result<ProbeModeOrNumberArgResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrNumberOrString")]
-    pub fn mode_or_number_or_string(this: &Probe, x: Mode);
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]
-    pub fn try_mode_or_number_or_string(this: &Probe, x: Mode) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrNumberOrString")]
-    pub fn mode_or_number_or_string_with_f64(this: &Probe, x: f64);
+    pub fn mode_or_number_or_string(this: &Probe, x: Mode) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]
-    pub fn try_mode_or_number_or_string_with_f64(this: &Probe, x: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrNumberOrString")]
-    pub fn mode_or_number_or_string_with_str(this: &Probe, x: &str);
+    pub fn mode_or_number_or_string_with_f64(this: &Probe, x: f64) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]
-    pub fn try_mode_or_number_or_string_with_str(this: &Probe, x: &str) -> Result<(), JsValue>;
+    pub fn mode_or_number_or_string_with_str(this: &Probe, x: &str) -> Result<(), JsValue>;
 }
 #[allow(dead_code)]
 pub type ModeAlias = Mode;

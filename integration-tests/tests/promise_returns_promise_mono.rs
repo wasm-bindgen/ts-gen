@@ -1,4 +1,4 @@
-//! @ts-gen --experimental-generic-mono --fallible --promise-returns promise
+//! @ts-gen --experimental-generic-mono --promise-returns promise
 
 #![cfg(target_arch = "wasm32")]
 
@@ -8,9 +8,8 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::promise_returns_promise_mono::*;
 
-// `--promise-returns promise` is the same under `--fallible`: a
-// synchronous throw is the promise's rejection, so no call returns a
-// `Result`.
+// `--promise-returns promise` under mono: a synchronous throw is the
+// promise's rejection, so no call returns a `Result`.
 
 #[wasm_bindgen_test]
 async fn promises_await_rust_values() {

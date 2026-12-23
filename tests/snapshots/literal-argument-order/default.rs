@@ -6,12 +6,8 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    pub fn before(o: &Later<JsString>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "before")]
-    pub fn try_before(o: &Later<JsString>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn before(o: &Later<JsString>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -51,12 +47,8 @@ impl<U: ::wasm_bindgen::JsGeneric> Later<U> {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn after(o: &Later<JsString>) -> Later<JsString>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "after")]
-    pub fn try_after(o: &Later<JsString>) -> Result<Later<JsString>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn after(o: &Later<JsString>) -> Result<Later<JsString>, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

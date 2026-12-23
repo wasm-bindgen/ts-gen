@@ -409,7 +409,7 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             // `@throws {never}` lines never contribute to the rendered
             // `## Errors` section — by definition there are no errors to
             // document. The structured `nothrow` flag still gets set so
-            // codegen can drop the fallible variants.
+            // codegen can drop the `catch`.
             let parsed = parse_throws_tag(rest);
             for ty in parsed.types {
                 if !info.throws.contains(&ty) {

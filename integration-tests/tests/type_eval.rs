@@ -31,17 +31,17 @@ fn evaluated_types_compile(
     // Each use of a mapped alias takes its instantiation, a dictionary of
     // its own spelling whatever utility has the same members; a use that
     // can't evaluate still names the alias.
-    mapped(loose, strict, flags, &PatchOptions::new());
-    patch(open);
+    mapped(loose, strict, flags, &PatchOptions::new()).unwrap();
+    patch(open).unwrap();
     // One evaluated spelling is one type wherever it's written: a function
     // type written out takes its alias, and an array or a promise of the
     // shape holds the dictionary a parameter of it takes.
-    leads.lead(supplier);
-    leads.lead_s(supplier);
-    let partials: Vec<PartialOptions> = listed();
+    leads.lead(supplier).unwrap();
+    leads.lead_s(supplier).unwrap();
+    let partials: Vec<PartialOptions> = listed().unwrap();
     let _: js_sys::Promise<PartialOptions> = later_promise();
     held.set_p(&partials);
-    let _: Unit = indexed();
+    let _: Unit = indexed().unwrap();
     let _: f64 = required.size();
     let partial_box: PartialBox<JsString> = holder.partial();
     let _: Option<JsString> = partial_box.value();
@@ -52,7 +52,7 @@ fn evaluated_types_compile(
     let _: Option<String> = partial.name();
     let _: Option<bool> = partial.fixed();
     let picked = PickOptionsNameOrSize::builder("n").size(2.0).build();
-    omitted(&OmitOptionsFixed::builder("n").size(2.0).build());
+    omitted(&OmitOptionsFixed::builder("n").size(2.0).build()).unwrap();
     let _: String = picked.name();
     let _: Option<f64> = Sized_::builder().size(3.0).build().size();
     let named = Named::new("n", true);

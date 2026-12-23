@@ -5,7 +5,7 @@
 // `JsValue`. `@throws` annotations naming a specific type are unaffected.
 
 interface Foo {
-  /** Plain method — fallible variant uses the new default error type. */
+  /** Plain method — fails with the new default error type. */
   bar(x: number): string;
 
   /**

@@ -15,7 +15,7 @@ fn enum_signatures_compile(sender: &Sender, bytes: &Uint8Array) {
         .payload(bytes)
         .build();
     let _: Option<Kind> = options.kind();
-    sender.send(Kind::Text);
-    sender.send_with_options(Kind::Text, &options);
+    sender.send(Kind::Text).unwrap();
+    sender.send_with_options(Kind::Text, &options).unwrap();
     let _: Kind = sender.kind();
 }

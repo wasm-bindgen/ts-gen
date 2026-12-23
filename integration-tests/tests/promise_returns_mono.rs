@@ -1,4 +1,4 @@
-//! @ts-gen --experimental-generic-mono --fallible
+//! @ts-gen --experimental-generic-mono
 
 #![cfg(target_arch = "wasm32")]
 
@@ -8,7 +8,7 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::promise_returns_mono::*;
 
-// `--promise-returns both` under `--fallible`: the sync `name_promise()`
+// `--promise-returns both` under mono: the sync `name_promise()`
 // catches, and a synchronous throw is the rejection of the promise it
 // returns.
 

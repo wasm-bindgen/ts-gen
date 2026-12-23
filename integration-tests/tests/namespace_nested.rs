@@ -33,11 +33,11 @@ fn nested_imports_bind_to_the_full_path() {
     )
     .unwrap();
 
-    outer::inner::run();
+    outer::inner::run().unwrap();
     let ran = js_sys::eval("globalThis.Outer.Inner.ran").unwrap();
     assert_eq!(ran.as_bool(), Some(true));
     assert_eq!(outer::inner::limit(), 7.0);
-    let _: outer::inner::Thing = outer::inner::Thing::make();
+    let _: outer::inner::Thing = outer::inner::Thing::make().unwrap();
 }
 
 // JS has a namespace's value by the names it is exported under, and not by
@@ -60,19 +60,19 @@ fn renamed_exports_bind_to_their_exported_names() {
     )
     .unwrap();
 
-    assert_eq!(renamed::shown(), "shown");
-    assert_eq!(renamed::also(), "also");
+    assert_eq!(renamed::shown().unwrap(), "shown");
+    assert_eq!(renamed::also().unwrap(), "also");
     assert_eq!(renamed::total(), 3.0);
     // An `export` of its own keeps the declaration's name beside the list's.
-    assert_eq!(renamed::kept(), "kept");
-    assert_eq!(renamed::held(), "held");
+    assert_eq!(renamed::kept().unwrap(), "kept");
+    assert_eq!(renamed::held().unwrap(), "held");
     assert_eq!(renamed::size(), 5.0);
     assert_eq!(renamed::extent(), 6.0);
     // A nested namespace's members bind through its exported name.
-    assert_eq!(renamed::outer::run(), "run");
-    assert_eq!(renamed::create(), "made");
+    assert_eq!(renamed::outer::run().unwrap(), "run");
+    assert_eq!(renamed::create().unwrap(), "made");
     assert_eq!(renamed::create::limit(), 9.0);
-    let made: renamed::Hidden = renamed::Hidden::make();
+    let made: renamed::Hidden = renamed::Hidden::make().unwrap();
     let _: renamed::Shown = made;
     renamed::Hidden::new().unwrap();
 }

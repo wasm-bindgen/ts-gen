@@ -99,42 +99,32 @@ extern "C" {
     pub type Store;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &Store, key: &str) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &Store, key: &str) -> Promise<JsNullable<JsString>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &Store) -> Result<ListResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &Store) -> Promise<ListResult>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_typed<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &Store,
     ) -> Result<ListResult<Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &Store,
     ) -> Promise<ListResult<Metadata>>;
-    #[wasm_bindgen(method)]
-    pub fn tag(this: &Store, level: &str, count: f64);
-    #[wasm_bindgen(method, catch, js_name = "tag")]
-    pub fn try_tag(this: &Store, level: &str, count: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn bump(this: &Store, by: f64) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "bump")]
-    pub fn try_bump(this: &Store, by: f64) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn tag(this: &Store, level: &str, count: f64) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn bump(this: &Store, by: f64) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Target<EventMap: ::wasm_bindgen::JsGeneric = Object>;
-    #[wasm_bindgen(method, js_name = "addEventListener")]
-    pub fn add_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &Target<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(JsValue) -> Undefined>,
-    );
     #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
+    pub fn add_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &Target<EventMap>,
         r#type: &str,
         handler: &Function<fn(JsValue) -> Undefined>,

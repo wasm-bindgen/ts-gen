@@ -13,38 +13,28 @@ extern "C" {
     pub fn status(this: &Response) -> u16;
     #[wasm_bindgen(method, getter, js_name = "contentLength")]
     pub fn content_length(this: &Response) -> Option<u32>;
-    #[wasm_bindgen(method, js_name = "withStatus")]
-    pub fn with_status(this: &Response, status: u16) -> u32;
     #[wasm_bindgen(method, catch, js_name = "withStatus")]
-    pub fn try_with_status(this: &Response, status: u16) -> Result<u32, JsValue>;
-    #[wasm_bindgen(method, js_name = "withStatus")]
-    pub fn with_status_with_reason(this: &Response, status: u16, reason: &str) -> u32;
+    pub fn with_status(this: &Response, status: u16) -> Result<u32, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "withStatus")]
-    pub fn try_with_status_with_reason(
+    pub fn with_status_with_reason(
         this: &Response,
         status: u16,
         reason: &str,
     ) -> Result<u32, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn count(this: &Response) -> Result<u32, JsValue>;
-    #[wasm_bindgen(method, js_name = "count")]
+    #[wasm_bindgen(method, catch, js_name = "count")]
     pub fn count_promise(this: &Response) -> Promise<Number>;
     #[wasm_bindgen(method, catch, js_name = "maybeCount")]
     pub async fn maybe_count(this: &Response) -> Result<Option<u32>, JsValue>;
-    #[wasm_bindgen(method, js_name = "maybeCount")]
+    #[wasm_bindgen(method, catch, js_name = "maybeCount")]
     pub fn maybe_count_promise(this: &Response) -> Promise<JsNullable<Number>>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
-    pub fn upload_part(this: &Response, part_number: u16);
     #[wasm_bindgen(method, catch, js_name = "uploadPart")]
-    pub fn try_upload_part(this: &Response, part_number: u16) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn bytes(this: &Response) -> Vec<u8>;
-    #[wasm_bindgen(method, catch, js_name = "bytes")]
-    pub fn try_bytes(this: &Response) -> Result<Vec<u8>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn listen(this: &Response, #[wasm_bindgen(slice = "array")] ports: &[u16]);
-    #[wasm_bindgen(method, catch, js_name = "listen")]
-    pub fn try_listen(
+    pub fn upload_part(this: &Response, part_number: u16) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn bytes(this: &Response) -> Result<Vec<u8>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn listen(
         this: &Response,
         #[wasm_bindgen(slice = "array")] ports: &[u16],
     ) -> Result<(), JsValue>;
@@ -56,20 +46,13 @@ extern "C" {
     pub fn delta(this: &Response) -> ::wasm_bindgen::SafeInteger<i64>;
     #[wasm_bindgen(method, getter)]
     pub fn remaining(this: &Response) -> Option<::wasm_bindgen::SafeInteger<u64>>;
-    #[wasm_bindgen(method)]
-    pub fn seek(this: &Response, offset: ::wasm_bindgen::SafeInteger<i64>);
-    #[wasm_bindgen(method, catch, js_name = "seek")]
-    pub fn try_seek(
-        this: &Response,
-        offset: ::wasm_bindgen::SafeInteger<i64>,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn sizes(this: &Response) -> Vec<::wasm_bindgen::SafeInteger<u64>>;
-    #[wasm_bindgen(method, catch, js_name = "sizes")]
-    pub fn try_sizes(this: &Response) -> Result<Vec<::wasm_bindgen::SafeInteger<u64>>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn seek(this: &Response, offset: ::wasm_bindgen::SafeInteger<i64>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn sizes(this: &Response) -> Result<Vec<::wasm_bindgen::SafeInteger<u64>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "totalSize")]
     pub async fn total_size(this: &Response) -> Result<::wasm_bindgen::SafeInteger<u64>, JsValue>;
-    #[wasm_bindgen(method, js_name = "totalSize")]
+    #[wasm_bindgen(method, catch, js_name = "totalSize")]
     pub fn total_size_promise(this: &Response) -> Promise<Number>;
     #[wasm_bindgen(method, getter, js_name = "statusText")]
     pub fn status_text(this: &Response) -> String;
@@ -77,26 +60,16 @@ extern "C" {
     pub fn closed(this: &Response) -> Promise<Number>;
     #[wasm_bindgen(method, getter)]
     pub fn total(this: &Response) -> Promise<BigInt>;
-    #[wasm_bindgen(method, js_name = "whenReady")]
-    pub fn when_ready(this: &Response, ready: &Promise<Number>);
     #[wasm_bindgen(method, catch, js_name = "whenReady")]
-    pub fn try_when_ready(this: &Response, ready: &Promise<Number>) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn matrix(this: &Response) -> Vec<Array<Number>>;
-    #[wasm_bindgen(method, catch, js_name = "matrix")]
-    pub fn try_matrix(this: &Response) -> Result<Vec<Array<Number>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "setMatrix")]
-    pub fn set_matrix(this: &Response, rows: &[Array<Number>]);
+    pub fn when_ready(this: &Response, ready: &Promise<Number>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn matrix(this: &Response) -> Result<Vec<Array<Number>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setMatrix")]
-    pub fn try_set_matrix(this: &Response, rows: &[Array<Number>]) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn codes(this: &Response) -> Vec<JsNullable<Number>>;
-    #[wasm_bindgen(method, catch, js_name = "codes")]
-    pub fn try_codes(this: &Response) -> Result<Vec<JsNullable<Number>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "setCodes")]
-    pub fn set_codes(this: &Response, codes: &[JsNullable<Number>]);
+    pub fn set_matrix(this: &Response, rows: &[Array<Number>]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn codes(this: &Response) -> Result<Vec<JsNullable<Number>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setCodes")]
-    pub fn try_set_codes(this: &Response, codes: &[JsNullable<Number>]) -> Result<(), JsValue>;
+    pub fn set_codes(this: &Response, codes: &[JsNullable<Number>]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -146,23 +119,13 @@ impl From<ResponseInit> for ResponseInitBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "setTimeout")]
-    pub fn set_timeout(callback: &Function<fn() -> Undefined>) -> i32;
+    #[wasm_bindgen(catch, js_name = "setTimeout")]
+    pub fn set_timeout(callback: &Function<fn() -> Undefined>) -> Result<i32, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setTimeout")]
-    pub fn try_set_timeout(callback: &Function<fn() -> Undefined>) -> Result<i32, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "setTimeout")]
-    pub fn set_timeout_with_ms(callback: &Function<fn() -> Undefined>, ms: u32) -> i32;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_ms(
+    pub fn set_timeout_with_ms(
         callback: &Function<fn() -> Undefined>,
         ms: u32,
     ) -> Result<i32, JsValue>;

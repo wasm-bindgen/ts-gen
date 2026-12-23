@@ -15,11 +15,11 @@ use ts_gen_integration_tests::module_file_locals::{
 #[wasm_bindgen_test]
 fn module_file_locals_bind_only_through_exports() {
     let foo: Foo = Foo::new().unwrap();
-    foo.bar();
-    let alias: Alias = configure(&Options::new(1.0));
-    alias.bar();
-    ren();
-    let hidden: Hidden = reveal();
-    hidden.m();
-    let _: fn(&Server) = Server::listen;
+    foo.bar().unwrap();
+    let alias: Alias = configure(&Options::new(1.0)).unwrap();
+    alias.bar().unwrap();
+    ren().unwrap();
+    let hidden: Hidden = reveal().unwrap();
+    hidden.m().unwrap();
+    let _: fn(&Server) -> Result<(), wasm_bindgen::JsValue> = Server::listen;
 }

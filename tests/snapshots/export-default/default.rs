@@ -13,10 +13,8 @@ extern "C" {
     pub fn new(name: &str) -> Result<Processor, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &Processor) -> String;
-    # [wasm_bindgen (static_method_of = Processor , js_class = "default")]
-    pub fn named(name: &str) -> Processor;
-    # [wasm_bindgen (static_method_of = Processor , js_class = "default" , catch , js_name = "named")]
-    pub fn try_named(name: &str) -> Result<Processor, JsValue>;
+    # [wasm_bindgen (static_method_of = Processor , js_class = "default" , catch)]
+    pub fn named(name: &str) -> Result<Processor, JsValue>;
 }
 pub mod export_default {
     #[allow(unused_imports)]
@@ -27,13 +25,8 @@ pub mod export_default {
         use super::*;
         #[wasm_bindgen(module = "export-default/create")]
         extern "C" {
-            #[wasm_bindgen(js_name = "default")]
-            pub fn create(name: &str) -> String;
-        }
-        #[wasm_bindgen(module = "export-default/create")]
-        extern "C" {
             #[wasm_bindgen(catch, js_name = "default")]
-            pub fn try_create(name: &str) -> Result<String, JsValue>;
+            pub fn create(name: &str) -> Result<String, JsValue>;
         }
     }
     #[doc = " Bindings of the `export-default/version` module."]
@@ -52,26 +45,16 @@ pub mod export_default {
         use super::*;
         #[wasm_bindgen(module = "export-default/merged")]
         extern "C" {
-            #[wasm_bindgen(js_name = "default")]
-            pub fn make() -> String;
-        }
-        #[wasm_bindgen(module = "export-default/merged")]
-        extern "C" {
             #[wasm_bindgen(catch, js_name = "default")]
-            pub fn try_make() -> Result<String, JsValue>;
+            pub fn make() -> Result<String, JsValue>;
         }
         pub mod make {
             #[allow(unused_imports)]
             use super::*;
             #[wasm_bindgen(module = "export-default/merged")]
             extern "C" {
-                #[wasm_bindgen(js_namespace = "default")]
-                pub fn helper() -> String;
-            }
-            #[wasm_bindgen(module = "export-default/merged")]
-            extern "C" {
-                #[wasm_bindgen(catch, js_name = "helper", js_namespace = "default")]
-                pub fn try_helper() -> Result<String, JsValue>;
+                #[wasm_bindgen(catch, js_namespace = "default")]
+                pub fn helper() -> Result<String, JsValue>;
             }
         }
     }
@@ -81,25 +64,16 @@ pub mod export_default {
         use super::*;
         #[wasm_bindgen(module = "export-default/renamed")]
         extern "C" {
-            pub fn create() -> String;
-        }
-        #[wasm_bindgen(module = "export-default/renamed")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "create")]
-            pub fn try_create() -> Result<String, JsValue>;
+            #[wasm_bindgen(catch)]
+            pub fn create() -> Result<String, JsValue>;
         }
         pub mod create {
             #[allow(unused_imports)]
             use super::*;
             #[wasm_bindgen(module = "export-default/renamed")]
             extern "C" {
-                #[wasm_bindgen(js_namespace = "create")]
-                pub fn helper() -> String;
-            }
-            #[wasm_bindgen(module = "export-default/renamed")]
-            extern "C" {
-                #[wasm_bindgen(catch, js_name = "helper", js_namespace = "create")]
-                pub fn try_helper() -> Result<String, JsValue>;
+                #[wasm_bindgen(catch, js_namespace = "create")]
+                pub fn helper() -> Result<String, JsValue>;
             }
         }
     }
@@ -112,13 +86,8 @@ pub mod export_default {
             use super::*;
             #[wasm_bindgen(module = "export-default/namespace")]
             extern "C" {
-                #[wasm_bindgen(js_namespace = "default")]
-                pub fn f() -> String;
-            }
-            #[wasm_bindgen(module = "export-default/namespace")]
-            extern "C" {
-                #[wasm_bindgen(catch, js_name = "f", js_namespace = "default")]
-                pub fn try_f() -> Result<String, JsValue>;
+                #[wasm_bindgen(catch, js_namespace = "default")]
+                pub fn f() -> Result<String, JsValue>;
             }
         }
     }

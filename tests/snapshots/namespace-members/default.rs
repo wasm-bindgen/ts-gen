@@ -9,20 +9,13 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Emitter;
-    #[wasm_bindgen(method)]
-    pub fn emit(this: &Emitter, event: &str) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "emit")]
-    pub fn try_emit(this: &Emitter, event: &str) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "globalEmitter")]
-    pub fn global_emitter() -> Emitter;
+    #[wasm_bindgen(method, catch)]
+    pub fn emit(this: &Emitter, event: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "globalEmitter")]
-    pub fn try_global_emitter() -> Result<Emitter, JsValue>;
+    pub fn global_emitter() -> Result<Emitter, JsValue>;
 }
 pub mod events {
     #[allow(unused_imports)]
@@ -32,10 +25,8 @@ pub mod events {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Emitter;
-        #[wasm_bindgen(method)]
-        pub fn on(this: &Emitter, event: &str);
-        #[wasm_bindgen(method, catch, js_name = "on")]
-        pub fn try_on(this: &Emitter, event: &str) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn on(this: &Emitter, event: &str) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -57,13 +48,8 @@ pub mod events {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Events")]
-        pub fn listen(name: &str, options: &Options) -> Emitter;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "listen", js_namespace = "Events")]
-        pub fn try_listen(name: &str, options: &Options) -> Result<Emitter, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Events")]
+        pub fn listen(name: &str, options: &Options) -> Result<Emitter, JsValue>;
     }
     pub mod inner {
         #[allow(unused_imports)]
@@ -100,10 +86,8 @@ extern "C" {
     # [wasm_bindgen (extends = events :: Emitter , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Stream;
-    #[wasm_bindgen(method)]
-    pub fn pipe(this: &Stream);
-    #[wasm_bindgen(method, catch, js_name = "pipe")]
-    pub fn try_pipe(this: &Stream) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn pipe(this: &Stream) -> Result<(), JsValue>;
 }
 pub mod wasm {
     #[allow(unused_imports)]
@@ -121,21 +105,12 @@ pub mod wasm {
     pub use Global_ as Global;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Wasm")]
-        pub fn current() -> Global_;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "current", js_namespace = "Wasm")]
-        pub fn try_current() -> Result<Global_, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Wasm")]
+        pub fn current() -> Result<Global_, JsValue>;
     }
 }
 #[wasm_bindgen(module = "namespace-members")]
 extern "C" {
-    pub fn make() -> events::Emitter;
-}
-#[wasm_bindgen(module = "namespace-members")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "make")]
-    pub fn try_make() -> Result<events::Emitter, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn make() -> Result<events::Emitter, JsValue>;
 }

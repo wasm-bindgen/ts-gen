@@ -170,11 +170,6 @@ impl Registry {
 #[wasm_bindgen(module = "optional-reads")]
 extern "C" {
     #[doc = " Settings with every field set (`\"full\"`), none (`\"empty\"`) or `null`s."]
-    pub fn settings(kind: &str) -> Settings;
-}
-#[wasm_bindgen(module = "optional-reads")]
-extern "C" {
-    #[doc = " Settings with every field set (`\"full\"`), none (`\"empty\"`) or `null`s."]
-    #[wasm_bindgen(catch, js_name = "settings")]
-    pub fn try_settings(kind: &str) -> Result<Settings, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn settings(kind: &str) -> Result<Settings, JsValue>;
 }

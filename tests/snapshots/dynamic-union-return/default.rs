@@ -144,7 +144,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " The awaited value is a top-level return: the enum is synthesised."]
-    #[wasm_bindgen(js_name = "fetchValue")]
+    #[wasm_bindgen(catch, js_name = "fetchValue")]
     pub fn fetch_value_promise() -> Promise;
 }
 #[wasm_bindgen]
@@ -153,11 +153,8 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Lookup;
     #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
-    #[wasm_bindgen(method)]
-    pub fn find(this: &Lookup, name: &str) -> Option<LookupFindResult>;
-    #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
-    #[wasm_bindgen(method, catch, js_name = "find")]
-    pub fn try_find(this: &Lookup, name: &str) -> Result<Option<LookupFindResult>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn find(this: &Lookup, name: &str) -> Result<Option<LookupFindResult>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -168,7 +165,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " As does an awaited one."]
-    #[wasm_bindgen(js_name = "fetchMaybe")]
+    #[wasm_bindgen(catch, js_name = "fetchMaybe")]
     pub fn fetch_maybe_promise() -> Promise;
 }
 #[doc = " A value of `Erased.content`."]

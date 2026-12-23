@@ -22,7 +22,7 @@ extern "C" {
     pub fn label<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         this: &Envelope<Meta, Body>,
     ) -> String;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn forward<
         Meta: ::wasm_bindgen::JsGeneric,
         Body: ::wasm_bindgen::JsGeneric,
@@ -31,23 +31,9 @@ extern "C" {
     >(
         this: &Envelope<Meta, Body>,
         other: &Envelope<Meta2, Body2>,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "forward")]
-    pub fn try_forward<
-        Meta: ::wasm_bindgen::JsGeneric,
-        Body: ::wasm_bindgen::JsGeneric,
-        Meta2: ::wasm_bindgen::JsGeneric,
-        Body2: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &Envelope<Meta, Body>,
-        other: &Envelope<Meta2, Body2>,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn copy<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
-        this: &Envelope<Meta, Body>,
-    ) -> Envelope;
-    #[wasm_bindgen(method, catch, js_name = "copy")]
-    pub fn try_copy<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         this: &Envelope<Meta, Body>,
     ) -> Result<Envelope, JsValue>;
 }
@@ -60,23 +46,13 @@ extern "C" {
     pub fn new<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         first: &Envelope<Meta, Body>,
     ) -> Result<Courier, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn send<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         this: &Courier,
         envelope: &Envelope<Meta, Body>,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
-        this: &Courier,
-        envelope: &Envelope<Meta, Body>,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendLabelled")]
-    pub fn send_labelled<Body: ::wasm_bindgen::JsGeneric>(
-        this: &Courier,
-        envelope: &Envelope<JsString, Body>,
-    ) -> String;
     #[wasm_bindgen(method, catch, js_name = "sendLabelled")]
-    pub fn try_send_labelled<Body: ::wasm_bindgen::JsGeneric>(
+    pub fn send_labelled<Body: ::wasm_bindgen::JsGeneric>(
         this: &Courier,
         envelope: &Envelope<JsString, Body>,
     ) -> Result<String, JsValue>;
@@ -85,52 +61,33 @@ extern "C" {
         this: &Courier,
         envelope: &Envelope<Meta, Body>,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendAsync")]
+    #[wasm_bindgen(method, catch, js_name = "sendAsync")]
     pub fn send_async_promise<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         this: &Courier,
         envelope: &Envelope<Meta, Body>,
     ) -> Promise<JsString>;
-    #[wasm_bindgen(method, js_name = "sendEither")]
+    #[wasm_bindgen(method, catch, js_name = "sendEither")]
     pub fn send_either<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         this: &Courier,
         envelope: &Envelope<Meta, Body>,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "sendEither")]
-    pub fn try_send_either<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
-        this: &Courier,
-        envelope: &Envelope<Meta, Body>,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendEither")]
-    pub fn send_either_with_str(this: &Courier, envelope: &str) -> String;
     #[wasm_bindgen(method, catch, js_name = "sendEither")]
-    pub fn try_send_either_with_str(this: &Courier, envelope: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendMaybe")]
-    pub fn send_maybe(this: &Courier, envelope: Option<&Envelope>, tag: &str) -> String;
+    pub fn send_either_with_str(this: &Courier, envelope: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "sendMaybe")]
-    pub fn try_send_maybe(
+    pub fn send_maybe(
         this: &Courier,
         envelope: Option<&Envelope>,
         tag: &str,
     ) -> Result<String, JsValue>;
-    # [wasm_bindgen (static_method_of = Courier)]
+    # [wasm_bindgen (static_method_of = Courier , catch)]
     pub fn check<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
-        envelope: &Envelope<Meta, Body>,
-    ) -> String;
-    # [wasm_bindgen (static_method_of = Courier , catch , js_name = "check")]
-    pub fn try_check<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         envelope: &Envelope<Meta, Body>,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "generic-hoisting")]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn post<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
-        envelope: &Envelope<Meta, Body>,
-    ) -> String;
-}
-#[wasm_bindgen(module = "generic-hoisting")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "post")]
-    pub fn try_post<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         envelope: &Envelope<Meta, Body>,
     ) -> Result<String, JsValue>;
 }
@@ -143,26 +100,15 @@ extern "C" {
 }
 #[wasm_bindgen(module = "generic-hoisting")]
 extern "C" {
-    #[wasm_bindgen(js_name = "postAsync")]
+    #[wasm_bindgen(catch, js_name = "postAsync")]
     pub fn post_async_promise<Meta: ::wasm_bindgen::JsGeneric, Body: ::wasm_bindgen::JsGeneric>(
         envelope: &Envelope<Meta, Body>,
     ) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "generic-hoisting")]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn relay<
-        Meta: ::wasm_bindgen::JsGeneric,
-        Meta2: ::wasm_bindgen::JsGeneric,
-        Body: ::wasm_bindgen::JsGeneric,
-    >(
-        envelope: &Envelope<Meta2, Body>,
-        meta: &Meta,
-    ) -> String;
-}
-#[wasm_bindgen(module = "generic-hoisting")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "relay")]
-    pub fn try_relay<
         Meta: ::wasm_bindgen::JsGeneric,
         Meta2: ::wasm_bindgen::JsGeneric,
         Body: ::wasm_bindgen::JsGeneric,
@@ -180,20 +126,16 @@ extern "C" {
     pub fn new() -> Result<Stack, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Stack<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn push<T: ::wasm_bindgen::JsGeneric>(this: &Stack<T>, item: &T) -> T;
-    #[wasm_bindgen(method, catch, js_name = "push")]
-    pub fn try_push<T: ::wasm_bindgen::JsGeneric>(this: &Stack<T>, item: &T) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn push<T: ::wasm_bindgen::JsGeneric>(this: &Stack<T>, item: &T) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "generic-hoisting")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Queue;
-    #[wasm_bindgen(method)]
-    pub fn each<T: ::wasm_bindgen::JsGeneric>(this: &Queue, item: &T);
-    #[wasm_bindgen(method, catch, js_name = "each")]
-    pub fn try_each<T: ::wasm_bindgen::JsGeneric>(this: &Queue, item: &T) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn each<T: ::wasm_bindgen::JsGeneric>(this: &Queue, item: &T) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

@@ -24,7 +24,8 @@ fn typed_listener_receives_its_event() {
         *sink.borrow_mut() = Some(event.data());
     });
     socket
-        .add_event_listener_typed::<socket_event_map::Message>(on_message.as_ref().unchecked_ref());
+        .add_event_listener_typed::<socket_event_map::Message>(on_message.as_ref().unchecked_ref())
+        .unwrap();
 
     let closed = Rc::new(RefCell::new(None));
     let sink = closed.clone();
@@ -32,19 +33,23 @@ fn typed_listener_receives_its_event() {
         *sink.borrow_mut() = Some(event.type_());
     });
     let target: &EventTarget<SocketEventMap> = socket.unchecked_ref();
-    target.add_event_listener_typed::<socket_event_map::Close>(on_close.as_ref().unchecked_ref());
+    target
+        .add_event_listener_typed::<socket_event_map::Close>(on_close.as_ref().unchecked_ref())
+        .unwrap();
 
     let message: MessageEvent = js_sys::eval("new MessageEvent('message', { data: 'hi' })")
         .unwrap()
         .unchecked_into();
-    socket.dispatch_event(&message);
+    socket.dispatch_event(&message).unwrap();
     assert_eq!(data.borrow().as_deref(), Some("hi"));
     assert_eq!(*closed.borrow(), None);
 
     let close: Event = js_sys::eval("new Event('close')").unwrap().unchecked_into();
-    socket.dispatch_event(&close);
+    socket.dispatch_event(&close).unwrap();
     assert_eq!(closed.borrow().as_deref(), Some("close"));
 
     let any = Closure::<dyn FnMut(Event)>::new(|_: Event| {});
-    socket.add_event_listener("open", any.as_ref().unchecked_ref());
+    socket
+        .add_event_listener("open", any.as_ref().unchecked_ref())
+        .unwrap();
 }

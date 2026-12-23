@@ -69,15 +69,6 @@ pub struct GenerateOptions {
     /// (`throw "oops"`) is an unchecked cast at the FFI boundary.
     error_type: Option<String>,
 
-    /// When `true`, a sync method or function that would otherwise get a
-    /// trapping primary plus a `try_<name>` companion is emitted once,
-    /// under the primary name, with `catch` and a `Result` return.
-    /// `@throws {never}` still yields an infallible binding, and async
-    /// callables and constructors are unaffected. A getter or a setter
-    /// the IR states a bare `throws` on, which no `.d.ts` lowers to,
-    /// catches under it alone.
-    fallible: bool,
-
     /// How promise returns are bound (see [`PromiseReturns`]).
     promise_returns: PromiseReturns,
 
@@ -136,12 +127,6 @@ impl GenerateOptions {
     /// `::js_sys::Error`; `false` restores the `JsValue` default.
     pub fn errors_as_error(mut self, enabled: bool) -> Self {
         self.error_type = enabled.then(|| "::js_sys::Error".to_string());
-        self
-    }
-
-    /// Configure whether sync callables emit a single `Result` form.
-    pub fn fallible(mut self, enabled: bool) -> Self {
-        self.fallible = enabled;
         self
     }
 
@@ -571,9 +556,7 @@ mod tests {
     use super::*;
 
     fn mono() -> GenerateOptions {
-        GenerateOptions::new()
-            .experimental_generic_mono(true)
-            .fallible(true)
+        GenerateOptions::new().experimental_generic_mono(true)
     }
 
     #[test]
@@ -585,8 +568,7 @@ mod tests {
         for item in [
             "pub type Greeter;",
             "#[wasm_bindgen(constructor, catch)]\n    pub fn new(name: &str) -> Result<Greeter, JsValue>;",
-            "#[wasm_bindgen(method)]\n    pub fn greet(this: &Greeter) -> String;",
-            "#[wasm_bindgen(method, catch, js_name = \"greet\")]\n    pub fn try_greet(this: &Greeter) -> Result<String, JsValue>;",
+            "#[wasm_bindgen(method, catch)]\n    pub fn greet(this: &Greeter) -> Result<String, JsValue>;",
             "#[wasm_bindgen(method, getter)]\n    pub fn size(this: &Greeter) -> f64;",
             "#[wasm_bindgen(method, setter)]\n    pub fn set_size(this: &Greeter, val: f64);",
             "pub fn make() -> Greeter;",
@@ -617,10 +599,17 @@ mod tests {
     }
 
     #[test]
-    fn fallible_folds_the_try_companion() {
-        let out = rust("ir 1;\nclass A { go(): str throws; }", &mono());
-        assert!(out.contains("#[wasm_bindgen(method, catch)]\n    pub fn go(this: &A) -> Result<String, JsValue>;"), "{out}");
-        assert!(!out.contains("try_go"), "{out}");
+    fn a_method_that_throws_is_one_catching_binding() {
+        let ir = "ir 1;\nclass A { go(): f64 throws; stay(): f64; }";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            assert!(out.contains("#[wasm_bindgen(method, catch)]\n    pub fn go(this: &A) -> Result<f64, JsValue>;"), "{out}");
+            assert!(
+                out.contains("#[wasm_bindgen(method)]\n    pub fn stay(this: &A) -> f64;"),
+                "{out}"
+            );
+            assert_eq!(out.matches("fn ").count(), 2, "{out}");
+        }
     }
 
     #[test]

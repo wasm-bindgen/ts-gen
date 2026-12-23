@@ -11,10 +11,8 @@ extern "C" {
     pub type Box_<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>) -> T;
-    #[wasm_bindgen(method)]
-    pub fn set<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>, value: &T);
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>, value: &T) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set<T: ::wasm_bindgen::JsGeneric>(this: &Box_<T>, value: &T) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
@@ -29,30 +27,18 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_typed<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
     ) -> Result<Holder<T, U>, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn get<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
         this: &Holder<T, U>,
-    ) -> T;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
-        this: &Holder<T, U>,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn boxed<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
         this: &Holder<T, U>,
-    ) -> U;
-    #[wasm_bindgen(method, catch, js_name = "boxed")]
-    pub fn try_boxed<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
-        this: &Holder<T, U>,
     ) -> Result<U, JsValue>;
-    # [wasm_bindgen (static_method_of = Holder)]
-    pub fn make() -> Holder<JsString, JsValue>;
+    # [wasm_bindgen (static_method_of = Holder , catch)]
+    pub fn make() -> Result<Holder<JsString, JsValue>, JsValue>;
     # [wasm_bindgen (static_method_of = Holder , catch , js_name = "make")]
-    pub fn try_make() -> Result<Holder<JsString, JsValue>, JsValue>;
-    # [wasm_bindgen (static_method_of = Holder , js_name = "make")]
-    pub fn make_typed<V: ::wasm_bindgen::JsGeneric>() -> Holder<JsString, V>;
-    # [wasm_bindgen (static_method_of = Holder , catch , js_name = "make")]
-    pub fn try_make_typed<V: ::wasm_bindgen::JsGeneric>() -> Result<Holder<JsString, V>, JsValue>;
+    pub fn make_typed<V: ::wasm_bindgen::JsGeneric>() -> Result<Holder<JsString, V>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
@@ -112,64 +98,33 @@ impl<T: ::wasm_bindgen::JsGeneric> From<Options<T>> for OptionsBuilder<T> {
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
-    #[wasm_bindgen(js_name = "looseBox")]
-    pub fn loose_box() -> Box_;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "looseBox")]
-    pub fn try_loose_box() -> Result<Box_, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(js_name = "looseHolder")]
-    pub fn loose_holder() -> Holder;
+    pub fn loose_box() -> Result<Box_, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "looseHolder")]
-    pub fn try_loose_holder() -> Result<Holder, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(js_name = "stringHolder")]
-    pub fn string_holder() -> Holder<JsString>;
+    pub fn loose_holder() -> Result<Holder, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "stringHolder")]
-    pub fn try_string_holder() -> Result<Holder<JsString>, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(js_name = "mixedHolder")]
-    pub fn mixed_holder() -> Holder<JsString, Box_>;
+    pub fn string_holder() -> Result<Holder<JsString>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixedHolder")]
-    pub fn try_mixed_holder() -> Result<Holder<JsString, Box_>, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(js_name = "makeHolder")]
-    pub fn make_holder() -> Holder<JsString, JsValue>;
+    pub fn mixed_holder() -> Result<Holder<JsString, Box_>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "makeHolder")]
-    pub fn try_make_holder() -> Result<Holder<JsString, JsValue>, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(js_name = "makeHolder")]
-    pub fn make_holder_typed<V: ::wasm_bindgen::JsGeneric>() -> Holder<JsString, V>;
+    pub fn make_holder() -> Result<Holder<JsString, JsValue>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "makeHolder")]
-    pub fn try_make_holder_typed<V: ::wasm_bindgen::JsGeneric>(
-    ) -> Result<Holder<JsString, V>, JsValue>;
+    pub fn make_holder_typed<V: ::wasm_bindgen::JsGeneric>() -> Result<Holder<JsString, V>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
@@ -194,10 +149,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cursor<T: ::wasm_bindgen::JsGeneric = JsString>;
-    #[wasm_bindgen(method)]
-    pub fn next<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "next")]
-    pub fn try_next<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn next<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
@@ -210,26 +163,22 @@ extern "C" {
         key: &str,
         value: &T,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         key: &str,
         value: &T,
     ) -> Promise<Undefined>;
-    #[wasm_bindgen(method, variadic)]
-    pub fn append(this: &Store, items: &[JsValue]) -> Row;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn append(this: &Store, items: &[JsValue]) -> Result<Row, JsValue>;
     #[wasm_bindgen(method, variadic, catch, js_name = "append")]
-    pub fn try_append(this: &Store, items: &[JsValue]) -> Result<Row, JsValue>;
-    #[wasm_bindgen(method, variadic, js_name = "append")]
-    pub fn append_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store, items: &[JsValue]) -> Row<T>;
-    #[wasm_bindgen(method, variadic, catch, js_name = "append")]
-    pub fn try_append_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn append_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         items: &[JsValue],
     ) -> Result<Row<T>, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &Store, key: &str) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &Store, key: &str) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_typed<T: ::wasm_bindgen::JsGeneric>(
@@ -238,14 +187,14 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         key: &str,
     ) -> Promise<JsOption<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn first(this: &Store) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_promise(this: &Store) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "first")]
     pub async fn first_typed<T: ::wasm_bindgen::JsGeneric>(
@@ -253,26 +202,26 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
     ) -> Promise<JsNullable<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Store) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Store) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Store,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn transaction<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Store,
         closure: &Function<fn(Store) -> Promise<T>>,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "transaction")]
+    #[wasm_bindgen(method, catch, js_name = "transaction")]
     pub fn transaction_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         closure: &Function<fn(Store) -> Promise<T>>,
@@ -282,7 +231,7 @@ extern "C" {
         this: &Store,
         make: &Function<fn() -> Promise<T>>,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "collect")]
+    #[wasm_bindgen(method, catch, js_name = "collect")]
     pub fn collect_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         make: &Function<fn() -> Promise<T>>,
@@ -292,7 +241,7 @@ extern "C" {
         this: &Store,
         r#fn: &Function<fn(T) -> Undefined>,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "each")]
+    #[wasm_bindgen(method, catch, js_name = "each")]
     pub fn each_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         r#fn: &Function<fn(T) -> Undefined>,
@@ -302,112 +251,68 @@ extern "C" {
         this: &Store,
         r#fn: &Function,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "eachRest")]
+    #[wasm_bindgen(method, catch, js_name = "eachRest")]
     pub fn each_rest_promise(this: &Store, r#fn: &Function) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "eachRest")]
     pub async fn each_rest_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         r#fn: &Function,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "eachRest")]
+    #[wasm_bindgen(method, catch, js_name = "eachRest")]
     pub fn each_rest_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
         r#fn: &Function,
     ) -> Promise<Map<JsString, T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn run(this: &Store) -> Result<Row, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_promise(this: &Store) -> Promise<Row>;
     #[wasm_bindgen(method, catch, js_name = "run")]
     pub async fn run_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> Result<Row<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> Promise<Row<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &Store) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &Store) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Store,
     ) -> Promise<Map<JsString, T>>;
-    #[wasm_bindgen(method)]
-    pub fn scan(this: &Store) -> Cursor;
+    #[wasm_bindgen(method, catch)]
+    pub fn scan(this: &Store) -> Result<Cursor, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "scan")]
-    pub fn try_scan(this: &Store) -> Result<Cursor, JsValue>;
-    #[wasm_bindgen(method, js_name = "scan")]
-    pub fn scan_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> Cursor<T>;
-    #[wasm_bindgen(method, catch, js_name = "scan")]
-    pub fn try_scan_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store)
-        -> Result<Cursor<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn pick(this: &Store) -> Cursor;
+    pub fn scan_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> Result<Cursor<T>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn pick(this: &Store) -> Result<Cursor, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "pick")]
-    pub fn try_pick(this: &Store) -> Result<Cursor, JsValue>;
-    #[wasm_bindgen(method, js_name = "pick")]
-    pub fn pick_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> T;
-    #[wasm_bindgen(method, catch, js_name = "pick")]
-    pub fn try_pick_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, variadic)]
-    pub fn schedule(this: &Store, callback: &Function, args: &[JsValue]) -> f64;
-    #[wasm_bindgen(method, variadic, catch, js_name = "schedule")]
-    pub fn try_schedule(
-        this: &Store,
-        callback: &Function,
-        args: &[JsValue],
-    ) -> Result<f64, JsValue>;
+    pub fn pick_typed<T: ::wasm_bindgen::JsGeneric>(this: &Store) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn schedule(this: &Store, callback: &Function, args: &[JsValue]) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
-    #[wasm_bindgen(variadic)]
-    pub fn of(items: &[JsValue]) -> Row;
+    #[wasm_bindgen(variadic, catch)]
+    pub fn of(items: &[JsValue]) -> Result<Row, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "of")]
-    pub fn try_of(items: &[JsValue]) -> Result<Row, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(variadic, js_name = "of")]
-    pub fn of_typed<T: ::wasm_bindgen::JsGeneric>(items: &[JsValue]) -> Row<T>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(variadic, catch, js_name = "of")]
-    pub fn try_of_typed<T: ::wasm_bindgen::JsGeneric>(items: &[JsValue])
-        -> Result<Row<T>, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(variadic, js_name = "enterSpan")]
-    pub fn enter_span(name: &str, r#fn: &Function, args: &[JsValue]) -> JsValue;
+    pub fn of_typed<T: ::wasm_bindgen::JsGeneric>(items: &[JsValue]) -> Result<Row<T>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "enterSpan")]
-    pub fn try_enter_span(
-        name: &str,
-        r#fn: &Function,
-        args: &[JsValue],
-    ) -> Result<JsValue, JsValue>;
+    pub fn enter_span(name: &str, r#fn: &Function, args: &[JsValue]) -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
-    #[wasm_bindgen(variadic, js_name = "enterSpan")]
+    #[wasm_bindgen(variadic, catch, js_name = "enterSpan")]
     pub fn enter_span_typed<T: ::wasm_bindgen::JsGeneric>(
-        name: &str,
-        r#fn: &Function,
-        args: &[JsValue],
-    ) -> T;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(variadic, catch, js_name = "enterSpan")]
-    pub fn try_enter_span_typed<T: ::wasm_bindgen::JsGeneric>(
         name: &str,
         r#fn: &Function,
         args: &[JsValue],
@@ -415,32 +320,18 @@ extern "C" {
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
-    pub fn lookup() -> Map<JsString, Number>;
+    #[wasm_bindgen(catch)]
+    pub fn lookup() -> Result<Map<JsString, Number>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup() -> Result<Map<JsString, Number>, JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(js_name = "lookup")]
-    pub fn lookup_with_key(key: &str);
+    pub fn lookup_with_key(key: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "generic-defaults")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup_with_key(key: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(js_name = "lookup")]
-    pub fn lookup_typed<T: ::wasm_bindgen::JsGeneric>() -> Map<JsString, T>;
-}
-#[wasm_bindgen(module = "generic-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Map<JsString, T>, JsValue>;
+    pub fn lookup_typed<T: ::wasm_bindgen::JsGeneric>() -> Result<Map<JsString, T>, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

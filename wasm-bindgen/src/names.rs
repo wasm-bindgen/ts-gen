@@ -703,8 +703,8 @@ mod tests {
             "#[allow(dead_code)]\nuse JsValue as Disposable;",
             "#[allow(dead_code)]\nuse JsValue as Nowhere;",
             "pub fn send(b: &Blob, a: &ArrayBuffer, i: &Disposable);",
-            "pub fn try_decode() -> Result<String, UriError>;",
-            "pub fn try_lose() -> Result<String, Nowhere>;",
+            "pub fn decode() -> Result<String, UriError>;",
+            "pub fn lose() -> Result<String, Nowhere>;",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }

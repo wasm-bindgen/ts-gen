@@ -64,7 +64,7 @@ fn classes_keep_instanceof() {
     let options = shapes::RoundingOptions::builder()
         .smallest_unit(shapes::Unit::Hour)
         .build();
-    let rounded = span.round(&options);
+    let rounded = span.round(&options).unwrap();
     assert_eq!(rounded.unit(), shapes::Unit::Hour);
 
     assert!(JsValue::from(rounded).dyn_into::<shapes::Span>().is_ok());
@@ -78,27 +78,33 @@ fn classes_keep_instanceof() {
 #[wasm_bindgen_test]
 fn union_class_arms_dispatch_before_shapes() {
     install();
-    match shapes::pick(7.0) {
+    match shapes::pick(7.0).unwrap() {
         PickResult::Ticket(ticket) => assert_eq!(ticket.id(), 7.0),
         PickResult::RoundingOptions(_) => {
             panic!("a Ticket decoded as RoundingOptions")
         }
     }
-    match shapes::pick(0.0) {
+    match shapes::pick(0.0).unwrap() {
         PickResult::RoundingOptions(options) => {
             assert_eq!(options.smallest_unit(), Some(shapes::Unit::Hour))
         }
         PickResult::Ticket(_) => panic!("a plain object decoded as Ticket"),
     }
     // Two shapes share one `Object` arm.
-    assert!(matches!(shapes::pick_any(3.0), PickAnyResult::Ticket(_)));
-    assert!(matches!(shapes::pick_any(0.0), PickAnyResult::Object(_)));
     assert!(matches!(
-        shapes::pick_or_text(1.0),
+        shapes::pick_any(3.0).unwrap(),
+        PickAnyResult::Ticket(_)
+    ));
+    assert!(matches!(
+        shapes::pick_any(0.0).unwrap(),
+        PickAnyResult::Object(_)
+    ));
+    assert!(matches!(
+        shapes::pick_or_text(1.0).unwrap(),
         PickOrTextResult::String(text) if text == "text"
     ));
     assert!(matches!(
-        shapes::pick_or_text(0.0),
+        shapes::pick_or_text(0.0).unwrap(),
         PickOrTextResult::RoundingOptions(_)
     ));
 }

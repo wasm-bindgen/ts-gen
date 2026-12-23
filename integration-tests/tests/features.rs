@@ -35,14 +35,14 @@ fn a_member_gated_on_two_features_calls_through() {
     let message = Message::new("a").unwrap();
     assert_eq!(message.id(), "a");
     // `queues` of its class and `r2` of its result.
-    let body: R2Object = message.body();
+    let body: R2Object = message.body().unwrap();
     assert_eq!(body.key(), "a");
     // `r2` enables `streams`, of the interface it extends.
     let stream: &Stream = body.as_ref();
-    assert_eq!(stream.read(), "read a");
+    assert_eq!(stream.read().unwrap(), "read a");
     // Each arm of a union is gated on what it takes.
-    message.attach(&body);
-    message.attach_with_str("b");
+    message.attach(&body).unwrap();
+    message.attach_with_str("b").unwrap();
     let attached = js_sys::eval("globalThis.attached.join()").unwrap();
     assert_eq!(attached.as_string().as_deref(), Some("a,b"));
 }
@@ -51,24 +51,24 @@ fn a_member_gated_on_two_features_calls_through() {
 fn a_member_gated_on_a_feature_of_its_own_calls_through() {
     install();
     let message = Message::new("a").unwrap();
-    message.retry(2.0);
+    message.retry(2.0).unwrap();
     assert_eq!(message.delay(), 2.0);
     message.set_delay(3.0);
     assert_eq!(message.delay(), 3.0);
-    message.ack();
-    message.ack_with_all(true);
+    message.ack().unwrap();
+    message.ack_with_all(true).unwrap();
     let acked = js_sys::eval("globalThis.acked").unwrap();
     assert_eq!(acked.as_f64(), Some(3.0));
     let ids = ["a".to_string(), "b".to_string()];
-    assert_eq!(Message::of(&ids).len(), 2);
+    assert_eq!(Message::of(&ids).unwrap().len(), 2);
 }
 
 #[wasm_bindgen_test]
 fn a_gated_function_variable_and_namespace_call_through() {
     install();
-    assert_eq!(query("x"), "ran x");
+    assert_eq!(query("x").unwrap(), "ran x");
     assert_eq!(version(), "1");
-    d1::open().run("select 1");
+    d1::open().unwrap().run("select 1").unwrap();
     let ran = js_sys::eval("globalThis.ran").unwrap();
     assert_eq!(ran.as_string().as_deref(), Some("select 1"));
 }

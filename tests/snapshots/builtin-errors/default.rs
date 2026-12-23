@@ -57,23 +57,13 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `URIError` — on a malformed escape sequence"]
-    #[wasm_bindgen(method)]
-    pub fn decode(this: &Codec, input: &str) -> String;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `URIError` — on a malformed escape sequence"]
-    #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode(this: &Codec, input: &str) -> Result<String, UriError>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `AggregateError` — when several escape sequences are malformed"]
-    #[wasm_bindgen(method, js_name = "decodeAll")]
-    pub fn decode_all(this: &Codec, input: &str) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn decode(this: &Codec, input: &str) -> Result<String, UriError>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `AggregateError` — when several escape sequences are malformed"]
     #[wasm_bindgen(method, catch, js_name = "decodeAll")]
-    pub fn try_decode_all(this: &Codec, input: &str) -> Result<String, AggregateError>;
+    pub fn decode_all(this: &Codec, input: &str) -> Result<String, AggregateError>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `URIError | TypeError`"]
@@ -82,7 +72,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `URIError | TypeError`"]
-    #[wasm_bindgen(method, js_name = "parse")]
+    #[wasm_bindgen(method, catch, js_name = "parse")]
     pub fn parse_promise(this: &Codec, input: &str) -> Promise<JsString, Error>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
@@ -117,154 +107,80 @@ extern "C" {
     ) -> Result<Formatter, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn received(this: &Formatter) -> String;
-    #[wasm_bindgen(method)]
-    pub fn format(this: &Formatter) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn format(this: &Formatter) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format(this: &Formatter) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
     pub fn format_with_intl_locales_argument(
         this: &Formatter,
         locales: &intl::LocalesArgument,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_intl_locales_argument(
-        this: &Formatter,
-        locales: &intl::LocalesArgument,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
-    pub fn format_with_str(this: &Formatter, locales: &str) -> String;
     #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_str(this: &Formatter, locales: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
-    pub fn format_with_slice(this: &Formatter, locales: &[String]) -> String;
+    pub fn format_with_str(this: &Formatter, locales: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_slice(this: &Formatter, locales: &[String]) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
+    pub fn format_with_slice(this: &Formatter, locales: &[String]) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "format")]
     pub fn format_with_intl_locales_argument_and_options(
         this: &Formatter,
         locales: Option<&intl::LocalesArgument>,
         options: &::js_sys::Object,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_intl_locales_argument_and_options(
-        this: &Formatter,
-        locales: Option<&intl::LocalesArgument>,
-        options: &::js_sys::Object,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
+    #[wasm_bindgen(method, catch, js_name = "format")]
     pub fn format_with_str_and_options(
         this: &Formatter,
         locales: Option<&str>,
         options: &::js_sys::Object,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_str_and_options(
-        this: &Formatter,
-        locales: Option<&str>,
-        options: &::js_sys::Object,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
+    #[wasm_bindgen(method, catch, js_name = "format")]
     pub fn format_with_slice_and_options(
         this: &Formatter,
         locales: &[String],
         options: &::js_sys::Object,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_slice_and_options(
-        this: &Formatter,
-        locales: &[String],
-        options: &::js_sys::Object,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn locale(this: &Formatter, tag: &str) -> ::js_sys::Intl::Locale;
-    #[wasm_bindgen(method, catch, js_name = "locale")]
-    pub fn try_locale(this: &Formatter, tag: &str) -> Result<::js_sys::Intl::Locale, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn locale(this: &Formatter, tag: &str) -> Result<::js_sys::Intl::Locale, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
-    pub fn describe() -> String;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe() -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
-    pub fn describe_with_intl_locales_argument(locales: &intl::LocalesArgument) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn describe() -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_intl_locales_argument(
+    pub fn describe_with_intl_locales_argument(
         locales: &intl::LocalesArgument,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
-    pub fn describe_with_str(locales: &str) -> String;
+    #[wasm_bindgen(catch, js_name = "describe")]
+    pub fn describe_with_str(locales: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_str(locales: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
-    pub fn describe_with_slice(locales: &[String]) -> String;
+    pub fn describe_with_slice(locales: &[String]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_slice(locales: &[String]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
     pub fn describe_with_intl_locales_argument_and_options(
         locales: Option<&intl::LocalesArgument>,
         options: &::js_sys::Intl::DateTimeFormatOptions,
-    ) -> String;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_intl_locales_argument_and_options(
-        locales: Option<&intl::LocalesArgument>,
-        options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
+    #[wasm_bindgen(catch, js_name = "describe")]
     pub fn describe_with_str_and_options(
         locales: Option<&str>,
         options: &::js_sys::Intl::DateTimeFormatOptions,
-    ) -> String;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_str_and_options(
-        locales: Option<&str>,
-        options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
-    pub fn describe_with_slice_and_options(
-        locales: &[String],
-        options: &::js_sys::Intl::DateTimeFormatOptions,
-    ) -> String;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_slice_and_options(
+    pub fn describe_with_slice_and_options(
         locales: &[String],
         options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<String, JsValue>;
@@ -337,10 +253,6 @@ impl From<FormatSettings> for FormatSettingsBuilder {
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
-    pub fn settings(value: &FormatSettings) -> String;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "settings")]
-    pub fn try_settings(value: &FormatSettings) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn settings(value: &FormatSettings) -> Result<String, JsValue>;
 }

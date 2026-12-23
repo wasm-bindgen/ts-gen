@@ -6,73 +6,38 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describeRepeat")]
-    pub fn describe_repeat(repeat: Repeat) -> String;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describeRepeat")]
-    pub fn try_describe_repeat(repeat: Repeat) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeDigits")]
-    pub fn describe_digits(digits: Digits) -> String;
+    pub fn describe_repeat(repeat: Repeat) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeDigits")]
-    pub fn try_describe_digits(digits: Digits) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "repeatOf")]
-    pub fn repeat_of(source: &str) -> Repeat;
+    pub fn describe_digits(digits: Digits) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "repeatOf")]
-    pub fn try_repeat_of(source: &str) -> Result<Repeat, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "digitsOf")]
-    pub fn digits_of(source: &str) -> Digits;
+    pub fn repeat_of(source: &str) -> Result<Repeat, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "digitsOf")]
-    pub fn try_digits_of(source: &str) -> Result<Digits, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "maybeDigits")]
-    pub fn maybe_digits(source: &str) -> Option<Digits>;
+    pub fn digits_of(source: &str) -> Result<Digits, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeDigits")]
-    pub fn try_maybe_digits(source: &str) -> Result<Option<Digits>, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "everyDigit")]
-    pub fn every_digit() -> Vec<Digits>;
+    pub fn maybe_digits(source: &str) -> Result<Option<Digits>, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "everyDigit")]
-    pub fn try_every_digit() -> Result<Vec<Digits>, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeAll")]
-    pub fn describe_all(digits: &[Digits]) -> String;
+    pub fn every_digit() -> Result<Vec<Digits>, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeAll")]
-    pub fn try_describe_all(digits: &[Digits]) -> Result<String, JsValue>;
+    pub fn describe_all(digits: &[Digits]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
@@ -81,7 +46,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
-    #[wasm_bindgen(js_name = "laterRepeat")]
+    #[wasm_bindgen(catch, js_name = "laterRepeat")]
     pub fn later_repeat_promise(source: &str) -> Promise;
 }
 #[wasm_bindgen(module = "literal-variants")]
@@ -131,33 +96,18 @@ impl From<Options> for OptionsBuilder {
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describeOptions")]
-    pub fn describe_options(options: &Options) -> String;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describeOptions")]
-    pub fn try_describe_options(options: &Options) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "statusOf")]
-    pub fn status_of(source: &str) -> Status;
+    pub fn describe_options(options: &Options) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "statusOf")]
-    pub fn try_status_of(source: &str) -> Result<Status, JsValue>;
-}
-#[wasm_bindgen(module = "literal-variants")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeStatus")]
-    pub fn describe_status(status: &Status) -> String;
+    pub fn status_of(source: &str) -> Result<Status, JsValue>;
 }
 #[wasm_bindgen(module = "literal-variants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeStatus")]
-    pub fn try_describe_status(status: &Status) -> Result<String, JsValue>;
+    pub fn describe_status(status: &Status) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

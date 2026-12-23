@@ -6,82 +6,44 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn tags(values: &[String]) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn tags(values: &[String]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "tags")]
-    pub fn try_tags(values: &[String]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    pub fn tagged(values: &[String]) -> String;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "tagged")]
-    pub fn try_tagged(values: &[String]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "tagsLike")]
-    pub fn tags_like(values: &Array<JsString>) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn tagged(values: &[String]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "tagsLike")]
-    pub fn try_tags_like(values: &Array<JsString>) -> Result<String, JsValue>;
+    pub fn tags_like(values: &Array<JsString>) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn flags(values: &[bool]) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn flags(values: &[bool]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "flags")]
-    pub fn try_flags(values: &[bool]) -> Result<String, JsValue>;
+    #[wasm_bindgen(variadic, catch)]
+    pub fn join(separator: &str, parts: &[JsValue]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(variadic)]
-    pub fn join(separator: &str, parts: &[JsValue]) -> String;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(variadic, catch, js_name = "join")]
-    pub fn try_join(separator: &str, parts: &[JsValue]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(variadic)]
-    pub fn sum(values: &[JsValue]) -> f64;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(variadic, catch, js_name = "sum")]
-    pub fn try_sum(values: &[JsValue]) -> Result<f64, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(variadic, js_name = "bagOf")]
-    pub fn bag_of(items: &[JsValue]) -> Bag;
+    #[wasm_bindgen(variadic, catch)]
+    pub fn sum(values: &[JsValue]) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "bagOf")]
-    pub fn try_bag_of(items: &[JsValue]) -> Result<Bag, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(variadic, js_name = "bagOf")]
-    pub fn bag_of_typed<T: ::wasm_bindgen::JsGeneric>(items: &[JsValue]) -> Bag<T>;
+    pub fn bag_of(items: &[JsValue]) -> Result<Bag, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "bagOf")]
-    pub fn try_bag_of_typed<T: ::wasm_bindgen::JsGeneric>(
-        items: &[JsValue],
-    ) -> Result<Bag<T>, JsValue>;
+    pub fn bag_of_typed<T: ::wasm_bindgen::JsGeneric>(items: &[JsValue])
+        -> Result<Bag<T>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -90,107 +52,58 @@ extern "C" {
     pub type Bag<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn size<T: ::wasm_bindgen::JsGeneric>(this: &Bag<T>) -> f64;
-    #[wasm_bindgen(method)]
-    pub fn first<T: ::wasm_bindgen::JsGeneric>(this: &Bag<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "first")]
-    pub fn try_first<T: ::wasm_bindgen::JsGeneric>(this: &Bag<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn first<T: ::wasm_bindgen::JsGeneric>(this: &Bag<T>) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn rows(values: &[Array<JsString>]) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn rows(values: &[Array<JsString>]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "rows")]
-    pub fn try_rows(values: &[Array<JsString>]) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn unique(values: &Set<JsString>) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn unique(values: &Set<JsString>) -> String;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "unique")]
-    pub fn try_unique(values: &Set<JsString>) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    pub fn lookup(values: &Map<JsString, Number>, key: &str) -> f64;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup(values: &Map<JsString, Number>, key: &str) -> Result<f64, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(variadic, js_name = "joinTags")]
-    pub fn join_tags(tags: &[JsValue]) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn lookup(values: &Map<JsString, Number>, key: &str) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "joinTags")]
-    pub fn try_join_tags(tags: &[JsValue]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "awaitTag")]
-    pub fn await_tag(tag: &Promise<JsString>) -> String;
+    pub fn join_tags(tags: &[JsValue]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "awaitTag")]
-    pub fn try_await_tag(tag: &Promise<JsString>) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "firstTag")]
-    pub fn first_tag(tags: &Iterator<JsString>) -> String;
+    pub fn await_tag(tag: &Promise<JsString>) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "firstTag")]
-    pub fn try_first_tag(tags: &Iterator<JsString>) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "nextTag")]
-    pub fn next_tag(tags: &AsyncIterator<JsString>) -> String;
+    pub fn first_tag(tags: &Iterator<JsString>) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "nextTag")]
-    pub fn try_next_tag(tags: &AsyncIterator<JsString>) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "getTags")]
-    pub fn get_tags() -> Vec<String>;
+    pub fn next_tag(tags: &AsyncIterator<JsString>) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getTags")]
-    pub fn try_get_tags() -> Result<Vec<String>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "getMaybeTags")]
-    pub fn get_maybe_tags() -> Option<Vec<String>>;
+    pub fn get_tags() -> Result<Vec<String>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getMaybeTags")]
-    pub fn try_get_maybe_tags() -> Result<Option<Vec<String>>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "getFlags")]
-    pub fn get_flags() -> Vec<bool>;
+    pub fn get_maybe_tags() -> Result<Option<Vec<String>>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getFlags")]
-    pub fn try_get_flags() -> Result<Vec<bool>, JsValue>;
+    pub fn get_flags() -> Result<Vec<bool>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -199,7 +112,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetchTags")]
+    #[wasm_bindgen(catch, js_name = "fetchTags")]
     pub fn fetch_tags_promise() -> Promise<Array<JsString>>;
 }
 #[wasm_bindgen(module = "mono-lists")]
@@ -209,7 +122,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetchMaybeTags")]
+    #[wasm_bindgen(catch, js_name = "fetchMaybeTags")]
     pub fn fetch_maybe_tags_promise() -> Promise<JsNullable<Array<JsString>>>;
 }
 #[wasm_bindgen(module = "mono-lists")]
@@ -219,14 +132,10 @@ extern "C" {
     pub type Labels;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Labels, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn add(this: &Labels, values: &[String]) -> String;
-    #[wasm_bindgen(method, catch, js_name = "add")]
-    pub fn try_add(this: &Labels, values: &[String]) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, variadic, js_name = "add")]
-    pub fn add_2(this: &Labels, values: &[JsValue]) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn add(this: &Labels, values: &[String]) -> Result<String, JsValue>;
     #[wasm_bindgen(method, variadic, catch, js_name = "add")]
-    pub fn try_add_2(this: &Labels, values: &[JsValue]) -> Result<String, JsValue>;
+    pub fn add_2(this: &Labels, values: &[JsValue]) -> Result<String, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn values(this: &Labels) -> Vec<String>;
     #[wasm_bindgen(method, setter)]
@@ -292,23 +201,13 @@ impl From<LabelOptions> for LabelOptionsBuilder {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describeOptions")]
-    pub fn describe_options(options: &LabelOptions) -> String;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describeOptions")]
-    pub fn try_describe_options(options: &LabelOptions) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "getValue")]
-    pub fn get_value() -> GetValueResult;
+    pub fn describe_options(options: &LabelOptions) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getValue")]
-    pub fn try_get_value() -> Result<GetValueResult, JsValue>;
+    pub fn get_value() -> Result<GetValueResult, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -332,42 +231,23 @@ extern "C" {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn marks() -> Vec<MarksResult>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "marks")]
-    pub fn try_marks() -> Result<Vec<MarksResult>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "maybeMarks")]
-    pub fn maybe_marks() -> Vec<JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn marks() -> Result<Vec<MarksResult>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeMarks")]
-    pub fn try_maybe_marks() -> Result<Vec<JsValue>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeMarks")]
-    pub fn describe_marks(values: &[DescribeMarksValues]) -> String;
+    pub fn maybe_marks() -> Result<Vec<JsValue>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMarks")]
-    pub fn try_describe_marks(values: &[DescribeMarksValues]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeMaybeMarks")]
-    pub fn describe_maybe_marks(values: &[JsValue]) -> String;
+    pub fn describe_marks(values: &[DescribeMarksValues]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMaybeMarks")]
-    pub fn try_describe_maybe_marks(values: &[JsValue]) -> Result<String, JsValue>;
+    pub fn describe_maybe_marks(values: &[JsValue]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -417,13 +297,8 @@ impl From<MarkOptions> for MarkOptionsBuilder {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describeMarkOptions")]
-    pub fn describe_mark_options(options: &MarkOptions) -> String;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMarkOptions")]
-    pub fn try_describe_mark_options(options: &MarkOptions) -> Result<String, JsValue>;
+    pub fn describe_mark_options(options: &MarkOptions) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -491,41 +366,23 @@ impl From<MarkRoute> for MarkRouteBuilder {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn route() -> MarkRoute;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "route")]
-    pub fn try_route() -> Result<MarkRoute, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeRoute")]
-    pub fn describe_route(route: &MarkRoute) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn route() -> Result<MarkRoute, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeRoute")]
-    pub fn try_describe_route(route: &MarkRoute) -> Result<String, JsValue>;
+    pub fn describe_route(route: &MarkRoute) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn parts() -> Vec<Part>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "parts")]
-    pub fn try_parts() -> Result<Vec<Part>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeParts")]
-    pub fn describe_parts(values: &[Part]) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn parts() -> Result<Vec<Part>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeParts")]
-    pub fn try_describe_parts(values: &[Part]) -> Result<String, JsValue>;
+    pub fn describe_parts(values: &[Part]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -535,32 +392,18 @@ pub enum Mode {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn modes(values: &[String]) -> Vec<String>;
+    #[wasm_bindgen(catch)]
+    pub fn modes(values: &[String]) -> Result<Vec<String>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "modes")]
-    pub fn try_modes(values: &[String]) -> Result<Vec<String>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    pub fn levels(#[wasm_bindgen(slice = "array")] values: &[f64]) -> Vec<f64>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "levels")]
-    pub fn try_levels(#[wasm_bindgen(slice = "array")] values: &[f64])
-        -> Result<Vec<f64>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
-    #[wasm_bindgen(js_name = "maybeKinds")]
-    pub fn maybe_kinds(values: &[JsNullable<JsString>]) -> Vec<JsNullable<JsString>>;
+    #[wasm_bindgen(catch)]
+    pub fn levels(#[wasm_bindgen(slice = "array")] values: &[f64]) -> Result<Vec<f64>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeKinds")]
-    pub fn try_maybe_kinds(
+    pub fn maybe_kinds(
         values: &[JsNullable<JsString>],
     ) -> Result<Vec<JsNullable<JsString>>, JsValue>;
 }
@@ -628,13 +471,8 @@ impl From<ModeOptions> for ModeOptionsBuilder {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describeModeOptions")]
-    pub fn describe_mode_options(options: &ModeOptions) -> String;
-}
-#[wasm_bindgen(module = "mono-lists")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describeModeOptions")]
-    pub fn try_describe_mode_options(options: &ModeOptions) -> Result<String, JsValue>;
+    pub fn describe_mode_options(options: &ModeOptions) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

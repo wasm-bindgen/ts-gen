@@ -2,7 +2,7 @@
 ir 1;
 
 interface Foo {
-  /// Plain method — the `try_` companion uses the configured error type.
+  /// Plain method — fails with the configured error type.
   bar(x: f64): str throws;
   /// Async method — `Result<T, crate::Error>`.
   baz(): future<f64>;
