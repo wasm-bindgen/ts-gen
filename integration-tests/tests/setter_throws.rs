@@ -65,7 +65,7 @@ pub(super) fn eval(js: &str) -> JsValue {
 /// rejects a write below zero meanwhile.
 pub(super) fn thrown(write: impl FnMut() + 'static) -> JsValue {
     let write = Closure::<dyn FnMut()>::new(write);
-    let attempt = Function::new_with_args(
+    let attempt: Function = Function::new_with_args(
         "write",
         "Object.defineProperty(Object.prototype, 'level', {
             configurable: true,
