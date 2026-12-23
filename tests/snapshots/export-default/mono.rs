@@ -42,9 +42,13 @@ pub mod export_default {
         use super::*;
         #[wasm_bindgen(module = "export-default/version", experimental_generic_mono)]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            #[wasm_bindgen(thread_local_v2, js_name = "default")]
-            pub static version: String;
+            #[wasm_bindgen(getter, js_name = "default")]
+            pub fn version() -> String;
+        }
+        #[wasm_bindgen(module = "export-default/version", experimental_generic_mono)]
+        extern "C" {
+            #[wasm_bindgen(getter, js_name = "default")]
+            pub fn version_js_string() -> JsString;
         }
     }
     pub mod merged {

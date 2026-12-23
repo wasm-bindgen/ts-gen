@@ -215,15 +215,13 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "outsideValue")]
-    pub static outside_value: ns::G<D>;
+    #[wasm_bindgen(getter, js_name = "outsideValue")]
+    pub fn outside_value() -> ns::G<D>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "namedValue")]
-    pub static named_value: ns::G;
+    #[wasm_bindgen(getter, js_name = "namedValue")]
+    pub fn named_value() -> ns::G;
 }
 pub mod other {
     #[allow(unused_imports)]

@@ -32,9 +32,8 @@ pub mod outer {
         }
         #[wasm_bindgen]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            # [wasm_bindgen (thread_local_v2 , js_name = "LIMIT" , js_namespace = ["Outer" , "Inner"])]
-            pub static limit: f64;
+            # [wasm_bindgen (js_namespace = ["Outer" , "Inner"] , getter , js_name = "LIMIT")]
+            pub fn limit() -> f64;
         }
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,9 +88,8 @@ pub mod renamed {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
-        pub static total: f64;
+        #[wasm_bindgen(js_namespace = "Renamed", getter)]
+        pub fn total() -> f64;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -127,15 +125,13 @@ pub mod renamed {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
-        pub static size: f64;
+        #[wasm_bindgen(js_namespace = "Renamed", getter)]
+        pub fn size() -> f64;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
-        pub static extent: f64;
+        #[wasm_bindgen(js_namespace = "Renamed", getter)]
+        pub fn extent() -> f64;
     }
     pub mod outer {
         #[allow(unused_imports)]
@@ -166,9 +162,8 @@ pub mod renamed {
         use super::*;
         #[wasm_bindgen]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            # [wasm_bindgen (thread_local_v2 , js_namespace = ["Renamed" , "create"])]
-            pub static limit: f64;
+            # [wasm_bindgen (js_namespace = ["Renamed" , "create"] , getter)]
+            pub fn limit() -> f64;
         }
     }
     #[allow(dead_code)]

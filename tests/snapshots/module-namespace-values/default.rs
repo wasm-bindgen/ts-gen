@@ -35,9 +35,8 @@ pub mod inspect {
     use super::*;
     #[wasm_bindgen(module = "module-namespace-values")]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "defaultOptions", js_namespace = "inspect")]
-        pub static default_options: super::InspectOptions;
+        #[wasm_bindgen(js_namespace = "inspect", getter, js_name = "defaultOptions")]
+        pub fn default_options() -> super::InspectOptions;
     }
     #[wasm_bindgen(module = "module-namespace-values")]
     extern "C" {
@@ -77,9 +76,8 @@ pub mod outer {
         use super::*;
         #[wasm_bindgen(module = "module-namespace-values")]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            # [wasm_bindgen (thread_local_v2 , js_name = "LIMIT" , js_namespace = ["outer" , "inner"])]
-            pub static limit: f64;
+            # [wasm_bindgen (js_namespace = ["outer" , "inner"] , getter , js_name = "LIMIT")]
+            pub fn limit() -> f64;
         }
         #[wasm_bindgen(module = "module-namespace-values")]
         extern "C" {

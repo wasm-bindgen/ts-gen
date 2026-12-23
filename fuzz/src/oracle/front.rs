@@ -962,11 +962,10 @@ impl Bindings {
             _ => None,
         });
         for item in &block.items {
-            let (attrs, ident) = match item {
-                syn::ForeignItem::Fn(f) => (&f.attrs, &f.sig.ident),
-                syn::ForeignItem::Static(s) => (&s.attrs, &s.ident),
-                _ => continue,
+            let syn::ForeignItem::Fn(f) = item else {
+                continue;
             };
+            let (attrs, ident) = (&f.attrs, &f.sig.ident);
             let (mut flags, mut js_name, mut static_of) = (Vec::new(), None, None);
             for attr in attrs.iter().filter(|a| a.path().is_ident("wasm_bindgen")) {
                 let _ = attr.parse_nested_meta(|meta| {
@@ -990,7 +989,6 @@ impl Bindings {
             }
             let flag = |f: &str| flags.iter().any(|g| g == f);
             let form = match () {
-                _ if matches!(item, syn::ForeignItem::Static(_)) => Form::Get,
                 _ if flag("constructor") => Form::New,
                 _ if flag("getter") => Form::Get,
                 _ if flag("setter") => Form::Set,
@@ -1004,22 +1002,15 @@ impl Bindings {
             };
             let owned = flag("method") || form == Form::New;
             let owner = static_of.or(declared.clone().filter(|_| owned));
-            let (params, result) = match item {
-                syn::ForeignItem::Fn(f) => {
-                    let ty = |a: &syn::FnArg| match a {
-                        syn::FnArg::Typed(p) => tokens(&p.ty),
-                        syn::FnArg::Receiver(r) => tokens(r),
-                    };
-                    let this = usize::from(flag("method"));
-                    let params = f.sig.inputs.iter().skip(this).map(ty).collect();
-                    let result = match &f.sig.output {
-                        syn::ReturnType::Default => String::new(),
-                        syn::ReturnType::Type(_, t) => tokens(t),
-                    };
-                    (params, result)
-                }
-                syn::ForeignItem::Static(s) => (Vec::new(), tokens(&s.ty)),
-                _ => continue,
+            let ty = |a: &syn::FnArg| match a {
+                syn::FnArg::Typed(p) => tokens(&p.ty),
+                syn::FnArg::Receiver(r) => tokens(r),
+            };
+            let this = usize::from(flag("method"));
+            let params = f.sig.inputs.iter().skip(this).map(ty).collect();
+            let result = match &f.sig.output {
+                syn::ReturnType::Default => String::new(),
+                syn::ReturnType::Type(_, t) => tokens(t),
             };
             self.imports.push(Binding {
                 owner,
@@ -1073,7 +1064,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
             MemberKind::New(_) => Form::New,
         };
         let written = m.meta.attrs.js.object().is_some();
-        if written || gaps::setter_unlooked(form == Form::Set && owner.is_none()) {
+        if written {
             continue;
         }
         let name = match form {

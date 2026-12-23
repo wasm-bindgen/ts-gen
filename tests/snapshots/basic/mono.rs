@@ -409,15 +409,13 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static navigator: Navigator;
+    #[wasm_bindgen(getter)]
+    pub fn navigator() -> Navigator;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "self")]
-    pub static self_: ServiceWorkerGlobalScope;
+    #[wasm_bindgen(getter, js_name = "self")]
+    pub fn self_() -> ServiceWorkerGlobalScope;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

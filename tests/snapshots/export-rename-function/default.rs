@@ -69,9 +69,8 @@ pub mod node {
         }
         #[wasm_bindgen(module = "node:thing")]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            #[wasm_bindgen(thread_local_v2)]
-            pub static version: String;
+            #[wasm_bindgen(getter)]
+            pub fn version() -> String;
         }
         #[wasm_bindgen(module = "node:thing")]
         extern "C" {

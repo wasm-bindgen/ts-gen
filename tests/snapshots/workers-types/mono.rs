@@ -336,9 +336,8 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static console: Console;
+    #[wasm_bindgen(getter)]
+    pub fn console() -> Console;
 }
 pub mod web_assembly {
     #[allow(unused_imports)]
@@ -1761,9 +1760,8 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "self")]
-    pub static self_: ServiceWorkerGlobalScope;
+    #[wasm_bindgen(getter, js_name = "self")]
+    pub fn self_() -> ServiceWorkerGlobalScope;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -1773,24 +1771,21 @@ extern "C" {
     #[doc = " compared to those implemented in most browsers."]
     #[doc = ""]
     #[doc = " [Cloudflare Docs Reference](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/)"]
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static crypto: Crypto;
+    #[wasm_bindgen(getter)]
+    pub fn crypto() -> Crypto;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[doc = " The Cache API allows fine grained control of reading and writing from the Cloudflare global network cache."]
     #[doc = ""]
     #[doc = " [Cloudflare Docs Reference](https://developers.cloudflare.com/workers/runtime-apis/cache/)"]
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static caches: CacheStorage;
+    #[wasm_bindgen(getter)]
+    pub fn caches() -> CacheStorage;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static scheduler: Scheduler;
+    #[wasm_bindgen(getter)]
+    pub fn scheduler() -> Scheduler;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -1798,27 +1793,28 @@ extern "C" {
     #[doc = " as well as timing of subrequests and other operations."]
     #[doc = ""]
     #[doc = " [Cloudflare Docs Reference](https://developers.cloudflare.com/workers/runtime-apis/performance/)"]
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static performance: Performance;
+    #[wasm_bindgen(getter)]
+    pub fn performance() -> Performance;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "Cloudflare")]
-    pub static cloudflare: Cloudflare;
+    #[wasm_bindgen(getter, js_name = "Cloudflare")]
+    pub fn cloudflare() -> Cloudflare;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static origin: String;
+    #[wasm_bindgen(getter)]
+    pub fn origin() -> String;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static navigator: Navigator;
+    #[wasm_bindgen(getter, js_name = "origin")]
+    pub fn origin_js_string() -> JsString;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(getter)]
+    pub fn navigator() -> Navigator;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -11325,45 +11321,28 @@ pub mod rpc {
     use super::*;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "__RPC_STUB_BRAND", js_namespace = "Rpc")]
-        pub static rpc_stub_brand: RpcStubBrandRpcStubBrand;
+        #[wasm_bindgen(js_namespace = "Rpc", getter, js_name = "__RPC_STUB_BRAND")]
+        pub fn rpc_stub_brand() -> RpcStubBrandRpcStubBrand;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "__RPC_TARGET_BRAND", js_namespace = "Rpc")]
-        pub static rpc_target_brand: RpcTargetBrandRpcTargetBrand;
+        #[wasm_bindgen(js_namespace = "Rpc", getter, js_name = "__RPC_TARGET_BRAND")]
+        pub fn rpc_target_brand() -> RpcTargetBrandRpcTargetBrand;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(
-            thread_local_v2,
-            js_name = "__WORKER_ENTRYPOINT_BRAND",
-            js_namespace = "Rpc"
-        )]
-        pub static worker_entrypoint_brand: WorkerEntrypointBrandWorkerEntrypointBrand;
+        #[wasm_bindgen(js_namespace = "Rpc", getter, js_name = "__WORKER_ENTRYPOINT_BRAND")]
+        pub fn worker_entrypoint_brand() -> WorkerEntrypointBrandWorkerEntrypointBrand;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(
-            thread_local_v2,
-            js_name = "__DURABLE_OBJECT_BRAND",
-            js_namespace = "Rpc"
-        )]
-        pub static durable_object_brand: DurableObjectBrandDurableObjectBrand;
+        #[wasm_bindgen(js_namespace = "Rpc", getter, js_name = "__DURABLE_OBJECT_BRAND")]
+        pub fn durable_object_brand() -> DurableObjectBrandDurableObjectBrand;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(
-            thread_local_v2,
-            js_name = "__WORKFLOW_ENTRYPOINT_BRAND",
-            js_namespace = "Rpc"
-        )]
-        pub static workflow_entrypoint_brand: WorkflowEntrypointBrandWorkflowEntrypointBrand;
+        #[wasm_bindgen(js_namespace = "Rpc", getter, js_name = "__WORKFLOW_ENTRYPOINT_BRAND")]
+        pub fn workflow_entrypoint_brand() -> WorkflowEntrypointBrandWorkflowEntrypointBrand;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -12285,15 +12264,13 @@ pub mod cloudflare {
         }
         #[wasm_bindgen(module = "cloudflare:workers", experimental_generic_mono)]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            #[wasm_bindgen(thread_local_v2)]
-            pub static env: super::Env;
+            #[wasm_bindgen(getter)]
+            pub fn env() -> super::Env;
         }
         #[wasm_bindgen(module = "cloudflare:workers", experimental_generic_mono)]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            #[wasm_bindgen(thread_local_v2)]
-            pub static exports: JsValue;
+            #[wasm_bindgen(getter)]
+            pub fn exports() -> JsValue;
         }
         #[wasm_bindgen(module = "cloudflare:workers", experimental_generic_mono)]
         extern "C" {
@@ -70583,9 +70560,8 @@ pub mod assets {
     use super::*;
     #[wasm_bindgen(module = "assets:*", experimental_generic_mono)]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "onRequest")]
-        pub static on_request: Function<fn(super::EventContext<JsValue, Object>) -> JsValue>;
+        #[wasm_bindgen(getter, js_name = "onRequest")]
+        pub fn on_request() -> Function<fn(super::EventContext<JsValue, Object>) -> JsValue>;
     }
 }
 pub type CfProperties = Object;

@@ -239,9 +239,6 @@ impl Rust<'_> {
                 syn::ForeignItem::Type(t) if public(&t.vis) => {
                     self.add(scope, &t.ident, "type".into());
                 }
-                syn::ForeignItem::Static(s) if public(&s.vis) => {
-                    self.add(scope, &s.ident, tokens(&s.ty));
-                }
                 syn::ForeignItem::Fn(f) if public(&f.vis) => {
                     let name = match receiver(&f.attrs, &f.sig) {
                         Some(owner) => format!("{owner}::{}", f.sig.ident),

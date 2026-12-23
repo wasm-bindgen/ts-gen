@@ -852,15 +852,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static length: f64;
+    #[wasm_bindgen(getter)]
+    pub fn length() -> f64;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static view: f64;
+    #[wasm_bindgen(getter)]
+    pub fn view() -> f64;
 }
 #[allow(dead_code)]
 pub type Count = Number;

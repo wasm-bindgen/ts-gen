@@ -241,23 +241,6 @@ impl<'a> Gen<'a> {
                 }
                 // An `export` is the language's to define: nothing imports it.
                 Decl::Member(m) if m.export => {}
-                // A variable is read through its static, which has no
-                // setter: one nothing reads has no binding at all.
-                Decl::Member(m) if matches!(m.kind, MemberKind::Set(_)) => {
-                    let read = |d: &Decl| match d {
-                        Decl::Member(g) => {
-                            matches!(g.kind, MemberKind::Get(_)) && js_name(g) == js_name(m)
-                        }
-                        _ => false,
-                    };
-                    let held = self.surface.value(&at.loc(m.kind.name().unwrap_or("")));
-                    if held && !items.iter().any(read) {
-                        let (name, form) = site(m, None, at);
-                        self.warn(format!(
-                            "`{name}`{form}: the IR declares no such member; skipped"
-                        ));
-                    }
-                }
                 Decl::Member(m) => {
                     if !self.surface.value(&at.loc(m.kind.name().unwrap_or(""))) {
                         continue;
@@ -282,19 +265,16 @@ impl<'a> Gen<'a> {
         let Some(m) = set.first() else {
             return;
         };
-        // A variable is read through its static, which has no setter: what
-        // is written to it declares nothing.
-        if matches!(m.kind, MemberKind::Set(_)) {
-            return;
-        }
         let path = self.rust_mod_at(at);
         let scope = self.names.values(&path);
         // One set of bindings for each name the module exports it under.
         for form in self.forms(m, at) {
             let module = at.module.map(Into::into);
-            let key = Key::Value(module, self.js_namespace(at), form.js);
-            let once = matches!(m.kind, MemberKind::Get(_));
-            if once && !scope.first(&key) {
+            let setter = matches!(m.kind, MemberKind::Set(_));
+            let variable = setter || matches!(m.kind, MemberKind::Get(_));
+            let key = Key::Value(module, self.js_namespace(at), form.js, variable);
+            // A redeclared variable is bound once.
+            if variable && !scope.first(&key, setter) {
                 continue;
             }
             // Each binding of a function stands in a block of its own.
@@ -355,7 +335,7 @@ impl<'a> Gen<'a> {
         let base = member_base(primary, scope, key);
         // A function is bound under the JS name its module exports.
         let js = match key {
-            Some(Key::Value(.., js)) => Some(js.as_str()),
+            Some(Key::Value(_, _, js, _)) => Some(js.as_str()),
             _ => None,
         };
         let cx = match class {
@@ -683,17 +663,26 @@ mod tests {
     }
 
     #[test]
-    fn a_variable_setter_nothing_reads_is_skipped() {
-        let ir = "ir 1;\nset lone(v: str);\nget both(): str;\nset both(v: str);\nnamespace ns { set inner(v: Unit); }";
-        let said = warnings(ir, &GenerateOptions::new());
+    fn a_variable_nothing_reads_is_written_all_the_same() {
+        let ir = "ir 1;\nset lone(v: str);\nget both(): str;\nset both(v: str);\nnamespace ns { set inner(v: Unit); }\nmodule \"m\" { get kept(): f64; set kept(v: f64); namespace n { set held(v: f64); } export { kept, n }; }";
+        let options = GenerateOptions::new().roots(vec![crate::Root::Ir]);
+        let said = warnings(ir, &options);
         let lines = [
-            "`lone` (Variable): the IR declares no such member; skipped",
-            "`ns.inner` (Variable): the IR declares no such member; skipped",
+            "`ns.inner` (Variable): no binding for the type `Unit`; skipped",
+            "`m:kept` (Variable): no binding for the setter of a module's export, which only the module assigns; skipped",
         ];
         assert_eq!(said, lines.join("\n"));
-        let out = rust(ir, &GenerateOptions::new());
-        assert!(out.contains("pub static both: String;"), "{out}");
-        assert!(!out.contains("lone") && !out.contains("inner"), "{out}");
+        let out = rust(ir, &options);
+        for item in [
+            "pub fn set_lone(val: &str);",
+            "pub fn both() -> String;",
+            "pub fn set_both(val: &str);",
+            "pub fn kept() -> f64;",
+            "#[wasm_bindgen(js_namespace = \"n\", setter)]\n            pub fn set_held(val: f64);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains("set_kept") && !out.contains("inner"), "{out}");
     }
 
     #[test]

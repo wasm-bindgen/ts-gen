@@ -26,9 +26,13 @@ pub mod declared_modules {
     use super::*;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "VERSION", js_namespace = "DeclaredModules")]
-        pub static version: String;
+        #[wasm_bindgen(js_namespace = "DeclaredModules", getter, js_name = "VERSION")]
+        pub fn version() -> String;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "DeclaredModules", getter, js_name = "VERSION")]
+        pub fn version_js_string() -> JsString;
     }
     pub mod fs {
         #[allow(unused_imports)]
@@ -38,9 +42,8 @@ pub mod declared_modules {
             use super::*;
             #[wasm_bindgen(module = "declared-modules/fs", experimental_generic_mono)]
             extern "C" {
-                #[allow(non_upper_case_globals)]
-                #[wasm_bindgen(thread_local_v2, js_name = "O_RDONLY", js_namespace = "constants")]
-                pub static o_rdonly: f64;
+                #[wasm_bindgen(js_namespace = "constants", getter, js_name = "O_RDONLY")]
+                pub fn o_rdonly() -> f64;
             }
         }
         #[wasm_bindgen(module = "declared-modules/fs", experimental_generic_mono)]
@@ -59,18 +62,16 @@ pub mod declared_modules {
             use super::*;
             #[wasm_bindgen(module = "declared-modules/os", experimental_generic_mono)]
             extern "C" {
-                #[allow(non_upper_case_globals)]
-                #[wasm_bindgen(thread_local_v2, js_name = "O_RDONLY", js_namespace = "constants")]
-                pub static o_rdonly: f64;
+                #[wasm_bindgen(js_namespace = "constants", getter, js_name = "O_RDONLY")]
+                pub fn o_rdonly() -> f64;
             }
             pub mod signals {
                 #[allow(unused_imports)]
                 use super::*;
                 #[wasm_bindgen(module = "declared-modules/os", experimental_generic_mono)]
                 extern "C" {
-                    #[allow(non_upper_case_globals)]
-                    # [wasm_bindgen (thread_local_v2 , js_name = "SIGINT" , js_namespace = ["constants" , "signals"])]
-                    pub static sigint: f64;
+                    # [wasm_bindgen (js_namespace = ["constants" , "signals"] , getter , js_name = "SIGINT")]
+                    pub fn sigint() -> f64;
                 }
             }
         }

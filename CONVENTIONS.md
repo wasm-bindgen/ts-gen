@@ -25,6 +25,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [Function types](#function-types)
 * [Outer-type ABI fan-out](#outer-type-abi-fan-out)
 * [Property accessors](#property-accessors)
+* [Variables](#variables)
 * [Indexed access](#indexed-access)
 * [Naming conversion](#naming-conversion)
 * [JS-name collisions with `js_sys` glob imports](#js-name-collisions-with-js_sys-glob-imports)
@@ -621,14 +622,11 @@ pub fn read(key: &str) -> Option<Vec<u8>>;
 pub fn read_js_buffer(key: &str) -> Option<Buffer>;
 ```
 
-This is a function's, method's or getter's own result, under `Option`,
-`Result` and `async`. A `buffer` inside a list, another union's enum or
-a `Promise<T>` handle stays the two classes. A variable is a `static`,
-which reads no bytes, so one of a `buffer` is `JsValue`, with a warning
-that `ArrayBuffer | ArrayBufferView` has no common supertype. The helper
-that reads the
-bytes is declared once, at the root of the output, which every module's
-`use super::*` reaches.
+This is a function's, method's, getter's or variable's own result,
+under `Option`, `Result` and `async`. A `buffer` inside a list, another
+union's enum or a `Promise<T>` handle stays the two classes. The helper
+that reads the bytes is declared once, at the root of the output, which
+every module's `use super::*` reaches.
 
 ## Function types
 
@@ -720,8 +718,75 @@ pub fn class_list(this: &Element) -> DomTokenList;
 pub fn set_class_list(this: &Element, val: &str);
 ```
 
-A top-level getter method is the global's `static`, as a top-level
-getter is, and a top-level setter method binds nothing.
+A top-level getter or setter method reads or writes the
+[variable](#variables) of its name.
+
+## Variables
+
+A variable is a `get` at the top level, in a namespace or in a module,
+and a `set` where JS can assign it
+([LOWERING.md](LOWERING.md#variables)). Each binds as a function that
+reaches JS on every call, so a read sees what JS holds now and a write
+is seen there: `get innerWidth(): i32;`, `set innerWidth(value: i32);`
+and `get depth(): f64;`, `set depth(value: f64);` of a `namespace
+Settings` emit
+
+```rust
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(getter, js_name = "innerWidth")]
+    pub fn inner_width() -> i32;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(setter, js_name = "innerWidth")]
+    pub fn set_inner_width(val: i32);
+}
+pub mod settings {
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Settings", getter)]
+        pub fn depth() -> f64;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Settings", setter)]
+        pub fn set_depth(val: f64);
+    }
+}
+```
+
+No variable is a `static`: wasm-bindgen reads one from JS once and
+keeps the value, which is stale for `innerWidth` and can't be written
+or caught.
+
+* The getter and the setter are a property's without `this`, bound as a
+  class's static accessors are: the same types and nullability, the
+  [forms a result is read in](#reads) (`label_js_string()` under mono,
+  a `buffer` as its bytes beside `_js_buffer()`), a setter's
+  [arms](#union-setters) (`set_absent_with_null()`), and the
+  [names](#naming-conversion) a function has.
+* A read is infallible unless the IR names what it throws: `get
+  guarded(): f64 throws RangeErr;` is `#[wasm_bindgen(getter, catch)]
+  pub fn guarded() -> Result<f64, RangeError>`, [as a getter's
+  is](#throws-x-on-getters), with or without `--fallible`. An untyped
+  `throws` catches nothing, and a setter never does.
+* A getter with no setter (`declare const`, a module's export) is the
+  same function: nothing a variable's IR states says its value is
+  constant in JS, so none is cached.
+* A module's own binding has no setter: `import { count } from "m"` is
+  read-only in JS, where only `m` assigns `count`. The producer lowers
+  none, and a `set` the IR states there is skipped with a warning. A
+  variable of a namespace the module exports is a property of that
+  object, which is assigned.
+
+  ```rust
+  #[wasm_bindgen(module = "m")]
+  extern "C" {
+      #[wasm_bindgen(getter)]
+      pub fn count() -> f64;
+  }
+  ```
 
 ## Indexed access
 
@@ -818,7 +883,7 @@ and what it throws bind as a method's do, and a parent's are
     `BGRA` is `Bgra`, while `NoReferrer` and `Empty` are as the IR has
     them. An arm of a number literal is the number
     ([Variants](#variants));
-  * a value (method, getter, setter, function, static, constant,
+  * a value (method, getter, setter, function, variable, constant,
     parameter, namespace) is its `snake_case`, as heck's
     `to_snake_case`. A digit followed by letters is no word boundary.
 
@@ -887,15 +952,14 @@ and what it throws bind as a method's do, and a parent's are
   and a `Bgra` after it `Bgra2`. So are type parameters in scope
   together, a class's and its member's: `<T, _T>` is `<T, T2>`, and a
   parameter the generator adds is named past them.
-* The statics that `declare const` / `let` / `var` lower to keep the
-  same `snake_case` conversion (`caches` → `pub static caches`), with
-  `#[allow(non_upper_case_globals)]` on the item; wasm-bindgen applies
-  the attribute to the expanded static.
-* A redeclared static (`declare var console` in several input files) is
-  emitted once, from its first declaration, including that declaration's
-  doc comment. The same name under different `module = "..."` specifiers
-  or `js_namespace`s (`Ns.x` and `ns.x`, which share `mod ns`) is a
-  distinct binding.
+* The functions that `declare const` / `let` / `var` lower to keep the
+  same `snake_case` conversion (`caches` → `pub fn caches()`,
+  `innerWidth` → `inner_width()` / `set_inner_width()`).
+* A redeclared variable (`declare var console` in several input files)
+  is emitted once, from its first declaration, including that
+  declaration's doc comment. The same name under different `module =
+  "..."` specifiers or `js_namespace`s (`Ns.x` and `ns.x`, which share
+  `mod ns`) is a distinct binding.
 * Distinct JS names that collide after conversion and sanitisation are
   numbered. The name goes to the JS name spelled the same in Rust, then
   to one that only changes case, then to one that loses or spells out
@@ -904,9 +968,17 @@ and what it throws bind as a method's do, and a parent's are
   reordering a `.d.ts` only renames bindings within one of those groups.
   A declared name also outranks a derived one: a method `try_count()`
   keeps its name, and `count()`'s fallible variant becomes `try_count_2`.
-  * Free functions and statics share their module's value namespace: a
-    function `foo_bar` and statics `fooBar` and `FOO_BAR` become
-    `foo_bar`, `foo_bar_2` and `foo_bar_3`.
+  * Free functions and variables share their module's value namespace:
+    a function `foo_bar` and variables `fooBar` and `FOO_BAR` become
+    `foo_bar`, `foo_bar_2` and `foo_bar_3`. A function and a variable of
+    one JS name, which no `.d.ts` declares but an IR may, are two
+    bindings: the first declared keeps the name and the other is
+    numbered (`name()` and `name_2()`). A variable's setter is named
+    from its getter as a property's is, `set_<name>`: derived, so it
+    yields to a declared `set_level` and is numbered alone
+    (`set_level_2`). A constructor variable is its class, and declares
+    no function ([Module-scoped constructor
+    variables](#module-scoped-constructor-variables)).
   * A type's properties and methods are named together. The getter,
     `set_` setter, and a dictionary's factory parameter and builder method
     all follow the property's name (`data` and `$data` give `data` /
@@ -928,18 +1000,14 @@ and what it throws bind as a method's do, and a parent's are
     `json_static_with_init(data, init)` beside `response.json()` →
     `json(this)`, and a `static readonly ok` beside an instance `ok` →
     `ok_static()`.
-  * A parameter can't shadow a static (E0530), so one named like a static
-    in scope, including one a namespace's module imports from its parent,
-    takes a trailing underscore (`url_`). So does a dictionary helper's
-    parameter named like its `inner` local. wasm-bindgen's expansion and
-    the dictionary helpers bind some names themselves (`val`, `inner`,
-    `value`, …), so a static with one of those takes the underscore instead
-    (`val_`, with `js_name = "val"`).
+  * A dictionary helper's parameter named like its `inner` local takes a
+    trailing underscore (`inner_`). A parameter named like a function or
+    variable in scope keeps its name: it shadows the function.
   * A parameter list numbers without the underscore (`a` and `$a` give
     `a` and `a2`), since wasm-bindgen's generated code names the ABI
     parts of a parameter `a` `a_1` to `a_4`.
-* Reserved Rust keywords in fn, method, and accessor names get a trailing
-  underscore (`type()` → `type_`). Elsewhere (parameters, variables) they
+* Reserved Rust keywords in fn, method, variable and accessor names get
+  a trailing underscore (`type()` → `type_`). In parameters they
   are emitted as raw identifiers (`r#type`, `r#loop`), except `self`,
   `Self`, `super`, and `crate`, which cannot be raw and become `self_` etc.
 * Names that are not valid Rust identifiers are sanitised (`0` → `_0`,
@@ -1928,7 +1996,7 @@ any `Rpc.Stub<T>` parameter accepts. Overloads constructing the same type
 are named like a class's (`new`, `new_with_*`), and each type takes its
 own names. A literal with members besides its construct signatures and
 `prototype` is no constructor variable: it binds as a value instead
-(`pub static extra: Object`).
+(`pub fn extra() -> Object`).
 
 ## Signature flattening
 
@@ -3313,7 +3381,8 @@ with `JsValue` or use an enum with a checked `From<JsValue>`.
 Getters and setters are infallible: property access in JS does not
 normally throw, and a `Result` on every field read would be noise. A
 getter annotated `@throws {X}` is the exception. It emits `getter,
-catch` returning `Result<T, X>`, for instance and static getters alike.
+catch` returning `Result<T, X>`, for instance and static getters and a
+[variable](#variables)'s read alike.
 This applies with or without `--fallible`: there is no `try_` form for a
 getter, so an explicit annotation has only one possible lowering.
 Setters never catch. The annotation is the input's own: a side file's
@@ -3384,10 +3453,10 @@ Rules:
   almost certainly extends `Error` and the `Error` arm would otherwise
   swallow it. Declare `extends` on such a class to place it exactly.
 * The classes are variants only where a function, a method, a
-  constructor or a class's getter of the output fails with an enum that
-  has a class arm of its own, whether or not that member binds. A setter
-  and a variable catch nothing, and an untyped `throws` names no class:
-  with those alone the enum is `Other` and nothing else.
+  constructor, a getter or a variable's read of the output fails with an
+  enum that has a class arm of its own, whether or not that member
+  binds. A setter catches nothing, and an untyped `throws` names no
+  class: with those alone the enum is `Other` and nothing else.
 * Every binding with a `@throws` type returns `Result<T, JsException>`:
   unions and single types alike. A single type could keep its precise
   `Result<T, TypeError>`, but then a `?`-style caller needs a `From`
@@ -4450,8 +4519,8 @@ pub mod util {
     pub mod inspect {
         #[wasm_bindgen(module = "util")]
         extern "C" {
-            #[wasm_bindgen(thread_local_v2, js_name = "defaultOptions", js_namespace = "inspect")]
-            pub static default_options: super::InspectOptions;
+            #[wasm_bindgen(js_namespace = "inspect", getter, js_name = "defaultOptions")]
+            pub fn default_options() -> super::InspectOptions;
         }
     }
 }
@@ -4695,8 +4764,8 @@ and a `module` block lists what it exports, and under which names
   pub mod version {
       #[wasm_bindgen(module = "version")]
       extern "C" {
-          #[wasm_bindgen(thread_local_v2, js_name = "default")]
-          pub static version: String;
+          #[wasm_bindgen(getter, js_name = "default")]
+          pub fn version() -> String;
       }
   }
   ```

@@ -1245,6 +1245,8 @@ pub struct VariableDecl {
     /// The value its type queries, as written: `["DOMMatrix"]` of `typeof
     /// DOMMatrix`, which `type_ref` leaves unresolved.
     pub type_of: Option<Vec<String>>,
+    /// What a read fails with, as a getter's `@throws {X}`. See [`Throws`].
+    pub throws: Throws,
 }
 
 // ─── Namespace ───────────────────────────────────────────────────────

@@ -522,8 +522,8 @@ mod tests {
             "#[wasm_bindgen(method, setter, js_name = \"classList\")]\n    pub fn set_class_list(this: &El, val: &str);",
             "pub fn level() -> f64;",
             "pub fn set_level(val: &str);",
-            // A variable's, read through its static, which has no setter.
-            "pub static version: f64;",
+            "#[wasm_bindgen(getter)]\n    pub fn version() -> f64;",
+            "#[wasm_bindgen(setter)]\n    pub fn set_version(val: &str);",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }

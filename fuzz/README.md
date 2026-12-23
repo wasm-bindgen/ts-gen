@@ -525,10 +525,9 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 
 * **What `rust-total` doesn't look for**
   ([#318](https://github.com/wasm-bindgen/ts-gen/issues/318)).
-  A variable's setter, and the members of the IR's `Record`, an
-  interface Rust declares no type for:
+  The members of the IR's `Record`, an interface Rust declares no type
+  for:
 
   ```ts
-  declare let v: string;                     // a `static`, and the IR has `set v`
   declare function f(): Record<string, A>;   // `Object<A>`, and the IR's `Record` has `at` and `setAt`
   ```

@@ -16,9 +16,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "module-export-assignment", experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "VERSION")]
-    pub static version: String;
+    #[wasm_bindgen(getter, js_name = "VERSION")]
+    pub fn version() -> String;
+}
+#[wasm_bindgen(module = "module-export-assignment", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(getter, js_name = "VERSION")]
+    pub fn version_js_string() -> JsString;
 }
 pub mod nested {
     #[allow(unused_imports)]

@@ -5,7 +5,7 @@ use proc_macro2::{TokenStream, TokenTree};
 use quote::{format_ident, quote, ToTokens};
 use std::collections::{BTreeMap, HashSet};
 
-use ts_gen_abi::ir::{Class, Decl, Ir, MemberKind, Path};
+use ts_gen_abi::ir::{Class, Decl, Ir, Path};
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::surface::Root;
 
@@ -193,12 +193,10 @@ pub(crate) fn externalised(
         let Decl::Module(m) = d else { continue };
         let names = modules.entry(&m.spec).or_default();
         for d in &m.items {
-            // A function is known by its Rust name, once for its overloads.
+            // A function or variable is known by its Rust name, once for
+            // its overloads and its setter.
             let name = match d {
-                Decl::Member(m) if matches!(m.kind, MemberKind::Method(_)) => {
-                    m.kind.name().map(|n| rustify(Kind::Value, n))
-                }
-                Decl::Member(m) => m.kind.name().map(Into::into),
+                Decl::Member(m) => m.kind.name().map(|n| rustify(Kind::Value, n)),
                 d => d.name().map(Into::into),
             };
             let repeated = |n: &String| matches!(d, Decl::Member(_)) && names.contains(n);
@@ -782,10 +780,10 @@ mod tests {
 
     #[test]
     fn a_module_an_external_covers_in_part_is_warned_of() {
-        let ir = "ir 1;\nmodule \"m\" { class Foo {} class Bar {} doIt(); doIt(n: f64); export { Foo, Bar, doIt }; }";
+        let ir = "ir 1;\nmodule \"m\" { class Foo {} class Bar {} doIt(); doIt(n: f64); get maxDepth(): f64; export { Foo, Bar, doIt, maxDepth }; }";
         let (out, diagnostics) = generate(ir, "Foo=::other::Foo", &["m"]);
         let partial = "module \"m\" partially externalised; emitting bindings for unresolved \
-                       types: Bar, do_it";
+                       types: Bar, do_it, max_depth";
         assert_eq!(diagnostics.warnings, [partial]);
         assert!(
             out.contains("pub type Bar;") && !out.contains("pub type Foo;"),

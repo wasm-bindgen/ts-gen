@@ -33,9 +33,13 @@ impl OnlyA {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static proc: Proc;
+    #[wasm_bindgen(getter)]
+    pub fn proc() -> Proc;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(setter)]
+    pub fn set_proc(val: &Proc);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

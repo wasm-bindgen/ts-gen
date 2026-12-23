@@ -714,13 +714,14 @@ mod tests {
     }
 
     #[test]
-    fn a_variable_has_no_setter() {
+    fn a_variable_is_a_getter_and_a_setter() {
         let out = rust(
             "ir 1;\nget v(): f64;\nset v(value: f64);",
             &GenerateOptions::new(),
         );
-        has(&out, "pub static v: f64;");
-        assert!(!out.contains("set_v"), "{out}");
+        has(&out, "#[wasm_bindgen(getter)] pub fn v() -> f64;");
+        has(&out, "#[wasm_bindgen(setter)] pub fn set_v(val: f64);");
+        assert!(!out.contains("static"), "{out}");
     }
 
     #[test]
