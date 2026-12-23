@@ -1758,6 +1758,25 @@ either(): Either;
     }
 
     #[test]
+    fn a_deprecation_note_is_a_paragraph_after_the_doc() {
+        let ir = r#"ir 1;
+interface Stream { read(): str; }
+/// A body.
+@deprecated("Use `Stream`.") enum OldBody { Stream(Stream); Str(str); }
+/// A level.
+@deprecated enum Level: i32 { Low = 1; High = 2; }
+old(): OldBody;
+level(): Level;
+"#;
+        let out = crate::rust(ir, &GenerateOptions::new());
+        has(&out, "#[doc = \" A body.\"] #[doc = \"\"] #[doc = \" **Deprecated:** Use `Stream`.\"] #[wasm_bindgen(private, fallback)]");
+        has(
+            &out,
+            "#[doc = \" A level.\"] #[doc = \"\"] #[doc = \" **Deprecated.**\"] #[wasm_bindgen(",
+        );
+    }
+
+    #[test]
     fn an_object_constructor_states_what_its_factory_and_builder_carry() {
         let ir = r#"ir 1;
 interface Opts { @feature("ctor") @deprecated("Set `a`.") @js(object = { a = a }) new(a: f64); get a(): f64; set a(value: f64); get b(): f64?; set b(value: f64); }

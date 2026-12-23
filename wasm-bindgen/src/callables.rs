@@ -748,6 +748,18 @@ pub(crate) fn deprecated_doc(meta: &ts_gen_abi::ir::Meta) -> TokenStream {
     quote! { #(#[doc = #lines])* }
 }
 
+/// `meta`'s doc, then its deprecation note where `noted`, a blank line
+/// apart so the note is a paragraph of its own.
+pub(crate) fn doc_then_deprecated(meta: &ts_gen_abi::ir::Meta, noted: bool) -> TokenStream {
+    let text = doc(&meta.doc);
+    if !noted || meta.attrs.deprecated.is_none() {
+        return text;
+    }
+    let gap = meta.doc.is_some().then(|| quote! { #[doc = ""] });
+    let note = deprecated_doc(meta);
+    quote! { #text #gap #note }
+}
+
 /// A doc string as `#[doc]` attributes, one per line.
 pub(crate) fn doc(doc: &Option<String>) -> TokenStream {
     let Some(text) = doc else {

@@ -590,8 +590,26 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
     while out.last().is_some_and(|l| l.is_empty()) {
         out.pop();
     }
+    label_bare_fences(&mut out);
 
     (render_links(&out.join("\n")), info)
+}
+
+/// Labels each fence that opens with no language `js`: rustdoc takes an
+/// unlabelled block for Rust, and tests it. A closing fence stays bare.
+fn label_bare_fences(lines: &mut [String]) {
+    let mut open = false;
+    for line in lines {
+        let trimmed = line.trim_start();
+        let Some(info) = trimmed.strip_prefix("```") else {
+            continue;
+        };
+        if !open && info.trim().is_empty() {
+            let indent = &line[..line.len() - trimmed.len()];
+            *line = format!("{indent}```js");
+        }
+        open = !open;
+    }
 }
 
 /// The text of a block tag that starts on line `i` with `rest`: that and
@@ -1311,6 +1329,16 @@ declare function f(/** @tw-feature */ a: string): void;
         assert_eq!(
             clean_jsdoc(raw),
             "Get one.\n\n## Example\n\n```ts\nget(\"a\");\n```"
+        );
+    }
+
+    #[test]
+    fn test_bare_fence_is_labelled_js() {
+        // rustdoc would test an unlabelled block as Rust.
+        let raw = "\n * Fetch it.\n * ```\n * fetch(url);\n * ```\n * @example\n * ```\n * get(\"a\");\n * ```\n ";
+        assert_eq!(
+            clean_jsdoc(raw),
+            "Fetch it.\n```js\nfetch(url);\n```\n\n## Example\n\n```js\nget(\"a\");\n```"
         );
     }
 

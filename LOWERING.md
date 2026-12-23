@@ -2586,14 +2586,15 @@ sections, in this order after the description:
 | `@param name - text` | bullet `` * `name` - text `` |
 | `@returns text` | `Returns: text` |
 | `@throws {T} text` | `## Errors` bullets (see [`@throws` JSDoc](#throws-jsdoc)) |
-| `@example` and lines | `## Example`: a ` ```js ` block, or the example's own fences |
+| `@example` and lines | `## Example`: a ` ```js ` block, or the example's own fences, a bare one labelled ` ```js ` |
 | `@example "GB"` (on its line) | `## Example` and `` `"GB"` `` |
 | `@see https://…` | `## See also` bullets, a URL as `<https://…>` |
 
 Inline `{@link X}` (and `@linkcode`, `@linkplain`) is `` `X` ``, its
 text where it has some, and a link where `X` is a URL: a JavaScript
 name rarely resolves in a generator's language, so none is linked.
-`** @tag` reads as `* @tag`. Tags the producer consumes (`@tw-abi`,
+A fence that opens with no language, anywhere in a doc, is labelled
+`js`: rustdoc would test it as Rust. `** @tag` reads as `* @tag`. Tags the producer consumes (`@tw-abi`,
 `@tw-nullish`, `{@slice}`) are not rendered; any other tag stays as
 written.
 

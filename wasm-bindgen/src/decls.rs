@@ -811,17 +811,11 @@ impl<'a> Gen<'a> {
             }
         };
         self.keyed.keep(&mut wrapped);
-        let doc = crate::callables::doc(&c.meta.doc);
-        // A blank line between the doc and its deprecation note.
-        let gap = (c.meta.doc.is_some() && c.meta.attrs.deprecated.is_some())
-            .then(|| quote! { #[doc = ""] });
-        let deprecated = crate::callables::deprecated_doc(&c.meta);
+        let doc = crate::callables::doc_then_deprecated(&c.meta, true);
         let block = self.extern_block(
             at,
             quote! {
                 #doc
-                #gap
-                #deprecated
                 #[wasm_bindgen(#(#attrs),*)]
                 #[derive(Debug, Clone, PartialEq, Eq)]
                 pub type #id #tparams;
