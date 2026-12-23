@@ -110,6 +110,16 @@ pub enum Throws {
     Status,
 }
 
+/// Who keeps the language's shadow stack across a JSPI suspension (§16).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stack {
+    /// The language saves and restores it around each suspension.
+    Language,
+    /// The bridge moves a parked call's frames out and back, through the
+    /// stack pointer the language exports as `__stack_pointer`.
+    Bridge,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {
     /// `T[]`.
@@ -134,6 +144,7 @@ pub struct Profile {
     /// `suspend_list`, which suspend the language, and calls the exports
     /// and callbacks returning a future through `WebAssembly.promising`.
     pub jspi: bool,
+    pub stack: Stack,
     pub refs: Refs,
     /// Protocol name overrides, default name → name.
     pub renames: BTreeMap<String, String>,
@@ -179,6 +190,7 @@ impl Profile {
             results: Results::Multi,
             throws: Throws::Tag,
             jspi: false,
+            stack: Stack::Language,
             refs: Refs::Externref,
             renames: BTreeMap::new(),
         }
@@ -262,6 +274,14 @@ impl Profile {
                     "`refs = index` can't catch a JS exception, so it can't use `throws = js`"
                         .into(),
                 );
+            }
+        }
+        if self.stack == Stack::Bridge {
+            if !self.jspi {
+                return Err("`stack = bridge` needs `jspi = on`".into());
+            }
+            if self.memory.is_none() {
+                return Err("`stack = bridge` needs `memory = 32` or `memory = 64`".into());
             }
         }
         // The bridge module catches a foreign exception by reference.
@@ -354,6 +374,13 @@ impl Profile {
                 "termination" => p.termination_flag = switch(value).ok_or_else(bad)?,
                 "finalizers" => p.finalizers = switch(value).ok_or_else(bad)?,
                 "jspi" => p.jspi = switch(value).ok_or_else(bad)?,
+                "stack" => {
+                    p.stack = match value {
+                        "language" => Stack::Language,
+                        "bridge" => Stack::Bridge,
+                        _ => return Err(bad()),
+                    }
+                }
                 "results" => {
                     p.results = match value {
                         "multi" => Results::Multi,
@@ -440,6 +467,11 @@ impl fmt::Display for Profile {
         writeln!(f, "results = {results}")?;
         writeln!(f, "throws = {}", self.throws)?;
         writeln!(f, "jspi = {}", on(self.jspi))?;
+        let stack = match self.stack {
+            Stack::Language => "language",
+            Stack::Bridge => "bridge",
+        };
+        writeln!(f, "stack = {stack}")?;
         let refs = match self.refs {
             Refs::Externref => "externref",
             Refs::Index => "index",

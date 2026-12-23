@@ -15,6 +15,7 @@
     "results": "single",
     "throws": "js",
     "jspi": "off",
+    "stack": "language",
     "refs": "externref"
   },
   "status": null,

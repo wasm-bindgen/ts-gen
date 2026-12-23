@@ -14,7 +14,9 @@ use ts_gen_abi::layout::{
     scalar_storage, Def, EnumLayout, FuncType, Heap, Kind, LangCore, Layouts, Lend, Repr, Shape,
     Signature, Storage, ValType,
 };
-use ts_gen_abi::profile::{Carrier, Eh, Encoding, Refs, Results, StrCarrier, Throws, Validation};
+use ts_gen_abi::profile::{
+    Carrier, Eh, Encoding, Refs, Results, Stack, StrCarrier, Throws, Validation,
+};
 use ts_gen_abi::protocol;
 
 use crate::form::{Forms, Jv, Num, Store};
@@ -1466,6 +1468,10 @@ impl<'a, 'b> Wat<'a, 'b> {
         ));
         self.imports
             .push(format!("  (import \"{GLUE}\" \"abandon\" (func $abandon))"));
+        if self.l.profile.stack == Stack::Bridge {
+            self.imports
+                .push(format!("  (import \"{GLUE}\" \"rest\" (func $rest))"));
+        }
     }
 
     /// The suspending `tw:future` import `export` (§16): `prep`, of type
@@ -2180,6 +2186,19 @@ impl<'a, 'b> Wat<'a, 'b> {
             } else {
                 " (call $unit_clear))\n      (else (call $unit_pop)"
             };
+            // The language's frames are stashed with scratch (§16,
+            // `stack = bridge`), which a call may have none of.
+            let stash = "(local.set $k (call $stash (local.get $b) (local.get $sp) (local.get $tb) (local.get $tsp)))\n    (call $restore (local.get $b) (local.get $tb))";
+            let (stash, rest) = match self.l.profile.stack {
+                Stack::Bridge => (stash.to_string(), " (call $rest)"),
+                Stack::Language => (
+                    format!(
+                        "(if (i32.or (i32.ne (local.get $sp) (local.get $b)) (i32.ne (local.get $tsp) (local.get $tb)))\n      (then\n        {}))",
+                        stash.replace("\n    ", "\n        ")
+                    ),
+                    "",
+                ),
+            };
             s.push_str(
                 &JSPI
                     .replace("{SP}", &(hdr + 8 + RET_AREA).to_string())
@@ -2196,6 +2215,8 @@ impl<'a, 'b> Wat<'a, 'b> {
                         },
                     )
                     .replace("{UNPARK}", &unpark)
+                    .replace("{STASH}", &stash)
+                    .replace("{REST}", rest)
                     .replace("{LEAVE}", leave),
             );
         }
@@ -2621,7 +2642,9 @@ const DEPTH_OUT: &str = "(global.set $depth (i32.sub (global.get $depth) (i32.co
 /// other calls run on scratch while it's parked. `suspended` makes a root
 /// whose stack suspended empty scratch on its way out. JS restores all
 /// three around a promising call, which returns at its first suspension
-/// to whatever was running.
+/// to whatever was running. Under `stack = bridge` the stash holds the
+/// language's shadow frames too, and `rest` empties its stack as `leave`
+/// does scratch.
 const JSPI: &str = r#"  (global $base (export "base") (mut i32) (i32.const 0))
   (global $tbase (export "tbase") (mut i32) (i32.const 0))
   (global $suspended (export "suspended") (mut i32) (i32.const 0))
@@ -2635,10 +2658,7 @@ const JSPI: &str = r#"  (global $base (export "base") (mut i32) (i32.const 0))
     (local.set $tb (global.get $tbase))
     (local.set $sp (call $sp))
     (local.set $tsp (call $tsp))
-    (if (i32.or (i32.ne (local.get $sp) (local.get $b)) (i32.ne (local.get $tsp) (local.get $tb)))
-      (then
-        (local.set $k (call $stash (local.get $b) (local.get $sp) (local.get $tb) (local.get $tsp)))
-        (call $restore (local.get $b) (local.get $tb)))){PARK}
+    {STASH}{PARK}
     {WAIT}{RESUME}
     (call $unpark (local.get $k) (local.get $sp) (local.get $tsp)){UNPARK}
     (global.set $base (local.get $b))
@@ -2647,7 +2667,7 @@ const JSPI: &str = r#"  (global $base (export "base") (mut i32) (i32.const 0))
     (local.get $r))
   (func $leave
     (if (global.get $suspended)
-      (then (call $restore (i32.const {SP}) (i32.const 0)) (global.set $suspended (i32.const 0)){LEAVE})))
+      (then (call $restore (i32.const {SP}) (i32.const 0)) (global.set $suspended (i32.const 0)){REST}{LEAVE})))
 "#;
 
 /// `rethrow_uncatchable(e)`: throws `e` under a handler, through the

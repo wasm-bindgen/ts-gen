@@ -90,6 +90,22 @@ Diagnostics are exported for tests:
 * `spillEmpty()` is true when the `results = single` spill is empty.
 * `tableLive()` counts the externref table's live slots (IR.md §14).
 
+## JSPI and the shadow stack
+
+Under `jspi = on` a call parked in `tw:future suspend` leaves its frames on
+the language's shadow stack, where the next call would write over them. A
+language that saves and restores its stack itself (wasm-bindgen) needs
+nothing here. For one that can't, `stack = bridge` has the bridge do it:
+
+```sh
+wasm-ld ... --export=__stack_pointer
+ts-gen --input worker.tw --bridge worker.wasm --profile "jspi = on, stack = bridge" -o out
+```
+
+The bridge moves a parked call's frames out of the memory and puts them
+back where they were once it resumes (IR.md §16). The language exports its
+stack pointer and its memory, and nothing more.
+
 ## Runtime requirements
 
 The glue targets the current Wasm platform: WasmGC, exception handling with

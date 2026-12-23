@@ -63,6 +63,10 @@ fn settings_override_the_preset() {
     assert!(!p.jspi);
     let p = Profile::parse("all-linear, jspi = on").unwrap();
     assert!(p.jspi);
+    assert_eq!(p.stack, Stack::Language);
+    let p = Profile::parse("jspi = on, stack = bridge").unwrap();
+    assert_eq!(p.stack, Stack::Bridge);
+    assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
     let p = Profile::parse("all-linear, validation = untrusted").unwrap();
     assert_eq!(p.validation, Validation::Untrusted);
     assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
@@ -147,6 +151,9 @@ fn errors() {
             "profile line 1: `rename.<name> = <new name>`",
         ),
         ("refs = slot", "profile line 1: `slot` is not a valid `refs`"),
+        ("jspi = on, stack = on", "profile line 1: `on` is not a valid `stack`"),
+        ("stack = bridge", "profile line 1: `stack = bridge` needs `jspi = on`"),
+        ("all-gc\njspi = on\nstack = bridge", "profile line 3: `stack = bridge` needs `memory = 32` or `memory = 64`"),
         ("all-host\nrefs = index", "profile line 2: `refs = index` needs every category linear"),
         ("all-linear\nrefs = index\nthrows = js", "profile line 3: `refs = index` can't catch a JS exception, so it can't use `throws = js`"),
         ("rename.tw:table = __wbindgen_externrefs", "profile line 1: `rename.tw:table`: the bridge defines `tw:table`, which the language imports (IR.md §14, migrating a generator)"),

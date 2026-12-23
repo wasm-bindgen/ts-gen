@@ -51,6 +51,9 @@ pub const ERR: &str = "tw:err";
 pub const REALLOC: &str = "tw:realloc";
 pub const FREE: &str = "tw:free";
 pub const MEMORY: &str = "memory";
+/// `stack = bridge` (§16): the language's shadow stack pointer, a mutable
+/// global of the memory's pointer type, under the name wasm-ld gives it.
+pub const STACK_POINTER: &str = "__stack_pointer";
 /// The externref table's import module (§14). The bridge defines the
 /// table, its bases and its allocator, and the language imports them.
 pub const TABLE: &str = "tw:table";

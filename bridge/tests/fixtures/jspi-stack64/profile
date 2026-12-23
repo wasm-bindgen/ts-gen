@@ -1,0 +1,3 @@
+memory = 64
+jspi = on
+stack = bridge
