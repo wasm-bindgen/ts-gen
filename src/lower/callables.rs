@@ -3773,7 +3773,19 @@ pub(crate) fn resolve_conflicts(overloads: &mut Vec<Overload>, diagnostics: &mut
             rename_member(&mut probe, n);
             taken.contains(&local_key(&probe))
         });
-        rename_member(&mut overloads[i].member, &to);
+        // Its other keys follow it, the variants of one callable.
+        let (from, access, is_static) = (base_name(m).to_string(), m.indexing(), m.is_static);
+        for j in 0..overloads.len() {
+            let o = &overloads[j].member;
+            if o.indexing() != access || o.is_static != is_static || base_name(o) != from {
+                continue;
+            }
+            let mut renamed = o.clone();
+            rename_member(&mut renamed, &to);
+            if j == i || !all(overloads).contains(&local_key(&renamed)) {
+                overloads[j].member = renamed;
+            }
+        }
     }
     let keys: Vec<String> = all(overloads);
     let mut done = vec![false; overloads.len()];

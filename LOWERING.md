@@ -1156,7 +1156,8 @@ class Registry {
   whose parameters are the access's would share its key, so the access
   is named apart, `atIndex` or `setAtIndex` (numbered where that is
   taken), whichever is declared first: the method keeps the name it
-  calls.
+  calls. The access by the other key takes the name with it, so the two
+  stay the overloads of one.
 
   ```ts
   interface Lookup {
