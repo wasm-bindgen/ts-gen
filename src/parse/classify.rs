@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::*;
+use crate::parse::members::member_type_refs;
 
 /// Make each interface that declares one call signature and nothing else
 /// the alias of a function type that signature writes: `interface F { (x:
@@ -97,26 +98,59 @@ fn lone_call(gctx: &GlobalContext, id: TypeId) -> Option<&FunctionSig> {
 
 /// Whether the function type of `start` names `start`, itself or through
 /// the aliases it names: those written, and the interfaces of `alone`.
-/// A class or any other interface between is a type of its own.
+/// A class or any other interface between is a type of its own, unless
+/// an indexed access reads a member of it: that is the member's type, so
+/// it reaches what the members do, and those of its parents.
 fn reaches_itself(gctx: &GlobalContext, start: TypeId, alone: &HashSet<TypeId>) -> bool {
+    use crate::parse::eval::{each_type, references};
     let mut seen = HashSet::new();
-    let mut stack = vec![start];
+    let mut stack = vec![(start, false)];
     let mut found = false;
-    while let Some(id) = stack.pop() {
-        let (ty, scope) = match &gctx.get_type(id).kind {
+    while let Some((id, member)) = stack.pop() {
+        let mut types: Vec<(&TypeRef, bool)> = Vec::new();
+        let scope = match &gctx.get_type(id).kind {
             TypeKind::Interface(i) if alone.contains(&id) => {
-                (TypeRef::Function(i.call[0].sig.clone()), i.body_scope)
+                let sig = &i.call[0].sig;
+                types.extend(sig.params.iter().map(|p| (&p.type_ref, false)));
+                types.push((&sig.return_type, false));
+                i.body_scope
             }
-            TypeKind::TypeAlias(a) => (a.target.clone(), a.body_scope),
+            TypeKind::TypeAlias(a) => {
+                types.push((&a.target, member));
+                a.body_scope
+            }
+            TypeKind::Interface(i) if member => {
+                types.extend(i.extends.iter().map(|h| (&h.type_ref, true)));
+                let members = i.members.iter().flat_map(member_type_refs);
+                types.extend(members.map(|ty| (ty, false)));
+                i.body_scope
+            }
+            TypeKind::Class(c) if member => {
+                types.extend(c.extends.iter().map(|h| (&h.type_ref, true)));
+                let members = c.members.iter().flat_map(member_type_refs);
+                types.extend(members.map(|ty| (ty, false)));
+                c.body_scope
+            }
             _ => continue,
         };
-        crate::parse::eval::references(&ty, &mut |segments, _| match gctx
-            .resolve_path(scope, &segments.join("."))
-        {
-            Some(named) if named == start => found = true,
-            Some(named) if seen.insert(named) => stack.push(named),
-            _ => {}
-        });
+        let mut reach = |ty: &TypeRef, member: bool| {
+            references(
+                ty,
+                &mut |segments, _| match gctx.resolve_path(scope, &segments.join(".")) {
+                    Some(named) if named == start => found = true,
+                    Some(named) if seen.insert((named, member)) => stack.push((named, member)),
+                    _ => {}
+                },
+            );
+        };
+        for (ty, member) in types {
+            reach(ty, member);
+            each_type(ty, &mut |ty| {
+                if let TypeRef::IndexedAccess(object, _) = ty {
+                    reach(object, true);
+                }
+            });
+        }
     }
     found
 }
@@ -653,6 +687,31 @@ mod tests {
         }
         // An interface between is a type of its own, which ends the cycle.
         function_alias(&module, &gctx, "Plain");
+        assert_eq!(call_warnings(&gctx), skipped(&recursive));
+    }
+
+    // An indexed access is the type of a member, so it reaches what the
+    // members of its object do.
+    #[test]
+    fn call_signature_that_reaches_its_interface_by_a_member_is_skipped() {
+        let (module, gctx) = parsed(
+            "interface Ctx { next: Handler; }
+             interface Handler { (ctx: Ctx, next: Ctx['next']): void; }
+             interface Options { done?: Done; }
+             interface Done { (done: NonNullable<Options['done']>): void; }
+             declare class Emitter { listener: Listener; }
+             interface Listener { (listener: Emitter['listener']): void; }
+             interface Base { up: Up; }
+             interface Derived extends Base {}
+             interface Up { (up: Derived['up']): void; }
+             interface Other { other: string; }
+             interface Free { (ctx: Ctx, other: Other['other']): void; }",
+        );
+        let recursive = ["Handler", "Done", "Listener", "Up"];
+        for name in recursive {
+            assert!(interface(&module, &gctx, name).members.is_empty());
+        }
+        function_alias(&module, &gctx, "Free");
         assert_eq!(call_warnings(&gctx), skipped(&recursive));
     }
 

@@ -795,7 +795,7 @@ fn try_synthesize_inline_param(
     Some(reference)
 }
 
-fn member_type_refs(member: &Member) -> Vec<&TypeRef> {
+pub(crate) fn member_type_refs(member: &Member) -> Vec<&TypeRef> {
     match member {
         Member::Getter(g) => vec![&g.type_ref],
         Member::Setter(s) => vec![&s.type_ref],

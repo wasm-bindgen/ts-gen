@@ -1015,8 +1015,40 @@ is dropped with a warning.
 
 An object type literal that is one call signature, `{ (time: number):
 void }`, is the same function type wherever it is written, so a `var`
-typed by one is a function: `declare var Foo: { (x: number): Foo }` is
-`@js(name = "Foo") foo(x: f64): Foo throws;`.
+typed by one is a function: `declare var debug: { (message: string):
+void }` is `debug(message: str) throws;`. Beside an interface of the
+var's name, the order the two are declared in says which they are, as
+it did before a call signature was read:
+
+```ts
+interface Before { a: string }
+declare var Before: { (x: number): Before };
+
+declare var After: { (x: number): After };
+interface After { a: string }
+```
+
+```
+interface Before {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+  set a(value: str);
+}
+
+@js(name = "Before")
+before(x: f64): Before throws;
+
+class After {
+  get a(): str;
+  set a(value: str);
+}
+```
+
+The interface declared first is the type and the var a function that
+returns it. Declared after the var, it merges with it into a class
+whose static side the literal is, and a call signature there is dropped
+with "Call signatures on a class static side are not supported".
 
 That is said of the whole interface, once its declarations have merged,
 in one file or several. A signature declared again is one signature
@@ -1047,7 +1079,12 @@ interface stays the interface of what else it declares:
 * reaching its own interface, in its own types or through the aliases
   they name: `interface Visitor { (node: string, children: Visitor[]):
   void }`, or `interface Ping { (pong: Pong): void }` beside `interface
-  Pong { (ping: Ping): void }`. A recursive alias of a function type is
+  Pong { (ping: Ping): void }`. A class or another interface between
+  ends the cycle, being a type of its own, unless an indexed access
+  reads a member of it: `interface Handler { (next: Ctx["next"]): void
+  }` reaches itself where `Ctx` has `next: Handler`. The check is of
+  what is written, so it also skips what an inline object type, a union
+  alias or a `keyof` would have kept apart. A recursive alias of a function type is
   valid IR ([IR.md §3](IR.md#type-aliases)), and it is what `type Next =
   (next: Next) => void` lowers to, but the Rust generator has no spelling
   for one yet: a Rust type alias can't name itself, so that alias
@@ -1055,7 +1092,8 @@ interface stays the interface of what else it declares:
   it does;
 * on an interface that a class, or the class of a
   [constructor `var`](#var-x--new-t--patterns), takes as its instance
-  side, and on a static side, beside its construct signature.
+  side, and on a static side, with a construct signature beside it or
+  without.
 
 ## Anonymous interface synthesis
 

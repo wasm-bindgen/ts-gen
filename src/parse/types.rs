@@ -154,9 +154,6 @@ pub(crate) fn convert_ts_type_with_arena(
 
         // === Type literal (object type) ===
         TSType::TSTypeLiteral(lit) => {
-            if let Some(call) = lone_call_signature(&lit.members) {
-                return TypeRef::Function(convert_call_signature(call, scope, scopes, diag));
-            }
             inline_object(lit, scope, scopes, diag).unwrap_or_else(|| {
                 if !lit.members.is_empty() {
                     diag.warn(
@@ -203,18 +200,20 @@ pub(crate) fn convert_ts_type_with_arena(
             }))
         }
         // Only evaluation reads a template, applying it to literals.
-        TSType::TSTemplateLiteralType(t) if !t.types.is_empty() => TypeRef::Template {
-            quasis: t
-                .quasis
-                .iter()
-                .map(|q| q.value.cooked.as_ref().unwrap_or(&q.value.raw).to_string())
-                .collect(),
-            types: t
-                .types
-                .iter()
-                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
-                .collect(),
-        },
+        TSType::TSTemplateLiteralType(t) if !t.types.is_empty() => {
+            TypeRef::Template {
+                quasis: t
+                    .quasis
+                    .iter()
+                    .map(|q| q.value.cooked.as_ref().unwrap_or(&q.value.raw).to_string())
+                    .collect(),
+                types: t
+                    .types
+                    .iter()
+                    .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
+                    .collect(),
+            }
+        }
         TSType::TSTemplateLiteralType(_) => TypeRef::String,
         TSType::TSIndexedAccessType(access) => {
             let object = match &access.object_type {
@@ -496,13 +495,18 @@ fn inline_prop_name(member: &TSSignature<'_>) -> Option<String> {
 }
 
 /// An inline object type the IR producer can name: properties only, as an
-/// [`TypeRef::ObjectLiteral`], or a lone index signature, as a `Record`.
+/// [`TypeRef::ObjectLiteral`], a lone index signature, as a `Record`, or
+/// a lone call signature, as the function type it writes.
 fn inline_object(
     lit: &TSTypeLiteral<'_>,
     scope: ScopeId,
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
 ) -> Option<TypeRef> {
+    if let Some(call) = lone_call_signature(&lit.members) {
+        let sig = convert_call_signature(call, scope, scopes, diag);
+        return Some(TypeRef::Function(sig));
+    }
     if let [TSSignature::TSIndexSignature(idx)] = lit.members.as_slice() {
         let key = convert_ts_type_with_arena(
             &idx.parameter.type_annotation.type_annotation,
