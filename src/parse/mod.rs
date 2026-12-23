@@ -72,7 +72,7 @@ pub fn parse_dts_files(
         lib_name,
     )?;
     bind_constructor_vars(&mut gctx, &mut module);
-    classify::function_interfaces(&mut gctx);
+    classify::function_interfaces(&mut gctx, &module.types);
     enums::evaluate_ts_enums(&mut gctx, &mut module.types);
     erased_args::drop_erased_args(&mut gctx);
     classify::optional_methods_as_properties(&mut gctx);
@@ -94,7 +94,7 @@ pub fn parse_single_source(
     let parsed = parse_single_file(source, path, lib_name, &mut gctx, file_scope)?;
     module.add_file(path.to_path_buf(), file_scope, parsed);
     bind_constructor_vars(&mut gctx, &mut module);
-    classify::function_interfaces(&mut gctx);
+    classify::function_interfaces(&mut gctx, &module.types);
     enums::evaluate_ts_enums(&mut gctx, &mut module.types);
     erased_args::drop_erased_args(&mut gctx);
     classify::optional_methods_as_properties(&mut gctx);
@@ -1418,7 +1418,11 @@ fn merge_class_pairs(
                         existing
                             .construct
                             .splice(0..0, iface_decl.construct.iter().cloned());
-                        existing.call.extend(iface_decl.call.iter().cloned());
+                        for call in &iface_decl.call {
+                            if !existing.call.iter().any(|c| c.sig.is_identical(&call.sig)) {
+                                existing.call.push(call.clone());
+                            }
+                        }
                         // Merge extends
                         for ext in &iface_decl.extends {
                             if !existing.extends.contains(ext) {

@@ -736,6 +736,18 @@ pub struct FunctionSig {
     pub return_type: Box<TypeRef>,
 }
 
+impl FunctionSig {
+    /// Whether the two are one signature to TypeScript, which looks past
+    /// what a parameter is named.
+    pub fn is_identical(&self, other: &FunctionSig) -> bool {
+        self.return_type == other.return_type
+            && self.params.len() == other.params.len()
+            && self.params.iter().zip(&other.params).all(|(a, b)| {
+                a.type_ref == b.type_ref && a.optional == b.optional && a.variadic == b.variadic
+            })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 
 pub struct Param {
@@ -962,6 +974,13 @@ pub struct ClassDecl {
 
 // ─── Interface ───────────────────────────────────────────────────────
 
+/// A call signature `(…): R`, as the function type it writes.
+#[derive(Clone, Debug)]
+pub struct CallSignature {
+    pub sig: FunctionSig,
+    pub doc: Option<String>,
+}
+
 #[derive(Clone, Debug)]
 
 pub struct InterfaceDecl {
@@ -975,9 +994,10 @@ pub struct InterfaceDecl {
     /// its class's constructors.
     pub construct: Vec<ConstructorMember>,
     /// The call signature of each block that declares nothing else
-    /// (`{ (…): R }`). An interface that is one of them alone is the
-    /// function type it writes (`classify::function_interfaces`).
-    pub call: Vec<FunctionSig>,
+    /// (`{ (…): R }`), identical ones once. An interface that is one of
+    /// them alone is the function type it writes
+    /// (`classify::function_interfaces`).
+    pub call: Vec<CallSignature>,
     /// Classification determined during assembly.
     pub classification: InterfaceClassification,
     /// Scope inside this interface's body — see

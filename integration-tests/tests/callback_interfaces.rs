@@ -57,6 +57,24 @@ fn union_arm_takes_a_closure() {
     assert_eq!(*counts.borrow(), [1.0, 2.0]);
 }
 
+// Read back, the function arm is told from the object arm.
+#[wasm_bindgen_test]
+fn union_read_tells_a_function_from_an_object() {
+    let ticker = Ticker::new().unwrap();
+    let listener = Closure::<dyn FnMut(TickEvent)>::new(|_: TickEvent| {});
+    ticker.add_listener(Listener::closure_ref(&listener));
+    ticker.add_listener_with_listener_object(&counter());
+    ticker.tick(0.0);
+    assert!(matches!(
+        ticker.listener(0.0),
+        TickerListenerResult::Function(_)
+    ));
+    match ticker.listener(1.0) {
+        TickerListenerResult::ListenerObject(object) => assert_eq!(counted(&object), 1.0),
+        other => panic!("an object reads as {other:?}"),
+    }
+}
+
 #[wasm_bindgen_test]
 fn generic_interface_takes_a_closure_at_its_arguments() {
     let reducer =
@@ -108,4 +126,13 @@ fn untyped_signatures_take_any_closure() {
 #[wasm_bindgen_test]
 fn mixed_interface_keeps_its_members() {
     assert_eq!(labelled().label(), "labelled");
+}
+
+// An interface that extends one inherits the call signature, which is
+// skipped with its parent: its own members are read off a function JS
+// returns, and build the object Rust makes.
+#[wasm_bindgen_test]
+fn extending_interface_keeps_its_members() {
+    assert_eq!(tagged("js").tag(), "js");
+    assert_eq!(Tagged::new("rust").tag(), "rust");
 }

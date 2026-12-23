@@ -1005,28 +1005,57 @@ type FrameRequestCallback = fn(f64);
 type TransformerTransformCallback<I, O> = fn(I, TransformStreamDefaultController<O>) -> future<unit>?;
 ```
 
-It is `type FrameRequestCallback = (time: DOMHighResTimeStamp) => void`
-in everything: what a use of it reads as, as a parameter, a property or
-the arm of a union, and what a declaration that extends it or
-intersects with it makes of an alias of a function type. The signature
-reads as that function type does, so a `this` parameter is no argument
-(`(this: Window, ev: Event): any` is `fn(Event) -> Any`) and a result
-left off is `any`. An object type literal that is one call signature,
-`{ (time: number): void }`, is the same function type wherever it is
-written.
+A use of it reads as a use of `type FrameRequestCallback = (time:
+DOMHighResTimeStamp) => void` does, as a parameter, a property or the
+arm of a union. The signature reads as that function type does, so a
+`this` parameter is no argument (`(this: Window, ev: Event): any` is
+`fn(Event) -> Any`) and a result left off is `any`. Its JSDoc is the
+alias's where the interface has none of its own, and a `@throws` on it
+is dropped with a warning.
+
+An object type literal that is one call signature, `{ (time: number):
+void }`, is the same function type wherever it is written, so a `var`
+typed by one is a function: `declare var Foo: { (x: number): Foo }` is
+`@js(name = "Foo") foo(x: f64): Foo throws;`.
 
 That is said of the whole interface, once its declarations have merged,
-in one file or several. A call signature beside anything else is
-dropped with a warning, and the interface stays the interface of what
-else it declares:
+in one file or several. A signature declared again is one signature
+where the two are identical, whatever their parameters are named. A
+call signature beside anything else is dropped with a warning, and the
+interface stays the interface of what else it declares:
 
 * beside another member, a construct signature or a second call
   signature (overloads, which one function type can't spell), declared
-  in the same block or in another;
+  in the same block or in another. As for any interface declared in
+  blocks, the first says how the whole is classified: `interface F {
+  (x: number): void }` before `interface F { label: string }` has no
+  object constructor, and after it has `new(label: str)`;
 * on an interface that `extends` another;
+* inherited from a function type. An interface that extends one, an
+  interface of one call signature or an alias written as a function
+  type, has that call signature beside what else it is, so the parent is
+  dropped with the warning: `interface Ext extends FrameRequestCallback
+  { tag: string }` is the dictionary of `tag`, and with no member of its
+  own the empty interface. An intersection with an interface of one call
+  signature is hoisted as the interface extending it
+  ([Intersections](#intersections)), and reads the same way: `type
+  Tagged = FrameRequestCallback & { tag: string }` is the dictionary of
+  `tag`. With an alias written as a function type it isn't hoisted, and
+  [reads as the function type alone](#intersections-take-their-most-specific-member);
+* with type parameters of its own (`<T>(x: T): T`), which an alias of a
+  function type has nowhere to declare;
+* reaching its own interface, in its own types or through the aliases
+  they name: `interface Visitor { (node: string, children: Visitor[]):
+  void }`, or `interface Ping { (pong: Pong): void }` beside `interface
+  Pong { (ping: Ping): void }`. A recursive alias of a function type is
+  valid IR ([IR.md §3](IR.md#type-aliases)), and it is what `type Next =
+  (next: Next) => void` lowers to, but the Rust generator has no spelling
+  for one yet: a Rust type alias can't name itself, so that alias
+  generates Rust that doesn't compile. An interface isn't made one until
+  it does;
 * on an interface that a class, or the class of a
   [constructor `var`](#var-x--new-t--patterns), takes as its instance
-  side.
+  side, and on a static side, beside its construct signature.
 
 ## Anonymous interface synthesis
 

@@ -20,6 +20,10 @@ export class Ticker {
     this.#listeners.push(listener);
   }
 
+  listener(index) {
+    return this.#listeners[index];
+  }
+
   log(logger) {
     logger("tick", String(this.#count));
   }
@@ -50,4 +54,21 @@ export function fold(items, reducer, initial) {
 
 export function labelled() {
   return Object.assign(() => {}, { label: "labelled" });
+}
+
+export function tagged(tag) {
+  return Object.assign(() => {}, { tag });
+}
+
+export function counter() {
+  return {
+    count: 0,
+    handleEvent() {
+      this.count++;
+    },
+  };
+}
+
+export function counted(counter) {
+  return counter.count;
 }

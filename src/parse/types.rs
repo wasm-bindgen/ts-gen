@@ -547,12 +547,15 @@ fn convert_function_type(
 }
 
 /// The call signature that is all an object type's body declares: `{ (x:
-/// T): R }` is the function type `(x: T) => R`.
+/// T): R }` is the function type `(x: T) => R`. Not one with type
+/// parameters of its own, which nothing binds.
 pub(crate) fn lone_call_signature<'a, 'b>(
     members: &'a [TSSignature<'b>],
 ) -> Option<&'a TSCallSignatureDeclaration<'b>> {
     match members {
-        [TSSignature::TSCallSignatureDeclaration(call)] => Some(call),
+        [TSSignature::TSCallSignatureDeclaration(call)] if call.type_parameters.is_none() => {
+            Some(call)
+        }
         _ => None,
     }
 }
@@ -567,7 +570,7 @@ pub(crate) fn convert_call_signature(
     diag: &mut DiagnosticCollector,
 ) -> crate::ir::FunctionSig {
     function_sig(
-        call.type_parameters.as_ref(),
+        None,
         &call.params,
         call.return_type.as_deref(),
         scope,

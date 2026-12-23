@@ -36,10 +36,25 @@ export interface Probe {
 export type Done = { (count: number): void };
 
 // A call signature beside another member is skipped: the interface has
-// more to it than a function type says.
+// more to it than a function type says. So is the one an interface
+// inherits, with the function type it would have for a parent.
 export interface Labelled {
   (count: number): void;
   label: string;
+}
+
+export interface Tagged extends FrameCallback {
+  tag: string;
+}
+
+// Skipped too: a signature that reaches its own interface, and one with
+// type parameters of its own.
+export interface Visitor {
+  (node: string, children: Visitor[]): void;
+}
+
+export interface Identity {
+  <T>(value: T): T;
 }
 
 export declare class TickEvent {
@@ -51,6 +66,8 @@ export declare class Ticker {
   requestFrame(callback: FrameCallback): number;
   onframe: FrameCallback | null;
   addListener(listener: Listener | ListenerObject): void;
+  /** Read back, a function is told from an object. */
+  listener(index: number): Listener | ListenerObject;
   log(logger: Logger): void;
   probe(probe: Probe, value: any): any;
   finish(done: Done): void;
@@ -60,3 +77,7 @@ export declare class Ticker {
 
 export declare function fold(items: number[], reducer: Reducer<number, string>, initial: string): string;
 export declare function labelled(): Labelled;
+export declare function tagged(tag: string): Tagged;
+/** An object that counts the events it handles. */
+export declare function counter(): ListenerObject;
+export declare function counted(counter: ListenerObject): number;

@@ -33,6 +33,35 @@ impl Labelled {
 }
 #[wasm_bindgen(module = "callback-interfaces")]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Tagged;
+    #[wasm_bindgen(method, getter)]
+    pub fn tag(this: &Tagged) -> String;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_tag(this: &Tagged, val: &str);
+}
+impl Tagged {
+    pub fn new(tag: &str) -> Tagged {
+        let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_tag(tag);
+        inner
+    }
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Visitor;
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Identity;
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TickEvent;
@@ -73,6 +102,12 @@ extern "C" {
         this: &Ticker,
         listener: &ListenerObject,
     ) -> Result<(), JsValue>;
+    #[doc = " Read back, a function is told from an object."]
+    #[wasm_bindgen(method)]
+    pub fn listener(this: &Ticker, index: f64) -> TickerListenerResult;
+    #[doc = " Read back, a function is told from an object."]
+    #[wasm_bindgen(method, catch, js_name = "listener")]
+    pub fn try_listener(this: &Ticker, index: f64) -> Result<TickerListenerResult, JsValue>;
     #[wasm_bindgen(method)]
     pub fn log(this: &Ticker, logger: &Function);
     #[wasm_bindgen(method, catch, js_name = "log")]
@@ -126,6 +161,35 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "labelled")]
     pub fn try_labelled() -> Result<Labelled, JsValue>;
 }
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    pub fn tagged(tag: &str) -> Tagged;
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "tagged")]
+    pub fn try_tagged(tag: &str) -> Result<Tagged, JsValue>;
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    #[doc = " An object that counts the events it handles."]
+    pub fn counter() -> ListenerObject;
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    #[doc = " An object that counts the events it handles."]
+    #[wasm_bindgen(catch, js_name = "counter")]
+    pub fn try_counter() -> Result<ListenerObject, JsValue>;
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    pub fn counted(counter: &ListenerObject) -> f64;
+}
+#[wasm_bindgen(module = "callback-interfaces")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "counted")]
+    pub fn try_counted(counter: &ListenerObject) -> Result<f64, JsValue>;
+}
 #[allow(dead_code)]
 pub type FrameCallback = Function<fn(Number) -> Undefined>;
 #[allow(dead_code)]
@@ -160,6 +224,32 @@ impl ::core::convert::From<ListenerObject> for TickerListener {
     }
 }
 impl ::core::convert::From<&ListenerObject> for TickerListener {
+    fn from(value: &ListenerObject) -> Self {
+        Self::ListenerObject(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum TickerListenerResult {
+    Function(Function<fn(TickEvent) -> Undefined>),
+    ListenerObject(ListenerObject),
+}
+impl ::core::convert::From<Function<fn(TickEvent) -> Undefined>> for TickerListenerResult {
+    fn from(value: Function<fn(TickEvent) -> Undefined>) -> Self {
+        Self::Function(value)
+    }
+}
+impl ::core::convert::From<&Function<fn(TickEvent) -> Undefined>> for TickerListenerResult {
+    fn from(value: &Function<fn(TickEvent) -> Undefined>) -> Self {
+        Self::Function(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ListenerObject> for TickerListenerResult {
+    fn from(value: ListenerObject) -> Self {
+        Self::ListenerObject(value)
+    }
+}
+impl ::core::convert::From<&ListenerObject> for TickerListenerResult {
     fn from(value: &ListenerObject) -> Self {
         Self::ListenerObject(::core::clone::Clone::clone(value))
     }

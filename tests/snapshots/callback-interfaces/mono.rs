@@ -33,6 +33,37 @@ impl Labelled {
 }
 #[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Tagged;
+    #[wasm_bindgen(method, getter)]
+    pub fn tag(this: &Tagged) -> String;
+    #[wasm_bindgen(method, getter, js_name = "tag")]
+    pub fn tag_js_string(this: &Tagged) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_tag(this: &Tagged, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl Tagged {
+    pub fn new(tag: impl ::wasm_bindgen::JsStringLike) -> Tagged {
+        let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_tag(tag);
+        inner
+    }
+}
+#[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Visitor;
+}
+#[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Identity;
+}
+#[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
+extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TickEvent;
@@ -67,6 +98,9 @@ extern "C" {
         this: &Ticker,
         listener: &ListenerObject,
     ) -> Result<(), JsValue>;
+    #[doc = " Read back, a function is told from an object."]
+    #[wasm_bindgen(method, catch)]
+    pub fn listener(this: &Ticker, index: f64) -> Result<TickerListenerResult, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn log(this: &Ticker, logger: &Function) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -105,6 +139,22 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn labelled() -> Result<Labelled, JsValue>;
 }
+#[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn tagged(tag: impl ::wasm_bindgen::JsStringLike) -> Result<Tagged, JsValue>;
+}
+#[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
+extern "C" {
+    #[doc = " An object that counts the events it handles."]
+    #[wasm_bindgen(catch)]
+    pub fn counter() -> Result<ListenerObject, JsValue>;
+}
+#[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn counted(counter: &ListenerObject) -> Result<f64, JsValue>;
+}
 #[allow(dead_code)]
 pub type FrameCallback = Function<fn(Number) -> Undefined>;
 #[allow(dead_code)]
@@ -139,6 +189,32 @@ impl ::core::convert::From<ListenerObject> for TickerListener {
     }
 }
 impl ::core::convert::From<&ListenerObject> for TickerListener {
+    fn from(value: &ListenerObject) -> Self {
+        Self::ListenerObject(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum TickerListenerResult {
+    Function(Function<fn(TickEvent) -> Undefined>),
+    ListenerObject(ListenerObject),
+}
+impl ::core::convert::From<Function<fn(TickEvent) -> Undefined>> for TickerListenerResult {
+    fn from(value: Function<fn(TickEvent) -> Undefined>) -> Self {
+        Self::Function(value)
+    }
+}
+impl ::core::convert::From<&Function<fn(TickEvent) -> Undefined>> for TickerListenerResult {
+    fn from(value: &Function<fn(TickEvent) -> Undefined>) -> Self {
+        Self::Function(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ListenerObject> for TickerListenerResult {
+    fn from(value: ListenerObject) -> Self {
+        Self::ListenerObject(value)
+    }
+}
+impl ::core::convert::From<&ListenerObject> for TickerListenerResult {
     fn from(value: &ListenerObject) -> Self {
         Self::ListenerObject(::core::clone::Clone::clone(value))
     }

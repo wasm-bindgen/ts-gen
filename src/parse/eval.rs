@@ -2443,7 +2443,7 @@ fn idents(ty: &TypeRef, out: &mut Vec<String>) {
 
 /// Calls `f` with the path and arguments of each reference in `ty`, one
 /// in another's arguments after it.
-fn references(ty: &TypeRef, f: &mut impl FnMut(&[String], &[TypeRef])) {
+pub(crate) fn references(ty: &TypeRef, f: &mut impl FnMut(&[String], &[TypeRef])) {
     match ty {
         TypeRef::Reference {
             segments,
