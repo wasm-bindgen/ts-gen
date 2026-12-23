@@ -113,6 +113,23 @@ class Cache {
   static open(name: str): Cache throws;
 }
 
+@feature("streams")
+interface Closable {
+  close() throws;
+  @feature("retries")
+  reopen() throws;
+}
+
+@feature("r2")
+class R2Upload implements Closable {
+  new() throws;
+  part(n: f64) throws;
+  @feature("streams")
+  close() throws;
+  @feature("streams", "retries")
+  reopen() throws;
+}
+
 @feature("tail")
 interface Tail {
   @feature("flush")

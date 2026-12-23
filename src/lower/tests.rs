@@ -7929,3 +7929,43 @@ fn what_the_class_it_extends_declares_is_not_copied() {
         "class C extends Parent implements Mixin {\n  new() throws;\n  mix() throws;\n}"
     );
 }
+
+#[test]
+fn a_copy_states_what_its_member_does_and_its_interfaces_features() {
+    // A feature covers what is in its declaration, which a copy is out
+    // of. A deprecated interface's members aren't deprecated.
+    let text = ir(&format!(
+        "/**
+          * @tw-feature base
+          * @deprecated
+          */
+         interface Base {{ base(): void; }}
+         /** @tw-feature mixin */
+         interface Mixin extends Base {{
+           /** @deprecated Use `plain`. */
+           old(): void;
+           /** @tw-feature extra */
+           more: string;
+           plain(): void;
+         }}
+         interface C extends Mixin {{}}
+         declare var C: {CTOR};"
+    ));
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C implements Mixin {
+  new() throws;
+  @feature(\"mixin\")
+  @deprecated(\"Use `plain`.\")
+  old() throws;
+  @feature(\"mixin\", \"extra\")
+  get more(): str;
+  @feature(\"mixin\", \"extra\")
+  set more(value: str);
+  @feature(\"mixin\")
+  plain() throws;
+  @feature(\"base\")
+  base() throws;
+}"
+    );
+}

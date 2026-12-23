@@ -125,6 +125,20 @@ declare namespace Cache {
   function open(name: string): Cache;
 }
 
+// A class has the members of an interface it implements, each under the
+// interface's features and its own.
+/** @tw-feature streams */
+interface Closable {
+  close(): void;
+  /** @tw-feature retries */
+  reopen(): void;
+}
+/** @tw-feature r2 */
+interface R2Upload extends Closable {
+  part(n: number): void;
+}
+declare var R2Upload: { prototype: R2Upload; new (): R2Upload };
+
 // Features stated outside the declarations: `Tail`, `Tail.flush` and
 // `TailEvent` by the side file, `tail` and `Tail.size` by `--attr`.
 interface Tail {

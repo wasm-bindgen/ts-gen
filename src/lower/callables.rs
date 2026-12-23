@@ -567,6 +567,7 @@ impl<'a> Lowerer<'a> {
         };
         let keyed = self.symbol_members(id, js_name);
         let mut named = Vec::new();
+        let copied = out.len();
         for m in members.iter().chain(&keyed) {
             let Some(slot) = slot(m) else { continue };
             if !taken.has(&slot) {
@@ -575,6 +576,12 @@ impl<'a> Lowerer<'a> {
             named.push(slot);
         }
         taken.0.extend(named);
+        // A feature of the interface covers its members (IR.md §4), which
+        // a copy is no longer one of.
+        let features = Stated::of(&gctx.get_type(id).doc).features;
+        for o in &mut out[copied..] {
+            o.member.meta.attrs.feature = features.clone();
+        }
         for parent in parents {
             self.implement(parent, &pcx, seen, taken, out, depth + 1);
         }

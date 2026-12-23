@@ -858,6 +858,13 @@ class Button extends Widget implements Clickable, Labelled<Str> {
     A copy has no name of its own to annotate: `--attr
     Button.click=…` names no member, and `Clickable.click` holds on
     `Button`'s too.
+  * **A copy has its member's [features](#features) and those of the
+    interface that declares it**, which cover the interface's members
+    and no class's: `click` of `/** @tw-feature input */ interface
+    Clickable` is `@feature("input") click()` on `Button`. A
+    [`@deprecated`](#deprecation) member's copy is deprecated, and
+    one of a deprecated interface is not, as the interface's own
+    members aren't.
 * **A class implements an interface whose every member it has a
   declaration of**, which is what the IR's validator holds it to. An
   interface with a member it lacks is left out, with a warning naming
