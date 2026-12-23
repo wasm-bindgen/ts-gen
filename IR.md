@@ -73,8 +73,10 @@ implement the same imports.
   source writes ([§8](#unions)). A type it makes up, the empty class of a
   lib type no `with` lib declares, is declared only where the IR names
   it: by a member, or by a declaration that is itself there.
-* **Language generators** read the IR and write bindings in their own naming
-  (recasing, escaping, presets).
+* **Language generators** read the IR and write bindings. A name of the
+  IR is canonical, in JS style ([§4](#4-names-and-containers)), and a
+  generator's one change to it is its language's spelling of it: its
+  words recased, and escaping.
 * **The bridge generator** reads the IR, a [profile](#12-profiles), and the
   compiled language module's imports and exports. It writes the bridge: a
   Wasm module, plus ESM JS glue for the JS ABI.
@@ -385,8 +387,59 @@ the global writes it rooted: `at(r: .Range): IRange;`.
 
 ## 4. Names and containers
 
-* The IR name is the JS name, verbatim. Names the producer synthesizes are
-  camelCase.
+* A name is canonical, in JS style. A name that binds JS is the JS name,
+  verbatim. A name the producer synthesizes is spelled in the same style:
+  a type's or an arm's in upper camel case, a value's in lower camel
+  case.
+* A generator recases a name by its words, which the name alone gives. A
+  character that is no letter or digit separates two (`deflate-raw`,
+  `ELEMENT_NODE`). A word ends after a lowercase letter that a capital
+  follows (`foo|Bar`), and before the last capital of a run that a
+  lowercase letter follows (`XML|Http|Request`). A digit is of the word
+  it follows (`Float32|Array`, `x1|Y`, and `X1Y` is one word).
+  * A synthesized name joins parts, and the boundary between two is one
+    its words have: a part in capitals is joined as its words in upper
+    camel case, so `Node` and `ELEMENT_NODE` are `NodeElementNode`, where
+    `NodeELEMENTNODE` would read as two words. The owner of what is named
+    is a part as any other: `Ai_Cf_Model` and `messages` are
+    `AiCfModelMessages`
+    ([LOWERING.md](LOWERING.md#synthesized-names)).
+  * A boundary shows where the word before it ends in a lowercase
+    letter, digits after it or not, and where the word after it starts
+    with a capital that a lowercase letter follows. Any other a name
+    can't show, and its two words read as one:
+    * a word that starts with a digit, with the word before it:
+      `TEXTURE_2D` is `Texture2d`. A letter of no case is as a digit,
+      and a word of such letters alone has no boundary after it either;
+    * after a word that ends in a capital, digits after it or not
+      (`WebGL`, `WebGL2`, and a word of one letter, a capital in the
+      name), a word whose first letter no lowercase letter follows:
+      * a word of one letter: `WebGL` and `x` are `WebGLX`, read `Web`,
+        `GLX`;
+      * a word that starts with two capitals: `WebGL` and `CSSRule` are
+        `WebGLCSSRule`, read `Web`, `GLCSS`, `Rule`;
+      * a word that starts with a letter and a digit: `"X-B3-TraceId"`
+        is `XB3TraceId`, read `XB3`, `Trace`, `Id`, and the parameter of
+        a property of that name `xb3TraceId`;
+    * a part's first word from its next, where the first is one
+      lowercase letter and so one of these once it is a capital: `sRGB`
+      is `SRGB`, one word, as an arm and as a part (`WebGLSRGB`), where
+      `eTag` is `ETag`, read `E`, `Tag`.
+* Two names whose words are the same letters and digits, whatever their
+  case and however they are divided, are one name to a generator that
+  recases them: `GET`, `Get` and `get`, `innerHTML` and `InnerHtml`,
+  `Get_2` and `Get2`. A name's key is its words in lowercase, joined,
+  which every casing of it keeps.
+  * A name that binds JS is as the source writes it, so two of one key
+    may stand in one scope (`class URL` beside `class Url`, a property
+    `innerHTML` beside `innerHtml`), and are a generator's to tell apart.
+  * A synthesized declaration has the key of no other declaration of
+    its scope, and a synthesized arm of no other arm of its enum. An arm
+    takes the next number its enum has free, by key too, after its own
+    spelling: `"GET" | "get" | "Get" | "g-e-t"` is `GET`, `Get2`, `Get3`,
+    `GET4`. An arm of a number is that number, which nothing recases:
+    `404` beside `"404"` is `404`, `N404`. A declaration takes its next
+    name ([LOWERING.md](LOWERING.md#synthesized-names)).
 * `@js(name = "...")` renames a single segment: the IR name is the escaped
   or synthesized name, and the JS name is the string. Dots are never allowed.
   Paths come from nesting.
@@ -400,8 +453,9 @@ the global writes it rooted: `at(r: .Range): IRange;`.
     `declare const Cloudflare: Cloudflare` beside `interface Cloudflare`
     is `@js(name = "Cloudflare") get cloudflare(): Cloudflare;`, keyed
     `get:cloudflare()`. `URL` becomes `url`.
-  * Where a type, another value or a namespace of the container has the
-    new name, or it is the name itself, it is numbered: `env2`, `env3`.
+  * Where a type or a namespace of the container has the new name,
+    another value has its key, or it is the name itself, it is numbered:
+    `env2`, `env3`.
   * A getter and setter of one value take one name.
   * A function the language exports is renamed the same way, and JS sees
     its JS name: `@js(name = "Reply") export reply(text: str): Reply;` has
@@ -1240,8 +1294,8 @@ The producer writes these from a dictionary's `.d.ts`:
   get "@cf/a-b"(): str;
   ```
 
-  The name is numbered where a property of the dictionary has it
-  (`cfAB2` beside a property `cfAB`), is a lone digit's word (`"0"` is
+  The name is numbered where a property of the dictionary has its key
+  (`cfAB2` beside a property `cfAB` or `cf_ab`), is a lone digit's word (`"0"` is
   `zero`), starts with `n` where its words otherwise start with a digit
   (`"2d"` is `n2d`), and is `empty` where it has no word. A property named `null`, `true`, `false` or `undefined` is the
   parameter `null_`: the word alone would read as the literal. A
@@ -1442,13 +1496,16 @@ until(other: OtherKind): Duration;
 * **An arm is named for what it holds**, by the shared ts-gen-abi helper
   (§7): a number literal by the number (`200`, `-1`, `0.5`), which a
   generator spells as its language's identifier, any other literal by
-  its words (`UntilFound`, `True`) or, with none, its symbols (`"<="`
+  its words (`UntilFound`, `True`; `"NOT_FOUND"` is `NotFound`, and one
+  word is as it is written, `"BGRA"` being `BGRA`: [§4](#4-names-and-containers))
+  or, with none, its symbols (`"<="`
   is `LtEq`), a string that is a lone digit by its word (`"0"` is
   `Zero`) and any other that starts with a digit after `N` (`"404"` is
   `N404`, `"2d"` `N2d`), a path by its last name (`Blob`, an
   enum's `ZonedLike`), any other type by its type's word (`Str`, `F64`,
-  `U8Vec`), the string that ends string literals `Other`, and two that
-  would share one told apart (`F64Array`, `F64Array2`).
+  `U8Vec`), the string that ends string literals `Other`, and two of one
+  key ([§4](#4-names-and-containers)) told apart by a number
+  (`F64Array`, `F64Array2`; `"GET" | "get"` is `GET`, `Get2`).
 * **An arm names no type parameter.** An enum has none, so an arm that
   is one, or names one, is declared with `Any` in its place: `T |
   number[]` is `enum … { Any(Any); F64Array(arr<f64>); }`. The `Any` arm

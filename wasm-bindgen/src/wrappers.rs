@@ -13,7 +13,7 @@ use quote::{format_ident, quote};
 use ts_gen_abi::ir::Literal;
 
 use crate::names::{fn_ident, ident};
-use crate::naming;
+use crate::naming::{rustify, Kind};
 
 /// One parameter of an import.
 #[derive(Clone)]
@@ -63,7 +63,7 @@ impl Slot {
     /// The parameter `name` of the IR, of the Rust type `ty`.
     pub(crate) fn param(name: &str, ty: TokenStream, attr: Option<TokenStream>) -> Slot {
         Slot {
-            name: ident(&naming::to_snake_case(name)),
+            name: ident(&rustify(Kind::Value, name)),
             ty,
             attr,
             receiver: false,

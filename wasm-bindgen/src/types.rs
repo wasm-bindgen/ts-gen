@@ -7,7 +7,8 @@ use ts_gen_abi::ir::{Scalar, Type, TypeParam, TypeRef};
 use ts_gen_abi::keyed;
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
-use crate::names::{ident, At};
+use crate::names::{cased, ident, At};
+use crate::naming::Kind;
 use crate::sequences::container;
 use crate::Gen;
 
@@ -207,7 +208,7 @@ impl<'a> Gen<'a> {
                 self.ty(&Type::Str, cx, at, pos)
             }
             Some(Target::TypeParam) => {
-                let id = ident(&r.path.segments[0]);
+                let id = cased(Kind::Type, &r.path.segments[0]);
                 Ok(match pos {
                     Pos::Arg if !self.mono() => quote! { &#id },
                     _ => quote! { #id },
@@ -330,7 +331,7 @@ impl<'a> Gen<'a> {
         }
         let mut out = Vec::new();
         for p in tparams {
-            let id = ident(&p.name);
+            let id = cased(Kind::Type, &p.name);
             let element = family.is_some_and(|f| f.param == p.name);
             let default = match crate::families::Family::default(family, p) {
                 // A default with no type is any value, as none is.

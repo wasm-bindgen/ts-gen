@@ -93,13 +93,13 @@ pub mod shapes {
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type _Shape;
+        pub type Shape;
         #[wasm_bindgen(method, getter)]
-        pub fn sides(this: &_Shape) -> f64;
+        pub fn sides(this: &Shape) -> f64;
     }
-    impl _Shape {
-        pub fn new(sides: f64) -> _Shape {
-            let inner: _Shape = JsCast::unchecked_into(js_sys::Object::new());
+    impl Shape {
+        pub fn new(sides: f64) -> Shape {
+            let inner: Shape = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_sides(sides);
             inner
         }
@@ -107,14 +107,12 @@ pub mod shapes {
     #[wasm_bindgen(module = "shapes")]
     extern "C" {
         #[wasm_bindgen(method, setter)]
-        fn set_sides(this: &_Shape, val: f64);
+        fn set_sides(this: &Shape, val: f64);
     }
     #[allow(dead_code)]
-    pub type Shape = _Shape;
+    pub type Polygon = Shape;
     #[allow(dead_code)]
-    pub type Polygon = _Shape;
-    #[allow(dead_code)]
-    pub type Tagged<T> = ArrayTuple<(T, _Shape)>;
+    pub type Tagged<T> = ArrayTuple<(T, Shape)>;
 }
 pub mod hidden {
     #[allow(unused_imports)]
@@ -156,12 +154,12 @@ pub mod uses {
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
-        pub fn tag(t: &ArrayTuple<(JsString, super::shapes::_Shape)>);
+        pub fn tag(t: &ArrayTuple<(JsString, super::shapes::Shape)>);
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "tag")]
-        pub fn try_tag(t: &ArrayTuple<(JsString, super::shapes::_Shape)>) -> Result<(), JsValue>;
+        pub fn try_tag(t: &ArrayTuple<(JsString, super::shapes::Shape)>) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
@@ -199,9 +197,9 @@ pub mod uses {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialLabelledShape;
         #[wasm_bindgen(method, getter)]
-        pub fn value(this: &PartialLabelledShape) -> Option<super::shapes::_Shape>;
+        pub fn value(this: &PartialLabelledShape) -> Option<super::shapes::Shape>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_value(this: &PartialLabelledShape, val: &super::shapes::_Shape);
+        pub fn set_value(this: &PartialLabelledShape, val: &super::shapes::Shape);
         #[wasm_bindgen(method, getter)]
         pub fn label(this: &PartialLabelledShape) -> Option<String>;
         #[wasm_bindgen(method, setter)]
@@ -226,7 +224,7 @@ pub mod uses {
         inner: PartialLabelledShape,
     }
     impl PartialLabelledShapeBuilder {
-        pub fn value(self, val: &super::shapes::_Shape) -> Self {
+        pub fn value(self, val: &super::shapes::Shape) -> Self {
             self.inner.set_value(val);
             self
         }

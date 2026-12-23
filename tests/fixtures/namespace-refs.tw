@@ -1,6 +1,6 @@
 // ts-gen-wasm-bindgen --export Context
 // parse (x1) warning: `{ [K in keyof Env]: Env[K] }` could not be evaluated, approximating as `mapped type`
-// `Context.Exports`: `mapped type` has no IR type and reads as `Any`
+// `Context.exports`: `mapped type` has no IR type and reads as `Any`
 // `type Exports`: `mapped type` has no IR type, so the alias is not lowered
 ir 1;
 

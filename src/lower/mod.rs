@@ -706,8 +706,8 @@ pub(crate) struct Lowerer<'a> {
     /// `None` while it's being decided.
     decided: std::cell::RefCell<HashMap<TypeId, Option<bool>>>,
     /// Every type name used anywhere, so synthesized names stay unique
-    /// across the output.
-    taken: HashSet<String>,
+    /// across the output, by their words.
+    taken: ts_gen_abi::naming::Used,
     globals: Container,
     modules: IndexMap<String, Container>,
     /// Lib types the input references but doesn't declare.
@@ -821,7 +821,6 @@ impl<'a> Lowerer<'a> {
                 .with
                 .iter()
                 .flat_map(|l| l.items.iter().filter_map(abi::Decl::name))
-                .map(String::from)
                 .collect(),
             globals: Container::default(),
             modules: IndexMap::new(),
@@ -960,7 +959,7 @@ impl<'a> Lowerer<'a> {
     /// so references resolve to it wherever they appear.
     fn index(&mut self) {
         for c in &self.opts.provides.classes {
-            self.taken.insert(c.decl.name.clone());
+            self.taken.claim(&c.decl.name);
             self.declared.insert((None, vec![c.decl.name.clone()]));
         }
         let ids = self.module.types.clone();
@@ -1044,7 +1043,7 @@ impl<'a> Lowerer<'a> {
             _ => {}
         }
         self.declared.insert((place.module.clone(), path));
-        self.taken.insert(name.clone());
+        self.taken.claim(&name);
         self.info.insert(
             id,
             DeclInfo {
@@ -1795,21 +1794,29 @@ mod tests;
 /// Renames each value named as a type of its scope, where TypeScript's
 /// two namespaces meet in the IR's one (IR.md §4): to its name in lower
 /// camel case, numbered past the names the scope has, with its JS name
-/// kept. A getter and setter of one value take one name, as an import and
-/// an export of one name do.
+/// kept. A type's or a namespace's name is had as it is spelled, which is
+/// how the IR tells it from a value's, and another value's by its words,
+/// which is how a generator tells two values apart. A getter and setter
+/// of one value take one name, as an import and an export of one name do.
 fn name_values_apart(items: &mut [abi::Decl]) {
     let mut types = HashSet::new();
-    let mut taken = HashSet::new();
+    let mut namespaces = HashSet::new();
     for d in items.iter() {
         match d {
             abi::Decl::Class(_) | abi::Decl::Enum(_) | abi::Decl::Alias(_) => {
                 types.extend(d.name().map(String::from));
             }
             abi::Decl::Namespace(n) => {
-                taken.insert(n.name.clone());
+                namespaces.insert(n.name.clone());
             }
-            abi::Decl::Member(m) => taken.extend(m.kind.name().map(String::from)),
-            abi::Decl::Module(_) => {}
+            abi::Decl::Member(_) | abi::Decl::Module(_) => {}
+        }
+    }
+    // The values that keep their names.
+    let mut values = ts_gen_abi::naming::Used::default();
+    for d in items.iter() {
+        if let abi::Decl::Member(m) = d {
+            values.extend(m.kind.name().filter(|n| !types.contains(*n)));
         }
     }
     let mut renamed: HashMap<String, String> = HashMap::new();
@@ -1823,9 +1830,12 @@ fn name_values_apart(items: &mut [abi::Decl]) {
                 };
                 let to = renamed.entry(name.to_string()).or_insert_with(|| {
                     let to = names::unique(&names::value(name), |n| {
-                        n == name || types.contains(n) || taken.contains(n)
+                        n == name
+                            || types.contains(n)
+                            || namespaces.contains(n)
+                            || values.contains(n)
                     });
-                    taken.insert(to.clone());
+                    values.claim(&to);
                     to
                 });
                 callables::rename_member(m, to);

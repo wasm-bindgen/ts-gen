@@ -55,16 +55,14 @@ pub mod node {
         }
         #[wasm_bindgen(module = "node:thing", experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (extends = Object , js_name = "Server")]
+            # [wasm_bindgen (extends = Object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
-            pub type _Server;
-            #[wasm_bindgen(constructor, js_class = "Server", catch)]
-            pub fn new(port: f64) -> Result<_Server, JsValue>;
+            pub type Server;
+            #[wasm_bindgen(constructor, catch)]
+            pub fn new(port: f64) -> Result<Server, JsValue>;
             #[wasm_bindgen(method, catch)]
-            pub fn stop(this: &_Server) -> Result<(), JsValue>;
+            pub fn stop(this: &Server) -> Result<(), JsValue>;
         }
-        #[allow(dead_code)]
-        pub type Server = _Server;
     }
     pub mod other {
         #[allow(unused_imports)]

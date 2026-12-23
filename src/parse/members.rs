@@ -16,7 +16,7 @@ use crate::parse::scope::ScopeId;
 use crate::parse::types::{
     binding_pattern_name, convert_formal_params_scoped, convert_ts_type_scoped, convert_type_params,
 };
-use crate::util::naming::{to_pascal_case, to_snake_case, LocalScope, Suffix};
+use crate::util::naming::{owned, to_snake_case, Used};
 
 /// Split the result of `info_for_span` into a `(doc, info)` pair,
 /// defaulting to empty info when no JSDoc is attached.
@@ -397,12 +397,8 @@ pub(crate) fn convert_formal_params_with_synthesis(
         // `put` both take `options`) is qualified by its member before a
         // number: `R2BucketPutOptions`.
         let segment = match raw_param_name.as_deref() {
-            Some(p)
-                if ctx
-                    .used_type_names
-                    .contains(&format!("{parent_name}{}", to_pascal_case(p))) =>
-            {
-                format!("{member_name}{}", to_pascal_case(p))
+            Some(p) if ctx.used_type_names.contains(&owned(parent_name, p)) => {
+                owned(member_name, p)
             }
             Some(p) => p.to_string(),
             None => member_name.to_string(),
@@ -454,11 +450,8 @@ pub(crate) fn convert_formal_params_with_synthesis(
 
 /// Claim a type name for an anonymous interface hoisted from
 /// `<Parent>.<member>(...)`: `<Parent><Member>`, numbered on collision.
-fn unique_type_name(parent: &str, member: &str, used: &mut LocalScope) -> String {
-    used.declare(
-        &format!("{parent}{}", to_pascal_case(member)),
-        Suffix::Pascal,
-    )
+fn unique_type_name(parent: &str, member: &str, used: &mut Used) -> String {
+    used.declare(&owned(parent, member))
 }
 
 /// Hoist a method's inline `{ … }` return type (or union of such) the

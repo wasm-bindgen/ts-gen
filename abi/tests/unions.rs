@@ -940,6 +940,71 @@ fn arm_names() {
     assert_eq!(naming::union_name(["Str", "Blob"]), "StrOrBlob");
 }
 
+/// A literal of several words, or a name in capitals, has each word in
+/// upper camel case in a name it is a part of. One word alone is an arm's
+/// name as written.
+#[test]
+fn an_arm_keeps_its_words_boundaries() {
+    let cases = [
+        ("\"NOT_FOUND\"", "NotFound", "NotFound"),
+        ("\"BGRA\"", "BGRA", "Bgra"),
+        ("\"UTF-8\"", "Utf8", "Utf8"),
+        ("\"x-UA-compatible\"", "XUaCompatible", "XUaCompatible"),
+        ("\"deflate-raw\"", "DeflateRaw", "DeflateRaw"),
+        ("\"\"", "Empty", "Empty"),
+        ("URL", "URL", "Url"),
+        ("arr<URL>", "UrlArray", "UrlArray"),
+        ("HTMLElement", "HTMLElement", "HTMLElement"),
+        ("URL | Blob", "UrlOrBlob", "UrlOrBlob"),
+    ];
+    for (src, name, word) in cases {
+        assert_eq!(naming::arm_name(&ty(src)), name, "for {src}");
+        assert_eq!(naming::arm_word(&ty(src)), word, "for {src}");
+    }
+    let e = union::decl(&[ty("\"BGRA\""), ty("\"NOT_FOUND\""), ty("URL")]).unwrap();
+    assert_eq!(e.name, "BgraOrNotFoundOrUrl");
+    let arms: Vec<&str> = e.arms.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(arms, ["BGRA", "NotFound", "URL"]);
+}
+
+/// The arms of one enum are kept apart by their words, which is all a
+/// generator that recases them reads: the first of its words keeps its
+/// name, and each later one keeps its spelling before the next number. An
+/// arm of a number is that number.
+#[test]
+fn arms_of_the_same_words_are_numbered() {
+    let arms = |src: &[&str]| -> Vec<String> {
+        let arms: Vec<Type> = src.iter().map(|s| ty(s)).collect();
+        let e = union::decl(&arms).unwrap();
+        e.arms.into_iter().map(|a| a.name).collect()
+    };
+    assert_eq!(
+        arms(&["\"GET\"", "\"get\"", "\"Get\"", "\"g-e-t\""]),
+        ["GET", "Get2", "Get3", "GET4"]
+    );
+    assert_eq!(
+        arms(&["\"utf8\"", "\"UTF8\"", "\"utf-8\"", "\"UTF-8\""]),
+        ["Utf8", "UTF82", "Utf83", "Utf84"]
+    );
+    // A number another arm's words have is passed over.
+    assert_eq!(
+        arms(&["\"get2\"", "\"GET\"", "\"get\""]),
+        ["Get2", "GET", "Get3"]
+    );
+    assert_eq!(
+        arms(&["\"GET\"", "\"get\"", "\"get2\""]),
+        ["GET", "Get2", "Get22"]
+    );
+    assert_eq!(arms(&["URL", "Url", "str"]), ["URL", "Url2", "Str"]);
+    assert_eq!(
+        arms(&["404", "\"404\"", "-1", "1", "\"-1\"", "\"one\""]),
+        ["404", "N404", "-1", "1", "One", "One2"]
+    );
+    // The words an enum's name has of its arms are apart the same way.
+    let e = union::decl(&[ty("\"GET\""), ty("\"get\""), ty("URL"), ty("Url")]).unwrap();
+    assert_eq!(e.name, "GetOrGet2OrUrlOrUrl2");
+}
+
 /// An alias is the type it names, so a parameter of an alias of an enum
 /// derives the enum's variants.
 #[test]

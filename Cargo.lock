@@ -1190,7 +1190,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
- "convert_case",
+ "heck",
  "prettyplease",
  "proc-macro2",
  "quote",

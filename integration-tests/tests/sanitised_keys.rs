@@ -17,10 +17,10 @@ fn sanitised_bindings_compile(pair: &Pair) {
     Pair::set_2(&socket);
     let _: String = pair.public();
     pair.set_public("x");
-    let _: String = Pair::cfmodel();
-    Pair::set_cfmodel("x");
+    let _: String = Pair::cf_model();
+    Pair::set_cf_model("x");
     pair.emit("event");
-    pair.cfrun();
+    pair.cf_run();
     let _: Pair = Pair::create();
 
     let _ = Store::new();

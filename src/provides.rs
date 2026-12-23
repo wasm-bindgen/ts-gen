@@ -24,7 +24,7 @@ use crate::parse::docs::DocComments;
 use crate::parse::first_pass::converters::convert_class_decl;
 use crate::parse::scope::ScopeId;
 use crate::parse::types::{convert_formal_params_with_arena, convert_ts_type_with_arena};
-use crate::util::naming::LocalScope;
+use crate::util::naming::Used;
 
 /// One function the module provides.
 #[derive(Clone, Debug)]
@@ -822,7 +822,7 @@ impl Walker<'_, '_> {
                 scopes: &mut self.gctx.scopes,
                 diag: &mut diag,
                 docs: self.docs,
-                used_type_names: &mut LocalScope::default(),
+                used_type_names: &mut Used::default(),
                 synth: &mut synth,
                 type_arena: &arena,
             },

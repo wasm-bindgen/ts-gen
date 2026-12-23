@@ -12,7 +12,8 @@ use ts_gen_abi::resolve::{Context, Location};
 
 use crate::buffers::Bytes;
 use crate::generics::Signature;
-use crate::names::{fn_ident, ident, js_namespace_attr, needs_js_name, At};
+use crate::names::{cased, fn_ident, ident, js_namespace_attr, needs_js_name, At};
+use crate::naming::Kind;
 use crate::overloads::{Given, Variant};
 use crate::scopes::Naming;
 use crate::types::{Pos, Unbound};
@@ -663,22 +664,25 @@ fn heads(tokens: &TokenStream, ident: &syn::Ident) -> bool {
         .is_none_or(|t| matches!(t, TokenTree::Punct(p) if p.as_char() == '<'))
 }
 
-/// Whether `tokens` name the identifier `name`: bare, as a type
-/// parameter is, and not as a later segment of a path.
+/// Whether `tokens` name the type parameter the IR names `name`: bare,
+/// and not as a later segment of a path.
 pub(crate) fn names(tokens: &TokenStream, name: &str) -> bool {
-    let mut colons = 0;
-    tokens.clone().into_iter().any(|t| {
-        let before = std::mem::take(&mut colons);
-        match t {
-            TokenTree::Ident(id) => before < 2 && id == name,
-            TokenTree::Group(g) => names(&g.stream(), name),
-            TokenTree::Punct(p) if p.as_char() == ':' => {
-                colons = before + 1;
-                false
+    fn named(tokens: &TokenStream, name: &syn::Ident) -> bool {
+        let mut colons = 0;
+        tokens.clone().into_iter().any(|t| {
+            let before = std::mem::take(&mut colons);
+            match t {
+                TokenTree::Ident(id) => before < 2 && id == *name,
+                TokenTree::Group(g) => named(&g.stream(), name),
+                TokenTree::Punct(p) if p.as_char() == ':' => {
+                    colons = before + 1;
+                    false
+                }
+                _ => false,
             }
-            _ => false,
-        }
-    })
+        })
+    }
+    named(tokens, &cased(Kind::Type, name))
 }
 
 fn js_entry(e: &JsEntry) -> &'static str {

@@ -38,6 +38,6 @@ extern "C" {
     pub fn try_a(x: &[JsOption<JsString>]) -> Result<(), JsValue>;
 }
 #[allow(dead_code)]
-pub type CB = Function<fn(JsOption<A>) -> Undefined>;
+pub type Cb = Function<fn(JsOption<A>) -> Undefined>;
 #[allow(dead_code)]
 pub type M = JsOption<JsString>;

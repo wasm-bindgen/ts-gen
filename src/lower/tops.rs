@@ -4,10 +4,11 @@
 //! The properties a lookup reads are one type, the class they all extend,
 //! or the enum of them, which is named for the map and declared beside it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use ts_gen_abi::ir as abi;
 use ts_gen_abi::keyed;
+use ts_gen_abi::naming::Used;
 use ts_gen_abi::resolve::{libs_for, Context, Symbols, Target, TypeDecl};
 use ts_gen_abi::text::print_type;
 
@@ -23,13 +24,14 @@ pub(super) fn scope(cx: &Context<'_>) -> Scope {
 
 /// States the type of every lookup of `ir` that leaves a key open.
 /// `aliases` are the enums a union alias declared, each with its
-/// container, and `taken` every name a path could mean. What made no
-/// enum is returned, for a warning.
+/// container, and `taken` every name a path could mean, which an enum
+/// made here has the words of none of. What made no enum is returned, for
+/// a warning.
 pub(super) fn state(
     ir: &mut abi::Ir,
     libs: &[abi::Ir],
     aliases: &[(Scope, String)],
-    taken: HashSet<String>,
+    taken: Used,
 ) -> Vec<String> {
     let snapshot = ir.clone();
     let with = libs_for(&snapshot, libs).unwrap_or_default();
@@ -106,7 +108,7 @@ fn shared_ancestor(sym: &Symbols<'_>, values: &[abi::Type]) -> Option<abi::Path>
 struct Tops<'a> {
     symbols: &'a Symbols<'a>,
     aliases: &'a [(Scope, String)],
-    taken: HashSet<String>,
+    taken: Used,
     /// The enum of each lookup's values, by the lookup: its container and
     /// its name.
     made: HashMap<String, (Scope, String)>,
@@ -356,10 +358,10 @@ impl<'a> Tops<'a> {
                 ..Context::default()
             };
             let word = match &map {
-                T::Named(r) => r.path.segments.last().cloned().unwrap_or_default(),
-                _ => String::new(),
+                T::Named(r) => r.path.segments.last().map(|s| names::pascal(s)),
+                _ => None,
             };
-            let base = format!("{word}{}Kind", props.concat());
+            let base = format!("{}{}Kind", word.unwrap_or_default(), props.concat());
             // An enum of the name with these arms is the one already.
             let declared = self.holds(&at, &base, &arms, &inside).then(|| base.clone());
             let name = match self.alias(&at, &arms, &inside).or(declared) {
@@ -376,12 +378,7 @@ impl<'a> Tops<'a> {
                             return T::Any;
                         }
                     };
-                    e.name = base.clone();
-                    let mut n = 1;
-                    while !self.taken.insert(e.name.clone()) {
-                        n += 1;
-                        e.name = format!("{base}{n}");
-                    }
+                    e.name = self.taken.declare(&base);
                     let name = e.name.clone();
                     self.enums.push((at.clone(), e));
                     name

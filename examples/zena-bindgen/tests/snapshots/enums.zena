@@ -50,6 +50,20 @@ export enum Shade {
   Light = 2,
 }
 
+export enum Method {
+  GET = 1,
+  Get2 = 2,
+  Get3 = 3,
+  GET4 = 4,
+}
+
+export enum Enc {
+  Utf8 = 1,
+  UTF82 = 2,
+  Utf83 = 3,
+  Utf84 = 4,
+}
+
 export enum More {
   A = 1,
   B = 2,
@@ -1003,6 +1017,12 @@ declare function __unspan(p0: i32, p1: externref | null): void;
 @external("tw:js/global", "unspan(ReadableStream)", "tw, throws:err")
 declare function __unspan2(p0: ReadableStream): void;
 
+@external("tw:js/global", "request(Method)", "tw, throws:err")
+declare function __request(p0: Method): void;
+
+@external("tw:js/global", "request(Method,Enc)", "tw, throws:err")
+declare function __request2(p0: Method, p1: Enc): void;
+
 export function __TimerSpan_encode(v: TimerSpan | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is TimerSpanMinute) { return (1, null); }
@@ -1480,3 +1500,10 @@ export function unspan(of: ReadableStream): void {
 }
 
 // skipped levelOrNumber(): `Level` payloads
+export function request(method: Method): void {
+  __request(method);
+}
+
+export function requestWithEnc(method: Method, enc: Enc): void {
+  __request2(method, enc);
+}

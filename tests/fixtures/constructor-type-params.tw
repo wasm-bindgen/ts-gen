@@ -1,6 +1,6 @@
 // ts-gen-wasm-bindgen
-// `Sealed.New`: the constructor's own type parameter `T` reads as `Any`
-// `Boxed.New`: the constructor's own type parameter `T` reads as `Channel<Str, Str>`
+// `Sealed.new`: the constructor's own type parameter `T` reads as `Any`
+// `Boxed.new`: the constructor's own type parameter `T` reads as `Channel<Str, Str>`
 ir 1;
 
 class Holder<Value = Any> {

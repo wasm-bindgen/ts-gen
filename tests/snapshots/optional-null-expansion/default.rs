@@ -12,29 +12,29 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "SE")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type SE;
+    pub type Se;
     #[wasm_bindgen(method)]
-    pub fn init(this: &SE, r#type: &str);
+    pub fn init(this: &Se, r#type: &str);
     #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init(this: &SE, r#type: &str) -> Result<(), JsValue>;
+    pub fn try_init(this: &Se, r#type: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "init")]
-    pub fn init_with_bubbles(this: &SE, r#type: &str, bubbles: bool);
+    pub fn init_with_bubbles(this: &Se, r#type: &str, bubbles: bool);
     #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles(this: &SE, r#type: &str, bubbles: bool) -> Result<(), JsValue>;
+    pub fn try_init_with_bubbles(this: &Se, r#type: &str, bubbles: bool) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "init")]
-    pub fn init_with_bubbles_and_key(this: &SE, r#type: &str, bubbles: Option<bool>, key: &str);
+    pub fn init_with_bubbles_and_key(this: &Se, r#type: &str, bubbles: Option<bool>, key: &str);
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn try_init_with_bubbles_and_key(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: &str,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -42,7 +42,7 @@ extern "C" {
     );
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn try_init_with_bubbles_and_key_and_old_value(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -50,7 +50,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_str(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -59,7 +59,7 @@ extern "C" {
     );
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn try_init_with_bubbles_and_key_and_old_value_and_str(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -68,7 +68,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_c(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -77,7 +77,7 @@ extern "C" {
     );
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn try_init_with_bubbles_and_key_and_old_value_and_c(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -86,7 +86,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_str_and_area(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -96,7 +96,7 @@ extern "C" {
     );
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn try_init_with_bubbles_and_key_and_old_value_and_str_and_area(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -106,7 +106,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_c_and_area(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -116,7 +116,7 @@ extern "C" {
     );
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn try_init_with_bubbles_and_key_and_old_value_and_c_and_area(
-        this: &SE,
+        this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -127,41 +127,41 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum SEUrl {
+pub enum SeUrl {
     String(String),
     C(C),
 }
-impl ::core::convert::From<&str> for SEUrl {
+impl ::core::convert::From<&str> for SeUrl {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for SEUrl {
+impl ::core::convert::From<::std::string::String> for SeUrl {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for SEUrl {
+impl ::core::convert::From<&::std::string::String> for SeUrl {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for SEUrl {
+impl ::core::convert::From<::js_sys::JsString> for SeUrl {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for SEUrl {
+impl ::core::convert::From<&::js_sys::JsString> for SeUrl {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<C> for SEUrl {
+impl ::core::convert::From<C> for SeUrl {
     fn from(value: C) -> Self {
         Self::C(value)
     }
 }
-impl ::core::convert::From<&C> for SEUrl {
+impl ::core::convert::From<&C> for SeUrl {
     fn from(value: &C) -> Self {
         Self::C(::core::clone::Clone::clone(value))
     }

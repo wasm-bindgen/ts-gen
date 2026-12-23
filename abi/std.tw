@@ -1,21 +1,21 @@
 // Produced by tests/std.rs from TypeScript 7.0.2's lib files and
 // std/annotate.d.ts.
-// `DataView.New`: `ArrayBufferLike & { BYTES_PER_ELEMENT?: never }` reads as `ArrayBufferLike` alone
-// `DataView.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Int8Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint8Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint8ClampedArray.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Int16Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint16Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Int32Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint32Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Float32Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Float64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `NumberFormatOptions.UseGrouping`: `conditional type` has no IR type and reads as `Any`
-// `Iterator.Rest`: an empty tuple type reads as `Any`
-// `AsyncIterator.Rest`: an empty tuple type reads as `Any`
-// `BigInt64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `BigUint64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `DataView.new`: `ArrayBufferLike & { BYTES_PER_ELEMENT?: never }` reads as `ArrayBufferLike` alone
+// `DataView.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Int8Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Uint8Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Uint8ClampedArray.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Int16Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Uint16Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Int32Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Uint32Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Float32Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `Float64Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `NumberFormatOptions.useGrouping`: `conditional type` has no IR type and reads as `Any`
+// `Iterator.next.rest`: an empty tuple type reads as `Any`
+// `AsyncIterator.next.rest`: an empty tuple type reads as `Any`
+// `BigInt64Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
+// `BigUint64Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `IteratorResult`: the arm `.IteratorYieldResult<T>` of a union reads as `.IteratorYieldResult<Any>`
 ir 1;
 lib std;

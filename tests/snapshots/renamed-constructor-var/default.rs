@@ -6,52 +6,46 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "x")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Foo")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Foo;
-    #[wasm_bindgen(constructor, js_class = "Foo", catch)]
-    pub fn new() -> Result<_Foo, JsValue>;
-    # [wasm_bindgen (static_method_of = _Foo , js_class = "Foo")]
-    pub fn from(n: f64) -> _Foo;
-    # [wasm_bindgen (static_method_of = _Foo , js_class = "Foo" , catch , js_name = "from")]
-    pub fn try_from(n: f64) -> Result<_Foo, JsValue>;
+    pub type Foo;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Foo, JsValue>;
+    # [wasm_bindgen (static_method_of = Foo)]
+    pub fn from(n: f64) -> Foo;
+    # [wasm_bindgen (static_method_of = Foo , catch , js_name = "from")]
+    pub fn try_from(n: f64) -> Result<Foo, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn bar(this: &_Foo);
+    pub fn bar(this: &Foo);
     #[wasm_bindgen(method, catch, js_name = "bar")]
-    pub fn try_bar(this: &_Foo) -> Result<(), JsValue>;
+    pub fn try_bar(this: &Foo) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type Foo = _Foo;
 #[wasm_bindgen(module = "x")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Bar")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Bar;
-    #[wasm_bindgen(constructor, js_class = "Bar", catch)]
-    pub fn new(n: f64) -> Result<_Bar, JsValue>;
-    # [wasm_bindgen (static_method_of = _Bar , js_class = "Bar" , getter , js_name = "VERSION")]
+    pub type Bar;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new(n: f64) -> Result<Bar, JsValue>;
+    # [wasm_bindgen (static_method_of = Bar , getter , js_name = "VERSION")]
     pub fn version() -> String;
     #[wasm_bindgen(method)]
-    pub fn baz(this: &_Bar) -> String;
+    pub fn baz(this: &Bar) -> String;
     #[wasm_bindgen(method, catch, js_name = "baz")]
-    pub fn try_baz(this: &_Bar) -> Result<String, JsValue>;
+    pub fn try_baz(this: &Bar) -> Result<String, JsValue>;
 }
-#[allow(dead_code)]
-pub type Bar = _Bar;
 #[wasm_bindgen(module = "x")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Late")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Late;
-    #[wasm_bindgen(constructor, js_class = "Late", catch)]
-    pub fn new() -> Result<_Late, JsValue>;
+    pub type Late;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Late, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn go(this: &_Late);
+    pub fn go(this: &Late);
     #[wasm_bindgen(method, catch, js_name = "go")]
-    pub fn try_go(this: &_Late) -> Result<(), JsValue>;
+    pub fn try_go(this: &Late) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type Late = _Late;
 #[wasm_bindgen(module = "x")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]

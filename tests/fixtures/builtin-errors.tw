@@ -14,7 +14,7 @@ module "builtin-errors" {
     /// ## Errors
     ///
     /// * `URIError` — on a malformed escape sequence
-    decode(input: str): str throws URIErr;
+    decode(input: str): str throws UriErr;
     /// ## Errors
     ///
     /// * `AggregateError` — when several escape sequences are malformed
@@ -22,7 +22,7 @@ module "builtin-errors" {
     /// ## Errors
     ///
     /// * `URIError | TypeError`
-    parse(input: str): future<str, TypeOrURIErr>;
+    parse(input: str): future<str, TypeOrUriErr>;
   }
 
   class Formatter {
@@ -51,7 +51,7 @@ module "builtin-errors" {
 
   settings(value: FormatSettings): str throws;
 
-  enum URIErr extends err {
+  enum UriErr extends err {
     @js(instance = URIError) URIError(Str);
   }
 
@@ -59,7 +59,7 @@ module "builtin-errors" {
     @js(instance = AggregateError) AggregateError(Str);
   }
 
-  enum TypeOrURIErr {
+  enum TypeOrUriErr {
     @js(instance = TypeError) TypeError(Str);
     @js(instance = URIError) URIError(Str);
     @fallback Error(Str);

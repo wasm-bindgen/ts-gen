@@ -22,9 +22,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "certVerified")]
     fn __set_cert_verified_none(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter, js_name = "certIssuerDN")]
-    pub fn cert_issuer_dn(this: &Placeholder) -> PlaceholderCertIssuerDN;
+    pub fn cert_issuer_dn(this: &Placeholder) -> PlaceholderCertIssuerDn;
     #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
-    pub fn set_cert_issuer_dn(this: &Placeholder, val: PlaceholderCertIssuerDN);
+    pub fn set_cert_issuer_dn(this: &Placeholder, val: PlaceholderCertIssuerDn);
     #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
     fn __set_cert_issuer_dn_empty(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
@@ -1478,11 +1478,11 @@ pub enum PlaceholderCertPresented {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaceholderCertVerified {
-    NONE = "NONE",
+    None = "NONE",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlaceholderCertIssuerDN {
+pub enum PlaceholderCertIssuerDn {
     Empty = "",
 }
 #[wasm_bindgen(private)]

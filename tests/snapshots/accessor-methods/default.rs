@@ -6,13 +6,13 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "DOMTokenList")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type DOMTokenList;
+    pub type DomTokenList;
     #[wasm_bindgen(method)]
-    pub fn add(this: &DOMTokenList, token: &str);
+    pub fn add(this: &DomTokenList, token: &str);
     #[wasm_bindgen(method, catch, js_name = "add")]
-    pub fn try_add(this: &DOMTokenList, token: &str) -> Result<(), JsValue>;
+    pub fn try_add(this: &DomTokenList, token: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -26,7 +26,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Element;
     #[wasm_bindgen(method, getter, js_name = "classList")]
-    pub fn class_list(this: &Element) -> DOMTokenList;
+    pub fn class_list(this: &Element) -> DomTokenList;
     #[wasm_bindgen(method, setter, js_name = "classList")]
     pub fn set_class_list(this: &Element, val: &str);
     #[wasm_bindgen(method, getter)]

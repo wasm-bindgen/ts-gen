@@ -15,7 +15,7 @@ use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
 use crate::calls::Position;
 use crate::names::At;
-use crate::naming::to_snake_case;
+use crate::naming::{rustify, Kind};
 use crate::types::Unbound;
 use crate::wrappers::Fill;
 use crate::Gen;
@@ -569,7 +569,7 @@ impl<'a> Gen<'a> {
                         Literal::Str(s) => crate::naming::literal_snake(s),
                         Literal::Int(n) => crate::naming::number_literal_snake(*n as f64),
                         Literal::Float(n) => crate::naming::number_literal_snake(n.0),
-                        _ => to_snake_case(&word),
+                        _ => rustify(Kind::Value, &word),
                     });
                 }
                 // The number that tells a name from another is a word too.
@@ -594,7 +594,7 @@ impl<'a> Gen<'a> {
                     let (name, ty) = (shared::pascal(&a.name), &a.arm.word);
                     rest = rest.replace(&format!("{name}{ty}"), &format!("{name}_{ty}"));
                 }
-                words.extend((!rest.is_empty()).then(|| to_snake_case(&rest)));
+                words.extend((!rest.is_empty()).then(|| rustify(Kind::Value, &rest)));
                 words.extend((!number.is_empty()).then(|| number.to_string()));
                 words.join("_")
             });
@@ -704,7 +704,7 @@ impl<'a> Gen<'a> {
 fn path_word(segments: &[String]) -> String {
     let word = |s: &String| {
         let pascal = shared::pascal(s);
-        match to_snake_case(&pascal) == to_snake_case(s) {
+        match rustify(Kind::Value, &pascal) == rustify(Kind::Value, s) {
             true => pascal,
             false => s.clone(),
         }
@@ -762,7 +762,7 @@ mod tests {
             "ir 1;\nclass Guard_3_8B {}\nenum X { Text(str); Guard(Guard_3_8B); }\nf(x: X);",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn f_with_guard3_8_b(x: &Guard_3_8B);");
+        has(&out, "pub fn f_with_guard_3_8b(x: &Guard38b);");
     }
 
     #[test]
@@ -850,7 +850,7 @@ mod tests {
             "ir 1;\nenum XY { @js(\"x\") X; @js(\"y\") Y; }\nenum Tog { Bool(bool); @js(\"x\") X; @js(\"y\") Y; }\ninterface T { get t(): Tog; set t(value: XY); @js(name = \"t\", args = (true)) set tTrue(); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_t(this: &T, val: XY);");
+        has(&out, "pub fn set_t(this: &T, val: Xy);");
         has(
             &out,
             "pub fn set_t_true(&self) {\n        self.__set_t_true(true)\n    }",

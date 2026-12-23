@@ -16,6 +16,12 @@
 //! those arms in the container. A union inside another's arm is no use's
 //! own and gives it no name.
 //!
+//! A name is another's where its words are ([`naming::key`]), which is
+//! all a generator that recases the two reads: beside an `interface
+//! CfTLSClientAuth` the enum of `Cf`'s `tlsClientAuth` is
+//! `CfTlsClientAuthKind`. Only the name of an alias, which the source
+//! gives, is compared as it is spelled.
+//!
 //! An enum has no type parameters. A union alias that has them is the
 //! enum of each use's arguments, named as the alias for its defaults and
 //! as any union the use writes for others, and an arm naming a type
@@ -29,6 +35,7 @@ use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use ts_gen_abi::ir as abi;
+use ts_gen_abi::naming::{self, Used};
 use ts_gen_abi::resolve::{libs_for, Context, Location, Symbols, Target, TypeDecl};
 use ts_gen_abi::text::print_type;
 
@@ -47,6 +54,27 @@ struct Site {
     role: Role,
     /// Inside another union of the use, which is the one the use names.
     nested: bool,
+    /// Where it is as the source writes it, which a warning says:
+    /// `Owner.member`, and a parameter after its callable
+    /// (`Owner.member.param`).
+    at: String,
+}
+
+/// The name the source writes for what the IR names `name`.
+fn source<'n>(meta: &'n abi::Meta, name: &'n str) -> &'n str {
+    let renamed = meta.attrs.js.iter().find_map(|e| match e {
+        abi::JsEntry::Name(js) => Some(js.as_str()),
+        _ => None,
+    });
+    renamed.unwrap_or(name)
+}
+
+/// `Owner.member`, or the one name of a use that is its own owner.
+fn located(owner: Option<&str>, anchor: &str) -> String {
+    match owner {
+        Some(owner) if owner != anchor => format!("{owner}.{anchor}"),
+        _ => anchor.to_string(),
+    }
 }
 
 /// What a use is to its owner.
@@ -69,6 +97,15 @@ impl Site {
             alias: false,
             role: Role::Value,
             nested: false,
+            at: located(owner, anchor),
+        }
+    }
+
+    /// The site, which the source writes as `anchor` of `owner`.
+    fn wrote(self, owner: Option<&str>, anchor: &str) -> Site {
+        Site {
+            at: located(owner, anchor),
+            ..self
         }
     }
 
@@ -126,6 +163,7 @@ impl Site {
             alias: true,
             role: Role::Value,
             nested: false,
+            at: name.to_string(),
         }
     }
 
@@ -172,14 +210,15 @@ pub(super) fn name_unions(
     let snapshot = ir.clone();
     let with = libs_for(&snapshot, libs).unwrap_or_default();
     let symbols = Symbols::with_libs(&snapshot, &with);
-    let mut taken = HashSet::new();
-    declared(&snapshot.items, &mut taken);
+    let mut spelled = HashSet::new();
+    declared(&snapshot.items, &mut spelled);
     for lib in libs {
-        declared(&lib.items, &mut taken);
+        declared(&lib.items, &mut spelled);
     }
     let mut pass = Pass {
         symbols: &symbols,
-        taken,
+        taken: spelled.iter().collect(),
+        spelled,
         lib: ir.lib.is_some(),
         rewriting: false,
         uses: IndexMap::new(),
@@ -203,7 +242,9 @@ pub(super) fn name_unions(
         written,
         ..
     } = pass;
-    declared(&ir.items, &mut taken);
+    let mut made = HashSet::new();
+    declared(&ir.items, &mut made);
+    taken.extend(made);
     warnings.extend(super::tops::state(ir, libs, &aliased, taken));
     (warnings, written)
 }
@@ -325,7 +366,12 @@ use super::tops::{scope, Scope};
 
 struct Pass<'a> {
     symbols: &'a Symbols<'a>,
-    taken: HashSet<String>,
+    /// Every name a path could mean ([`declared`]), by its words: what
+    /// a name that is made up can't be.
+    taken: Used,
+    /// The same as each is spelled, which an alias's own name is told
+    /// from: the source gives it, beside another of its words too.
+    spelled: HashSet<String>,
     /// The IR is a lib's.
     lib: bool,
     /// The second walk of a container, which writes what the first named.
@@ -482,6 +528,8 @@ impl<'a> Pass<'a> {
     /// A name for each union of each site: the first of the names it asks
     /// for ([`Site::wanted`]) that no declaration has and that no use of
     /// other arms asks for beside it, and otherwise the name of its arms.
+    /// A name is had, and asked for, by its words. An alias's own is the
+    /// source's, so it is compared as it is spelled, and given first.
     fn assign(&mut self) -> HashMap<(Site, String), String> {
         let uses: Vec<(&Site, &String, &(String, bool))> =
             self.uses.iter().map(|((s, k), c)| (s, k, c)).collect();
@@ -489,35 +537,60 @@ impl<'a> Pass<'a> {
         let wanted: Vec<Vec<String>> = uses.iter().map(|(s, _, c)| s.wanted(c.1)).collect();
         let tiers = wanted.iter().map(Vec::len).max().unwrap_or(0);
         let mut names: Vec<Option<String>> = vec![None; uses.len()];
-        // The arms each name given is the enum of.
-        let mut given: HashMap<String, &str> = HashMap::new();
+        // The arms each name given is the enum of, and the name as it is
+        // spelled, by its words.
+        let mut given: HashMap<String, (&str, String)> = HashMap::new();
+        let aliases = || uses.iter().enumerate().filter(|(_, (site, ..))| site.alias);
+        for (i, (_, key, _)) in aliases() {
+            let Some(name) = wanted[i].first() else {
+                continue;
+            };
+            let asks = |(j, (_, k, _)): &(usize, &(&Site, &String, &(String, bool)))| {
+                wanted[*j].first() == Some(name) && k != key
+            };
+            let free = !matches!(name.as_str(), "Kind" | "Result") && !self.spelled.contains(name);
+            if free && !aliases().any(|other| asks(&other)) {
+                given
+                    .entry(naming::key(name))
+                    .or_insert((key, name.clone()));
+                names[i] = Some(name.clone());
+            }
+        }
         for tier in 0..tiers {
             // The arms that ask for each name, those of more than a literal
             // first: a literal alone yields the name to them, since the
             // use's other values name the use.
-            let mut claims: HashMap<&str, [Vec<&str>; 2]> = HashMap::new();
+            let mut claims: HashMap<String, [Vec<&str>; 2]> = HashMap::new();
+            let asking = |names: &[Option<String>], i: usize| match (&names[i], uses[i].0.alias) {
+                (None, false) => wanted[i].get(tier),
+                _ => None,
+            };
             for (i, (_, key, contents)) in uses.iter().enumerate() {
-                if let (None, Some(name)) = (&names[i], wanted[i].get(tier)) {
-                    let keys = &mut claims.entry(name).or_default()[contents.1 as usize];
+                if let Some(name) = asking(&names, i) {
+                    let keys =
+                        &mut claims.entry(naming::key(name)).or_default()[contents.1 as usize];
                     if !keys.contains(&key.as_str()) {
                         keys.push(key);
                     }
                 }
             }
             for (i, (_, key, contents)) in uses.iter().enumerate() {
-                let (None, Some(name)) = (&names[i], wanted[i].get(tier)) else {
+                let Some(name) = asking(&names, i) else {
                     continue;
                 };
+                let words = naming::key(name);
                 let free = !matches!(name.as_str(), "Kind" | "Result")
                     && !self.taken.contains(name)
-                    && given.get(name).is_none_or(|k| k == key);
-                let [more, lone] = &claims[name.as_str()];
+                    && given.get(&words).is_none_or(|(k, _)| k == key);
+                let [more, lone] = &claims[&words];
                 let only = match contents.1 {
                     false => more.len() == 1,
                     true => more.is_empty() && lone.len() == 1,
                 };
                 if only && free {
-                    given.insert(name.clone(), key);
+                    // Uses of the same arms are one enum, as the first
+                    // spells it.
+                    let (_, name) = given.entry(words).or_insert((key, name.clone()));
                     names[i] = Some(name.clone());
                 }
             }
@@ -535,21 +608,12 @@ impl<'a> Pass<'a> {
             let of = (contents.1 && value).then_some(site.anchor.as_str());
             if !spelled.contains_key(&(key.as_str(), of)) {
                 let contents = format!("{}{}", of.unwrap_or_default(), contents.0);
-                let mut n = 1;
-                let name = loop {
-                    let name = match n {
-                        1 => contents.clone(),
-                        _ => format!("{contents}{n}"),
-                    };
-                    let free =
-                        !self.taken.contains(&name) && given.get(&name).is_none_or(|k| k == key);
-                    if free {
-                        break name;
-                    }
-                    n += 1;
-                };
-                given.insert(name.clone(), key);
-                spelled.insert((key, of), name);
+                let name = names::unique(&contents, |name| {
+                    let given = given.get(&naming::key(name));
+                    self.taken.contains(name) || given.is_some_and(|(k, _)| k != key)
+                });
+                let (_, name) = given.entry(naming::key(&name)).or_insert((key, name));
+                spelled.insert((key, of), name.clone());
             }
             names[i] = Some(spelled[&(key.as_str(), of)].clone());
         }
@@ -567,7 +631,8 @@ impl<'a> Pass<'a> {
             abi::Decl::Namespace(_) | abi::Decl::Module(_) => d.clone(),
             abi::Decl::Class(c) => {
                 let inner = cx.with_class(c);
-                let site = Site::new(None, &c.name);
+                let wrote = source(&c.meta, &c.name);
+                let site = Site::new(None, &c.name).wrote(None, wrote);
                 let mut out = c.clone();
                 out.tparams = self.tparams(&c.tparams, &site, &inner);
                 for r in &mut out.extends {
@@ -583,12 +648,13 @@ impl<'a> Pass<'a> {
                 out.members = c
                     .members
                     .iter()
-                    .map(|m| self.member(m, Some(&c.name), &inner))
+                    .map(|m| self.member(m, Some((&c.name, wrote)), &inner))
                     .collect();
                 abi::Decl::Class(out)
             }
             abi::Decl::Enum(e) => {
-                let site = Site::new(None, &e.name);
+                let wrote = source(&e.meta, &e.name);
+                let site = Site::new(None, &e.name).wrote(None, wrote);
                 let mut out = e.clone();
                 for t in out.arms.iter_mut().flat_map(|a| &mut a.payload) {
                     *t = self.fix(t, cx, &site);
@@ -596,7 +662,7 @@ impl<'a> Pass<'a> {
                 out.members = e
                     .members
                     .iter()
-                    .map(|m| self.member(m, Some(&e.name), cx))
+                    .map(|m| self.member(m, Some((&e.name, wrote)), cx))
                     .collect();
                 abi::Decl::Enum(out)
             }
@@ -612,7 +678,7 @@ impl<'a> Pass<'a> {
             }
             abi::Decl::Alias(a) => {
                 let inner = cx.with_tparams(&a.tparams);
-                let site = Site::new(None, &a.name);
+                let site = Site::new(None, &a.name).wrote(None, source(&a.meta, &a.name));
                 let mut out = a.clone();
                 out.tparams = self.tparams(&a.tparams, &site, &inner);
                 match self.symbols.empties(&a.ty, &inner) {
@@ -641,14 +707,23 @@ impl<'a> Pass<'a> {
         })
     }
 
-    fn member(&mut self, m: &'a abi::Member, owner: Option<&str>, cx: &Context<'a>) -> abi::Member {
+    /// `m` with its unions declared, a member of `owner`: its name in the
+    /// IR, and as the source writes it.
+    fn member(
+        &mut self,
+        m: &'a abi::Member,
+        owner: Option<(&str, &str)>,
+        cx: &Context<'a>,
+    ) -> abi::Member {
         let inner = cx.with_tparams(&m.tparams);
         let name = match &m.kind {
             abi::MemberKind::New(n) => n.as_deref().unwrap_or("new"),
             abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => n,
         };
+        let wrote = source(&m.meta, name);
+        let (owner, of) = owner.unzip();
         let property = matches!(m.kind, abi::MemberKind::Get(_) | abi::MemberKind::Set(_));
-        let own = Site::new(owner, name);
+        let own = Site::new(owner, name).wrote(of, wrote);
         let mut out = m.clone();
         out.tparams = self.tparams(&m.tparams, &own, &inner);
         for p in &mut out.params {
@@ -658,14 +733,19 @@ impl<'a> Pass<'a> {
                 false => {
                     let method = matches!(m.kind, abi::MemberKind::Method(_));
                     let member = owner.filter(|_| method).map(|_| name);
-                    Site::param(owner.or(Some(name)), member, &p.name)
+                    let site = Site::param(owner.or(Some(name)), member, &p.name);
+                    let at = of.into_iter().chain([wrote, &p.name]);
+                    Site {
+                        at: at.collect::<Vec<_>>().join("."),
+                        ..site
+                    }
                 }
             };
             p.ty = self.fix(&p.ty, &inner, &site);
         }
         let result = match property {
             true => own,
-            false => Site::result(owner, name),
+            false => Site::result(owner, name).wrote(of, wrote),
         };
         out.result = self.fix(&m.result, &inner, &result);
         out
@@ -732,12 +812,7 @@ impl<'a> Pass<'a> {
                     .push(format!("`{key}` makes no enum, so it reads as `Any`"));
                 return abi::Type::Any;
             };
-            let (base, mut n) = (e.name.clone(), 1);
-            while self.taken.contains(&e.name) {
-                n += 1;
-                e.name = format!("{base}{n}");
-            }
-            self.taken.insert(e.name.clone());
+            e.name = self.taken.declare(&e.name);
             self.elements.insert(key.clone(), e.name.clone());
             self.root.push(e);
         }
@@ -891,10 +966,7 @@ impl<'a> Pass<'a> {
         // Arms a type parameter told apart are one.
         let mut arms: Vec<abi::Type> = given.iter().map(|a| self.closed(a, cx)).collect();
         for (open, closed) in given.iter().zip(&arms).filter(|(a, b)| a != b) {
-            let at = match &site.owner {
-                Some(owner) => format!("{owner}.{}", site.anchor),
-                None => site.anchor.clone(),
-            };
+            let at = &site.at;
             let (open, closed) = (print_type(open), print_type(closed));
             let warning = format!("`{at}`: the arm `{open}` of a union reads as `{closed}`");
             if self.rewriting && !self.warnings.contains(&warning) {

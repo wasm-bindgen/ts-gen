@@ -1,0 +1,116 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class DOMTokenList {
+  new() throws;
+  get length(): f64;
+  item(index: f64): str! throws;
+  static supports(token: str): bool throws;
+}
+
+class HTMLHRElement {
+  get noShade(): bool;
+  set noShade(value: bool);
+}
+
+class SVGGElement {}
+
+class XMLHttpRequest {
+  new() throws;
+  get responseXML(): str;
+  set responseXML(value: str);
+  open(method: str, url: URL) throws;
+}
+
+class WebGL2RenderingContext {
+  get MAX_3D_TEXTURE_SIZE(): f64;
+  texImage3D(target: f64) throws;
+  getParameter(pname: f64): WebGL2RenderingContextGetParameterResult throws;
+}
+
+class CanvasRenderingContext2D {
+  scale3d(x: f64) throws;
+  drawImage(image: CanvasRenderingContext2DImage) throws;
+}
+
+interface WEBGL_draw_buffers {
+  get MAX_DRAW_BUFFERS_WEBGL(): f64;
+  drawBuffersWEBGL(buffers: arr<f64>) throws;
+}
+
+interface GPUSupportedLimits {
+  @js(object)
+  new();
+  get maxTextureDimension2D(): f64?;
+  set maxTextureDimension2D(value: f64);
+  get maxTextureDimension3D(): f64?;
+  set maxTextureDimension3D(value: f64);
+}
+
+enum GPUSize {
+  @js("1D") N1D;
+  @js("2D") N2D;
+}
+
+enum VideoPixelFormat {
+  @js("BGRA") BGRA;
+  @js("I420A") I420A;
+  @js("no-referrer") NoReferrer;
+  @js("NOT_FOUND") NotFound;
+  @js("") Empty;
+}
+
+class Node {
+  static get ELEMENT_NODE(): NodeElementNode;
+  get MAX_COMBINED_UNIFORM_BLOCKS(): NodeMaxCombinedUniformBlocks;
+  get format(): VideoPixelFormat;
+  set format(value: VideoPixelFormat);
+}
+
+class Element {
+  getElementById(id: str): Element! throws;
+  get classList(): DOMTokenList;
+  set classList(value: DOMTokenList);
+  get innerHTML(): str;
+  set innerHTML(value: str);
+}
+
+class URL {
+  new(url: str) throws;
+  static canParse(url: str): bool throws;
+}
+
+class Url {
+  get href(): str;
+  set href(value: str);
+}
+
+requestLimits(limits: GPUSupportedLimits, size: GPUSize): URL throws;
+on(h: Handler<str>): (str, f64) throws;
+maybe(): str! throws;
+
+type Handler<PARAMS> = fn(PARAMS);
+
+type Pair<TKey, T_VALUE> = (TKey, T_VALUE);
+
+type Maybe<t> = t!;
+
+enum WebGL2RenderingContextGetParameterResult {
+  DOMTokenList(DOMTokenList);
+  CanvasRenderingContext2D(CanvasRenderingContext2D);
+  WebglDrawBuffers(WEBGL_draw_buffers);
+}
+
+enum CanvasRenderingContext2DImage {
+  HTMLHRElement(HTMLHRElement);
+  SVGGElement(SVGGElement);
+}
+
+enum NodeElementNode {
+  1;
+}
+
+enum NodeMaxCombinedUniformBlocks {
+  2;
+  3;
+}

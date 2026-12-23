@@ -9,7 +9,7 @@ use ::web_sys::Headers;
 #[allow(dead_code)]
 use ::web_sys::ReadableStream;
 #[allow(dead_code)]
-use ::web_sys::UrlSearchParams as URLSearchParams;
+use ::web_sys::UrlSearchParams;
 #[allow(dead_code)]
 use ::web_sys::WebSocket;
 #[allow(dead_code)]
@@ -20,25 +20,25 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "DOMException")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type DOMException;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new() -> Result<DOMException, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_message(message: &str) -> Result<DOMException, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
+    pub type DomException;
+    #[wasm_bindgen(constructor, js_class = "DOMException", catch)]
+    pub fn new() -> Result<DomException, JsValue>;
+    #[wasm_bindgen(constructor, js_class = "DOMException", catch)]
+    pub fn new_with_message(message: &str) -> Result<DomException, JsValue>;
+    #[wasm_bindgen(constructor, js_class = "DOMException", catch)]
     pub fn new_with_message_and_name(
         message: Option<&str>,
         name: &str,
-    ) -> Result<DOMException, JsValue>;
+    ) -> Result<DomException, JsValue>;
     #[doc = " The error message."]
     #[wasm_bindgen(method, getter)]
-    pub fn message(this: &DOMException) -> String;
+    pub fn message(this: &DomException) -> String;
     #[wasm_bindgen(method, getter)]
-    pub fn name(this: &DOMException) -> String;
+    pub fn name(this: &DomException) -> String;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &DOMException) -> f64;
+    pub fn code(this: &DomException) -> f64;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -56,7 +56,7 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_blob(body: &Blob) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_url_search_params(body: &URLSearchParams) -> Result<Response, JsValue>;
+    pub fn new_with_url_search_params(body: &UrlSearchParams) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_form_data(body: &FormData) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -75,7 +75,7 @@ extern "C" {
     pub fn new_with_blob_and_init(body: &Blob, init: &ResponseInit) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_url_search_params_and_init(
-        body: &URLSearchParams,
+        body: &UrlSearchParams,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -419,7 +419,7 @@ pub enum BodyInit {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Blob(Blob),
-    UrlSearchParams(URLSearchParams),
+    UrlSearchParams(UrlSearchParams),
     FormData(FormData),
 }
 impl ::core::convert::From<ReadableStream> for BodyInit {
@@ -477,13 +477,13 @@ impl ::core::convert::From<&Blob> for BodyInit {
         Self::Blob(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<URLSearchParams> for BodyInit {
-    fn from(value: URLSearchParams) -> Self {
+impl ::core::convert::From<UrlSearchParams> for BodyInit {
+    fn from(value: UrlSearchParams) -> Self {
         Self::UrlSearchParams(value)
     }
 }
-impl ::core::convert::From<&URLSearchParams> for BodyInit {
-    fn from(value: &URLSearchParams) -> Self {
+impl ::core::convert::From<&UrlSearchParams> for BodyInit {
+    fn from(value: &UrlSearchParams) -> Self {
         Self::UrlSearchParams(::core::clone::Clone::clone(value))
     }
 }

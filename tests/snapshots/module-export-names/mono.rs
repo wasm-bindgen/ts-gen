@@ -11,21 +11,21 @@ pub mod pc {
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type _Bar;
+        pub type Bar;
         #[wasm_bindgen(method, getter)]
-        pub fn b(this: &_Bar) -> f64;
+        pub fn b(this: &Bar) -> f64;
         #[wasm_bindgen(method, setter)]
-        pub fn set_b(this: &_Bar, val: f64);
+        pub fn set_b(this: &Bar, val: f64);
     }
-    impl _Bar {
-        pub fn new(b: f64) -> _Bar {
-            let inner: _Bar = JsCast::unchecked_into(js_sys::Object::new());
+    impl Bar {
+        pub fn new(b: f64) -> Bar {
+            let inner: Bar = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_b(b);
             inner
         }
     }
     #[allow(dead_code)]
-    pub type Foo = _Bar;
+    pub type Foo = Bar;
 }
 pub mod ns {
     #[allow(unused_imports)]

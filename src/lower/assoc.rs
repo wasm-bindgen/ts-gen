@@ -85,12 +85,8 @@ impl Lowerer<'_> {
         let lone = statics.is_empty() && !p.alias.is_empty();
         // `PluralizeUnit<Units>` is `PluralizeUnits`.
         let base = if lone {
-            let head = p
-                .alias
-                .char_indices()
-                .skip(1)
-                .find(|(_, c)| c.is_uppercase())
-                .map_or(p.alias.as_str(), |(i, _)| &p.alias[..i]);
+            let head = ts_gen_abi::naming::words(&p.alias).first().copied();
+            let head = ts_gen_abi::naming::pascal(head.unwrap_or_default());
             format!("{head}{}", names::pascal(&p.param))
         } else {
             cx.anchor.clone()
@@ -101,8 +97,8 @@ impl Lowerer<'_> {
         let pending = self.pending_assoc.entry(p.owner).or_default();
         let name = names::unique(&names::escape_type(&base), |n| {
             self.taken.contains(n)
-                || params.iter().any(|tp| tp.name == n)
-                || pending.iter().any(|a| a.name == n)
+                || params.iter().any(|tp| names::same(&tp.name, n))
+                || pending.iter().any(|a| names::same(&a.name, n))
         });
         pending.push(Pending {
             name: name.clone(),

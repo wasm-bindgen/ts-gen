@@ -8,8 +8,8 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::literal_overloads_mono::{
     lone, lone_free_only, lone_free_only_js_string, pick_free, pick_free_with_null, store, AOrB,
-    BOrC, Boxed, BoxedKind, Clash, ClashFKind, ClashModeKind, GetOptions, Headers, KVNamespace,
-    KVNamespaceKind, KVStore, KVStoreKind, LoneClass, Opener, OpenerKind, PickFreeKind, Picker,
+    BOrC, Boxed, BoxedKind, Clash, ClashFKind, ClashModeKind, GetOptions, Headers, KvNamespace,
+    KvNamespaceKind, KvStore, KvStoreKind, LoneClass, Opener, OpenerKind, PickFreeKind, Picker,
     PickerKind, Repeats, StoreReader, SubtleCrypto, SubtleCryptoFormat,
 };
 
@@ -19,7 +19,7 @@ use ts_gen_integration_tests::literal_overloads_mono::{
 // arm carries its extern's ABI bounds.
 #[allow(dead_code)]
 async fn mono_arms_compile(
-    kv: &KVNamespace,
+    kv: &KvNamespace,
     headers: &Headers,
     crypto: &SubtleCrypto,
 ) -> Result<(), JsValue> {
@@ -33,8 +33,8 @@ async fn mono_arms_compile(
     let _: Option<Uint8Array> = kv.get_stream("k").await?;
     let _: Map<JsString, JsNullable<JsString>> = kv.get_text_with_slice(&["a"]).await?;
     let _: Map<JsString, JsValue> = kv.get_json_with_slice(&["a"]).await?;
-    let _: bool = kv.mode(KVNamespaceKind::Fast);
-    let _: bool = kv.mode(KVNamespaceKind::Safe);
+    let _: bool = kv.mode(KvNamespaceKind::Fast);
+    let _: bool = kv.mode(KvNamespaceKind::Safe);
     let _: Vec<String> = headers.get_all_set_cookie();
     let _: Object = crypto.export_key_jwk("k").await?;
     let _: ArrayBuffer = crypto.export_key(SubtleCryptoFormat::Spki, "k").await?;
@@ -46,7 +46,7 @@ async fn mono_arms_compile(
 }
 
 #[allow(dead_code)]
-async fn generic_arms_compile(store: &KVStore<JsString>) -> Result<(), JsValue> {
+async fn generic_arms_compile(store: &KvStore<JsString>) -> Result<(), JsValue> {
     let _: Option<String> = store.get_text(JsString::from("k")).await?;
     let _: Option<JsString> = store.get_text_js_string(JsString::from("k")).await?;
     let _: Option<Object> = store.get_json_typed::<Object>(JsString::from("k")).await?;
@@ -94,7 +94,7 @@ fn generic_class_arms_compile(obj: &Object) -> Result<(), JsValue> {
 #[allow(dead_code)]
 async fn null_arm_forms_compile(
     picker: &Picker,
-    store: &KVStore<JsString>,
+    store: &KvStore<JsString>,
     clash: &Clash,
     buf: &ArrayBuffer,
     obj: &Object,
@@ -103,8 +103,8 @@ async fn null_arm_forms_compile(
     let _: JsString = picker.name_with_null_js_string(PickerKind::B);
     let _: Option<String> = picker.load_with_null(PickerKind::B).await?;
     let _: Option<JsString> = picker.load_with_null_js_string(PickerKind::A).await?;
-    store.put(JsString::from("k"), KVStoreKind::A, "v");
-    store.put_with_null(JsString::from("k"), KVStoreKind::B);
+    store.put(JsString::from("k"), KvStoreKind::A, "v");
+    store.put_with_null(JsString::from("k"), KvStoreKind::B);
     let _: Boxed<Object> = Boxed::from(BoxedKind::A, obj.clone());
     let _: Boxed<Object> = Boxed::from_with_null_typed(BoxedKind::B);
     clash.mode_with_null();

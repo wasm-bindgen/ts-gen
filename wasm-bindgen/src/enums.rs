@@ -23,7 +23,8 @@ use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::union;
 
 use crate::decls::{overloads, Mod};
-use crate::names::{ident, js_namespace_attr, At};
+use crate::names::{cased, ident, js_namespace_attr, At};
+use crate::naming::Kind;
 use crate::types::{Pos, Unbound};
 use crate::unions::{Arms, Tested, Variant};
 use crate::Gen;
@@ -89,17 +90,16 @@ fn numbers(flat: &Flat<'_>) -> Option<Vec<i64>> {
 }
 
 /// The variant of each arm of `flat` and the constant of each alias: its
-/// name as an identifier, and two spelt as one numbered. A raw name is
-/// the name it escapes, so `r#type` numbered is `type2`.
+/// name cased as an arm, and two cased as one numbered, so `BGRA` is
+/// `Bgra` and a `Bgra` after it `Bgra2`.
 fn variant_names(flat: &Flat<'_>) -> (Vec<syn::Ident>, Vec<syn::Ident>) {
     let mut used = std::collections::HashSet::new();
     let mut name = |name: &str| {
-        let name = ident(name);
-        let bare = syn::ext::IdentExt::unraw(&name).to_string();
-        if used.insert(bare.clone()) {
+        let name = cased(Kind::Arm, name);
+        if used.insert(name.to_string()) {
             return name;
         }
-        let mut numbered = (2..).map(|n| format!("{bare}{n}"));
+        let mut numbered = (2..).map(|n| format!("{name}{n}"));
         ident(&numbered.find(|n| used.insert(n.clone())).unwrap())
     };
     let arms = flat.arms.iter().map(|a| name(&a.arm.name)).collect();
@@ -918,16 +918,16 @@ mod tests {
                 // A parameter of it binds each arm, and each arm of an
                 // enum that is an arm, after that enum.
                 "pub fn rel(x: &Rel) -> Rel;",
-                "pub fn rel_with_zl(x: &ZL) -> Rel;",
+                "pub fn rel_with_zl(x: &Zl) -> Rel;",
                 "pub fn rel_with_zoned(x: &Zoned) -> Rel;",
                 "pub fn rel_with_str(x: &str) -> Rel;",
-                "pub fn rel_with_dl(x: &DL) -> Rel;",
+                "pub fn rel_with_dl(x: &Dl) -> Rel;",
                 "pub fn rel_with_day(x: &Day) -> Rel;",
                 "pub fn rel_with_mode(x: Mode) -> Rel;",
             ],
         );
-        assert!(!out.contains("ZL(ZL)"), "{out}");
-        assert!(out.contains("pub enum ZL {"), "{out}");
+        assert!(!out.contains("Zl(Zl)"), "{out}");
+        assert!(out.contains("pub enum Zl {"), "{out}");
     }
 
     #[test]
@@ -1271,21 +1271,36 @@ mod tests {
         );
     }
 
-    /// A numbered name is told apart as Rust reads it, raw or not, and an
-    /// alias is numbered after the variants, so it names none of them.
+    /// A numbered name is told apart as Rust reads it, and an alias is
+    /// numbered after the variants, so it names none of them.
     #[test]
     fn a_numbered_name_is_no_other_variants_or_aliass() {
-        let out = check(
+        check(
             "enum Kw { @js(\"a\") \"type\"; @js(\"b\") \"type!\"; @js(\"c\") type2; }\n\
              enum Level { 1; @js(2) _1; _12 = .1; }\n\
              use(k: Kw, l: Level);",
             &[
-                "pub enum Kw {\n    r#type = \"a\",\n    type2 = \"b\",\n    type22 = \"c\",\n}",
+                "pub enum Kw {\n    Type = \"a\",\n    Type2 = \"b\",\n    Type22 = \"c\",\n}",
                 "#[repr(u32)]\npub enum Level {\n    _1 = 1u32,\n    _12 = 2u32,\n}",
                 "pub const _122: Level = Level::_1;",
             ],
         );
-        assert!(!out.contains("r#type2"), "{out}");
+    }
+
+    /// An arm is cased as a type is, a run of capitals one word, and two
+    /// cased as one are numbered: the first declared keeps the name.
+    #[test]
+    fn an_arm_is_cased_as_a_type_is() {
+        check(
+            "enum VideoPixelFormat { @js(\"BGRA\") BGRA; @js(\"\") Empty; @js(\"no-referrer\") NoReferrer; \
+             @js(\"1D\") N1D; @js(\"bgra\") Bgra; @js(\"I420\") I420; Usual = .BGRA; }\n\
+             enum Level { 404; -1; @js(\"self\") Self; }\n\
+             use(f: VideoPixelFormat, l: Level);",
+            &[
+                "pub enum VideoPixelFormat {\n    Bgra = \"BGRA\",\n    Empty = \"\",\n    NoReferrer = \"no-referrer\",\n    N1d = \"1D\",\n    Bgra2 = \"bgra\",\n    I420 = \"I420\",\n}",
+                "pub const Usual: VideoPixelFormat = VideoPixelFormat::Bgra;",
+            ],
+        );
     }
 
     #[test]

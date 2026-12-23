@@ -4,6 +4,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 use proc_macro2::TokenStream;
 
@@ -11,7 +12,7 @@ use ts_gen_abi::ir::{is_builtin_name, Decl, JsEntries, Member, MemberKind};
 use ts_gen_abi::resolve::Location;
 
 use crate::names::{fn_ident, ident, At};
-use crate::naming::{self, naming_priority, to_snake_case, LocalScope, Suffix};
+use crate::naming::{self, naming_priority, rustify, Kind, LocalScope, Suffix};
 use crate::overloads::js_name;
 use crate::Gen;
 
@@ -273,11 +274,35 @@ pub(crate) struct Form {
     pub(crate) js: String,
 }
 
+/// How a type claims a name of its Rust module, in the order they claim.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Claim {
+    /// The name it is declared under.
+    Declared,
+    /// Another name its module exports it under.
+    Alias,
+    /// The name of one its module doesn't export, which yields to those.
+    Local,
+}
+
+/// A type name still to be claimed: the Rust module that declares it, the
+/// type, and the name it is cased from.
+type PendingType = (Vec<String>, Location, String, Claim);
+
+/// The name the IR declares a type under: one past a built-in name
+/// (`Str_`) is the name it escapes.
+pub(crate) fn declared_name(name: &str) -> &str {
+    let escaped = name.strip_suffix('_').filter(|js| is_builtin_name(js));
+    escaped.unwrap_or(name)
+}
+
 /// The names the pass over the IR chooses before anything is emitted.
 #[derive(Default)]
 pub(crate) struct Names {
-    /// The identifier of each type that isn't declared under its IR name.
+    /// The name each type the output declares is declared under.
     types: HashMap<Location, String>,
+    /// The type names each Rust module declares.
+    declared: HashMap<Vec<String>, LocalScope>,
     /// The `pub mod` of each namespace its JS name doesn't give.
     mods: HashMap<Location, String>,
     /// The JS name a module exports a type under, where that isn't its
@@ -288,6 +313,10 @@ pub(crate) struct Names {
     /// The other names a module exports a type under, and a namespace.
     aliases: HashMap<Location, Vec<String>>,
     mod_aliases: HashMap<Location, Vec<String>>,
+    /// The names each `module` block's export list gives a declaration,
+    /// a block `--external` maps among them, which the surface is
+    /// without.
+    exported: Rc<HashMap<Location, Vec<String>>>,
     /// The functions and statics of each Rust module.
     values: HashMap<Vec<String>, Scope>,
     /// The statics each Rust module declares.
@@ -303,8 +332,26 @@ impl Names {
     /// The names of what `gen` emits of `items`.
     pub(crate) fn build(gen: &Gen<'_>, items: &[Decl]) -> Names {
         let mut names = Names::default();
-        let mut values = Vec::new();
-        names.container(gen, items, &At::default(), &mut values);
+        let mut exported: HashMap<Location, Vec<String>> = HashMap::new();
+        for d in items {
+            let Decl::Module(m) = d else { continue };
+            for d in &m.items {
+                let loc = Location {
+                    module: Some(m.spec.clone()),
+                    path: d.name().into_iter().map(Into::into).collect(),
+                };
+                for name in m.exported_as(d) {
+                    let listed = exported.entry(loc.clone()).or_default();
+                    if !listed.iter().any(|n| n == name) {
+                        listed.push(name.into());
+                    }
+                }
+            }
+        }
+        names.exported = Rc::new(exported);
+        let (mut values, mut types) = (Vec::new(), Vec::new());
+        names.container(gen, items, &At::default(), &mut values, &mut types);
+        names.claim_types(types);
         let mut modules: BTreeMap<Vec<String>, Vec<(Key, String, bool)>> = BTreeMap::new();
         for (module, key, candidate, is_fn) in values {
             let named = modules.entry(module).or_default();
@@ -345,31 +392,38 @@ impl Names {
         items: &'a [Decl],
         at: &At<'a>,
         values: &mut Vec<Pending>,
+        types: &mut Vec<PendingType>,
     ) {
-        // Only the top level of a `module` block has an export list.
-        if at.module.is_some() && at.ns.is_empty() {
-            self.exports(gen, items, at);
-        }
-        for d in items {
-            match d {
-                Decl::Class(c) => self.escaped(&c.name, at),
-                Decl::Enum(e) => self.escaped(&e.name, at),
-                Decl::Alias(a) => self.escaped(&a.name, at),
-                _ => {}
-            }
-        }
         let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
         let module = self.rust_mod(gen, at.module, &ns);
+        // Only the top level of a `module` block has an export list.
+        if at.module.is_some() && at.ns.is_empty() {
+            self.exports(gen, items, at, &module, types);
+        } else {
+            for d in items {
+                let (Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_)) = d else {
+                    continue;
+                };
+                let name = d.name().unwrap_or_default();
+                let loc = at.loc(name);
+                if gen.names(d, &loc) {
+                    let name = declared_name(name).to_string();
+                    types.push((module.clone(), loc, name, Claim::Declared));
+                }
+            }
+        }
         let namespace = self.js_namespace(gen, at);
         for d in items {
             match d {
-                Decl::Namespace(n) => self.container(gen, &n.items, &at.inside(&n.name), values),
+                Decl::Namespace(n) => {
+                    self.container(gen, &n.items, &at.inside(&n.name), values, types)
+                }
                 Decl::Module(m) => {
                     let inner = At {
                         module: Some(&m.spec),
                         ns: Vec::new(),
                     };
-                    self.container(gen, &m.items, &inner, values)
+                    self.container(gen, &m.items, &inner, values, types)
                 }
                 Decl::Member(m) if !m.export => {
                     if gen
@@ -398,11 +452,33 @@ impl Names {
         }
     }
 
-    /// A type the IR names past a built-in name (`Str_`) is declared
-    /// under the name it escapes.
-    fn escaped(&mut self, name: &str, at: &At<'_>) {
-        if let Some(js) = name.strip_suffix('_').filter(|js| is_builtin_name(js)) {
-            self.types.entry(at.loc(name)).or_insert(js.to_string());
+    /// Claims the name of each of `types` in its Rust module: its JS name
+    /// in `UpperCamelCase`, numbered where another type of the module
+    /// cases to it. The names types are declared under claim first, then
+    /// the other names a module exports a type under and last the types
+    /// it doesn't export; among those, the one spelled as the Rust name
+    /// keeps it, and then the first declared.
+    fn claim_types(&mut self, types: Vec<PendingType>) {
+        let cased = |(module, loc, name, claim): PendingType| {
+            let cased = rustify(Kind::Type, &name);
+            (module, loc, naming_priority(&name, &cased), cased, claim)
+        };
+        let mut types: Vec<_> = types.into_iter().map(cased).collect();
+        types.sort_by_key(|(_, _, priority, _, claim)| (*claim, *priority));
+        for (module, loc, _, cased, claim) in types {
+            let scope = self.declared.entry(module).or_default();
+            let own = self.types.get(&loc);
+            if claim != Claim::Alias {
+                if own.is_none() {
+                    let name = scope.declare(&cased, Suffix::Pascal);
+                    self.types.insert(loc, name);
+                }
+                continue;
+            }
+            let aliases = self.aliases.entry(loc).or_default();
+            if own != Some(&cased) && !aliases.contains(&cased) {
+                aliases.push(scope.declare(&cased, Suffix::Pascal));
+            }
         }
     }
 
@@ -410,22 +486,32 @@ impl Names {
     /// `module` block, by its export list. A block's exports and locals
     /// are apart in JS and share one Rust module: the exported take their
     /// names, and a local takes a suffix where its name is taken.
-    fn exports(&mut self, gen: &Gen<'_>, items: &[Decl], at: &At<'_>) {
+    fn exports(
+        &mut self,
+        gen: &Gen<'_>,
+        items: &[Decl],
+        at: &At<'_>,
+        module: &[String],
+        pending: &mut Vec<PendingType>,
+    ) {
+        let lists = self.exported.clone();
         let public = |loc: &Location| {
-            let mut names = gen.surface.exported_as(loc).to_vec();
+            let mut names = lists.get(loc).cloned().unwrap_or_default();
             names.sort_by_key(|n| n == "default");
             names
         };
         let own_js = |loc: &Location| gen.symbols.js_path(loc.module.as_deref(), &loc.path);
         let own_js = |loc: &Location| own_js(loc).pop().unwrap_or_default();
-        let (mut mods, mut types) = (LocalScope::default(), LocalScope::default());
-        let (mut local_mods, mut local_types) = (Vec::new(), Vec::new());
+        let mut mods = LocalScope::default();
+        let mut local_mods = Vec::new();
+        let mut claim = |loc: &Location, name: &str, claim: Claim| {
+            pending.push((module.to_vec(), loc.clone(), name.to_string(), claim));
+        };
         for d in items {
             let Some(name) = d.name() else { continue };
             let loc = at.loc(name);
             let exported = public(&loc);
             match d {
-                Decl::Namespace(_) if gen.surface.namespace(&loc).is_none() => {}
                 Decl::Namespace(_) => {
                     let own = own_js(&loc);
                     let named = exported.iter().find(|n| *n != "default");
@@ -439,13 +525,13 @@ impl Names {
                         continue;
                     };
                     let name = match exported.contains(&own) {
-                        true => to_snake_case(&own),
-                        false => to_snake_case(first),
+                        true => rustify(Kind::Value, &own),
+                        false => rustify(Kind::Value, first),
                     };
                     mods.claim(name.clone());
                     let others = exported.iter().filter(|n| *n != "default");
                     let aliases = self.mod_aliases.entry(loc.clone()).or_default();
-                    for alias in others.map(|n| to_snake_case(n)) {
+                    for alias in others.map(|n| rustify(Kind::Value, n)) {
                         mods.claim(alias.clone());
                         if alias != name && !aliases.contains(&alias) {
                             aliases.push(alias);
@@ -454,47 +540,32 @@ impl Names {
                     self.mods.insert(loc, name);
                 }
                 Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => {
-                    if gen.surface.ty(&loc).is_none() {
+                    if !gen.names(d, &loc) {
                         continue;
                     }
                     if exported.is_empty() {
-                        local_types.push(loc);
+                        claim(&loc, declared_name(name), Claim::Local);
                         continue;
                     }
                     // One exported under its JS name is known by that.
                     let js = d.meta().attrs.js.rename();
                     let rust = match js.filter(|js| exported.iter().any(|n| n == js)) {
-                        Some(js) => js.to_string(),
-                        None => self.types.get(&loc).cloned().unwrap_or(name.to_string()),
+                        Some(js) => js,
+                        None => declared_name(name),
                     };
-                    types.claim(rust.clone());
-                    let others = exported.iter().filter(|n| *n != "default" && **n != rust);
-                    let others: Vec<String> = others.cloned().collect();
-                    for other in &others {
-                        types.claim(other.clone());
+                    claim(&loc, rust, Claim::Declared);
+                    let others = exported.iter().filter(|n| *n != "default" && *n != rust);
+                    others.for_each(|other| claim(&loc, other, Claim::Alias));
+                    if exported[0] != own_js(&loc) && !exported.iter().any(|n| n == rust) {
+                        self.js.insert(loc, exported[0].clone());
                     }
-                    if exported[0] != own_js(&loc) && !exported.contains(&rust) {
-                        self.js.insert(loc.clone(), exported[0].clone());
-                    }
-                    if rust != name {
-                        self.types.insert(loc.clone(), rust);
-                    }
-                    self.aliases.insert(loc, others);
                 }
                 Decl::Member(_) | Decl::Module(_) => {}
             }
         }
         for loc in local_mods {
-            let name = mods.declare(&to_snake_case(&own_js(&loc)), Suffix::Snake);
+            let name = mods.declare(&rustify(Kind::Value, &own_js(&loc)), Suffix::Snake);
             self.mods.insert(loc, name);
-        }
-        for loc in local_types {
-            let own = self.types.get(&loc).or(loc.path.last()).cloned();
-            let own = own.unwrap_or_default();
-            let name = types.declare(&own, Suffix::Pascal);
-            if name != own {
-                self.types.insert(loc, name);
-            }
         }
     }
 
@@ -519,7 +590,7 @@ impl Names {
             };
             out.push(match self.mods.get(&loc) {
                 Some(name) => name.clone(),
-                None => to_snake_case(js),
+                None => rustify(Kind::Value, js),
             });
         }
         out
@@ -543,8 +614,21 @@ impl Names {
         self.js.get(loc)
     }
 
-    pub(crate) fn ty(&self, loc: &Location) -> Option<&String> {
-        self.types.get(loc)
+    /// The name the type at `loc` is declared under: its JS name in
+    /// `UpperCamelCase`, as its Rust module numbers it.
+    pub(crate) fn ty(&self, loc: &Location) -> String {
+        match self.types.get(loc) {
+            Some(name) => name.clone(),
+            None => {
+                let own = loc.path.last().map_or("", String::as_str);
+                rustify(Kind::Type, declared_name(own))
+            }
+        }
+    }
+
+    /// Whether the Rust module `module` declares a type named `name`.
+    pub(crate) fn declares(&self, module: &[String], name: &str) -> bool {
+        (self.declared.get(module)).is_some_and(|scope| scope.claimed(name))
     }
 
     /// The other names the module of the type at `loc` exports it under.
@@ -575,7 +659,7 @@ impl Names {
         params
             .map(|p| {
                 use syn::ext::IdentExt;
-                let mut name = ident(&to_snake_case(p)).unraw().to_string();
+                let mut name = ident(&rustify(Kind::Value, p)).unraw().to_string();
                 if self.is_static(module, &name) {
                     name.push('_');
                 }
@@ -593,6 +677,22 @@ impl Names {
 }
 
 impl<'a> Gen<'a> {
+    /// Whether the output declares a type for `d`, a class, enum or alias
+    /// at `loc`: one its surface holds that stands for no other crate's.
+    pub(crate) fn declares(&self, d: &Decl, loc: &Location) -> bool {
+        let stub = matches!(d, Decl::Class(c) if self.stands_for_external(c, loc));
+        !stub && self.surface.ty(loc).is_some()
+    }
+
+    /// Whether the type `d` at `loc` has a name of its Rust module: every
+    /// type of the IR, held or not, so that what is exported renames
+    /// none. One that stands for another crate's has that crate's name,
+    /// unless a mapping of its module or namespace names it by this one.
+    fn names(&self, d: &Decl, loc: &Location) -> bool {
+        let stub = matches!(d, Decl::Class(c) if self.stands_for_external(c, loc));
+        !stub || self.named_by_mapping(loc)
+    }
+
     /// The names the function or static `m`, declared at `at`, is bound
     /// under: each its module exports it as, else its own. A default
     /// export has no name of its own, so it keeps the local one.
@@ -603,15 +703,15 @@ impl<'a> Gen<'a> {
         exported.sort_by_key(|n| n == "default");
         let mut forms: Vec<Form> = Vec::new();
         for public in exported {
-            let mut rust = to_snake_case(naming::rust_name(own, &public));
+            let mut rust = rustify(Kind::Value, naming::rust_name(own, &public));
             if forms.iter().any(|f| f.rust == rust) {
-                rust = to_snake_case(&public);
+                rust = rustify(Kind::Value, &public);
             }
             forms.push(Form { rust, js: public });
         }
         if forms.is_empty() {
             forms.push(Form {
-                rust: to_snake_case(own),
+                rust: rustify(Kind::Value, own),
                 js: own.to_string(),
             });
         }
@@ -621,6 +721,7 @@ impl<'a> Gen<'a> {
 
 #[cfg(test)]
 mod tests {
+    use ts_gen_abi::ir::Path;
     use ts_gen_abi::surface::Root;
 
     use crate::{rust, GenerateOptions};
@@ -751,13 +852,105 @@ mod tests {
         has(
             "module \"m\" { class H {} class _Q {} use(h: H, q: _Q); export { _Q as H, use }; }",
             &[
-                "js_name = \"H\")]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type _Q;",
-                "#[allow(dead_code)]\n    pub type H = _Q;",
+                "js_name = \"H\")]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Q;",
+                "#[allow(dead_code)]\n    pub type H = Q;",
                 "pub type H2;",
-                "#[wasm_bindgen(js_name = \"use\")]\n        pub fn use_(h: &H2, q: &_Q);",
+                "#[wasm_bindgen(js_name = \"use\")]\n        pub fn use_(h: &H2, q: &Q);",
             ],
         );
     }
+    #[test]
+    fn a_type_is_cased_and_bound_by_its_js_name() {
+        has(
+            "class DOMTokenList { new(); item(i: f64): str; static supports(s: str): bool; }\ninterface WEBGL_draw_buffers { drawBuffersWEBGL(n: f64); }\ntype XMLThing = DOMTokenList;",
+            &[
+                "# [wasm_bindgen (extends = Object , js_name = \"DOMTokenList\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type DomTokenList;",
+                "#[wasm_bindgen(constructor, js_class = \"DOMTokenList\")]\n    pub fn new() -> DomTokenList;",
+                "pub fn item(this: &DomTokenList, i: f64) -> String;",
+                "# [wasm_bindgen (static_method_of = DomTokenList , js_class = \"DOMTokenList\")]\n    pub fn supports(s: &str) -> bool;",
+                // A shape names no JS class.
+                "# [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type WebglDrawBuffers;",
+                "#[wasm_bindgen(method, js_name = \"drawBuffersWEBGL\")]\n    pub fn draw_buffers_webgl(this: &WebglDrawBuffers, n: f64);",
+                "pub type XmlThing = DomTokenList;",
+            ],
+        );
+    }
+
+    #[test]
+    fn types_casing_alike_are_numbered_the_exact_name_first() {
+        has(
+            "class URL { new(); }\nclass Url { new(); }\nclass url {}\ntake(a: URL, b: Url, c: url);",
+            &[
+                "# [wasm_bindgen (extends = Object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url;",
+                "#[wasm_bindgen(constructor)]\n    pub fn new() -> Url;",
+                "# [wasm_bindgen (extends = Object , js_name = \"URL\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url2;",
+                "#[wasm_bindgen(constructor, js_class = \"URL\")]\n    pub fn new() -> Url2;",
+                "# [wasm_bindgen (extends = Object , js_name = \"url\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url3;",
+                "pub fn take(a: &Url2, b: &Url, c: &Url3);",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_types_name_is_its_modules_whatever_is_exported() {
+        let ir = "ir 1;\nclass URL { go(); }\nclass Url { go(); }";
+        let named = |roots: &[&str]| {
+            let roots = roots.iter().map(|r| Root::Decl(Path::new([*r])));
+            rust(ir, &GenerateOptions::new().roots(roots.collect()))
+        };
+        let url =
+            "js_name = \"URL\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url2;";
+        let exact =
+            "(extends = Object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url;";
+        let one = named(&["URL"]);
+        assert!(one.contains(url) && !one.contains("pub type Url;"), "{one}");
+        let other = named(&["Url"]);
+        assert!(other.contains(exact) && !other.contains("Url2"), "{other}");
+        let both = named(&["Url", "URL"]);
+        assert!(both.contains(url) && both.contains(exact), "{both}");
+    }
+
+    #[test]
+    fn a_type_exported_under_a_name_keeps_it_from_one_casing_to_it() {
+        let out = rust(
+            "ir 1;\nmodule \"m\" { class URL { go(); } class Url { go(); } export { Url, URL as Other }; }",
+            &GenerateOptions::new().roots(vec![Root::Ir]),
+        );
+        for item in [
+            "(extends = Object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Url;",
+            "js_name = \"Other\")]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Url2;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_name_made_from_a_types_is_made_from_its_rust_name() {
+        has(
+            "interface DOMPointInit { @js(object) new(); get x(): f64?; set x(v: f64); }\ninterface DomPointInitBuilder { get y(): f64; }\ninterface HTMLOpts { @js(object) new(); get x(): f64?; set x(v: f64); }\nclass URL {}\nenum Either { URL(URL); List(arr<URL>); Opts(HTMLOpts); }\npick(e: Either);",
+            &[
+                // A type declared beside the builder under its name
+                // keeps it.
+                "pub fn builder() -> DomPointInitBuilder_ {",
+                "pub type DomPointInitBuilder;",
+                "pub struct HtmlOptsBuilder {",
+                "pub enum Either {\n    Url(Url),\n    VecOfUrl(Vec<Url>),\n    HtmlOpts(HtmlOpts),\n}",
+            ],
+        );
+    }
+
+    #[test]
+    fn types_two_containers_declare_in_one_rust_module_are_numbered() {
+        let options = GenerateOptions::new().roots(vec![Root::Ir]);
+        let ir = ts_gen_abi::text::parse(
+            "ir 1;\nclass Conn { go(); }\nmodule \"m\" { class Conn { stop(); } export { Conn }; }",
+        );
+        let (out, _) = crate::generate_from_ir(ir.unwrap(), Some("m"), |_| {}, &options).unwrap();
+        for item in ["pub type Conn;", "pub type Conn2;"] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
     #[test]
     fn a_constructor_standing_outside_the_type_leaves_new_free() {
         has(
@@ -772,14 +965,16 @@ mod tests {
             &GenerateOptions::new().roots(vec![Root::Ir]),
         );
         for item in [
-            "js_name = \"F\")]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type _F;",
-            "pub type F = _F;",
+            "# [wasm_bindgen (extends = Object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type F;",
             "pub mod f {",
             "#[wasm_bindgen(js_namespace = \"F\")]\n            pub fn g();",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
-        assert!(!out.contains("pub mod F"), "{out}");
+        assert!(
+            !out.contains("pub mod F") && !out.contains("pub type F ="),
+            "{out}"
+        );
     }
     #[test]
     fn a_variable_is_a_static_read_only() {

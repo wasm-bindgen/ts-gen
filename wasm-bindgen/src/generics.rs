@@ -21,8 +21,8 @@ use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
 use crate::callables::{names, Function};
 use crate::families::Family;
-use crate::names::{ident, At};
-use crate::naming::{LocalScope, Suffix};
+use crate::names::{cased, At};
+use crate::naming::{rustify, Kind, LocalScope, Suffix};
 use crate::overloads::{Arg, Variant};
 use crate::sequences::is_js_value;
 use crate::types::{Pos, Unbound};
@@ -122,113 +122,191 @@ pub(crate) fn substituted(t: &Type, given: &HashMap<&str, Type>) -> Type {
     t.map_named(&|r| bare(r).and_then(|name| given.get(name).cloned()))
 }
 
-/// Names apart a type parameter that has the name of the type it is
-/// declared in, a class's own or its member's: Rust reads the name inside
-/// the type as the parameter, which leaves the type none.
+/// Names apart the type parameters Rust would read as one name: one
+/// cased as the type it is declared in, a class's own or its member's,
+/// which Rust reads inside the type as the parameter, leaving the type
+/// none, takes a free letter; and one cased as a parameter in scope
+/// before it is numbered (`<T, _T>` is `<T, T2>`), the first declared
+/// keeping the name. The IR is renamed, so every binding reads one name.
 pub(crate) fn apart(items: &mut [Decl]) {
     for d in items {
         match d {
             Decl::Namespace(n) => apart(&mut n.items),
             Decl::Module(m) => apart(&mut m.items),
             Decl::Class(c) => {
-                let named = |ps: &[TypeParam], name: &str| ps.iter().any(|p| p.name == name);
-                let taken = read(c);
-                let letters = ('T'..='Z').chain('A'..='S').map(String::from);
-                let mut free = letters.chain((2..).map(|n| format!("T{n}")));
-                let to = free.find(|n| !taken.contains(n)).unwrap();
-                let from = c.name.clone();
-                let rename = |t: &mut Type| {
-                    *t = t.map_named(&|r| {
-                        let own = r.path.base == Base::Lexical && r.path.segments == [from.clone()];
-                        (own && r.args.is_empty()).then(|| Type::named([to.as_str()]))
-                    })
-                };
-                let params = |ps: &mut [TypeParam]| {
-                    for p in ps {
-                        if p.name == from {
-                            p.name = to.clone();
-                        }
-                        match &mut p.bound {
-                            Some(Bound::Subtype(t) | Bound::KeyOf(t)) => rename(t),
-                            Some(Bound::In(ts)) => ts.iter_mut().for_each(&rename),
-                            None => {}
-                        }
-                        p.default.iter_mut().for_each(&rename);
-                    }
-                };
-                let of_class = named(&c.tparams, &from);
-                if of_class {
-                    params(&mut c.tparams);
+                let mut taken = read(&c.tparams, &c.members, class_types(c));
+                let scope = declared(&mut c.tparams, Some(&c.name), &[], &mut taken);
+                for (from, to) in &scope.renames {
                     let parents = c.extends.iter_mut().flat_map(|r| &mut r.args);
-                    parents.for_each(&rename);
+                    parents.for_each(|t| rename(t, from, to));
                     for a in &mut c.assoc {
-                        if a.param == from {
+                        if a.param == *from {
                             a.param = to.clone();
                         }
                         for (element, t) in &mut a.rows {
-                            rename(element);
-                            rename(t);
+                            rename(element, from, to);
+                            rename(t, from, to);
                         }
                     }
+                    // A member's own parameter of the name is renamed
+                    // with it, and still the one the member reads.
+                    c.members.iter_mut().for_each(|m| member(m, from, to));
                 }
                 for m in &mut c.members {
-                    // A member's own parameter of the name is the one it reads.
-                    if !of_class && !named(&m.tparams, &from) {
-                        continue;
+                    // Members share no parameter, so each names its own
+                    // past the class's alone.
+                    let mut taken = taken.clone();
+                    let inner = declared(&mut m.tparams, Some(&c.name), &scope.names, &mut taken);
+                    for (from, to) in &inner.renames {
+                        signature(m, from, to);
                     }
-                    params(&mut m.tparams);
-                    m.params.iter_mut().for_each(|p| rename(&mut p.ty));
-                    rename(&mut m.result);
                 }
             }
-            _ => {}
+            Decl::Member(m) => {
+                let mut taken = read(&[], std::slice::from_ref(m), Vec::new());
+                for (from, to) in declared(&mut m.tparams, None, &[], &mut taken).renames {
+                    signature(m, &from, &to);
+                }
+            }
+            Decl::Alias(a) => {
+                let mut taken = read(&a.tparams, &[], vec![&a.ty]);
+                for (from, to) in declared(&mut a.tparams, None, &[], &mut taken).renames {
+                    rename(&mut a.ty, &from, &to);
+                }
+            }
+            Decl::Enum(_) => {}
         }
     }
 }
 
-/// The names `c` and its members read where they stand: their type
-/// parameters and the first segment of each path they name.
-fn read(c: &Class) -> HashSet<String> {
-    let mut out = HashSet::new();
-    let mut path = |r: &TypeRef| {
-        if r.path.base == Base::Lexical {
-            out.extend(r.path.segments.first().cloned());
+/// The type parameters of one declaration, as [`declared`] leaves them.
+struct Scope {
+    /// Each parameter's name in the IR and in Rust.
+    names: Vec<(String, String)>,
+    /// The parameters renamed, which what reads them is still to follow.
+    renames: Vec<(String, String)>,
+}
+
+/// Names `ps` apart from the type `owner` they are declared in, from the
+/// parameters `outer` in scope around them and from each other, with
+/// names no Rust name in `taken` has, and renames them in their own
+/// bounds and defaults. A parameter named as one of `outer` is that one.
+fn declared(
+    ps: &mut [TypeParam],
+    owner: Option<&str>,
+    outer: &[(String, String)],
+    taken: &mut HashSet<String>,
+) -> Scope {
+    let owner = owner.map(|name| rustify(Kind::Type, name));
+    let mut names = outer.to_vec();
+    let mut renames = Vec::new();
+    for i in 0..ps.len() {
+        let from = ps[i].name.clone();
+        if names.iter().any(|(ir, _)| *ir == from) {
+            continue;
         }
-    };
-    let mut ty = |t: &Type| {
-        t.walk(&mut |t| {
-            if let Type::Named(r) = t {
-                path(r);
+        let rust = rustify(Kind::Type, &from);
+        let owned = owner.as_ref() == Some(&rust);
+        if !owned && names.iter().all(|(_, other)| *other != rust) {
+            names.push((from, rust));
+            continue;
+        }
+        let free = |name: &String| !taken.contains(name);
+        let to = match owned {
+            true => {
+                let letters = ('T'..='Z').chain('A'..='S').map(String::from);
+                letters.chain((2..).map(|n| format!("T{n}"))).find(free)
             }
+            false => (2..).map(|n| format!("{rust}{n}")).find(free),
+        };
+        let to = to.unwrap();
+        taken.insert(to.clone());
+        params(ps, &from, &to);
+        names.push((to.clone(), to.clone()));
+        renames.push((from, to));
+    }
+    Scope { names, renames }
+}
+
+/// The bare name `from` as `to` in `t`.
+fn rename(t: &mut Type, from: &str, to: &str) {
+    *t = t.map_named(&|r| (bare(r) == Some(from)).then(|| Type::named([to])));
+}
+
+/// The parameter `from` of `ps` as `to`, in their bounds and defaults
+/// too.
+fn params(ps: &mut [TypeParam], from: &str, to: &str) {
+    for p in ps {
+        if p.name == from {
+            p.name = to.to_string();
+        }
+        match &mut p.bound {
+            Some(Bound::Subtype(t) | Bound::KeyOf(t)) => rename(t, from, to),
+            Some(Bound::In(ts)) => ts.iter_mut().for_each(|t| rename(t, from, to)),
+            None => {}
+        }
+        p.default.iter_mut().for_each(|t| rename(t, from, to));
+    }
+}
+
+/// The name `from` as `to` in what `m` takes and gives.
+fn signature(m: &mut Member, from: &str, to: &str) {
+    m.params
+        .iter_mut()
+        .for_each(|p| rename(&mut p.ty, from, to));
+    rename(&mut m.result, from, to);
+}
+
+/// The name `from` as `to` throughout `m`, its own parameters too.
+fn member(m: &mut Member, from: &str, to: &str) {
+    params(&mut m.tparams, from, to);
+    signature(m, from, to);
+}
+
+/// The types a class names outside its members: its parents' arguments
+/// and the rows of its associated types.
+fn class_types(c: &Class) -> Vec<&Type> {
+    let parents = c.extends.iter().flat_map(|r| &r.args);
+    let rows = c.assoc.iter().flat_map(|a| &a.rows);
+    parents
+        .chain(rows.flat_map(|(element, t)| [element, t]))
+        .collect()
+}
+
+/// The Rust names a declaration of the parameters `ps`, the members
+/// `members` and the types `types` reads where it stands: its type
+/// parameters and the first segment of each path it names, cased as
+/// types are.
+fn read(ps: &[TypeParam], members: &[Member], types: Vec<&Type>) -> HashSet<String> {
+    let mut out = HashSet::new();
+    let mut ty = |t: &Type| {
+        t.walk(&mut |t| match t {
+            Type::Named(r) if r.path.base == Base::Lexical => {
+                out.extend(
+                    r.path
+                        .segments
+                        .first()
+                        .map(|name| rustify(Kind::Type, name)),
+                );
+            }
+            _ => {}
         })
     };
-    let mut params = |ps: &[TypeParam]| {
-        for p in ps {
-            match &p.bound {
-                Some(Bound::Subtype(t) | Bound::KeyOf(t)) => ty(t),
-                Some(Bound::In(ts)) => ts.iter().for_each(&mut ty),
-                None => {}
-            }
-            p.default.iter().for_each(&mut ty);
+    let lists = std::iter::once(ps).chain(members.iter().map(|m| &m.tparams[..]));
+    for p in lists.clone().flatten() {
+        match &p.bound {
+            Some(Bound::Subtype(t) | Bound::KeyOf(t)) => ty(t),
+            Some(Bound::In(ts)) => ts.iter().for_each(&mut ty),
+            None => {}
         }
-    };
-    params(&c.tparams);
-    for m in &c.members {
-        params(&m.tparams);
+        p.default.iter().for_each(&mut ty);
     }
-    for r in &c.extends {
-        ty(&Type::Named(r.clone()));
-    }
-    for (element, t) in c.assoc.iter().flat_map(|a| &a.rows) {
-        ty(element);
-        ty(t);
-    }
-    for m in &c.members {
+    types.into_iter().for_each(&mut ty);
+    for m in members {
         m.params.iter().for_each(|p| ty(&p.ty));
         ty(&m.result);
     }
-    let own = c.members.iter().flat_map(|m| &m.tparams).chain(&c.tparams);
-    out.extend(own.map(|p| p.name.clone()));
+    out.extend(lists.flatten().map(|p| rustify(Kind::Type, &p.name)));
     out
 }
 
@@ -284,7 +362,7 @@ impl<'a> Gen<'a> {
             Type::Named(r) if !keyed::is_key(&self.symbols, t, sig.cx) => {
                 let assoc = || matches!(self.symbols.resolve(&r.path, sig.cx), Some(Target::Assoc));
                 match named.iter().find(|p| bare(r) == Some(&p.name)) {
-                    Some(p) => Some(ident(&p.name).to_token_stream()),
+                    Some(p) => Some(cased(Kind::Type, &p.name).to_token_stream()),
                     None if read.is_empty() || !assoc() => None,
                     None => {
                         let through = self.ty(t, sig.cx, sig.at, Pos::Ret).ok()?;
@@ -366,7 +444,7 @@ impl<'a> Gen<'a> {
                 }
                 (None, _) if awaited => {
                     for p in named.iter().filter(|p| names(value, &p.name)) {
-                        let id = ident(&p.name);
+                        let id = cased(Kind::Type, &p.name);
                         bound(&quote! { #id }, quote! { 'static });
                     }
                 }
@@ -377,10 +455,10 @@ impl<'a> Gen<'a> {
         let view = |p: &TypeParam| p.bound.is_some() && sig.fresh.iter().any(|f| f.name == p.name);
         for p in sig.fresh.iter().filter(|p| mono && view(p)) {
             let by = quote! { ::wasm_bindgen::convert::RefIntoWasmAbi };
-            bound(&ident(&p.name).to_token_stream(), by);
+            bound(&cased(Kind::Type, &p.name).to_token_stream(), by);
         }
         let declared = named.iter().map(|p| {
-            let id = ident(&p.name);
+            let id = cased(Kind::Type, &p.name);
             match (mono, widened.as_deref() == Some(p.name.as_str())) {
                 _ if view(p) => quote! { #id: ::js_sys::TypedArray },
                 (true, _) => Family::declared(family, p, quote! {}),
@@ -455,7 +533,7 @@ impl<'a> Gen<'a> {
         for p in scope {
             let result = mentions(&v.member.result, std::slice::from_ref(*p));
             if method || result || given.iter().any(|t| names(t, &p.name)) {
-                taken.claim(&p.name);
+                taken.claim(rustify(Kind::Type, &p.name));
             }
         }
         let params = Vec::new();
@@ -569,13 +647,14 @@ impl<'a> Gen<'a> {
                         let found = self.symbols.resolve(&Path::new([name]), cx);
                         matches!(found, Some(Target::Decl(..)))
                     };
-                    let mut name = fresh.taken.declare(&p.name, Suffix::Pascal);
+                    let base = rustify(Kind::Type, &p.name);
+                    let mut name = fresh.taken.declare(&base, Suffix::Pascal);
                     while declares(&name) {
-                        name = fresh.taken.declare(&p.name, Suffix::Pascal);
+                        name = fresh.taken.declare(&base, Suffix::Pascal);
                     }
                     read.insert(&p.name, Type::named([&name]));
                     floor = i + 1;
-                    let id = ident(&name);
+                    let id = cased(Kind::Type, &name);
                     let (bound, default) = (None, None);
                     hoisted.push(TypeParam {
                         name,
@@ -783,6 +862,59 @@ mod tests {
         for item in items {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
+    }
+
+    #[test]
+    fn a_type_parameter_is_cased_as_a_type_is() {
+        let ir = "ir 1;
+                  class Flow<PARAMS, _T = Any> { new(); get(key: _T): PARAMS; each<itemType>(x: itemType): PARAMS; }";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = bound(ir, &options);
+            has(&out, &["pub type Flow<Params", "T", "ItemType"]);
+            for raw in ["PARAMS", "_T", "itemType"] {
+                assert!(!out.contains(raw), "`{raw}` in:\n{out}");
+            }
+        }
+    }
+
+    /// Parameters in scope together that case alike are numbered, the
+    /// first declared keeping the name, and one the generator names is
+    /// named past them.
+    #[test]
+    fn type_parameters_that_case_alike_are_numbered() {
+        let ir = "ir 1;
+                  class Pair<T, _T, t = Any> { new(); first(): T; second(): _T; third(): t; each<K, k>(a: K, b: k): _T; }
+                  class View<_T> { set bytes(x: ArrayBufferView); get held(): _T; }
+                  type Both<V, v> = (V, v);
+                  pick<A, a>(x: A, y: a): a;
+                  both(): Both<f64, str>;";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = bound(ir, &options);
+            has(
+                &out,
+                &["pub type Pair<T", "pub type Both<V, V2>", "pub fn pick<A"],
+            );
+            for alike in [
+                "T, T>",
+                "T, T,",
+                "T: JsGeneric, T:",
+                "K, K>",
+                "K: JsGeneric, K:",
+            ] {
+                assert!(!out.contains(alike), "`{alike}` in:\n{out}");
+            }
+        }
+        let out = bound(ir, &mono());
+        has(
+            &out,
+            &[
+                "pub type Pair<T = JsValue, T2 = JsValue, T3 = JsValue>;",
+                "pub fn second<T, T2, T3>(this: &Pair<T, T2, T3>) -> T2",
+                "pub fn each<T, T2, T3, K, K2>(this: &Pair<T, T2, T3>, a: K, b: K2) -> T2",
+                "pub fn pick<A, A2>(x: A, y: A2) -> A2",
+                "pub fn set_bytes<T, U: ::js_sys::TypedArray>(this: &View<T>, val: &U)",
+            ],
+        );
     }
 
     #[test]

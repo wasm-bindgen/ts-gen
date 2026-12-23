@@ -1,5 +1,5 @@
-// `Tinted`: the literal type `true` widens to `bool`
-// `To`: the literal type `2 | 4` widens to `f64`
+// `tinted`: the literal type `true` widens to `bool`
+// `pad.to`: the literal type `2 | 4` widens to `f64`
 // `Tint`: the literal type `0` widens to `f64`
 // `Tint`: the literal type `true` widens to `bool`
 // `levelOrNumber()`: the result reads `f64 | Level`, whose arms `F64` and `Level` can't be told apart (`number`): each reads as `F64`
@@ -200,6 +200,23 @@ pad(to: PadTo) throws;
 span(of: SpanOf) throws;
 unspan(of: UnspanOf) throws;
 levelOrNumber(): LevelOrNumberResult throws;
+
+enum Method {
+  @js("GET") GET;
+  @js("get") Get2;
+  @js("Get") Get3;
+  @js("g-e-t") GET4;
+}
+
+enum Enc {
+  @js("utf8") Utf8;
+  @js("UTF8") UTF82;
+  @js("utf-8") Utf83;
+  @js("UTF-8") Utf84;
+}
+
+request(method: Method) throws;
+request(method: Method, enc: Enc) throws;
 
 enum More {
   @js("a") A;

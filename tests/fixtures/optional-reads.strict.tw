@@ -1,10 +1,10 @@
 // ts-gen-wasm-bindgen --lib-name optional-reads --export optional-reads
-// `Settings.Stamp`: `Moment & Tagged` reads as `Moment` alone
-// `Settings.Cleared`: `Moment & Tagged` reads as `Moment` alone
-// `Settings.Maybe`: `Moment & Tagged` reads as `Moment` alone
-// `Settings.Value`: `Moment & Tagged` reads as `Moment` alone
-// `Registry.Missing`: `Moment & Tagged` reads as `Moment` alone
-// `Registry.Cleared`: `Moment & Tagged` reads as `Moment` alone
+// `Settings.stamp`: `Moment & Tagged` reads as `Moment` alone
+// `Settings.cleared`: `Moment & Tagged` reads as `Moment` alone
+// `Settings.maybe`: `Moment & Tagged` reads as `Moment` alone
+// `Settings.value`: `Moment & Tagged` reads as `Moment` alone
+// `Registry.missing`: `Moment & Tagged` reads as `Moment` alone
+// `Registry.cleared`: `Moment & Tagged` reads as `Moment` alone
 ir 1;
 
 module "optional-reads" {

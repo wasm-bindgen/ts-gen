@@ -16,7 +16,8 @@ use ts_gen_abi::ir::{Assoc, Bound, Class, Decl, Ir, Meta, Type, TypeParam, TypeR
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 
-use crate::names::{ident, At};
+use crate::names::{cased, ident, At};
+use crate::naming::{rustify, Kind};
 use crate::types::{Pos, Unbound};
 use crate::Gen;
 
@@ -47,7 +48,7 @@ impl Family {
         p: &TypeParam,
         abi: TokenStream,
     ) -> TokenStream {
-        let id = ident(&p.name);
+        let id = cased(Kind::Type, &p.name);
         match family.filter(|f| f.param == p.name).map(|f| &f.bound) {
             Some(bound) if abi.is_empty() => quote! { #id: #bound },
             Some(bound) => quote! { #id: #abi + #bound },
@@ -59,9 +60,9 @@ impl Family {
     /// The associated types the parameter is read through, as a signature
     /// spells them: `U::Plural`.
     pub(crate) fn projections(&self) -> impl Iterator<Item = TokenStream> + '_ {
-        let param = ident(&self.param);
+        let param = cased(Kind::Type, &self.param);
         self.assoc.iter().map(move |a| {
-            let name = ident(&a.name);
+            let name = cased(Kind::Type, &a.name);
             quote! { #param::#name }
         })
     }
@@ -184,7 +185,13 @@ impl<'a> Families<'a> {
                 t.name.clone()
             }
             (false, None) => {
-                let name = format!("{}{param}", c.name);
+                // Classes that case alike are apart by number.
+                let base = format!("{}{param}", rustify(Kind::Type, &c.name));
+                let numbered = (2..).map(|n| format!("{base}{n}"));
+                let mut candidates = std::iter::once(base.clone()).chain(numbered);
+                let taken =
+                    |name: &String| self.traits.iter().any(|t| beside(t) && t.name == *name);
+                let name = candidates.find(|name| !taken(name)).unwrap_or(base);
                 self.traits.push(Trait {
                     name: name.clone(),
                     parent,
@@ -251,7 +258,7 @@ impl<'a> Gen<'a> {
         let family = |p: &&&TypeParam| matches!(p.bound, Some(Bound::In(_)));
         let family = cx.bounds.iter().find(family).map(|p| &p.name);
         if self.options.experimental_generic_mono && family == Some(&a.param) {
-            let (param, name) = (ident(&a.param), ident(&a.name));
+            let (param, name) = (cased(Kind::Type, &a.param), cased(Kind::Type, &a.name));
             return Ok(quote! { #param::#name });
         }
         match a.rows.first() {
@@ -297,7 +304,7 @@ impl<'a> Gen<'a> {
         let args = first.args.iter();
         let args = args.map(|a| self.ty(a, cx, at, Pos::Param));
         let args: Vec<TokenStream> = args.collect::<Result<_, _>>().ok()?;
-        let params = c.tparams.iter().map(|p| ident(&p.name));
+        let params = c.tparams.iter().map(|p| cased(Kind::Type, &p.name));
         let generics = (!c.tparams.is_empty()).then(|| quote! { <#(#params),*> });
         let deref = quote! {
             impl #generics ::core::ops::Deref for #path {
@@ -328,7 +335,7 @@ impl<'a> Gen<'a> {
         for t in self.families.traits.iter().filter(|t| t.owner == *loc) {
             let name = ident(&t.name);
             let parent = t.parent.as_deref().map(ident).into_iter();
-            let assoc = t.assoc.iter().map(|a| ident(a));
+            let assoc = t.assoc.iter().map(|a| cased(Kind::Type, a));
             out.push(quote! {
                 pub trait #name #(: #parent)* {
                     #(type #assoc: #abi;)*
@@ -339,7 +346,7 @@ impl<'a> Gen<'a> {
             for (element, rows) in &t.impls {
                 let element = self.ty(element, cx, at, Pos::Param);
                 let row = |(a, row): &(String, Type)| {
-                    let (a, row) = (ident(a), self.ty(row, cx, at, Pos::Param).ok()?);
+                    let (a, row) = (cased(Kind::Type, a), self.ty(row, cx, at, Pos::Param).ok()?);
                     Some(quote! { type #a = #row; })
                 };
                 let rows: Option<Vec<TokenStream>> = rows.iter().map(row).collect();

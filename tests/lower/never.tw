@@ -1,7 +1,7 @@
 // `impossible: never` holds no value, so it is not lowered
 // `Result.error: never` holds no value, so it is not lowered
 // `Result.absent: undefined` holds no value, so it is not lowered
-// `Result.Both`: `A & B` reads as `A` alone
+// `Result.both`: `A & B` reads as `A` alone
 ir 1;
 
 fail(message: str): never throws;

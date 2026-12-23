@@ -20,8 +20,8 @@ use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 use crate::callables::{doc, names, Owner};
 use crate::decls::{member_base, overloads};
 use crate::families::Family;
-use crate::names::{fn_ident, ident, At};
-use crate::naming;
+use crate::names::{cased, fn_ident, ident, At};
+use crate::naming::{self, rustify, Kind};
 use crate::overloads::{js_name, Arg, Arm, Given, Variant, LIMIT};
 use crate::scopes::{public, Key, Naming, Scope};
 use crate::types::{Pos, Unbound};
@@ -220,7 +220,7 @@ fn join_with_and(items: &[String]) -> String {
 fn branch(name: &str) -> String {
     match name.parse::<f64>() {
         Ok(n) => format!("_{}", naming::number_literal_snake(n)),
-        Err(_) => format!("_{}", naming::to_snake_case(name)),
+        Err(_) => format!("_{}", rustify(Kind::Value, name)),
     }
 }
 
@@ -668,7 +668,12 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         };
         let name = format!("__{}_{word}", field.setter);
         let id = ident(&name);
-        let ids: Vec<syn::Ident> = self.class.tparams.iter().map(|p| ident(&p.name)).collect();
+        let ids: Vec<syn::Ident> = self
+            .class
+            .tparams
+            .iter()
+            .map(|p| cased(Kind::Type, &p.name))
+            .collect();
         let generics = match (ids.is_empty(), self.gen.options.experimental_generic_mono) {
             (true, _) => quote! {},
             (false, true) => quote! { <#(#ids),*> },
@@ -1023,7 +1028,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         let (mut decl, mut args) = (Vec::new(), Vec::new());
         for (p, bound) in self.class.tparams.iter().zip(bounds) {
             if mentioned.contains(&p.name.as_str()) {
-                let id = ident(&p.name);
+                let id = cased(Kind::Type, &p.name);
                 decl.push(bound.clone());
                 args.push(quote! { #id });
                 continue;
@@ -1136,14 +1141,16 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         let id = self.gen.type_ident(&loc);
         let builder = format!("{}Builder", self.gen.type_name(&loc));
         // A type declared beside it under that name keeps it.
-        let beside = self.at.loc(&builder);
-        let builder = match self.gen.surface.ty(&beside).is_some()
-            && self.gen.type_name(&beside) == builder
-        {
+        let module = self.gen.rust_mod_at(self.at);
+        let builder = match self.gen.names.declares(&module, &builder) {
             true => format_ident!("{builder}_"),
             false => ident(&builder),
         };
-        let ids: Vec<syn::Ident> = c.tparams.iter().map(|p| ident(&p.name)).collect();
+        let ids: Vec<syn::Ident> = c
+            .tparams
+            .iter()
+            .map(|p| cased(Kind::Type, &p.name))
+            .collect();
         let args = match generic {
             true => quote! { <#(#ids),*> },
             false => quote! {},
@@ -1308,7 +1315,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 let given = |a: &Arg| {
                     let ty = a.arm.given.taken()?;
                     let view = self.gen.typed_array_of(&a.arm.ty, &self.cx, &mut views);
-                    Some((ident(&a.name), view.unwrap_or(ty)))
+                    Some((cased(Kind::Value, &a.name), view.unwrap_or(ty)))
                 };
                 let (pats, tys): (Vec<_>, Vec<_>) =
                     setter.variant.args.iter().filter_map(given).unzip();

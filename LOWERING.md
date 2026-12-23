@@ -41,6 +41,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Type aliases](#type-aliases)
 * [Enums](#enums)
 * [Type-level evaluation](#type-level-evaluation)
+* [Synthesized names](#synthesized-names)
 * [Duplicate identifiers](#duplicate-identifiers)
 * [`--provides` results](#--provides-results)
 * [IR lowering warnings](#ir-lowering-warnings)
@@ -335,15 +336,22 @@ for its owner, a class, an interface or a function, and its use there:
    `<Function>Result` for a function's own.
 2. `<Owner><Method><Use>`, for a method's parameter that can't have the
    first: `SubtleCryptoSignAlgorithm`.
-3. Either with `Kind`, beside a declaration of it: with an `interface
-   RequestInit`, `init: string | RequestInit` in `Request` is
-   `RequestInitKind`. A literal alone is no kind of its use.
+3. Either with `Kind`, beside a declaration of it, or of [its
+   words](#names-of-the-same-words): with an `interface RequestInit`,
+   `init: string | RequestInit` in `Request` is `RequestInitKind`, and
+   with an `interface IncomingRequestCfPropertiesTLSClientAuth`, the
+   `tlsClientAuth` of `IncomingRequestCfProperties` is
+   `IncomingRequestCfPropertiesTlsClientAuthKind`. A literal alone is no
+   kind of its use.
 4. Otherwise for its arms, `StrOrStrArray`, and every enum of those arms
    named so in the container is the one enum. A name over 64 characters
    keeps its leading arms and counts the rest (`AOrBOr3More`), and two
    that still spell the same are numbered. A literal alone is a word of
    any meaning, so it is named for its own use too, `ModeByob`, which no
    other use of the literal renames.
+
+Each is [spelled](#synthesized-names) so that its parts' words keep their
+boundaries: the `ELEMENT_NODE` of `Node` is `NodeElementNode`.
 
 A use takes the first of its names it can have. Uses that ask for one
 name with the same arms are one enum, so the parameters `content` of
@@ -384,7 +392,10 @@ string | number` beside `set x(v: string | number | boolean)` are
 the results of two overloads, and a
 function type's parameter and its result.
 
-An arm is named for what it holds ([IR.md §8](IR.md#8-enums)). A
+An arm is named for what it holds ([IR.md §8](IR.md#8-enums)), in
+[its words](#synthesized-names): `"deflate-raw"` is `DeflateRaw`,
+`"NOT_FOUND"` is `NotFound`, and one word is as it is written (`"BGRA"`
+is `BGRA`, a class `URL` is `URL`). A
 number literal's arm is named by the number, and written as it: `200 |
 404 | -1` has the arms `200;`, `404;` and `-1;`, and each generator
 spells the name as its language's identifier. Any other name the
@@ -1679,27 +1690,28 @@ get(key: str): future<str!>;
 get(key: str, type: TypeText): future<str!>;
 get(key: arr<str>, type: TypeJson): future<Map<Str, Any>>;
 close() throws;
-close(how: KVHow) throws;
+close(how: KvHow) throws;
 exportKey(format: FormatJwk, key: str) throws;
-exportKey(format: KVFormat, key: str) throws;
-mode(kind: KVKind!) throws;
+exportKey(format: KvFormat, key: str) throws;
+mode(kind: KvKind!) throws;
 
 enum TypeText { @js("text") Text; }
 enum TypeJson { @js("json") Json; }
-enum KVHow { @js("now") Now; }
+enum KvHow { @js("now") Now; }
 enum FormatJwk { @js("jwk") Jwk; }
-enum KVFormat { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
-enum KVKind { @js("x") X; @js("y") Y; }
+enum KvFormat { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
+enum KvKind { @js("x") X; @js("y") Y; }
 ```
 
 The enum of one literal takes its use's name as any other does, unless
 the enum of a union beside it claims that name: then, and where
 literals alone of one parameter claim it, each is named for its
-parameter and its literal (`FormatJwk` beside `KVFormat`, `TypeText`
+parameter and its literal (`FormatJwk` beside `KvFormat`, `TypeText`
 beside `TypeJson`).
 
 The methods here are those of an `interface KV`, whose name goes
-before [its parameters'](#declared-and-named).
+before [its parameters'](#declared-and-named), as the part
+[`Kv`](#synthesized-names).
 
 A literal a dictionary argument's type fixes is still a constant, a field
 the call fills on a copy of the options
@@ -2706,7 +2718,7 @@ interface Sized { … }            // size?
   reference is spelled, so inside a namespace or a `declare module` it
   names the declaration beside it.
 * **An argument filling the alias's role replaces it.** A one-argument
-  alias name is read as its first PascalCase word, the head, then the
+  alias name is read as its first word, the head, then the
   role its argument plays. When the role's last word is also a word of
   the argument's spelling, the argument names the role, and the result is
   the head followed by the argument: `PartialTemporalLike<ZonedDateTimeLikeObject>`
@@ -2818,6 +2830,196 @@ interface Sized { … }            // size?
   methods is `Widget`, since a method has no property type), and `keyof`,
   indexed access and mapped types read as `Any`. An unconstrained
   type parameter is the usual cause.
+
+## Synthesized names
+
+A name the producer makes up, the enum of a union, an arm, a hoisted
+interface, the dictionary of a utility type, an overload's rename, is
+spelled in JS style as the names the declarations give are
+([IR.md §4](IR.md#4-names-and-containers)): a type's and an arm's in
+upper camel case, a member's and a parameter's in lower camel case. It
+joins parts: a name of the declarations (`Node`, `innerHTML`), a literal
+(`"deflate-raw"`), a word of the producer's (`Or`, `Kind`, `With`). A
+generator reads a name's words and nothing else of it, so the boundary
+between two parts, and between two words of one, is one the name's words
+have:
+
+* **A part's words** are what its characters that are no letter or digit
+  separate, each with a capital first: `deflate-raw` is `DeflateRaw`,
+  `node:buffer` is `NodeBuffer`, `text/plain` is `TextPlain`.
+* **An owner is a part**, spelled as any other wherever a name is made
+  for what it holds: the `messages` of an `interface
+  Ai_Cf_Model_Messages_1` are `AiCfModelMessages1Messages`, the element
+  of a `type Ai_Cf_Model_Rows = { … }[]` is `AiCfModelRowsItem`, and
+  `Ai_Cf_Model_Each<Row>` evaluates to `AiCfModelEachRow`. A name made
+  up before is an owner as it is.
+* **A word in capitals is in upper camel case**: `ELEMENT_NODE` is
+  `ElementNode`, `UTF-8` is `Utf8`, `x-UA-compatible` is `XUaCompatible`.
+  As written, its last capital would read as the first of the next word:
+  `Node` and `ELEMENT_NODE` are `NodeElementNode`, where
+  `NodeELEMENTNODE` is two words, and a parameter `x` of
+  `"MAX_COMBINED_UNIFORM_BLOCKS"` is `XMaxCombinedUniformBlocks`.
+* **So is a part of one word in capitals** that another part is joined
+  to: `Node` and `MAX` are `NodeMax`, as `WebGL` and `MAX` are `WebGLMax`
+  (`WebGLMAX` reads `Web`, `GLMAX`), `URL | Blob` is `UrlOrBlob`, and the
+  `kind` of an `interface KV` is `KvKind`.
+* **Any other word is a JS name's, joined as it is written**, with a
+  capital first: `HTMLElement`, `URLSearchParams`, and `innerHTML` as
+  `InnerHTML`. Its capitals are its own boundaries.
+* **A name of one word alone is kept as it is written**, with no
+  boundary beside it to keep: the arm of `"BGRA"` is `BGRA` and the arm
+  of a class `URL` is `URL`, while the arm of `"NOT_FOUND"` is `NotFound`.
+* **A name in lower camel case** has its first word in lowercase: the
+  value beside a type `URLPattern` is `urlPattern`, and the parameter of
+  a property `"content-type"` is `contentType`.
+
+```ts
+interface Node {
+  readonly ELEMENT_NODE: 1;
+  readonly MAX: 2 | 3;
+  innerHTML: "x" | number;
+  readonly code: "NOT_FOUND" | "BGRA" | "UTF-8" | "deflate-raw" | "";
+  bind(target: "TEXTURE_2D"): void;
+  bind(target: "MAX_COMBINED_UNIFORM_BLOCKS", index: number): void;
+}
+```
+
+```
+@js(instance = [ELEMENT_NODE = 1])
+interface Node {
+  get ELEMENT_NODE(): NodeElementNode;
+  get MAX(): NodeMax;
+  get innerHTML(): NodeInnerHTML;
+  set innerHTML(value: NodeInnerHTML);
+  get code(): NodeCode;
+  bind(target: TargetTexture2d) throws;
+  bind(target: TargetMaxCombinedUniformBlocks, index: f64) throws;
+}
+
+enum NodeElementNode { 1; }
+enum NodeMax { 2; 3; }
+enum NodeInnerHTML { @js("x") X; F64(f64); }
+enum NodeCode {
+  @js("NOT_FOUND") NotFound;
+  @js("BGRA") BGRA;
+  @js("UTF-8") Utf8;
+  @js("deflate-raw") DeflateRaw;
+  @js("") Empty;
+}
+enum TargetTexture2d { @js("TEXTURE_2D") Texture2d; }
+enum TargetMaxCombinedUniformBlocks {
+  @js("MAX_COMBINED_UNIFORM_BLOCKS") MaxCombinedUniformBlocks;
+}
+```
+
+A name that binds JS is never respelled: `ELEMENT_NODE`, `innerHTML` and
+the literals are as the source writes them, and only the names made of
+them are spelled here. Nor does a name made of them take a declaration's:
+beside an `interface AiCfModelMessages`, the `messages` of an `interface
+Ai_Cf_Model` are `AiCfModelMessages2`, as they are beside the `messages`
+of an `interface AiCfModel` with other members, and the declaration
+keeps its name.
+
+### Names of the same words
+
+A generator that recases two names tells them apart by their words, so
+a name is another's where its key is
+([IR.md §4](IR.md#4-names-and-containers)): its words in lowercase,
+joined. `GET` and `Get` are one name, as `TLSClientAuth` and
+`TlsClientAuth` are.
+
+* **A name made up has the key of no declaration**, which keeps its
+  name, and takes the next it has, as beside one of its spelling: a
+  union's enum `Kind` ([Declared and named](#declared-and-named)), and
+  any other a number. Beside an `interface CfTLSClientAuth`, the
+  `tlsClientAuth: A | B` of `Cf` is `CfTlsClientAuthKind`, the hoisted
+  `tlsOptions: { … }` of a `Req` beside `ReqTLSOptions` is
+  `ReqTlsOptions2`, `Partial<D>` beside `PARTIALD` is `PartialD2`, and
+  the error enum of `@throws {TypeError}` beside `TYPE_ERR` is
+  `TypeErr2`. A lib's names are declarations here as they are by their
+  spelling: beside std's `DataView`, the `aView` of `Dat` is
+  `DatAViewKind`.
+* **Two names made up have other keys.** Of two properties `innerHTML`
+  and `innerHtml` of `Hoist`, each an inline object, the second is
+  `HoistInnerHtml2`. Where each is a union, the two are one enum of
+  the arms they share, `HoistInnerHTML` as the first spells it, and
+  with other arms each is named for its own (`AOrB`, `AOrStr`), since
+  neither has the name.
+* **The arms of one enum have other keys**, a later one numbered after
+  its own spelling: `"GET" | "get" | "Get" | "g-e-t"` is `GET`, `Get2`,
+  `Get3`, `GET4`, and `"utf8" | "UTF8" | "utf-8" | "UTF-8"` is `Utf8`,
+  `UTF82`, `Utf83`, `Utf84`. The number is one no arm's key has yet, so
+  `"get2" | "GET" | "get"` is `Get2`, `GET`, `Get3`. An arm of a number
+  is that number, and is told from another as it is written: `404 |
+  "404" | -1 | 1` is `404`, `N404`, `-1`, `1`. A TypeScript `enum`'s
+  string arms, named for its members, and an error enum's are kept
+  apart the same way.
+* **A value made up has the key of no other value**: the getter of a
+  `const URL` beside a `class URL` is `url2` beside a `const Url`, and
+  the parameter of a property `"x-b3"` is `xb32` beside a property
+  `xB3`.
+* **Two declarations of one key keep their names**, as the source
+  writes them: `class URL` beside `class Url`, `toJSON` beside `toJson`,
+  the members `GET` and `Get` of an `enum` of numbers. A generator
+  tells them apart.
+
+```ts
+interface Cf { tlsClientAuth: A | B }
+interface CfTLSClientAuth { real: string }
+type Method = "GET" | "get" | "Get" | "g-e-t";
+```
+
+```
+interface Cf {
+  @js(object = { tlsClientAuth = tlsClientAuth })
+  new(tlsClientAuth: CfTlsClientAuthKind);
+  get tlsClientAuth(): CfTlsClientAuthKind;
+  set tlsClientAuth(value: CfTlsClientAuthKind);
+}
+
+interface CfTLSClientAuth {
+  @js(object = { real = real })
+  new(real: str);
+  get real(): str;
+  set real(value: str);
+}
+
+enum Method {
+  @js("GET") GET;
+  @js("get") Get2;
+  @js("Get") Get3;
+  @js("g-e-t") GET4;
+}
+
+enum CfTlsClientAuthKind { A(A); B(B); }
+```
+
+### Boundaries a name can't show
+
+A boundary between two words shows where the first ends in a lowercase
+letter, digits after it or not, and where the second starts with a
+capital that a lowercase letter follows. Any other is lost, and the two
+read as one word:
+
+* **A word that starts with a digit** reads with the word before it:
+  `TEXTURE_2D` is `Texture2d`, and `"is-2d"` is `Is2d`. A letter of no
+  case is as a digit, and a word of such letters alone has no boundary
+  after it either.
+* **After a word that ends in a capital**, digits after it or not
+  (`WebGL`, `WebGL2`, and any word of one letter, which is a capital in
+  the name), a word whose first letter no lowercase letter follows:
+  * **a word of one letter**: `x` of an `interface WebGL` is `WebGLX`,
+    read `Web`, `GLX`, and `"a-b-c"` is `ABC`;
+  * **a word that starts with two capitals**, as a JS name does:
+    `CSSRule` of `WebGL` is `WebGLCSSRule`, read `Web`, `GLCSS`, `Rule`;
+  * **a word that starts with a letter and a digit**: `"X-B3-TraceId"`
+    is `XB3TraceId`, read `XB3`, `Trace`, `Id`, and the parameter of a
+    property of that name is `xb3TraceId`.
+* **A part's first word of one lowercase letter**, which is such a word
+  once it has its capital: `sRGB` is `SRGB`, one word, as the arm of
+  `"sRGB"` and as a part (`WebGLSRGB`, `TargetSRGB`), and `iOS` is
+  `IOS`. Before a capital that a lowercase letter follows it keeps its
+  boundary: `eTag` is `ETag`, read `E`, `Tag`.
 
 ## Duplicate identifiers
 
@@ -2965,8 +3167,13 @@ export class Counter extends DurableObject {
 
 Whatever the IR producer (`src/lower`) reads less precisely than the
 TypeScript says, by widening, dropping or merging, it reports as a
-warning located at its use (`` `Owner.Anchor` ``), so every known loss
-can be reviewed and later improved on. `ts-gen` prints each one
+warning located at its use, so every known loss can be reviewed and
+later improved on. The location is in the names the source writes:
+`` `Owner.member` `` (`` `Owner.new` `` a constructor), a function, a
+variable or an alias by its name alone, and a parameter or a type
+parameter after what it is one of (`` `Owner.member.param` ``,
+`` `function.param` ``, `` `Owner.T` ``), since its own name alone
+declares nothing to look up. `ts-gen` prints each one
 (`[ts-gen] ir: …`) whatever it goes on to emit: a generator is given the
 IR, and repeats none of them. The head of
 `tests/fixtures/workers-types.tw` lists them for workers-types. The kinds
@@ -3081,8 +3288,9 @@ are:
     namespaces, and the IR has one (IR.md §4), so `declare const
     Cloudflare: Cloudflare` beside `interface Cloudflare` is the getter
     `cloudflare`, `@js(name = "Cloudflare")`: the name in lower camel
-    case (`URL` is `url`), numbered where a type, value or namespace of
-    the scope has it (`env2`). A `var`'s getter and setter take one name.
+    case (`URL` is `url`), numbered where a type or namespace of the
+    scope has it, or a value [its words](#names-of-the-same-words)
+    (`env2`). A `var`'s getter and setter take one name.
     A function the module provides (`--provides`) is renamed the same
     way, and is still exported to JS under its own name.
 * **Read as another arm**

@@ -2,7 +2,7 @@
 //! what it is called there, and the path that names it from elsewhere.
 
 use proc_macro2::{TokenStream, TokenTree};
-use quote::{format_ident, quote};
+use quote::{format_ident, quote, ToTokens};
 use std::collections::{BTreeMap, HashSet};
 
 use ts_gen_abi::ir::{Class, Decl, Ir, MemberKind, Path};
@@ -10,12 +10,13 @@ use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::surface::Root;
 
 use crate::externals::{ExternalMap, JS_SYS_RESERVED, WEB_SYS_DEFAULTS};
-use crate::naming;
+use crate::naming::{self, rustify, Kind};
 use crate::Gen;
 
-/// Prelude names the generated code spells bare, so a declaration named
-/// like one is moved aside as a `js_sys` collision is. Re-exporting it
-/// under its own name would shadow the prelude again.
+/// Prelude names the generated code spells bare, Rust's and the two of
+/// wasm-bindgen's, so a declaration named like one is moved aside as a
+/// `js_sys` collision is. Re-exporting it under its own name would shadow
+/// the prelude again.
 const RUST_PRELUDE_RESERVED: &[&str] = &[
     "AsMut",
     "AsRef",
@@ -36,6 +37,8 @@ const RUST_PRELUDE_RESERVED: &[&str] = &[
     "FromIterator",
     "Into",
     "IntoIterator",
+    "JsCast",
+    "JsValue",
     "None",
     "Ok",
     "Option",
@@ -107,7 +110,7 @@ pub(crate) fn ident(name: &str) -> syn::Ident {
         .collect();
     let kept = if !kept.chars().any(char::is_alphanumeric) {
         match naming::symbol_words(name) {
-            Some(_) => naming::to_pascal_case(name),
+            Some(_) => rustify(Kind::Type, name),
             None => "__unknown__".to_string(),
         }
     } else if number || kept.starts_with(|c: char| c.is_ascii_digit()) {
@@ -122,6 +125,11 @@ pub(crate) fn ident(name: &str) -> syn::Ident {
         "self" | "Self" | "super" | "crate" => format_ident!("{kept}_"),
         _ => syn::Ident::new_raw(&kept, proc_macro2::Span::call_site()),
     }
+}
+
+/// The identifier of the IR's `name` as a `kind`.
+pub(crate) fn cased(kind: Kind, name: &str) -> syn::Ident {
+    ident(&rustify(kind, name))
 }
 
 /// The name of a function, method or accessor: a keyword takes a trailing
@@ -153,6 +161,25 @@ fn reserved(name: &str) -> bool {
     JS_SYS_RESERVED.contains(&name) || RUST_PRELUDE_RESERVED.contains(&name)
 }
 
+/// The name a type declared as `name` is read by from outside its
+/// bindings: its own, which one moved aside is re-exported under, unless
+/// it is a prelude's, which is not re-exported.
+fn public(name: &str) -> String {
+    match RUST_PRELUDE_RESERVED.contains(&name) {
+        true => format!("{name}_"),
+        false => name.to_string(),
+    }
+}
+
+/// The identifier of a type named `name`: one named like something the
+/// output spells bare is moved aside.
+fn aside(name: &str) -> syn::Ident {
+    match reserved(name) {
+        true => format_ident!("{name}_"),
+        false => ident(name),
+    }
+}
+
 /// The `module` blocks of `ir` that `externals` covers whole, every
 /// declaration of theirs mapped, and a warning for each of `roots` it
 /// covers only in part.
@@ -169,7 +196,7 @@ pub(crate) fn externalised(
             // A function is known by its Rust name, once for its overloads.
             let name = match d {
                 Decl::Member(m) if matches!(m.kind, MemberKind::Method(_)) => {
-                    m.kind.name().map(naming::to_snake_case)
+                    m.kind.name().map(|n| rustify(Kind::Value, n))
                 }
                 Decl::Member(m) => m.kind.name().map(Into::into),
                 d => d.name().map(Into::into),
@@ -180,7 +207,7 @@ pub(crate) fn externalised(
     }
     let (mut whole, mut partial) = (HashSet::new(), Vec::new());
     for (spec, names) in modules {
-        let unmapped = |n: &&String| externals.resolve(n, spec).is_none();
+        let unmapped = |n: &&String| externals.resolve(n, n, spec).is_none();
         let unresolved: Vec<&str> = names.iter().filter(unmapped).map(|n| n.as_str()).collect();
         if unresolved.is_empty() {
             whole.insert(spec.to_string());
@@ -224,65 +251,108 @@ impl<'a> Gen<'a> {
 
     /// The name the type at `loc` is declared under, before one the
     /// output spells bare is moved aside: what names its builder.
-    pub(crate) fn type_name<'l>(&'l self, loc: &'l Location) -> &'l str {
-        let own = loc.path.last().map(String::as_str).unwrap_or_default();
-        self.names.ty(loc).map_or(own, String::as_str)
+    pub(crate) fn type_name(&self, loc: &Location) -> String {
+        self.names.ty(loc)
     }
 
     /// The identifier the type at `loc` is declared under. One named like
     /// something the output spells bare is moved aside.
     pub(crate) fn type_ident(&self, loc: &Location) -> syn::Ident {
-        let name = self.type_name(loc);
-        match reserved(name) {
-            true => format_ident!("{name}_"),
-            false => ident(name),
-        }
+        aside(&self.type_name(loc))
     }
 
     /// Whether the type at `loc` is re-exported under its own name beside
     /// its moved-aside identifier.
     pub(crate) fn reexported(&self, loc: &Location) -> Option<syn::Ident> {
-        let name = self.names.ty(loc).or(loc.path.last())?;
+        let name = self.type_name(loc);
         (JS_SYS_RESERVED.contains(&name.as_str())
             && !RUST_PRELUDE_RESERVED.contains(&name.as_str()))
-        .then(|| ident(name))
+        .then(|| ident(&name))
     }
 
     /// The Rust type another crate declares for the declaration at `loc`:
     /// a `js_sys` type in scope by the glob import, an `--external`
     /// mapping or a web platform default. Beside it the path a `use`
-    /// brings it in by under its own name; a qualified name's last
-    /// segment may be a local type's, so its path is spelled in place.
+    /// brings it in by, under its JS name as a type's is cased; a
+    /// qualified name's last segment may be a local type's, so its path
+    /// is spelled in place.
     pub(crate) fn external_of(&self, loc: &Location) -> Option<(TokenStream, Option<String>)> {
         let bare = |name: &str| {
             let id = ident(name);
             quote! { #id }
         };
+        // The name its own bindings declare it under, and the one they
+        // have it by from outside, which a mapping of its module or
+        // namespace names it by.
+        let rust = self.names.ty(loc);
+        let public = public(&rust);
+        // A path to a type the `js_sys` glob import brings in names it
+        // bare, and any other is used as that name.
+        let used = |path: String| {
+            let glob = path.strip_prefix("::js_sys::");
+            match glob.filter(|rust| JS_SYS_RESERVED.contains(rust)) {
+                Some(rust) => (bare(rust), None),
+                None => (aside(&rust).to_token_stream(), Some(path)),
+            }
+        };
         match (&loc.module, loc.path.as_slice()) {
             (None, [name]) if JS_SYS_RESERVED.contains(&name.as_str()) => Some((bare(name), None)),
-            (None, [name]) => {
-                let rust = self.externals.resolve_type(name)?;
-                Some((bare(name), Some(rust.path)))
-            }
-            (Some(m), [.., name]) if loc.path.len() == 1 || self.externalised.contains(m) => {
-                let rust = self.externals.resolve(name, m)?;
-                Some((bare(name), Some(rust.path)))
+            (None, [name]) => Some(used(self.externals.resolve_type(name)?.path)),
+            (Some(m), [ns @ .., name]) if ns.is_empty() || self.externalised.contains(m) => {
+                // In a namespace it is in that namespace's module.
+                let own = self.rust_mod(Some(m), &[]).len();
+                let mods = self.rust_mod(Some(m), ns);
+                let mods = mods[own..].iter().map(|ns| format!("{ns}::"));
+                let within: String = mods.chain([public]).collect();
+                Some(used(self.externals.resolve(name, &within, m)?.path))
             }
             (None, _) => {
-                let rust = self.externals.resolve_qualified(&loc.path.join("."))?;
-                Some((rust.path.parse().ok()?, None))
+                let path = self
+                    .externals
+                    .resolve_qualified(&loc.path.join("."), &public)?;
+                Some((path.path.parse().ok()?, None))
             }
             (Some(_), _) => None,
+        }
+    }
+
+    /// Whether the path [`Gen::external_of`] has for `loc` is made from
+    /// the type's Rust name: by a mapping of its module or of its
+    /// namespace, which give it the name its own bindings number it to.
+    pub(crate) fn named_by_mapping(&self, loc: &Location) -> bool {
+        match (&loc.module, loc.path.as_slice()) {
+            (Some(m), [ns @ .., name]) if ns.is_empty() || self.externalised.contains(m) => {
+                self.externals.names_in_module(name, m)
+            }
+            (None, [_, _, ..]) => self.externals.names_in_namespace(&loc.path.join(".")),
+            _ => false,
         }
     }
 
     /// [`Gen::external_of`] `loc`, as a use of it.
     pub(crate) fn external(&self, loc: &Location) -> Option<TokenStream> {
         let (tokens, used) = self.external_of(loc)?;
-        if let (Some(path), Some(name)) = (used, loc.path.last()) {
-            self.uses.borrow_mut().insert(name.clone(), path);
-        }
-        Some(tokens)
+        Some(match used {
+            Some(path) => self.used_as(&tokens.to_string(), path).to_token_stream(),
+            None => tokens,
+        })
+    }
+
+    /// The name a `use` brings the Rust path `path` in under: `name`,
+    /// numbered where a type the output declares or the `use` of another
+    /// path has it.
+    fn used_as(&self, name: &str, path: String) -> syn::Ident {
+        let mut uses = self.uses.borrow_mut();
+        let numbered = (2..).map(|n| format!("{name}{n}"));
+        let mut names = std::iter::once(name.to_string()).chain(numbered);
+        let free = |name: &String| match uses.get(name) {
+            Some(used) => *used == path,
+            None => !self.unions.borrow().declares(name),
+        };
+        let name = names.find(free).unwrap_or_default();
+        let id = ident(&name);
+        uses.insert(name, path);
+        id
     }
 
     /// [`Gen::external_of`] `loc` by its full path as `at` reads it,
@@ -292,10 +362,7 @@ impl<'a> Gen<'a> {
         let (tokens, used) = self.external_of(loc)?;
         match (used, &loc.module, loc.path.as_slice()) {
             (Some(path), ..) => Some(self.root_relative(path.parse().ok()?, at)),
-            (None, None, [name]) => {
-                let id = ident(name);
-                Some(quote! { ::js_sys::#id })
-            }
+            (None, None, [_]) => Some(quote! { ::js_sys::#tokens }),
             (None, ..) => Some(self.root_relative(tokens, at)),
         }
     }
@@ -347,11 +414,8 @@ impl<'a> Gen<'a> {
         });
         match path {
             [name] => {
-                self.uses
-                    .borrow_mut()
-                    .insert(name.clone(), "JsValue".into());
-                let id = ident(name);
-                quote! { #id }
+                let name = aside(&rustify(Kind::Type, name)).to_string();
+                self.used_as(&name, "JsValue".into()).to_token_stream()
             }
             _ => quote! { JsValue },
         }
@@ -401,10 +465,16 @@ impl<'a> Gen<'a> {
     ) -> Result<TokenStream, String> {
         let path = self.path_from(loc, decl, lib, at)?;
         let written = path.to_string();
-        Ok(match cx.tparams.iter().any(|name| ident(name) == written) {
-            true => quote! { self::#path },
-            false => path,
-        })
+        Ok(
+            match cx
+                .tparams
+                .iter()
+                .any(|name| cased(Kind::Type, name) == written)
+            {
+                true => quote! { self::#path },
+                false => path,
+            },
+        )
     }
 
     fn path_from(
@@ -458,6 +528,103 @@ mod tests {
     }
 
     #[test]
+    fn a_mapped_modules_type_is_the_name_its_module_declares_it_under() {
+        let ir = "ir 1;\nmodule \"node:url\" { class URL { go(); } class Url { go(); } class DOMThing { go(); } namespace NS { class HTMLInner { go(); } } export { URL, Url, DOMThing, NS }; }\nmodule \"x:foo-bar/v2\" { class XMLThing { go(); } export { XMLThing }; }\nmodule \"app\" { take(u: \"node:url\".URL, v: \"node:url\".Url, d: \"node:url\".DOMThing, x: \"x:foo-bar/v2\".XMLThing, n: \"node:url\".NS.HTMLInner, i: Geo.HTMLPoint, j: Geo.Inner.DOMPoint); export { take }; }\nnamespace Geo { class HTMLPoint {} namespace Inner { class DOMPoint {} } }";
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let roots = vec![crate::Root::Module("app".into())];
+        let options = GenerateOptions::new().roots(roots);
+        let external = "node:*=::node_sys::*,x:*=::x_sys::*,Geo.*=::geo::*";
+        let made = crate::generate_from_ir(ir, None, |map| map.add_mappings(external), &options);
+        let (out, diagnostics) = made.expect("the IR generates");
+        let none = diagnostics.errors.is_empty() && diagnostics.warnings.is_empty();
+        assert!(none, "{:?} {:?}", diagnostics.errors, diagnostics.warnings);
+        for item in [
+            "use ::node_sys::url::DomThing;",
+            "use ::node_sys::url::Url;",
+            "use ::node_sys::url::Url2;",
+            "use ::x_sys::foo_bar::v2::XmlThing;",
+            "use ::node_sys::url::ns::HtmlInner;",
+            "n: &HtmlInner,",
+            "u: &Url2,",
+            "v: &Url,",
+            "d: &DomThing,",
+            "x: &XmlThing,",
+            "i: &::geo::HtmlPoint,",
+            "j: &::geo::inner::DomPoint,",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    /// What `--export app` under `external` generates of `ir`.
+    fn consumer(ir: &str, external: &str) -> String {
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let options = GenerateOptions::new().roots(vec![crate::Root::Module("app".into())]);
+        let made = crate::generate_from_ir(ir, None, |map| map.add_mappings(external), &options);
+        made.expect("the IR generates").0
+    }
+
+    #[test]
+    fn a_mapped_modules_type_is_named_as_its_export_list_names_it() {
+        // The exported `URL` keeps the name from the local `Url`, and a
+        // namespace is the module of the name it is exported under.
+        let ir = "ir 1;\nmodule \"node:url\" {\n  class URL { go(): Url; }\n  interface Url { get x(): f64; }\n  namespace NS { class HTMLInner { go(); } }\n  namespace DOMNs { class A { go(); } }\n  namespace Loc { interface B { get x(): f64; } }\n  class C { b(): Loc.B; }\n  export { URL, NS as Geo, DOMNs, C };\n}\nmodule \"app\" { take(u: \"node:url\".URL, n: \"node:url\".NS.HTMLInner, a: \"node:url\".DOMNs.A, b: \"node:url\".Loc.B); export { take }; }";
+        let out = consumer(ir, "node:*=::node_sys::*");
+        for item in [
+            "use ::node_sys::url::Url;",
+            "use ::node_sys::url::geo::HtmlInner;",
+            "use ::node_sys::url::dom_ns::A;",
+            "use ::node_sys::url::loc::B;",
+            "pub fn take(u: &Url, n: &HtmlInner, a: &A, b: &B);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn stubs_a_namespace_mapping_names_are_numbered_as_its_bindings_number_them() {
+        let ir = "ir 1;\nnamespace Geo { class HTMLPoint {} class HtmlPoint {} }\nmodule \"x:geo\" { class HTMLPoint {} class HtmlPoint {} export { HTMLPoint, HtmlPoint }; }\nmodule \"app\" { take(a: Geo.HTMLPoint, b: Geo.HtmlPoint, c: \"x:geo\".HTMLPoint, d: \"x:geo\".HtmlPoint); export { take }; }";
+        let out = consumer(ir, "Geo.*=::geo::*,x:geo=::x_geo");
+        for item in [
+            "use ::x_geo::HtmlPoint2;",
+            "use ::x_geo::HtmlPoint;",
+            "pub fn take(a: &::geo::HtmlPoint2, b: &::geo::HtmlPoint, c: &HtmlPoint2, d: &HtmlPoint);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_mapped_modules_type_moved_aside_is_named_as_it_is_declared() {
+        // `Object_` is re-exported as `Object`; a prelude's name is not.
+        let ir = "ir 1;\nmodule \"node:url\" { class Option { go(); } class Object { go(); } class JSValue { go(); } export { Option, Object, JSValue }; }\nmodule \"app\" { take(o: \"node:url\".Option, ob: \"node:url\".Object, j: \"node:url\".JSValue); export { take }; }";
+        let out = consumer(ir, "node:*=::node_sys::*");
+        for item in [
+            "use ::node_sys::url::Option_;",
+            "use ::node_sys::url::Object as Object_;",
+            "use ::node_sys::url::JsValue_;",
+            "pub fn take(o: &Option_, ob: &Object_, j: &JsValue_);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_type_cased_as_a_name_of_wasm_bindgens_prelude_is_moved_aside() {
+        let ir = "ir 1;\nclass JSValue { go(): Any; }\nclass JSCast { go(); }\ntake(v: JSValue, c: JSCast): Any;";
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let (out, _) = crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
+        for item in [
+            "pub type JsValue_;",
+            "pub fn go(this: &JsValue_) -> JsValue;",
+            "pub type JsCast_;",
+            "pub fn take(v: &JsValue_, c: &JsCast_) -> JsValue;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
     fn an_external_type_is_named_bare_under_a_use() {
         let ir = "ir 1;\nclass Blob {}\nsend(b: Blob, a: ArrayBuffer, i: MapIterator);
             enum UriErr { @js(instance = URIError) URIError(Str); @fallback Error(Str); }
@@ -467,18 +634,19 @@ mod tests {
         let (out, diagnostics) =
             crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
         for item in [
-            "#[allow(dead_code)]\nuse ::js_sys::UriError as URIError;",
             "#[allow(dead_code)]\nuse ::web_sys::Blob;",
             "#[allow(dead_code)]\nuse JsValue as MapIterator;",
             "#[allow(dead_code)]\nuse JsValue as Nowhere;",
             "pub fn send(b: &Blob, a: &ArrayBuffer, i: &MapIterator);",
-            "pub fn try_decode() -> Result<String, URIError>;",
+            "pub fn try_decode() -> Result<String, UriError>;",
             "pub fn try_lose() -> Result<String, Nowhere>;",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
         assert!(
-            !out.contains("pub type Blob") && !out.contains("fn lost"),
+            !out.contains("pub type Blob")
+                && !out.contains("fn lost")
+                && !out.contains("UriError;"),
             "{out}"
         );
         let unresolved =
@@ -489,6 +657,33 @@ mod tests {
         );
         let skipped = "`lost`: no binding for `Missing`, which the IR doesn't declare; skipped";
         assert_eq!(diagnostics.warnings, [skipped]);
+    }
+
+    #[test]
+    fn an_external_type_is_used_under_its_name_cased_apart_from_a_declared_one() {
+        let ir = "ir 1;\nclass Url { go(); }\nclass URL {}\nclass DOMException {}\nclass Blob {}
+            namespace inner { class Blob { go(); } take(mine: Blob, theirs: .Blob); }
+            take(u: URL, v: Url, d: DOMException, b: Blob);\nclass Pkg {}\nclass PKG {}\nboth(x: Pkg, y: PKG);";
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let externals =
+            |map: &mut crate::externals::ExternalMap| map.add_mappings("Pkg=::a::Pkg,PKG=::b::Pkg");
+        let (out, diagnostics) =
+            crate::generate_from_ir(ir, None, externals, &GenerateOptions::new()).unwrap();
+        for item in [
+            "#[allow(dead_code)]\nuse ::web_sys::DomException;",
+            // A type the output declares keeps its name, in any module.
+            "#[allow(dead_code)]\nuse ::web_sys::Url as Url2;",
+            "#[allow(dead_code)]\nuse ::web_sys::Blob as Blob2;",
+            "pub fn take(u: &Url2, v: &Url, d: &DomException, b: &Blob2);",
+            "pub fn take(mine: &Blob, theirs: &Blob2);",
+            // As does the first of two paths to use it.
+            "#[allow(dead_code)]\nuse ::a::Pkg;",
+            "#[allow(dead_code)]\nuse ::b::Pkg as Pkg2;",
+            "pub fn both(x: &Pkg, y: &Pkg2);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert_eq!(diagnostics.warnings, [""; 0]);
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //! names, synthesized type and arm names, and overload renames.
 
 use ts_gen_abi::ir as abi;
+use ts_gen_abi::naming;
 
 /// Type-position words a declaration can't take as is (IR.md §2): the
 /// built-in names, plus `mut`, which prefixes `*mut T[]` and `mut T[]`.
@@ -48,32 +49,28 @@ pub(crate) fn stub_tparams(arity: usize) -> Vec<abi::TypeParam> {
         .collect()
 }
 
-/// `content-type` → `ContentType`, `2d` → `N2d`, `7` → `Seven`, `` →
+/// `s` as a part of a name that is made up, an identifier where it is
+/// the first: `content-type` → `ContentType`, `ELEMENT_NODE` →
+/// `ElementNode`, `URL` → `Url`, `2d` → `N2d`, `7` → `Seven`, `` →
 /// `Empty`.
 pub(crate) fn pascal(s: &str) -> String {
-    let mut out = String::new();
-    let mut upper = true;
-    for c in s.chars() {
-        if c.is_alphanumeric() {
-            if upper {
-                out.extend(c.to_uppercase());
-            } else {
-                out.push(c);
-            }
-            upper = false;
-        } else {
-            upper = true;
-        }
-    }
-    ts_gen_abi::naming::identifier(out)
+    naming::identifier(naming::pascal(s))
 }
 
-/// `GetText` → `getText`.
+/// `s` as the whole of a name that is made up: [`pascal`], but one word
+/// alone is kept as it is written (`BGRA`, `URL`).
+pub(crate) fn lone(s: &str) -> String {
+    naming::identifier(naming::lone(s))
+}
+
+/// `s` with its first word in lowercase, as a name's words read
+/// ([`naming::words`]): `GetText` → `getText`, `URLPattern` →
+/// `urlPattern`, `URL` → `url`.
 pub(crate) fn camel(s: &str) -> String {
-    let mut chars = s.chars();
-    match chars.next() {
-        Some(c) => c.to_lowercase().chain(chars).collect(),
-        None => String::new(),
+    let first = naming::words(s).first().copied().unwrap_or_default();
+    match s.strip_prefix(first) {
+        Some(rest) => first.to_lowercase() + rest,
+        None => s.to_string(),
     }
 }
 
@@ -82,6 +79,10 @@ pub(crate) fn camel(s: &str) -> String {
 pub(crate) fn value(js: &str) -> String {
     escape_member(&camel(&crate::util::naming::to_pascal_case(js)))
 }
+
+/// Whether `a` and `b` are one name to a generator, which reads a name's
+/// words: what a name that is made up is kept apart from another by.
+pub(crate) use naming::same;
 
 /// `name`, or `name2`, `name3`, … , the first that `taken` refuses.
 pub(crate) fn unique(name: &str, mut taken: impl FnMut(&str) -> bool) -> String {

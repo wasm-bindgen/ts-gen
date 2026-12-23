@@ -359,6 +359,14 @@ external fun unspan_UnspanOf(p0: Int, p1: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun levelOrNumber(): Int
 
+/** tw:js/global request(Method) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun request_Method(p0: Int)
+
+/** tw:js/global request(Method,Enc) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun request_Method_Enc(p0: Int, p1: Int)
+
 /** tw:unbox Level */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Level(p0: JsAny?): Int
@@ -446,6 +454,22 @@ external fun unbox_Shade(p0: JsAny?): Int
 /** tw:box Shade */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Shade(p0: Int): JsAny?
+
+/** tw:unbox Method */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Method(p0: JsAny?): Int
+
+/** tw:box Method */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Method(p0: Int): JsAny?
+
+/** tw:unbox Enc */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Enc(p0: JsAny?): Int
+
+/** tw:box Enc */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Enc(p0: Int): JsAny?
 
 /** tw:unbox More */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

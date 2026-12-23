@@ -1789,7 +1789,7 @@ declare function mixed<T, U>(z: T | U | string): void;");
     let (module, gctx) = crate::parse_source(src, None).unwrap();
     assert_eq!(
         lower(&module, &gctx).diagnostics,
-        ["`Mixed.Z`: the arm `T` of a union reads as `Any`"]
+        ["`mixed.z`: the arm `T` of a union reads as `Any`"]
     );
 }
 
@@ -6426,5 +6426,618 @@ declare module "m" {
             "    interface PartialBoxX {",
             "      get value(): X?;",
         ],
+    );
+}
+
+/// A name made of parts keeps the boundary of each word of each part: a
+/// part in capitals is its words in upper camel case, and a JS name with
+/// a lowercase letter is joined as it is written.
+#[test]
+fn a_made_up_name_keeps_the_boundaries_of_its_parts() {
+    let out = ir(r#"
+interface Node {
+  readonly ELEMENT_NODE: 1;
+  readonly MAX: 2 | 3;
+  innerHTML: "x" | number;
+  readonly code: "NOT_FOUND" | "BGRA" | "UTF-8" | "deflate-raw" | "";
+  bind(target: "TEXTURE_2D"): void;
+  bind(target: "MAX_COMBINED_UNIFORM_BLOCKS", index: number): void;
+}
+interface WebGL { readonly MAX: 1 | 2; }
+declare function load(from: URL | Blob | "NOT_FOUND"): void;
+type VideoPixelFormat = "BGRA" | "";
+"#);
+    assert_lines(
+        &out,
+        &[
+            "  get ELEMENT_NODE(): NodeElementNode;",
+            "enum NodeElementNode {",
+            "  get MAX(): NodeMax;",
+            "enum NodeMax {",
+            "  get innerHTML(): NodeInnerHTML;",
+            "  @js(\"NOT_FOUND\") NotFound;",
+            "  @js(\"BGRA\") BGRA;",
+            "  @js(\"UTF-8\") Utf8;",
+            "  @js(\"deflate-raw\") DeflateRaw;",
+            "  @js(\"\") Empty;",
+            "  bind(target: TargetTexture2d) throws;",
+            "  bind(target: TargetMaxCombinedUniformBlocks, index: f64) throws;",
+            "  @js(\"TEXTURE_2D\") Texture2d;",
+            "  get MAX(): WebGLMax;",
+            "enum WebGLMax {",
+            "  URL(URL);",
+            "enum VideoPixelFormat {",
+        ],
+    );
+    for hidden in ["ELEMENTNODE", "NOTFOUND", "UTF8", "GLMAX", "TEXTURE2D"] {
+        assert!(!out.contains(hidden), "`{hidden}` in\n{out}");
+    }
+}
+
+/// An owner is a part of the name made up for what it holds, and is
+/// spelled as one wherever the name is made: a JS name with a separator
+/// has its words joined, and a name made up before is as it is.
+#[test]
+fn an_owner_is_a_part_of_the_name_made_up_for_what_it_holds() {
+    let out = ir(r#"
+interface Ai_Cf_Model_Messages_1 {
+  messages: { role: string; content: { type: string }[] }[];
+  run(options: { seed: number }): { text: string };
+}
+type Ai_Cf_Model_Output = { response: string } | string;
+type Row = { id: string };
+type Ai_Cf_Model_Rows = { id: string }[];
+type Ai_Cf_Model_Of<T> = { value: T; kind: "a" | "b" };
+type Ai_Cf_Model_Op = "eq" | "ne";
+type Ai_Cf_Model_Each<T> = { [K in keyof T]: T[K] | null };
+interface Ai_Cf_Model_Use {
+  each: Ai_Cf_Model_Each<Row>;
+  of: Partial<Ai_Cf_Model_Of<string>>;
+  by: { [Op in Ai_Cf_Model_Op]?: string } | { is: string };
+  kind: Ai_Cf_Model_Of<number>["kind"];
+}
+"#);
+    assert_lines(
+        &out,
+        &[
+            "interface Ai_Cf_Model_Messages_1 {",
+            "  get messages(): arr<AiCfModelMessages1Messages>;",
+            "interface AiCfModelMessages1Messages {",
+            "  get content(): arr<AiCfModelMessages1MessagesContent>;",
+            "interface AiCfModelMessages1MessagesContent {",
+            "  run(options: AiCfModelMessages1Options): AiCfModelMessages1RunReturn throws;",
+            "interface AiCfModelOutputObject {",
+            "  get of(): PartialAiCfModelOfString;",
+            "interface AiCfModelOpMap {",
+            "  get each(): AiCfModelEachRow;",
+            "interface AiCfModelRowsItem {",
+            "enum AiCfModelUseKind {",
+        ],
+    );
+    // The names of the source alone hold a separator.
+    let separated: Vec<&str> = out
+        .lines()
+        .filter_map(|l| {
+            ["interface ", "enum ", "type "]
+                .iter()
+                .find_map(|kind| l.strip_prefix(kind))
+        })
+        .filter_map(|rest| rest.split([' ', '<']).next())
+        .filter(|name| name.contains('_'))
+        .collect();
+    assert_eq!(
+        separated,
+        [
+            "Ai_Cf_Model_Messages_1",
+            "Ai_Cf_Model_Of",
+            "Ai_Cf_Model_Op",
+            "Ai_Cf_Model_Use",
+            "Ai_Cf_Model_Output",
+            "Ai_Cf_Model_Rows",
+        ],
+        "{out}"
+    );
+}
+
+/// A name made up for an owner with a separator is the name of a
+/// declaration, or one made up for another owner, once its words are
+/// joined. The declaration keeps its name, and of two made up, of other
+/// members, the later is numbered.
+#[test]
+fn a_made_up_name_of_a_respelled_owner_takes_no_name_there_is() {
+    let out = ir(r#"
+interface Ai_Cf_X {
+  messages: { a: string };
+  run(options: { seed: number }): { text: string };
+  content: string | { text: string };
+  kind: string | number;
+  list: { id: string }[];
+}
+interface AiCfXMessages { real: string }
+interface AiCfXOptions { real: string }
+interface AiCfXRunReturn { real: string }
+interface AiCfXContent { real: string }
+interface AiCfXKind { real: string }
+type AiCfXList = { real: string };
+
+interface Ai_Cf_Y {
+  messages: { a: string };
+  run(options: { seed: number }): void;
+  content: string | { text: string };
+}
+interface AiCfY {
+  messages: { b: number };
+  run(options: { other: number }): void;
+  content: number | { text: number };
+}
+type Ai_Cf_W = { a: string }[];
+type AiCfW = { b: string }[];
+
+interface Ai_Cf_Z { messages: { a: string } }
+interface AiCfZ { messages: { a: string } }
+"#);
+    assert_lines(
+        &out,
+        &[
+            // Beside the declarations of its names.
+            "  get messages(): AiCfXMessages2;",
+            "  run(options: AiCfXRunOptions): AiCfXRunReturn2 throws;",
+            "  get content(): AiCfXContentKind;",
+            "  AiCfXContentObject(AiCfXContentObject);",
+            "  get kind(): StrOrF64;",
+            "  get list(): arr<AiCfXListItem>;",
+            // Beside the names made up for another owner.
+            "  get messages(): AiCfYMessages;",
+            "  get messages(): AiCfYMessages2;",
+            "  run(options: AiCfYOptions) throws;",
+            "  run(options: AiCfYRunOptions) throws;",
+            "  AiCfYContent(AiCfYContent);",
+            "  AiCfYContentObject(AiCfYContentObject);",
+            "type Ai_Cf_W = arr<AiCfWItem>;",
+            "type AiCfW = arr<AiCfWItem2>;",
+        ],
+    );
+    for declared in [
+        "AiCfXMessages",
+        "AiCfXOptions",
+        "AiCfXRunReturn",
+        "AiCfXContent",
+        "AiCfXKind",
+        "AiCfXList",
+    ] {
+        let line = format!("interface {declared} {{");
+        assert_eq!(out.matches(&line).count(), 1, "{declared} in\n{out}");
+        assert!(
+            out.contains(&format!("{line}\n  @js(object = {{ real = real }})")),
+            "{declared} in\n{out}"
+        );
+    }
+    // The same members under one name are one dictionary, as of one owner.
+    assert_eq!(out.matches("  get messages(): AiCfZMessages;").count(), 2);
+    assert_eq!(out.matches("interface AiCfZMessages").count(), 1);
+}
+
+/// The arms of one enum are kept apart by their words, which is all a
+/// generator that recases them reads: `GET` and `Get` are one arm to it.
+/// The first of its words keeps its name and a later one its spelling,
+/// before the next number that no arm's words have. An arm of a number is
+/// that number.
+#[test]
+fn the_arms_of_an_enum_are_kept_apart_by_their_words() {
+    let out = ir(r#"
+type Method = "GET" | "get" | "Get" | "g-e-t";
+type Enc = "utf8" | "UTF8" | "utf-8" | "UTF-8";
+type Before = "get2" | "GET" | "get";
+type After = "GET" | "get" | "get2";
+declare enum Verb { GET = "GET", get = "get", Get = "Get" }
+declare class URL {}
+declare class Url {}
+interface Req {
+  method: "GET" | "get" | string;
+  status: 404 | "404" | -1 | 1 | "-1" | "one";
+  target: URL | Url | "url";
+  pick(of: Exclude<"GET" | "get" | "Get" | "x", "x">): void;
+}
+"#);
+    let arms = |name: &str| -> Vec<String> {
+        let arm = |l: String| l.rsplit(' ').next().unwrap().to_string();
+        enum_arms(&out, name).into_iter().map(arm).collect()
+    };
+    assert_eq!(arms("Method"), ["GET;", "Get2;", "Get3;", "GET4;"]);
+    assert_eq!(arms("Enc"), ["Utf8;", "UTF82;", "Utf83;", "Utf84;"]);
+    assert_eq!(arms("Before"), ["Get2;", "GET;", "Get3;"]);
+    assert_eq!(arms("After"), ["GET;", "Get2;", "Get22;"]);
+    assert_eq!(arms("Verb"), ["GET;", "Get2;", "Get3;"]);
+    assert_eq!(arms("ReqMethod"), ["GET;", "Get2;", "Other(Str);"]);
+    assert_eq!(
+        arms("ReqStatus"),
+        ["404;", "N404;", "-1;", "1;", "One;", "One2;"]
+    );
+    assert_eq!(arms("ReqTarget"), ["URL(URL);", "Url2(Url);", "Url3;"]);
+    assert_eq!(arms("ReqOf"), ["GET;", "Get2;", "Get3;"]);
+    // Each still binds the literal it is written as.
+    assert_lines(
+        &out,
+        &[
+            "  @js(\"GET\") GET;",
+            "  @js(\"get\") Get2;",
+            "  @js(\"Get\") Get3;",
+            "  @js(\"g-e-t\") GET4;",
+        ],
+    );
+}
+
+/// The arms of an error enum are kept apart by their words too, and from
+/// the `Error` one may end with.
+#[test]
+fn the_arms_of_an_error_enum_are_kept_apart_by_their_words() {
+    let out = ir(r#"
+declare class HTTPError {}
+declare class HttpError {}
+declare class ERROR {}
+/** @throws {HTTPError | HttpError | ERROR} */
+declare function f(): void;
+"#);
+    let arms: Vec<String> = enum_arms(&out, "HttpOrHttpOrErrorErr")
+        .into_iter()
+        .map(|l| l.rsplit(' ').next().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        arms,
+        ["HTTPError(Str);", "HttpError2(Str);", "ERROR2(Str);"]
+    );
+}
+
+/// A name made up is no declaration's by its words: beside an `interface
+/// CfTLSClientAuth` the enum of `Cf`'s `tlsClientAuth` is a `Kind`, and
+/// what has no other name is numbered. The declaration keeps its name.
+#[test]
+fn a_made_up_name_is_no_declarations_by_its_words() {
+    let out = ir(r#"
+declare class A {}
+declare class B {}
+interface Cf { tlsClientAuth: A | B }
+interface CfTLSClientAuth { real: string }
+interface Req {
+  tlsOptions: { a: string };
+  run(options: { seed: number }): { out: string };
+}
+interface ReqTLSOptions { real: string }
+interface ReqOPTIONS { real: string }
+interface ReqRunRETURN { real: string }
+interface D { a: A }
+declare function partial(d: Partial<D>): void;
+interface PARTIALD { real: string }
+/** @throws {TypeError} */
+declare function f(): void;
+interface TYPE_ERR { real: string }
+type List = { item: string }[];
+interface LISTITEM { real: string }
+interface Map2 { a: A; b: B }
+declare function look<K extends keyof Map2>(k: K): Map2[K];
+interface MAP2KIND { real: string }
+declare function pick<T extends "a" | "b" = "a" | "b">(of: T): void;
+interface AORB { real: string }
+"#);
+    assert_lines(
+        &out,
+        &[
+            "  get tlsClientAuth(): CfTlsClientAuthKind;",
+            "enum CfTlsClientAuthKind {",
+            "  get tlsOptions(): ReqTlsOptions2;",
+            "interface ReqTlsOptions2 {",
+            "  run(options: ReqRunOptions): ReqRunReturn2 throws;",
+            "interface ReqRunOptions {",
+            "interface ReqRunReturn2 {",
+            "partial(d: PartialD2) throws;",
+            "interface PartialD2 {",
+            "f() throws TypeErr2;",
+            "enum TypeErr2 {",
+            "type List = arr<ListItem2>;",
+            "interface ListItem2 {",
+            "look<K in keyof Map2>(k: K): Map2[K] = Map2Kind2 throws;",
+            "enum Map2Kind2 {",
+        ],
+    );
+    for declared in [
+        "CfTLSClientAuth",
+        "ReqTLSOptions",
+        "ReqOPTIONS",
+        "ReqRunRETURN",
+        "PARTIALD",
+        "TYPE_ERR",
+        "LISTITEM",
+        "MAP2KIND",
+        "AORB",
+    ] {
+        let line = format!("interface {declared} {{\n  @js(object = {{ real = real }})");
+        assert_eq!(out.matches(&line).count(), 1, "{declared} in\n{out}");
+    }
+    // Nothing else has a name of those words.
+    let names: Vec<&str> = out
+        .lines()
+        .filter_map(|l| l.strip_prefix("interface ").or(l.strip_prefix("enum ")))
+        .filter_map(|l| l.split([' ', '<']).next())
+        .collect();
+    let mut used = ts_gen_abi::naming::Used::default();
+    for name in &names {
+        assert!(
+            used.claim(name),
+            "`{name}` is another's by its words in\n{out}"
+        );
+    }
+}
+
+/// A name that binds JS is as the source writes it, beside another of
+/// its words too: two declarations, and two members, are a generator's to
+/// tell apart.
+#[test]
+fn declarations_of_the_same_words_keep_their_names() {
+    let out = ir(r#"
+declare class URL { toJSON(): string; toJson(): string; }
+declare class Url {}
+interface HTMLThing { innerHTML: string; innerHtml: string }
+interface HtmlThing { real: string }
+type TLSAuth = "on" | "off";
+type TlsAuth = URL | Url;
+declare enum HTTPVerb { GET = 1, Get = 2 }
+declare enum HttpVerb { A = "a" }
+declare namespace NS { class X {} }
+declare namespace Ns { class X {} }
+declare function getURL(u: URL, U: Url): void;
+declare function getUrl(): void;
+"#);
+    assert_lines(
+        &out,
+        &[
+            "class URL {",
+            "  toJSON(): str throws;",
+            "  toJson(): str throws;",
+            "class Url {}",
+            "interface HTMLThing {",
+            "  get innerHTML(): str;",
+            "  get innerHtml(): str;",
+            "interface HtmlThing {",
+            "enum TLSAuth {",
+            "enum TlsAuth {",
+            "enum HTTPVerb: i32 {",
+            "  GET = 1;",
+            "  Get = 2;",
+            "enum HttpVerb {",
+            "namespace NS {",
+            "namespace Ns {",
+            "getURL(u: URL, U: Url) throws;",
+            "getUrl() throws;",
+        ],
+    );
+}
+
+/// Two names made up that are one by their words are kept apart: uses
+/// of one owner that ask for it with the same arms are one enum, with
+/// other arms none has it, and a later dictionary is numbered.
+#[test]
+fn made_up_names_of_the_same_words_are_kept_apart() {
+    let out = ir(r#"
+declare class A {}
+declare class B {}
+interface Two { innerHTML: A | B; innerHtml: A | string }
+interface Same { innerHTML: A | B; innerHtml: A | B }
+interface Hoist { innerHTML: { a: string }; innerHtml: { b: string } }
+declare function f(x: "inner-html" | A, y: "innerHTML" | A): void;
+"#);
+    assert_lines(
+        &out,
+        &[
+            "  get innerHTML(): AOrB;",
+            "  get innerHtml(): AOrStr;",
+            "  get innerHTML(): SameInnerHTML;",
+            "  get innerHtml(): SameInnerHTML;",
+            "  get innerHTML(): HoistInnerHTML;",
+            "  get innerHtml(): HoistInnerHtml2;",
+            "f(x: FX, y: FY) throws;",
+        ],
+    );
+    assert_eq!(out.matches("enum SameInner").count(), 1, "{out}");
+    let names: Vec<&str> = out
+        .lines()
+        .filter_map(|l| l.strip_prefix("interface ").or(l.strip_prefix("enum ")))
+        .filter_map(|l| l.split([' ', '<']).next())
+        .collect();
+    let mut used = ts_gen_abi::naming::Used::default();
+    for name in &names {
+        assert!(
+            used.claim(name),
+            "`{name}` is another's by its words in\n{out}"
+        );
+    }
+}
+
+/// A lib's names are declarations' to a name made up, by their words as
+/// by their spelling.
+#[test]
+fn a_made_up_name_is_no_lib_names_by_its_words() {
+    let opts = Options {
+        with: vec![ts_gen_abi::text::parse(crate::STD_IR).unwrap()],
+        ..Options::default()
+    };
+    let out = ir_with(
+        r#"
+declare class A {}
+declare class B {}
+interface Dat { aView: A | B }
+interface Reg { EXP: A | string }
+"#,
+        &opts,
+    );
+    assert_lines(
+        &out,
+        &[
+            // `DataView` and `RegExp` are the lib's.
+            "  get aView(): DatAViewKind;",
+            "  get EXP(): RegExpKind;",
+        ],
+    );
+}
+
+/// A value renamed beside a type of its name, and a parameter made up,
+/// are no other value's or parameter's by their words.
+#[test]
+fn a_made_up_value_is_no_other_values_by_its_words() {
+    let out = ir(r#"
+declare class URL {}
+declare const URL: URL;
+declare const Url: number;
+interface Headers { "x-b3": string; xB3: string; X_B3: number }
+"#);
+    assert_lines(
+        &out,
+        &[
+            "@js(name = \"URL\")",
+            "get url2(): URL;",
+            "get Url(): f64;",
+            "  @js(object = { \"x-b3\" = xb32, xB3 = xB3, X_B3 = X_B3 })",
+            "  new(xb32: str, xB3: str, X_B3: f64);",
+        ],
+    );
+}
+
+/// A warning names what the source wrote, a member or a parameter as it
+/// is spelled, and not the part of a made-up name it is.
+#[test]
+fn a_warning_names_a_member_as_the_source_writes_it() {
+    let (module, gctx) = crate::parse_source(
+        r#"
+declare class URL {}
+interface Scope {
+  URL: typeof URL;
+  innerHTML: typeof URL;
+  get_it(MY_PARAM: typeof URL): typeof URL;
+}
+interface Box<T> {
+  URL: T | string;
+  fetch_it(MY_PARAM: T | number): T | boolean;
+}
+declare function top_fn<T>(MY_PARAM: T | number, other: typeof URL): T | boolean;
+declare const MY_CONST: typeof URL;
+type MY_ALIAS = { a: typeof URL };
+"#,
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let at: Vec<&str> = lowered
+        .diagnostics
+        .iter()
+        .filter_map(|d| d.split('`').nth(1))
+        .collect();
+    assert_eq!(
+        at,
+        [
+            "Scope.URL",
+            "Scope.innerHTML",
+            "Scope.get_it",
+            "Scope.get_it.MY_PARAM",
+            "top_fn.other",
+            "MY_CONST",
+            "MY_ALIAS.a",
+            "Box.URL",
+            "Box.fetch_it.MY_PARAM",
+            "Box.fetch_it",
+            "top_fn.MY_PARAM",
+            "top_fn",
+        ],
+        "{:#?}",
+        lowered.diagnostics
+    );
+}
+
+/// A warning at a parameter names the callable it is one of, a function
+/// or `Owner.method`, and then the parameter: its own name alone is of
+/// nothing the source declares. Both passes that warn of one say so, the
+/// lowering of its type (`typeof URL`) and the naming of its union's
+/// enum (`T | number`).
+#[test]
+fn a_warning_at_a_parameter_names_its_callable() {
+    let (module, gctx) = crate::parse_source(
+        r#"
+declare class URL {}
+declare function walk(node: typeof URL, ...rest: (typeof URL)[]): void;
+declare function node(node: typeof URL): void;
+declare function put<T>(put: T | number): void;
+interface Tree {
+  walk(node: typeof URL, ...rest: (typeof URL)[]): void;
+  Tree(node: typeof URL): void;
+}
+declare class Graph {
+  constructor(node: typeof URL);
+  static of(node: typeof URL): void;
+}
+interface Box<T> {
+  put(node: T | number): void;
+  Box(node: T | string): void;
+}
+"#,
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let mut at: Vec<&str> = lowered
+        .diagnostics
+        .iter()
+        .filter_map(|d| d.split('`').nth(1))
+        .collect();
+    at.sort_unstable();
+    at.dedup();
+    assert_eq!(
+        at,
+        [
+            "Box.Box.node",
+            "Box.put.node",
+            "Graph.new.node",
+            "Graph.of.node",
+            "Tree.Tree.node",
+            "Tree.walk.node",
+            "Tree.walk.rest",
+            "node.node",
+            "put.put",
+            "walk.node",
+            "walk.rest",
+        ],
+        "{:#?}",
+        lowered.diagnostics
+    );
+}
+
+/// A warning at a type parameter, of its bound or its default, names
+/// what declares it the same way: a type, a function or `Owner.method`.
+#[test]
+fn a_warning_at_a_type_parameter_names_what_declares_it() {
+    let (module, gctx) = crate::parse_source(
+        r#"
+declare class URL {}
+declare function pick<T = typeof URL>(): void;
+interface Tree<T = typeof URL> {
+  walk<T = typeof URL>(): void;
+}
+declare class Graph<T = typeof URL> {
+  static of<T = typeof URL>(): void;
+}
+"#,
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let mut at: Vec<&str> = lowered
+        .diagnostics
+        .iter()
+        .filter_map(|d| d.split('`').nth(1))
+        .collect();
+    at.sort_unstable();
+    at.dedup();
+    assert_eq!(
+        at,
+        ["Graph.T", "Graph.of.T", "Tree.T", "Tree.walk.T", "pick.T"],
+        "{:#?}",
+        lowered.diagnostics
     );
 }

@@ -406,3 +406,240 @@ fn a_buffer_names_itself() {
         ["put", "putWithBuffer", "putWithView"]
     );
 }
+
+/// A part's words are each in upper camel case, so the boundary between
+/// two is there to read wherever the part is joined.
+#[test]
+fn a_parts_words_keep_their_boundaries() {
+    let cases = [
+        ("ELEMENT_NODE", "ElementNode"),
+        ("MAX_COMBINED_UNIFORM_BLOCKS", "MaxCombinedUniformBlocks"),
+        ("TEXTURE_2D", "Texture2d"),
+        ("MAX", "Max"),
+        ("BGRA", "Bgra"),
+        ("URL", "Url"),
+        ("I420A", "I420a"),
+        ("UTF-8", "Utf8"),
+        ("x-UA-compatible", "XUaCompatible"),
+        ("text/plain", "TextPlain"),
+        // A word with a lowercase letter is a JS name's, kept.
+        ("HTMLElement", "HTMLElement"),
+        ("URLSearchParams", "URLSearchParams"),
+        ("getText", "GetText"),
+        ("innerHTML", "InnerHTML"),
+        ("f64", "F64"),
+        ("X", "X"),
+    ];
+    for (part, want) in cases {
+        assert_eq!(naming::pascal(part), want, "for {part}");
+        assert_eq!(naming::pascal(want), want, "for {want}, again");
+    }
+}
+
+/// One word alone hides no boundary, so it is kept as written.
+#[test]
+fn a_word_alone_is_kept() {
+    let cases = [
+        ("BGRA", "BGRA"),
+        ("URL", "URL"),
+        ("I420A", "I420A"),
+        ("bgra", "Bgra"),
+        ("HTMLElement", "HTMLElement"),
+        ("NOT_FOUND", "NotFound"),
+        ("UTF-8", "Utf8"),
+        ("x-UA-compatible", "XUaCompatible"),
+        ("deflate-raw", "DeflateRaw"),
+        ("", ""),
+    ];
+    for (name, want) in cases {
+        assert_eq!(naming::lone(name), want, "for {name}");
+    }
+}
+
+/// A constant an overload hides is a part of its name.
+#[test]
+fn a_hidden_constant_is_a_part() {
+    assert_eq!(
+        names(
+            "get",
+            &[
+                "x = \"TEXTURE_2D\"",
+                "x = \"MAX\"",
+                "x = \"UTF-8\"",
+                "x: URL",
+                "x: HTMLElement"
+            ]
+        ),
+        [
+            "getTexture2d",
+            "getMax",
+            "getUtf8",
+            "getWithUrl",
+            "getWithHTMLElement"
+        ]
+    );
+}
+
+/// A name's words read as `heck` splits them, which the Rust generator
+/// recases with.
+#[test]
+fn a_names_words() {
+    let cases: [(&str, &[&str]); 14] = [
+        ("fooBar", &["foo", "Bar"]),
+        ("XMLHttpRequest", &["XML", "Http", "Request"]),
+        ("NodeElementNode", &["Node", "Element", "Node"]),
+        ("WebGLMax", &["Web", "GL", "Max"]),
+        (
+            "WebGL2RenderingContext",
+            &["Web", "GL2", "Rendering", "Context"],
+        ),
+        ("x1Y", &["x1", "Y"]),
+        ("X1Y", &["X1Y"]),
+        ("Float32Array", &["Float32", "Array"]),
+        ("Texture2d", &["Texture2d"]),
+        ("N2d", &["N2d"]),
+        ("WEBGL_draw_buffers", &["WEBGL", "draw", "buffers"]),
+        ("deflate-raw", &["deflate", "raw"]),
+        ("URL", &["URL"]),
+        ("", &[]),
+    ];
+    for (name, want) in cases {
+        assert_eq!(naming::words(name), want, "for {name}");
+    }
+}
+
+/// The boundary between two parts is one their name's words have, but
+/// for those no name can show (IR.md §4): before a word that starts with
+/// a digit, and after one that ends in a capital before a word whose
+/// first letter no lowercase letter follows.
+#[test]
+fn joined_parts_keep_their_boundary() {
+    let owners = ["Node", "WebGL", "WebGL2", "URL", "EXT_sRGB", "getX"];
+    let parts = [
+        "ELEMENT_NODE",
+        "MAX",
+        "MAX_COMBINED_UNIFORM_BLOCKS",
+        "RGB5_A1",
+        "UTF-8",
+        "deflate-raw",
+        "innerHTML",
+        "kind",
+    ];
+    for owner in owners {
+        for part in parts {
+            let (a, b) = (naming::pascal(owner), naming::pascal(part));
+            let name = format!("{a}{b}");
+            let mut want = naming::words(&a);
+            want.extend(naming::words(&b));
+            assert_eq!(naming::words(&name), want, "for {owner} and {part}");
+        }
+    }
+    let name = |a: &str, b: &str| naming::pascal(a) + &naming::pascal(b);
+    assert_eq!(
+        naming::words(&name("Node", "x-UA-compatible")),
+        ["Node", "X", "Ua", "Compatible"]
+    );
+    assert_eq!(
+        naming::words(&name("WebGL", "x-UA-compatible")),
+        ["Web", "GLX", "Ua", "Compatible"]
+    );
+    assert_eq!(
+        naming::words(&name("Node", "TEXTURE_2D")),
+        ["Node", "Texture2d"]
+    );
+    let lost: [(&[&str], &str, &[&str]); 12] = [
+        // A word that starts with a digit, or a letter of no case.
+        (&["is-2d"], "Is2d", &["Is2d"]),
+        (&["Node", "日本"], "Node日本", &["Node日本"]),
+        (&["日本", "Node"], "日本Node", &["日本Node"]),
+        // After a capital: a word of one letter, one that starts with two
+        // capitals, and one that starts with a letter and a digit.
+        (&["WebGL", "x"], "WebGLX", &["Web", "GLX"]),
+        (&["WebGL2", "x"], "WebGL2X", &["Web", "GL2X"]),
+        (&["a-b-c"], "ABC", &["ABC"]),
+        (
+            &["WebGL", "CSSRule"],
+            "WebGLCSSRule",
+            &["Web", "GLCSS", "Rule"],
+        ),
+        (&["X-B3-TraceId"], "XB3TraceId", &["XB3", "Trace", "Id"]),
+        // A first word of one lowercase letter is one of these as a capital.
+        (&["sRGB"], "SRGB", &["SRGB"]),
+        (&["WebGL", "sRGB"], "WebGLSRGB", &["Web", "GLSRGB"]),
+        (&["iOS"], "IOS", &["IOS"]),
+        // But for one before a capital that a lowercase letter follows.
+        (&["eTag"], "ETag", &["E", "Tag"]),
+    ];
+    for (parts, want, words) in lost {
+        let name: String = parts.iter().map(|p| naming::pascal(p)).collect();
+        assert_eq!(name, want, "for {parts:?}");
+        assert_eq!(naming::words(&name), words, "for {name}");
+    }
+}
+
+/// A name's key is what every recasing of it keeps, its words in
+/// lowercase and joined, so names of one key are one name to a generator.
+/// A number's arm is its number, which nothing recases.
+#[test]
+fn a_names_key_is_its_words_in_lowercase() {
+    let alike: [&[&str]; 6] = [
+        &["GET", "Get", "get", "G_E_T"],
+        &["Utf8", "UTF8", "utf-8", "UTF_8"],
+        &["innerHTML", "InnerHtml", "inner_html", "INNER_HTML"],
+        &["TLSClientAuth", "TlsClientAuth", "tlsClientAuth"],
+        &["Get2", "Get_2", "GET2"],
+        &["DatAView", "DataView"],
+    ];
+    for names in alike {
+        for name in names {
+            assert!(naming::same(names[0], name), "{} and {name}", names[0]);
+            let words = naming::words(name).concat().to_lowercase();
+            assert_eq!(naming::key(name), words, "for {name}");
+        }
+    }
+    for (a, b) in [("Get", "Get2"), ("Url", "Uri"), ("N404", "404")] {
+        assert!(!naming::same(a, b), "{a} and {b}");
+    }
+    for (a, b) in [("-1", "1"), ("0.5", "5"), ("0.5", "05"), ("1", "1.5")] {
+        assert_eq!(naming::key(a), a);
+        assert!(!naming::same(a, b), "{a} and {b}");
+    }
+}
+
+/// The names of one scope are kept apart by their keys: the first keeps
+/// its name, and a later one of its key takes the next number that is
+/// free, by its key too.
+#[test]
+fn names_of_one_key_are_numbered() {
+    let declare = |names: &[&str]| -> Vec<String> {
+        let mut used = naming::Used::default();
+        names.iter().map(|n| used.declare(n)).collect()
+    };
+    assert_eq!(
+        declare(&["GET", "Get", "Get", "GET"]),
+        ["GET", "Get2", "Get3", "GET4"]
+    );
+    assert_eq!(
+        declare(&["Utf8", "UTF8", "Utf8", "Utf8"]),
+        ["Utf8", "UTF82", "Utf83", "Utf84"]
+    );
+    assert_eq!(declare(&["GET", "Get", "Get2"]), ["GET", "Get2", "Get22"]);
+    assert_eq!(declare(&["Get2", "GET", "Get"]), ["Get2", "GET", "Get3"]);
+    assert_eq!(
+        declare(&["404", "N404", "-1", "1"]),
+        ["404", "N404", "-1", "1"]
+    );
+    let mut used: naming::Used = ["URL", "Blob"].into_iter().collect();
+    assert!(used.contains("Url") && !used.claim("url") && used.claim("Uri"));
+    used.release("URL");
+    assert!(!used.contains("Url") && used.contains("Blob"));
+}
+
+/// An overload's rename is kept apart from its siblings' by its words.
+#[test]
+fn variants_of_one_key_are_numbered() {
+    assert_eq!(
+        names("get", &["x: str", "x: innerHTML", "x: InnerHtml"]),
+        ["get", "getWithInnerHTML", "getWithXInnerHtml"]
+    );
+}

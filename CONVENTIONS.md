@@ -431,9 +431,9 @@ copy (`_with_<param>_slice`). For `writeBuffer(offset: number, data:
 Uint8Array | number[])` hinted `view`:
 
 ```rs
-pub fn write_buffer(this: &GPUQueue, offset: f64, data: &Uint8Array);
-pub fn write_buffer_with_slice(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "copy")] data: &[u8]);
-pub fn write_buffer_with_data_slice(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]);
+pub fn write_buffer(this: &GpuQueue, offset: f64, data: &Uint8Array);
+pub fn write_buffer_with_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "copy")] data: &[u8]);
+pub fn write_buffer_with_data_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]);
 ```
 
 `view` is the author asserting, as a fact about the host API, that the
@@ -714,7 +714,7 @@ and `@js(setter, name = "classList") setClassList(value: str);` are
 
 ```rust
 #[wasm_bindgen(method, getter, js_name = "classList")]
-pub fn class_list(this: &Element) -> DOMTokenList;
+pub fn class_list(this: &Element) -> DomTokenList;
 #[wasm_bindgen(method, setter, js_name = "classList")]
 pub fn set_class_list(this: &Element, val: &str);
 ```
@@ -724,13 +724,92 @@ getter is, and a top-level setter method binds nothing.
 
 ## Naming conversion
 
-* JS `camelCase` / `PascalCase` identifiers → Rust `snake_case` for fns,
-  `PascalCase` for types.
-* A declaration's Rust name comes from its IR name, and `@js(name = …)`
-  binds the JS name: `@js(name = "Queue") class Q` is
-  `#[wasm_bindgen(js_name = "Queue")] pub type Q;`, its members bound with
-  `js_class = "Queue"`. A type its module exports under its JS name keeps
-  that name, and a namespace is named by its JS name.
+* The IR names everything in JS style: a name that binds JS is the JS
+  name, and one the producer makes is spelled the same way
+  ([IR.md](IR.md)). A Rust identifier is such a name, or one made from
+  such names, cased by the kind of thing it names, as `web-sys` cases
+  it, and no identifier is cased any other way. The name's words are
+  set apart first: `HTML` ends a word (`HTML` → `HTML_`), and `1D`,
+  `2D` and `3D` are words of their own (`2D` → `_2d`) unless a
+  lowercase letter follows, where the `D` starts the next word:
+  `D1Database` is `D1` and `Database`, not `D` and `1D`. Then:
+  * a type (class, interface, dictionary, enum, alias, type parameter,
+    associated type) is the `UpperCamelCase` of that, as heck's
+    `to_upper_camel_case`: a run of capitals is one word, and
+    underscores are dropped;
+  * an arm of an enum is cased as a type is, so a string enum's
+    `BGRA` is `Bgra`, while `NoReferrer` and `Empty` are as the IR has
+    them. An arm of a number literal is the number
+    ([Variants](#variants));
+  * a value (method, getter, setter, function, static, constant,
+    parameter, namespace) is its `snake_case`, as heck's
+    `to_snake_case`. A digit followed by letters is no word boundary.
+
+  | JS name                    | Rust type                  |
+  | -------------------------- | -------------------------- |
+  | `URL`                      | `Url`                      |
+  | `DOMException`             | `DomException`             |
+  | `XMLHttpRequest`           | `XmlHttpRequest`           |
+  | `HTMLHRElement`            | `HtmlHrElement`            |
+  | `SVGGElement`              | `SvggElement`              |
+  | `WebGL2RenderingContext`   | `WebGl2RenderingContext`   |
+  | `CanvasRenderingContext2D` | `CanvasRenderingContext2d` |
+  | `WEBGL_draw_buffers`       | `WebglDrawBuffers`         |
+  | `D1Database`               | `D1Database`               |
+  | `Element`                  | `Element`                  |
+
+  | IR arm       | Rust variant |
+  | ------------ | ------------ |
+  | `BGRA`       | `Bgra`       |
+  | `N1D`        | `N1d`        |
+  | `NoReferrer` | `NoReferrer` |
+  | `Empty`      | `Empty`      |
+  | `404`        | `_404`       |
+
+  | JS member               | Rust fn                    |
+  | ----------------------- | -------------------------- |
+  | `scale3d`               | `scale3d`                  |
+  | `uniform1f`             | `uniform1f`                |
+  | `uniformMatrix2x3fv`    | `uniform_matrix2x3fv`      |
+  | `texImage2D`            | `tex_image_2d`             |
+  | `is2D`                  | `is_2d`                    |
+  | `maxTextureDimension2D` | `max_texture_dimension_2d` |
+  | `getS3Data`             | `get_s3_data`              |
+  | `getElementById`        | `get_element_by_id`        |
+
+  This is the one rule, for every input. An `--external` mapping is
+  still keyed by the JS name, and the path a mapping of a module or a
+  namespace gives a type ends in its Rust name
+  ([External type mapping](#external-type-mapping-and-web-platform-defaults)).
+* The name cased is the declaration's IR name, and `js_name` binds the
+  JS name wherever the Rust identifier isn't it: `class DOMTokenList` is
+  `#[wasm_bindgen(js_name = "DOMTokenList")] pub type DomTokenList;`,
+  its constructors and statics bound with `js_class = "DOMTokenList"`.
+  An interface takes no `js_name`, as it binds no JS class to be an
+  instance of, and its constructor and statics are bound with `js_class`
+  as a class's are.
+  `@js(name = …)` binds another JS name: `@js(name = "Queue") class Q` is
+  `#[wasm_bindgen(js_name = "Queue")] pub type Q;`. A type its module
+  exports under its JS name is named by that, and a namespace is named by
+  its JS name.
+* A name made from a type's name is made from its Rust name: the builder
+  of `DOMTokenList` is `DomTokenListBuilder`, a variant holding it is
+  `DomTokenList(DomTokenList)`, the module of an event map's keys is the
+  map's Rust name in snake case, and an external type is used under its
+  JS name cased (`use ::web_sys::DomException;`).
+* Types of one Rust module whose names case alike are numbered. The
+  one spelled as the Rust name keeps it, and then the first declared:
+  beside `Url`, `URL` is `Url2`, bound with `js_name = "URL"`, in either
+  order, and `URL` and `url` alone are `Url` and `Url2`. Every type the
+  IR declares there counts, in the output (`--export`) or not, so what
+  is exported renames no type. A type a module exports claims before
+  one it doesn't. The `use` of an external type is
+  numbered the same way where a type the output declares, or the `use`
+  of another path, has its name. Arms of one enum that case alike are
+  numbered too, the first declared keeping the name: `BGRA` is `Bgra`
+  and a `Bgra` after it `Bgra2`. So are type parameters in scope
+  together, a class's and its member's: `<T, _T>` is `<T, T2>`, and a
+  parameter the generator adds is named past them.
 * The statics that `declare const` / `let` / `var` lower to keep the
   same `snake_case` conversion (`caches` → `pub static caches`), with
   `#[allow(non_upper_case_globals)]` on the item; wasm-bindgen applies
@@ -787,7 +866,8 @@ getter is, and a top-level setter method binds nothing.
   are emitted as raw identifiers (`r#type`, `r#loop`), except `self`,
   `Self`, `super`, and `crate`, which cannot be raw and become `self_` etc.
 * Names that are not valid Rust identifiers are sanitised (`0` → `_0`,
-  `$public` → `public`, `@cf/openai/whisper` → `cfopenaiwhisper`).
+  `$public` → `public`), and a character no identifier holds separates
+  words (`@cf/openai/whisper` → `cf_openai_whisper`).
   Names with no alphanumeric characters would sanitise to nothing, so
   their symbols are spelled out instead: `$` → `dollar`, `$$` →
   `dollar_dollar`, `_` → `underscore`, and `DollarUnderscore` for a type
@@ -802,16 +882,17 @@ getter is, and a top-level setter method binds nothing.
 * `wasm-bindgen` resolves the JS class of constructors and static members
   from the return type / `static_method_of` ident and the item's own
   `js_namespace`, ignoring the type's attributes. So when a type's Rust
-  ident differs from its JS name (`$Store` → `Store`, or a collision rename
-  like `Global_`) they carry `js_class = "<js name>"`, and inside a
-  namespace they repeat `js_namespace`.
+  ident differs from its JS name (`DOMException` → `DomException`,
+  `$Store` → `Store`, or a collision rename like `Global_`) they carry
+  `js_class = "<js name>"`, and inside a namespace they repeat
+  `js_namespace`.
 
 ## JS-name collisions with `js_sys` glob imports
 
 The generated preamble does `use js_sys::*;`, which brings every `js_sys`
-type into scope. A locally declared type with a colliding name (e.g.
-`WebAssembly.Global` vs `js_sys::Global`) would be ambiguous at every
-reference. We resolve this by:
+type into scope. A locally declared type whose Rust name is one of those
+(e.g. `WebAssembly.Global` vs `js_sys::Global`) would be ambiguous at
+every reference. We resolve this by:
 
 1. Picking a suffixed Rust ident (`Global` → `Global_`) for the
    internal declaration.
@@ -843,7 +924,8 @@ every fallible binding, `String`, `Option<T>`, `From`/`Default`/`Clone`
 in impls), so a declaration named like anything the 2021 prelude exports
 (`Result`, `Option`, `Box`, `Default`, `From`, …; the full list is
 `RUST_PRELUDE_RESERVED` in `wasm-bindgen/src/names.rs`) is suffixed the same
-way. It is not re-exported, since `pub use Result_ as Result;` would
+way, as is one cased as wasm-bindgen's `JsValue` or `JsCast` (`class
+JSValue` is `JsValue_`). It is not re-exported, since `pub use Result_ as Result;` would
 shadow the prelude `Result` again, so consumers write `Result_`.
 
 ## Classes
@@ -1015,13 +1097,12 @@ pub type Square;
   change nothing: a `Box<T>` is `Box_`, the name its type has in Rust
   beside the prelude's `Box`. A class the runtime doesn't define makes
   its alternative false.
-* A Rust type named by one word that is a type in TypeScript is no
-  class to the macro by that word alone: `string`, `number`, `boolean`,
-  `bigint`, `any`, `unknown`, `symbol`, `object`, `function`,
-  `undefined`, `never` and `void`, and `null`. It is named from its
-  module, heading a test or as the type of a property
-  (`self::string & { … }`, `at: self::symbol`), and a longer path is
-  left as it is (`ns::string`).
+* One word that is a type in TypeScript is no class to the macro:
+  `string`, `number`, `boolean`, `bigint`, `any`, `unknown`, `symbol`,
+  `object`, `function`, `undefined`, `never` and `void`, and `null`. A
+  class of such a name is a Rust type as any is cased, so its path is no
+  such word: `class string` is `String_` and heads a test as
+  `String_ & { … }`.
 * A property is written by its name, as any word of JS is one (`type`,
   `true`, `null`), or as a string where its name is no identifier in
   Rust (`"$ref"`, `"_"`). One that only has to be there is its name
@@ -1150,7 +1231,7 @@ MixedWithIndex::new(name: &str)       // `{ name: string; [key: string]: any }`
 Req::builder(messages: &[String]).model("m").build()
 StreamingRequest::new(name: &str)     // `MixedWithIndex & { stream: true }`: sets `stream`
 WithRecordParent::new(colo: &str)     // `extends Record<string, unknown>`
-HeaderInit::new(content_type: &str, cfa_b: &str, plain: f64) // `"content-type"`, `"@cf/a-b"`
+HeaderInit::new(content_type: &str, cf_a_b: &str, plain: f64) // `"content-type"`, `"@cf/a-b"`
 ```
 
 ### Why `builder(reqs)` instead of arg-free `builder()`
@@ -2347,7 +2428,7 @@ promise object itself, keeps the inside-generic wrappers:
 | `Promise<string \| null>`       | `Result<Option<String>, E>`   | `Promise<Option<String>>`     | `Promise<JsNullable<JsString>>` |
 | `Promise<number \| undefined>`  | `Result<Option<f64>, E>`      | `Promise<Option<f64>>`        | `Promise<JsOption<Number>>`  |
 | `Promise<Foo[]>`                | `Result<Vec<Foo>, E>`         | `Promise<Vec<Foo>>`           | `Promise<Array<Foo>>`        |
-| `Promise<A \| B>`, an enum `AB` | `Result<AB, E>`               | `Promise<AB>`                 | `Promise`, of any value      |
+| `Promise<A \| B>`, an enum `AB` | `Result<Ab, E>`               | `Promise<Ab>`                 | `Promise`, of any value      |
 | `Promise<Foo>` (named JS type)  | `Result<Foo, E>`              | `Promise<Foo>`                | `Promise<Foo>`               |
 
 The awaited value's own empties use the [read carrier](#reads)
@@ -2757,8 +2838,9 @@ socket.add_event_listener("message", &on_event); // fn(Event), as before
 
 * `MapKey` is emitted once, with a module per declared map a twin can
   be called with: the map's name in snake case, holding a marker per
-  property in Pascal case. A property whose type isn't a non-generic
-  class or interface has no marker.
+  property, its key cased as a type is and numbered as types are where
+  two case alike (`Url` and, for `URL`, `Url2`). A property whose type
+  isn't a non-generic class or interface has no marker.
 * The twin wraps the plain binding, passing `K::KEY` for the key, so it
   is the same under `--experimental-generic-mono`. `_typed` closes the
   name as it does for an
@@ -2987,10 +3069,10 @@ primitive
 ([LOWERING.md](LOWERING.md#primitive-constrained-parameters-erase)), so
 `interface KVNamespace<Key extends string>` is `interface KVNamespace`:
 ```rust
-pub type KVNamespace;
-pub async fn get(this: &KVNamespace, key: &str) -> Result<Option<String>, JsValue>;
-pub async fn list(this: &KVNamespace) -> Result<KVNamespaceListResult, JsValue>;
-pub fn typed(this: &Env) -> KVNamespace;
+pub type KvNamespace;
+pub async fn get(this: &KvNamespace, key: &str) -> Result<Option<String>, JsValue>;
+pub async fn list(this: &KvNamespace) -> Result<KvNamespaceListResult, JsValue>;
+pub fn typed(this: &Env) -> KvNamespace;
 ```
 
 (`list`'s own `Metadata` reads at its default, as no argument infers it,
@@ -3185,7 +3267,7 @@ pub enum JsException {
     QuotaError(QuotaError),
     TypeError(TypeError),
     RangeError(RangeError),
-    DOMException(DOMException),
+    DomException(DomException),
     Error(Error),
     Other(JsValue),
 }
@@ -3345,16 +3427,16 @@ interface KVNamespace {
 
 ```rust
 extern "C" {
-    pub async fn get(this: &KVNamespace, key: &str) -> Result<Option<String>, JsValue>;
+    pub async fn get(this: &KvNamespace, key: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_text(this: &KVNamespace, key: &str, arg1: &str) -> Result<Option<String>, JsValue>;
+    async fn __get_text(this: &KvNamespace, key: &str, arg1: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_json(this: &KVNamespace, key: &str, arg1: &str) -> Result<JsValue, JsValue>;
+    async fn __get_json(this: &KvNamespace, key: &str, arg1: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_array_buffer(this: &KVNamespace, key: &str, arg1: &str) -> Result<Option<ArrayBuffer>, JsValue>;
+    async fn __get_array_buffer(this: &KvNamespace, key: &str, arg1: &str) -> Result<Option<ArrayBuffer>, JsValue>;
     // …
 }
-impl KVNamespace {
+impl KvNamespace {
     pub async fn get_text(&self, key: &str) -> Result<Option<String>, JsValue> {
         self.__get_text(key, "text").await
     }
@@ -3371,7 +3453,7 @@ impl KVNamespace {
   overload's literal union is the IR's enum, one parameter of it
   (`CompressionStream::new(format: CompressionStreamFormat)`), a
   number literal union a C-style one (`f(v: 0 | 1)` takes
-  `enum FV { _0 = 0, _1 = 1 }`),
+  `enum Fv { _0 = 0, _1 = 1 }`),
   and it stays whole beside another overload's lone literal:
   `SubtleCrypto`'s `exportKey(format: "jwk", …)` beside
   `exportKey(format: "raw" | "pkcs8" | "spki", …)` is
@@ -3479,7 +3561,7 @@ impl KVNamespace {
   [Writes](#writes)): `mode(m: "x" | "y" | null)` gives `mode(m:
   ModeM)` and `mode_with_null()`.
 * A generic receiver (`KVStore<Key>`) gives `impl<Key: JsGeneric>
-  KVStore<Key>`; the method's own type parameters stay on the wrapper
+  KvStore<Key>`; the method's own type parameters stay on the wrapper
   fn. A static's wrappers go where wasm-bindgen puts the static: one
   returning its own type hoists those type arguments
   (`impl<T> Boxed<T>`), a bare one binds the type's defaults (`impl
@@ -3528,9 +3610,9 @@ interface KVNamespace {
 ```rust
 extern "C" {
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_array_buffer_with_options(this: &KVNamespace, key: &str, options: &GetOptions) -> Result<Option<ArrayBuffer>, JsValue>;
+    async fn __get_array_buffer_with_options(this: &KvNamespace, key: &str, options: &GetOptions) -> Result<Option<ArrayBuffer>, JsValue>;
 }
-impl KVNamespace {
+impl KvNamespace {
     pub async fn get_array_buffer_with_options(&self, key: &str, options: &GetOptions) -> Result<Option<ArrayBuffer>, JsValue> {
         let options: Object = Object::assign(&Object::new(), options.unchecked_ref());
         let _ = Reflect::set_str(&options, &"type".into(), &"arrayBuffer".into());
@@ -3560,7 +3642,7 @@ getReader(options: { mode: "byob" }): ReadableStreamBYOBReader;
 ```rs
 pub fn get_reader(this: &ReadableStream) -> ReadableStreamDefaultReader;
 impl ReadableStream {
-    pub fn get_reader_byob(&self) -> ReadableStreamBYOBReader {
+    pub fn get_reader_byob(&self) -> ReadableStreamByobReader {
         let options = Object::new();
         let _ = Reflect::set_str(&options, &"mode".into(), &"byob".into());
         self.__get_reader_byob(options.unchecked_ref())
@@ -3691,14 +3773,14 @@ A variant is an arm a read can tell from the others, in the IR's order.
 
 * A literal arm is a unit variant whose discriminant is the literal
   (`Auto = "auto"`, `_0 = 0`), which wasm-bindgen routes as that
-  value. It is named for its value, a string's in PascalCase and a
-  number's after `_`, with `Neg` for its sign and `_` for its point
-  (`_200`, `_Neg1`, `_0_5`): two of
-  one name are numbered
-  (`"a b"` and `"A_B"` are `AB` and `AB2`), a literal without a word is
-  its symbols spelled out (`"*"` is `Star`), and the empty string is
-  `Empty`. A string enum's variant of the same literal has the same
-  name.
+  value. It is named for its value, a string's by the name the IR
+  gives an arm of it, cased as [an arm is](#naming-conversion)
+  (`"BGRA"` is `Bgra`), and a number's after `_`, with `Neg` for its
+  sign and `_` for its point (`_200`, `_Neg1`, `_0_5`): two of one name
+  are numbered (`"ab"` and `"AB"` are `Ab` and `Ab2`), a literal
+  without a word is its symbols spelled out (`"*"` is `Star`), and the
+  empty string is `Empty`. A string enum's variant of the same literal
+  has the same name.
 * Any other arm is a tuple variant of what a read of the arm's type
   gives, named for that Rust type:
 
@@ -4028,8 +4110,8 @@ A module-context declaration has exactly three possible states:
 
 2. **Externalised (suppressed)** — every type in `<spec>` resolves
    through `--external`. The declaration is not emitted; references
-   route through the external map (`use ::other::email::Bar as Bar;`
-   plus a bare-ident use site).
+   route through the external map (`use ::other::email::Bar;` plus a
+   bare-ident use site).
 
 3. **Resolution-only** — `<spec>` is in the type universe but listed
    in neither `--export` nor `--external`. Its exports are not emitted,
@@ -4049,7 +4131,7 @@ The output is built from the IR's export lists
 ([LOWERING.md](LOWERING.md#the-export-map)): each export of a selected
 file or module is emitted under its public name, a function or variable
 once per name and a type under its local name with an alias per public
-name (see [Type aliases and `export { X as Y
+name that cases to another (see [Type aliases and `export { X as Y
 }`](#type-aliases-and-export--x-as-y-)). A default export takes its
 local's Rust name, or `default` when a named export of the same
 declaration has it: `export { f, f as default }` binds `f()` and
@@ -4158,8 +4240,8 @@ everything declared in `cloudflare:email` lives in the
 bindings crate). When **every** type in the module is covered by the
 external map, ts-gen drops the module's emission entirely;
 cross-module references render with the mapped path (a `use
-::other::email::Bar as Bar;` alias at the top of the file plus a bare
-`Bar` at use sites).
+::other::email::Bar;` at the top of the file plus a bare `Bar` at use
+sites, the type's JS name as a type is cased).
 
 Partial coverage (some types mapped, some not) emits a warning,
 falling back to the unresolved type's regular emission rules.
@@ -4462,15 +4544,17 @@ and a `module` block lists what it exports, and under which names
   * A constructor variable on its own is a value nothing refers to by its
     local name, so its class takes the JS name as its Rust name; any
     further names alias it.
-  * A class keeps its local name as the Rust type, since the module refers
-    to it by that name, but binds `js_name` to the JS name, and its
+  * A class is named by its local name as the Rust type, since the module
+    refers to it by that name, but binds `js_name` to the JS name, and its
     constructors and static members carry `js_class` with the same name.
-    Each other public name gets an alias (`pub type Server = _Server;`).
+    Each other public name that cases to another Rust name gets an alias:
+    `class _Conn {…}; export { _Conn as Server }` is `pub type Conn;` and
+    `pub type Server = Conn;`, and `export { _Server as Server }` is
+    `pub type Server;` alone.
     A constructor variable with an instance interface of the same name
     (`interface _Foo {…}; var _Foo: { new(): _Foo }`, or `var _Foo:
     _FooConstructor`) is a class in this sense: the interface's members
-    refer to `_Foo`, so the merged class is `_Foo` with `js_name = "Foo"`
-    and `pub type Foo = _Foo;`.
+    refer to `_Foo`, so the merged class is `Foo`, its JS name.
   * Types without a runtime binding (interfaces, type aliases, enums) get
     an alias only.
   * A namespace's Rust module is named by its JS name, so a local name
@@ -4541,7 +4625,9 @@ under its alias's name or the one the producer gives it (`type Kind =
 }`; [IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums),
 [Unions](#unions)). An enum of string literals alone is a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values and whose variants are the IR's arms, and so is one of
+string values and whose variants are the IR's arms,
+[cased as arms are](#naming-conversion) (`@js("BGRA") BGRA` is `Bgra =
+"BGRA"`), and so is one of
 [literals of more than one kind](#a-literal-that-is-no-string). One literal is an
 enum of one arm (`type WakeLockType = "screen"` is `enum WakeLockType {
 Screen = "screen" }`), which a parameter passes as a constant of its
@@ -4566,8 +4652,8 @@ Numeric enums lower similarly with explicit discriminant values and a
 `#[repr(u32)]` / `#[repr(i32)]` chosen from the value range: a carrier
 enum, by its values, and an enum of integer literals alone, by its
 literals (`enum KeepAlive { 0; 1; }`, which `type KeepAlive = 0 | 1;`
-lowers to, and `enum Step { -1; 0; 1; }`), its variants the IR's arms,
-two spelt as one name numbered (`_0`, `_02`). wasm-bindgen reads
+lowers to, and `enum Step { -1; 0; 1; }`), its variants the IR's arms
+cased as arms are, two of one name numbered (`_0`, `_02`). wasm-bindgen reads
 one as closed, a number with no variant a thrown error, as the IR reads
 an index enum with no `@fallback`
 ([IR.md §8](IR.md#extensibility)):
@@ -4781,7 +4867,20 @@ The resolution order at each use site is:
    (`node:buffer=node_buffer_sys`) > wildcard module maps
    (`node:*=node_sys::*`). A qualified path also takes a wildcard
    namespace map (`Intl.*=my_intl::*`, which maps `Intl.Locale` to
-   `my_intl::Locale`), below its explicit maps.
+   `my_intl::Locale`), below its explicit maps. An explicit map's path
+   is used as given. A module's or a namespace's is the path the
+   bindings generated for it have: the rest of a wildcard's specifier
+   as a Rust module (`node:fs/promises` is `node_sys::fs::promises`),
+   each namespace as its module (`Intl.A.B` is `my_intl::a::B`, and
+   `"node:url".NS.Inner` `node_sys::url::ns::Inner`, or
+   `node_sys::url::geo::Inner` where the module exports `NS as Geo`),
+   and the type under its Rust name, cased and numbered as its module
+   numbers it. So `"node:url".URL` is `node_sys::url::Url`, and
+   `node_sys::url::Url2` where the module also declares a `Url`: an
+   exported type claims before a local one, by the module's export
+   list, and a memberless class counts as one with members does. A
+   type moved aside for a prelude's name is named as it is declared
+   (`node_sys::url::Option_`), as it has no other name there.
 3. **Built-in defaults**:
    * The web platform types: `Blob`, `Event`, `Headers`, `DOMException`,
      `ReadableStream`, `Response`, `URL`, `URLSearchParams`, `WebSocket`,
@@ -4791,7 +4890,8 @@ The resolution order at each use site is:
      don't link `web_sys`).
    * The one `js_sys` class whose Rust spelling differs from TS,
      `URIError`, maps to `::js_sys::UriError`
-     (`external_map::JS_SYS_RENAMES`).
+     (`external_map::JS_SYS_RENAMES`), which the glob import brings in,
+     so it is written `UriError` with no `use`.
    * The lib's `IteratorResult`, the object an iterator's `next()`
      returns, is `js_sys::IteratorNext`. The lib declares it an enum of
      its yield and its return result, and js-sys has the one type for

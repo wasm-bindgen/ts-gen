@@ -8,18 +8,16 @@ use wasm_bindgen::prelude::*;
 extern "C" {
     # [wasm_bindgen (extends = Object , js_name = "URL")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _URL;
+    pub type Url;
     #[wasm_bindgen(constructor, js_class = "URL", catch)]
-    pub fn new(input: impl ::wasm_bindgen::JsStringLike) -> Result<_URL, JsValue>;
+    pub fn new(input: impl ::wasm_bindgen::JsStringLike) -> Result<Url, JsValue>;
     #[wasm_bindgen(method, getter)]
-    pub fn href(this: &_URL) -> String;
+    pub fn href(this: &Url) -> String;
     #[wasm_bindgen(method, getter, js_name = "href")]
-    pub fn href_js_string(this: &_URL) -> JsString;
-    # [wasm_bindgen (static_method_of = _URL , js_class = "URL" , catch , js_name = "canParse")]
+    pub fn href_js_string(this: &Url) -> JsString;
+    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "canParse")]
     pub fn can_parse(input: impl ::wasm_bindgen::JsStringLike) -> Result<bool, JsValue>;
 }
-#[allow(dead_code)]
-pub type URL = _URL;
 #[wasm_bindgen(module = "node:url", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fileURLToPath")]

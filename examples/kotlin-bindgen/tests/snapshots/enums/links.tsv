@@ -87,6 +87,8 @@ js_code	fixtures.enums.flat.pad_PadTo	tw:js/global	pad(PadTo)
 js_code	fixtures.enums.flat.span_SpanOf	tw:js/global	span(SpanOf)
 js_code	fixtures.enums.flat.unspan_UnspanOf	tw:js/global	unspan(UnspanOf)
 js_code	fixtures.enums.flat.levelOrNumber	tw:js/global	levelOrNumber()
+js_code	fixtures.enums.flat.request_Method	tw:js/global	request(Method)
+js_code	fixtures.enums.flat.request_Method_Enc	tw:js/global	request(Method,Enc)
 js_code	fixtures.enums.flat.unbox_Level	tw:unbox	Level
 js_code	fixtures.enums.flat.box_Level	tw:box	Level
 js_code	fixtures.enums.flat.unbox_Format	tw:unbox	Format
@@ -109,6 +111,10 @@ js_code	fixtures.enums.flat.unbox_Color	tw:unbox	Color
 js_code	fixtures.enums.flat.box_Color	tw:box	Color
 js_code	fixtures.enums.flat.unbox_Shade	tw:unbox	Shade
 js_code	fixtures.enums.flat.box_Shade	tw:box	Shade
+js_code	fixtures.enums.flat.unbox_Method	tw:unbox	Method
+js_code	fixtures.enums.flat.box_Method	tw:box	Method
+js_code	fixtures.enums.flat.unbox_Enc	tw:unbox	Enc
+js_code	fixtures.enums.flat.box_Enc	tw:box	Enc
 js_code	fixtures.enums.flat.unbox_More	tw:unbox	More
 js_code	fixtures.enums.flat.box_More	tw:box	More
 js_code	fixtures.enums.flat.unbox_Code	tw:unbox	Code

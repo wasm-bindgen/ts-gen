@@ -41,8 +41,8 @@ fun url(url: URL): Response {
     }
     // An `arr<str>` is a List<String>.
     out.append("every tag: ${params.getAll("tag")}\n")
-    // The base is a `str | URL` union: either arm of `URLBase`.
-    val next = URL("../next?page=2", URLBase.URL(url))
+    // The base is a `str | URL` union: either arm of `UrlBase`.
+    val next = URL("../next?page=2", UrlBase.URL(url))
     next.searchParams.append("from", url.pathname)
     next.hash = "top"
     out.append("a relative URL: ${next.href}\n")

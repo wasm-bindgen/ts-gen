@@ -9,22 +9,20 @@ pub mod dep {
     use super::*;
     #[wasm_bindgen(module = "dep")]
     extern "C" {
-        # [wasm_bindgen (extends = Object , js_name = "Foo")]
+        # [wasm_bindgen (extends = Object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type _Foo;
-        #[wasm_bindgen(constructor, js_class = "Foo", catch)]
-        pub fn new() -> Result<_Foo, JsValue>;
+        pub type Foo;
+        #[wasm_bindgen(constructor, catch)]
+        pub fn new() -> Result<Foo, JsValue>;
         #[wasm_bindgen(method)]
-        pub fn bar(this: &_Foo);
+        pub fn bar(this: &Foo);
         #[wasm_bindgen(method, catch, js_name = "bar")]
-        pub fn try_bar(this: &_Foo) -> Result<(), JsValue>;
-        # [wasm_bindgen (static_method_of = _Foo , js_class = "Foo")]
+        pub fn try_bar(this: &Foo) -> Result<(), JsValue>;
+        # [wasm_bindgen (static_method_of = Foo)]
         pub fn helper();
-        # [wasm_bindgen (static_method_of = _Foo , js_class = "Foo" , catch , js_name = "helper")]
+        # [wasm_bindgen (static_method_of = Foo , catch , js_name = "helper")]
         pub fn try_helper() -> Result<(), JsValue>;
     }
-    #[allow(dead_code)]
-    pub type Foo = _Foo;
     pub mod foo {
         #[allow(unused_imports)]
         use super::*;
@@ -38,12 +36,12 @@ pub mod dep {
     #[wasm_bindgen(module = "dep")]
     extern "C" {
         #[wasm_bindgen(js_name = "makeFoo")]
-        pub fn make_foo() -> _Foo;
+        pub fn make_foo() -> Foo;
     }
     #[wasm_bindgen(module = "dep")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "makeFoo")]
-        pub fn try_make_foo() -> Result<_Foo, JsValue>;
+        pub fn try_make_foo() -> Result<Foo, JsValue>;
     }
     #[wasm_bindgen(module = "dep")]
     extern "C" {
@@ -51,16 +49,16 @@ pub mod dep {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Holder;
         #[wasm_bindgen(method, getter)]
-        pub fn foo(this: &Holder) -> _Foo;
+        pub fn foo(this: &Holder) -> Foo;
         #[wasm_bindgen(method, setter)]
-        pub fn set_foo(this: &Holder, val: &_Foo);
+        pub fn set_foo(this: &Holder, val: &Foo);
         #[wasm_bindgen(method, getter)]
-        pub fn alias(this: &Holder) -> _Foo;
+        pub fn alias(this: &Holder) -> Foo;
         #[wasm_bindgen(method, setter)]
-        pub fn set_alias(this: &Holder, val: &_Foo);
+        pub fn set_alias(this: &Holder, val: &Foo);
     }
     impl Holder {
-        pub fn new(foo: &_Foo, alias: &_Foo) -> Holder {
+        pub fn new(foo: &Foo, alias: &Foo) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_foo(foo);
             inner.set_alias(alias);
@@ -68,7 +66,7 @@ pub mod dep {
         }
     }
     #[allow(dead_code)]
-    pub type Alias = _Foo;
+    pub type Alias = Foo;
 }
 pub mod main {
     #[allow(unused_imports)]
@@ -76,29 +74,29 @@ pub mod main {
     #[wasm_bindgen(module = "main")]
     extern "C" {
         pub fn take(
-            f: &super::dep::_Foo,
-            a: &super::dep::_Foo,
+            f: &super::dep::Foo,
+            a: &super::dep::Foo,
             h: &super::dep::Holder,
-            d: &super::dep::_Foo,
-            da: &super::dep::_Foo,
+            d: &super::dep::Foo,
+            da: &super::dep::Foo,
             m: super::dep::foo::Mode,
-        ) -> super::dep::_Foo;
+        ) -> super::dep::Foo;
     }
     #[wasm_bindgen(module = "main")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "take")]
         pub fn try_take(
-            f: &super::dep::_Foo,
-            a: &super::dep::_Foo,
+            f: &super::dep::Foo,
+            a: &super::dep::Foo,
             h: &super::dep::Holder,
-            d: &super::dep::_Foo,
-            da: &super::dep::_Foo,
+            d: &super::dep::Foo,
+            da: &super::dep::Foo,
             m: super::dep::foo::Mode,
-        ) -> Result<super::dep::_Foo, JsValue>;
+        ) -> Result<super::dep::Foo, JsValue>;
     }
     #[wasm_bindgen(module = "main")]
     extern "C" {
-        # [wasm_bindgen (extends = super :: dep :: _Foo , extends = Object)]
+        # [wasm_bindgen (extends = super :: dep :: Foo , extends = Object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Sub;
     }

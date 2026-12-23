@@ -18,7 +18,8 @@ use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
 use crate::callables::{names, Owner};
 use crate::generics::substituted;
-use crate::names::{fn_ident, ident, At};
+use crate::names::{cased, fn_ident, ident, At};
+use crate::naming::{naming_priority, rustify, Kind, LocalScope, Suffix};
 use crate::overloads::{Arm, Given, Variant};
 use crate::types::Pos;
 use crate::wrappers::{Call, Function, Wrapper};
@@ -127,7 +128,10 @@ impl<'a> Gen<'a> {
         if !param || keyed::is_key(&self.symbols, k, cx) {
             return None;
         }
-        let (k, map) = (ident(&r.path.segments[0]), self.map_ty(m, cx, at)?);
+        let (k, map) = (
+            cased(Kind::Type, &r.path.segments[0]),
+            self.map_ty(m, cx, at)?,
+        );
         Some(quote! { <#k as MapKey<#map>>::Value })
     }
 
@@ -401,13 +405,14 @@ impl<'a> Gen<'a> {
     /// properties a handle types. An open map has none: any string is a
     /// key of it.
     fn markers(&self, loc: &Location) -> Option<TokenStream> {
-        let [name] = &loc.path[..] else { return None };
+        let [_] = &loc.path[..] else { return None };
+        let name = self.type_name(loc);
         let (cx, at, map) = (Context::default(), At::default(), root(loc));
         let Some(Map::Closed(props)) = keyed::map(&self.symbols, &map, &cx) else {
             return None;
         };
         let map = self.ty(&map, &cx, &at, Pos::Inner).ok()?;
-        let mut taken: Vec<String> = Vec::new();
+        let mut cased: Vec<String> = Vec::new();
         let mut keys = Vec::new();
         for (key, value) in &props {
             let Some(value) = self
@@ -416,15 +421,21 @@ impl<'a> Gen<'a> {
             else {
                 continue;
             };
-            let mut marker = ts_gen_abi::naming::pascal(key);
+            let mut marker = rustify(Kind::Type, key);
             if marker.is_empty() || marker.starts_with(|c: char| c.is_ascii_digit()) {
                 marker.insert(0, '_');
             }
-            while taken.contains(&marker) {
-                marker.push('_');
-            }
-            taken.push(marker);
+            cased.push(marker);
             keys.push((key, value));
+        }
+        // Keys that case alike are numbered as types are, the one spelled
+        // as its marker first.
+        let mut order: Vec<usize> = (0..keys.len()).collect();
+        order.sort_by_key(|n| naming_priority(keys[*n].0, &cased[*n]));
+        let mut scope = LocalScope::default();
+        let mut taken = cased.clone();
+        for n in order {
+            taken[n] = scope.declare(&cased[n], Suffix::Pascal);
         }
         let keys = keys.iter().zip(&taken).map(|((key, value), marker)| {
             // A marker of the type's own name stands before it here.
@@ -442,7 +453,7 @@ impl<'a> Gen<'a> {
             }
         });
         let keys: Vec<TokenStream> = keys.collect();
-        let module = ident(&crate::naming::to_snake_case(name));
+        let module = ident(&rustify(Kind::Value, &name));
         let doc = format!("The keys of [`{name}`].");
         Some(quote! {
             #[doc = #doc]
@@ -517,6 +528,15 @@ mod tests {
             "impl MapKey<Signals> for Close { type Value = Signal;",
         );
         assert!(!out.contains("for Count"), "{out}");
+    }
+
+    #[test]
+    fn markers_that_case_alike_are_numbered() {
+        let ir = "ir 1;\nclass Signal { get kind(): str; }\ninterface Signals { get URL(): Signal; get Url(): Signal; get url(): Signal; }\non<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any));";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "pub struct Url2; impl MapKey<Signals> for Url2 { type Value = Signal; const KEY: &'static str = \"URL\"; }");
+        has(&out, "pub struct Url; impl MapKey<Signals> for Url { type Value = Signal; const KEY: &'static str = \"Url\"; }");
+        has(&out, "pub struct Url3; impl MapKey<Signals> for Url3 { type Value = Signal; const KEY: &'static str = \"url\"; }");
     }
 
     #[test]
