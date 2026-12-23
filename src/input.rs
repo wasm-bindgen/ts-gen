@@ -77,6 +77,37 @@ pub fn load(files: &[PathBuf], opts: &Load) -> Result<(Module, GlobalContext)> {
     Ok((module, gctx))
 }
 
+/// Reports the errors lowering found, with the IR still produced: a
+/// constant declared again with another value, and each `@tw-abi` tag on
+/// a numeric literal that is no constant. A tag is an error of where it
+/// is written: one of the input's JSDoc is a diagnostic, as the parse's
+/// are, and one `--annotate` or `--attr` laid over the input fails the
+/// run, as theirs do.
+pub fn report_errors(
+    lowered: &crate::lower::Lowered,
+    gctx: &mut GlobalContext,
+    opts: &Load,
+) -> Result<()> {
+    let (overlaid, written): (Vec<_>, Vec<_>) = lowered.stray_tags.iter().partition(|t| t.overlaid);
+    let mut found = crate::util::diagnostics::DiagnosticCollector::new();
+    let written = written.iter().map(|t| &t.message);
+    for message in lowered.redeclared.iter().chain(written) {
+        gctx.diagnostics.error(message);
+        found.error(message);
+    }
+    found.emit();
+    if !overlaid.is_empty() {
+        let flag = match (opts.annotate.is_empty(), opts.attrs.is_empty()) {
+            (false, true) => "--annotate",
+            (true, false) => "--attr",
+            _ => "--annotate, --attr",
+        };
+        let messages: Vec<&str> = overlaid.iter().map(|t| t.message.as_str()).collect();
+        bail!("{flag}:\n  {}", messages.join("\n  "));
+    }
+    Ok(())
+}
+
 /// The globals each input file declares that `ir`, the lowering of
 /// `module` against `libs`, holds: the canonical path of each file with
 /// the rooted paths of its globals (`.Request`). The IR is one root, with
@@ -100,4 +131,51 @@ pub fn file_globals(
         paths.retain(|path| !held.missing().contains(&Root::Decl(path.clone())));
     }
     files
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stray_tag_is_an_error_of_where_it_is_written() {
+        let src = "declare class C { /** @tw-abi u8 */ static count: 3; readonly kind: 7; }";
+        let (module, mut gctx) = crate::parse_source(src, None).unwrap();
+        let none = Load {
+            lib_name: None,
+            annotate: &[],
+            attrs: &[],
+        };
+        let message = |at: &str, literal: &str| {
+            format!(
+                "`@tw-abi u8` on `{at}`: `{literal}` cannot cross as `u8` (the tag states the \
+                 scalar of a constant, and this literal is none)"
+            )
+        };
+
+        // The input's JSDoc: reported, as the parse's errors are.
+        let lowered = crate::lower::lower(&module, &gctx);
+        assert!(!gctx.diagnostics.has_errors());
+        report_errors(&lowered, &mut gctx, &none).unwrap();
+        let errors: Vec<&str> = (gctx.diagnostics.diagnostics.iter())
+            .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Error)
+            .map(|d| d.message.as_str())
+            .collect();
+        assert_eq!(errors, [message("C.count", "3")]);
+
+        // An `--attr`: the run fails, as on its other errors.
+        let attrs = crate::parse::attr::parse_all(&["C.kind=abi(u8)".into()]).unwrap();
+        let applied = crate::parse::attr::apply(&mut gctx, &module, &attrs, None);
+        assert_eq!(applied, [""; 0]);
+        let lowered = crate::lower::lower(&module, &gctx);
+        let load = Load {
+            attrs: &attrs,
+            ..none
+        };
+        let failure = report_errors(&lowered, &mut gctx, &load).unwrap_err();
+        assert_eq!(
+            failure.to_string(),
+            format!("--attr:\n  {}", message("C.kind", "7"))
+        );
+    }
 }

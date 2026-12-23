@@ -180,6 +180,7 @@ fn parse_single_file(
     }
 
     let program = &parser_return.program;
+    types::note_type_queries(program, &mut gctx.scopes);
     let doc_comments = docs::DocComments::new(&program.comments, source);
     for tag in doc_comments.removed_tags() {
         let message = "`@tw-rejects` is gone: `@throws` names what a `Promise` rejects with";
@@ -487,15 +488,20 @@ impl InsertCtx<'_> {
             *self.gctx.get_type_mut(existing) = base;
             return true;
         }
+        // A redeclared `var` has the same type, so it is one variable.
+        if let (TypeKind::Variable(a), TypeKind::Variable(b)) = (&mut base.kind, &incoming.kind) {
+            if !redeclare(a, b) {
+                return false;
+            }
+            *self.gctx.get_type_mut(existing) = base;
+            let sides = &mut self.gctx.static_sides;
+            if let Some(side) = sides.remove(&new) {
+                sides.entry(existing).or_insert(side);
+            }
+            return true;
+        }
         let sides = &mut self.gctx.static_sides;
         let pair = match (&base.kind, &incoming.kind) {
-            // A redeclared `var` has the same type, so it is one variable.
-            (TypeKind::Variable(_), TypeKind::Variable(_)) => {
-                if let Some(side) = sides.remove(&new) {
-                    sides.entry(existing).or_insert(side);
-                }
-                return true;
-            }
             // An interface and a constructor-shaped `var` declared in
             // different files are one class, as within a file.
             (TypeKind::Interface(_), TypeKind::Variable(_)) => match sides.get(&new) {
@@ -526,6 +532,32 @@ impl InsertCtx<'_> {
             Err(_) => false,
         }
     }
+}
+
+/// Makes `base` the one variable that `again`, its declaration in a later
+/// file, declares too, with what `again` says of its constants: the widths
+/// it states for a numeric literal of the same value, and the properties
+/// it adds to an object of constants, those of another value among them.
+/// False for a `const` of another numeric literal, which is no declaration
+/// of the constant `base` is.
+fn redeclare(base: &mut crate::ir::VariableDecl, again: &crate::ir::VariableDecl) -> bool {
+    let another = base.type_ref.restated_by(&again.type_ref) == Some(false);
+    if another && base.is_const && again.is_const {
+        return false;
+    }
+    if base.constants.is_empty() {
+        return true;
+    }
+    for g in &again.constants {
+        let declared = base
+            .constants
+            .iter_mut()
+            .any(|c| c.js_name == g.js_name && c.type_ref.restated_by(&g.type_ref) == Some(true));
+        if !declared {
+            base.constants.push(g.clone());
+        }
+    }
+    true
 }
 
 /// Binds `import` to a module the inputs already hold, a `declare module`
@@ -1232,7 +1264,9 @@ pub(crate) enum Declared {
 /// all of its declarations, and overload resolution tries the later
 /// declaration's before the earlier's, so they accumulate in that order.
 /// Any other member is one entry per (kind, name), which `incoming` replaces
-/// in place, as merged properties must agree in type.
+/// in place, as merged properties must agree in type. A static of one
+/// numeric literal keeps the widths the one it replaces states, and one of
+/// another value is kept beside it, for lowering to report.
 pub(crate) fn merge_members(
     base: &mut Vec<crate::ir::Member>,
     incoming: Vec<crate::ir::Member>,
@@ -1249,13 +1283,15 @@ pub(crate) fn merge_members(
     // A later declaration's overloads go before the first of `base`'s own
     // same-keyed ones, keeping their order.
     let mut later: HashMap<MemberKey, Vec<crate::ir::Member>> = HashMap::new();
-    for m in incoming {
+    for mut m in incoming {
         let key = member_key(&m);
         match by_key.get(&key) {
             Some(&idx) if is_overload(&m) && declared == Declared::Later && idx < own => {
                 later.entry(key).or_default().push(m);
             }
             Some(_) if is_overload(&m) => base.push(m),
+            // A constant of another value is no declaration of this one.
+            Some(&idx) if restate(&base[idx], &mut m) == Some(false) => base.push(m),
             Some(&idx) => base[idx] = m,
             None => {
                 by_key.insert(key, base.len());
@@ -1272,6 +1308,22 @@ pub(crate) fn merge_members(
         }
         base.push(m);
     }
+}
+
+/// Where `earlier` and `later` are each a static of one numeric literal,
+/// whether of one value, which declares one constant: `later`, which
+/// replaces `earlier`, then states the widths that states too.
+fn restate(earlier: &crate::ir::Member, later: &mut crate::ir::Member) -> Option<bool> {
+    use crate::ir::Member;
+    let (Member::StaticGetter(a), Member::StaticGetter(b)) = (earlier, later) else {
+        return None;
+    };
+    let mut both = a.type_ref.clone();
+    let same = both.restated_by(&b.type_ref)?;
+    if same {
+        b.type_ref = both;
+    }
+    Some(same)
 }
 
 /// Whether a member is one of possibly several overloads of its key.
@@ -1484,7 +1536,7 @@ mod tests {
     use super::*;
     use crate::ir::{
         ClassDecl, GetterMember, InterfaceClassification, InterfaceDecl, Member, MethodMember,
-        ModuleContext, TypeDeclaration, TypeKind, TypeRef,
+        ModuleContext, TypeDeclaration, TypeKind, TypeRef, Width,
     };
     use crate::parse::scope::ScopeId;
     use std::rc::Rc;
@@ -2916,8 +2968,8 @@ mod tests {
         assert_eq!(
             targets,
             [
-                TypeRef::NumberLiteral(-1.0),
-                TypeRef::NumberLiteral(-0.5),
+                TypeRef::NumberLiteral(-1.0, Width::default()),
+                TypeRef::NumberLiteral(-0.5, Width::default()),
                 TypeRef::BigInt
             ]
         );

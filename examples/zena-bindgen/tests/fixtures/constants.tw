@@ -1,0 +1,85 @@
+ir 1;
+
+class Node {
+  /// An element.
+  static const ELEMENT_NODE: u16 = 1;
+  static const TIMEOUT_IGNORED: f64 = -1;
+  static const "content-length": i32 = 2147483647;
+  /// A static method has the name, and a constructor the next.
+  static const make: u8 = 1;
+  static const sized: u8 = 2;
+  static make(): Node;
+  new sized(size: u32);
+  get nodeType(): u16;
+}
+
+interface Limits {
+  static const I8_MIN: i8 = -128;
+  static const I8_MAX: i8 = 127;
+  static const U8_MAX: u8 = 255;
+  static const I16_MIN: i16 = -32768;
+  static const I16_MAX: i16 = 32767;
+  static const U16_MAX: u16 = 65535;
+  static const I32_MIN: i32 = -2147483648;
+  static const I32_MAX: i32 = 2147483647;
+  static const U32_MAX: u32 = 4294967295;
+  static const I53_MIN: i53 = -9007199254740991;
+  static const I53_MAX: i53 = 9007199254740991;
+  static const U53_MAX: u53 = 9007199254740991;
+  static const I64_MIN: i64 = -9223372036854775808;
+  static const I64_MAX: i64 = 9223372036854775807;
+  static const U64_ZERO: u64 = 0;
+  static const U64_MAX: u64 = 9223372036854775807;
+  static const F16_HALF: f16 = 0.5;
+  static const F16_MAX: f16 = 65504;
+  static const F16_MIN: f16 = -65504;
+  static const F16_LEAST: f16 = 5.960464477539063e-8;
+  static const F32_FRACTION: f32 = -0.15625;
+  static const F32_MAX: f32 = 3.4028234663852886e38;
+  static const F32_LEAST: f32 = 1.401298464324817e-45;
+  static const F64_INT: f64 = 9007199254740992;
+  static const F64_FRACTION: f64 = 0.1;
+  static const F64_LARGE: f64 = 1e21;
+  static const F64_MAX: f64 = 1.7976931348623157e308;
+  static const F64_LEAST: f64 = 5e-324;
+  get bits(): u32;
+}
+
+/// The app's class, which the bindings don't declare.
+export class Counter {
+  new();
+  get count(): u32;
+}
+
+enum NodeFilter {
+  @js("accept") Accept;
+  @js("reject") Reject;
+  static const FILTER_ACCEPT: f64 = 1;
+}
+
+namespace GPUBufferUsage {
+  /// Mapped for reading.
+  const MAP_READ: u32 = 1;
+  namespace Deep {
+    const HALF: f32 = 0.5;
+  }
+}
+
+const VERSION: f64 = 3;
+/// A function has the name.
+const version: u8 = 4;
+version(): f64;
+
+module "m" {
+  const LEVEL: f64 = 0.5;
+  level(): f64;
+  export { LEVEL, level };
+}
+
+/// What the app read `name` as: a number, or a 64-bit integer.
+seen(name: str, value: f64);
+seenSigned(name: str, value: i64);
+seenUnsigned(name: str, value: u64);
+
+/// Reports each constant as the app reads it.
+export report();

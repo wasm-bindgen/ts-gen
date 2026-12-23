@@ -3,7 +3,7 @@
 
 use proc_macro2::TokenStream;
 use quote::quote;
-use ts_gen_abi::ir::{Scalar, Type, TypeParam, TypeRef};
+use ts_gen_abi::ir::{Literal, Scalar, Type, TypeParam, TypeRef};
 use ts_gen_abi::keyed;
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
@@ -349,6 +349,31 @@ impl<'a> Gen<'a> {
     }
 }
 
+/// A constant of the number scalar `s` as its Rust type and its literal,
+/// or none where `value` is no number of it. The type is the primitive a
+/// direct position reads, and for a safe integer the integer its
+/// `SafeInteger` holds and compares with: a literal is none of that. The
+/// literal has no suffix, and a float's its point or exponent.
+pub(crate) fn constant(s: Scalar, value: &Literal) -> Option<(syn::Ident, TokenStream)> {
+    let (ty, float) = match s {
+        _ if !s.holds(value) => return None,
+        Scalar::I53 => ("i64", false),
+        Scalar::U53 => ("u64", false),
+        Scalar::F16 | Scalar::F64 => ("f64", true),
+        Scalar::F32 => ("f32", true),
+        s => (s.name(), false),
+    };
+    let spelled = match value {
+        Literal::Int(n) if float => format!("{n}.0"),
+        Literal::Int(n) => n.to_string(),
+        // The shortest literal that reads back as the `f32`.
+        Literal::Float(f) if s == Scalar::F32 => format!("{:?}", f.0 as f32),
+        Literal::Float(f) if float => format!("{:?}", f.0),
+        _ => return None,
+    };
+    Some((ident(ty), spelled.parse().ok()?))
+}
+
 /// The default `d` of a type parameter with each box in it as its
 /// value, whose class a type argument names.
 pub(crate) fn unboxed(d: &Type) -> Type {
@@ -364,5 +389,57 @@ pub(crate) fn handle(path: TokenStream, pos: Pos) -> TokenStream {
     match pos {
         Pos::Arg | Pos::Opt => quote! { &#path },
         _ => path,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{rust, GenerateOptions};
+
+    #[test]
+    fn a_constant_is_the_primitive_of_its_scalar_and_a_literal_of_it() {
+        let constants = [
+            ("i8", "-128", "i8", "-128"),
+            ("u8", "255", "u8", "255"),
+            ("i16", "-32768", "i16", "-32768"),
+            ("u16", "65535", "u16", "65535"),
+            ("i32", "-2147483648", "i32", "-2147483648"),
+            ("u32", "4294967295", "u32", "4294967295"),
+            ("i53", "-9007199254740991", "i64", "-9007199254740991"),
+            ("u53", "9007199254740991", "u64", "9007199254740991"),
+            ("i64", "-9223372036854775808", "i64", "-9223372036854775808"),
+            ("u64", "9223372036854775807", "u64", "9223372036854775807"),
+            ("f16", "0.5", "f64", "0.5"),
+            ("f16", "-65504", "f64", "-65504.0"),
+            ("f32", "16777216", "f32", "16777216.0"),
+            ("f32", "0.10000000149011612", "f32", "0.1"),
+            ("f32", "3.4028234663852886e38", "f32", "3.4028235e38"),
+            ("f64", "1", "f64", "1.0"),
+            ("f64", "-1", "f64", "-1.0"),
+            ("f64", "0", "f64", "0.0"),
+            ("f64", "0.5", "f64", "0.5"),
+            ("f64", "-0.5", "f64", "-0.5"),
+            ("f64", "4294967296", "f64", "4294967296.0"),
+            ("f64", "9007199254740991", "f64", "9007199254740991.0"),
+            ("f64", "1e21", "f64", "1e21"),
+            (
+                "f64",
+                "1.7976931348623157e308",
+                "f64",
+                "1.7976931348623157e308",
+            ),
+            ("f64", "5e-324", "f64", "5e-324"),
+        ];
+        let members = constants.iter().enumerate();
+        let members = members.map(|(i, (ty, value, ..))| format!("const C{i}: {ty} = {value};"));
+        let ir = format!("ir 1;\n{}", members.collect::<Vec<_>>().join("\n"));
+        for mono in [false, true] {
+            let options = GenerateOptions::new().experimental_generic_mono(mono);
+            let out = rust(&ir, &options);
+            for (i, (.., ty, value)) in constants.iter().enumerate() {
+                let item = format!("pub const C{i}: {ty} = {value};");
+                assert!(out.contains(&item), "no `{item}` in:\n{out}");
+            }
+        }
     }
 }

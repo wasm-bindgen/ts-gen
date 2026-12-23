@@ -140,9 +140,10 @@ fn slot(m: &Member) -> Option<(String, Part)> {
     }
 }
 
-/// The properties a class has a declaration of.
+/// The properties a class has a declaration of, and the names of those
+/// an interface it implements declares.
 #[derive(Default)]
-struct Taken(HashSet<(String, Part)>);
+struct Taken(HashSet<(String, Part)>, HashSet<String>);
 
 impl Taken {
     /// Whether `slot` is declared: its part, or the property as a whole.
@@ -258,6 +259,20 @@ impl<'a> Lowerer<'a> {
         });
         let implements = implemented.implements;
         symbol_keys(&mut out);
+        // A class has a member of each property it implements, and one no
+        // export reaches has no static for its instances to declare again.
+        let mut held = taken.1;
+        if self.type_only(id) {
+            let own = out.iter().filter_map(|o| property(&o.member));
+            held.extend(own.map(|(name, _)| name));
+        }
+        if !held.is_empty() {
+            self.held.insert((place.clone(), ir.clone()), held);
+        }
+        // What its instances declare of a constant is settled once the
+        // statics a namespace folds in are known, which may leave none.
+        self.one_statics(&mut out, &place, &ir);
+        lone_constants(&mut out.iter_mut().map(|o| &mut o.member).collect::<Vec<_>>());
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let out = out.into_iter().map(|o| o.member).collect();
         abi::Class {
@@ -575,6 +590,7 @@ impl<'a> Lowerer<'a> {
             }
             named.push(slot);
         }
+        taken.1.extend(named.iter().map(|(name, _)| name.clone()));
         taken.0.extend(named);
         // A feature of the interface covers its members (IR.md §4), which
         // a copy is no longer one of.
@@ -944,7 +960,7 @@ impl<'a> Lowerer<'a> {
             | TypeRef::Tuple(_)
             | TypeRef::Function(_)
             | TypeRef::StringLiteral(_)
-            | TypeRef::NumberLiteral(_)
+            | TypeRef::NumberLiteral(..)
             | TypeRef::BooleanLiteral(_)
             | TypeRef::Template { .. }
             | TypeRef::ObjectLiteral(_) => true,
@@ -1519,18 +1535,30 @@ impl<'a> Lowerer<'a> {
                 )
                 .map(Overload::plain),
             ),
-            Member::StaticGetter(g) => out.extend(
-                self.getter(
-                    &g.js_name,
-                    &g.type_ref,
-                    g.optional,
-                    &g.throws,
-                    names::doc(&g.doc),
-                    true,
-                    &cx.at(g.scope),
-                )
-                .map(Overload::plain),
-            ),
+            Member::StaticGetter(g) => {
+                let stated = !g.optional && !cx.export && matches!(g.throws, Throws::None);
+                let constant = stated
+                    .then(|| constant(&g.js_name, &g.type_ref, names::doc(&g.doc), true))
+                    .flatten();
+                out.extend(match constant {
+                    Some(c) => {
+                        let class = (cx.decl.clone()).zip(cx.owner.clone());
+                        self.state(&cx.place, class, &g.js_name, &g.type_ref);
+                        Some(Overload::plain(c))
+                    }
+                    None => self
+                        .getter(
+                            &g.js_name,
+                            &g.type_ref,
+                            g.optional,
+                            &g.throws,
+                            names::doc(&g.doc),
+                            true,
+                            &cx.at(g.scope),
+                        )
+                        .map(Overload::plain),
+                })
+            }
             Member::Setter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
@@ -1836,6 +1864,8 @@ impl<'a> Lowerer<'a> {
 
     /// A value is a live getter, and a setter unless it's `const` or a
     /// module's own binding, which only that module assigns.
+    /// A `const` of one numeric literal is a constant, and an object of
+    /// them a namespace of constants (IR.md §6).
     pub(crate) fn variable(
         &mut self,
         v: &VariableDecl,
@@ -1864,6 +1894,29 @@ impl<'a> Lowerer<'a> {
         }
         // A setter states what the variable does, without its doc.
         let stated = Stated::of(&doc).onto(&None);
+        // A read annotated `@throws` is a getter's, as a static's is.
+        let throws = !matches!(v.throws, Throws::None);
+        if v.is_const && v.constructs.is_empty() && !throws {
+            if let Some(c) = constant(&v.js_name, &v.type_ref, doc.clone(), is_static) {
+                // A static's class is the one it folds into, which names it.
+                self.state(place, None, &v.js_name, &v.type_ref);
+                return vec![Overload::plain(c)];
+            }
+        }
+        // A class has no namespace among its statics to hold them, and a
+        // `typeof` query reads the object itself.
+        let queried = self.gctx.scopes.is_queried(&v.js_name);
+        if !is_static && !queried && !throws && self.constants_namespace(v, &doc, &cx) {
+            return Vec::new();
+        }
+        for g in &v.constants {
+            if let TypeRef::NumberLiteral(n, width) = &g.type_ref {
+                let at = place.child(&v.js_name).written(&g.js_name);
+                for tag in &width.0 {
+                    self.stray_tag(*tag, *n, &format!("`{at}`"));
+                }
+            }
+        }
         let mut out: Vec<Overload> = self
             .getter(
                 &v.js_name,
@@ -1882,6 +1935,80 @@ impl<'a> Lowerer<'a> {
             out.extend(self.setter(&v.js_name, &v.type_ref, stated, is_static, &cx));
         }
         out
+    }
+
+    /// Lowers an object of constants as the namespace of its name would
+    /// be: its constants there, or among the statics of the enum the name
+    /// declares. False where one of its properties is no constant, or its
+    /// name is one the IR escapes, which an export names as a value's.
+    /// What `doc` states is a block's of that namespace.
+    fn constants_namespace(&mut self, v: &VariableDecl, doc: &Option<String>, cx: &Tcx) -> bool {
+        let members: Option<Vec<abi::Member>> = (v.constants.iter())
+            .map(|g| constant(&g.js_name, &g.type_ref, names::doc(&g.doc), false))
+            .collect();
+        let named = names::escape_type(&v.js_name) == v.js_name;
+        let Some(members) = members.filter(|ms| named && !ms.is_empty()) else {
+            return false;
+        };
+        let place = &cx.place;
+        // A namespace of its name holds them beside its own values, where
+        // no name is a value twice.
+        let inner = place.child(&v.js_name);
+        let twice = |g: &crate::ir::StaticGetterMember| {
+            let value = (inner.clone(), g.js_name.clone());
+            self.namespace_values.contains(&value)
+        };
+        if v.constants.iter().any(twice) {
+            return false;
+        }
+        // A value its module doesn't export is no value of the IR's.
+        if let (Some(spec), []) = (&place.module, &place.ns[..]) {
+            let exported = |e: &abi::ExportName| e.name == v.js_name;
+            if !self.exports(spec).is_some_and(|es| es.iter().any(exported)) {
+                return false;
+            }
+        }
+        // The interface its type evaluates to is the value's alone, and
+        // goes with it.
+        if let TypeRef::Reference { segments, .. } = &v.type_ref {
+            let evaluated = (self.resolve_id(segments, cx))
+                .filter(|id| self.gctx.evaluated_type_ids.contains(id))
+                .and_then(|id| self.info.get(&id));
+            if let Some(info) = evaluated {
+                let at = (info.place.module.clone(), info.place.child(&info.name).ns);
+                self.made_up.insert(at);
+            }
+        }
+        let folds = self.folds_into_class(place, &v.js_name);
+        let class = names::escape_type(&v.js_name);
+        for g in &v.constants {
+            let class = (class.clone(), v.js_name.clone());
+            match folds {
+                true => self.state(place, Some(class), &g.js_name, &g.type_ref),
+                false => self.state(&inner, None, &g.js_name, &g.type_ref),
+            }
+        }
+        let stated = Stated::of(doc);
+        if folds {
+            let statics = members.into_iter().map(|mut m| {
+                m.is_static = true;
+                m.meta.attrs.feature = stated.features.clone();
+                Overload::plain(m)
+            });
+            self.folded
+                .entry((place.clone(), class))
+                .or_default()
+                .extend(statics);
+        } else {
+            self.namespaces
+                .entry(inner.clone())
+                .or_insert_with(|| v.js_name.clone());
+            self.state_namespace(&inner, &stated);
+            for m in members {
+                self.push(&inner, abi::Decl::Member(m));
+            }
+        }
+        true
     }
 
     /// A constructor-shaped value's construct signatures, as `@js(new = ...)`
@@ -3064,6 +3191,11 @@ fn set_empties(arms: &mut [Arm], strict: bool) {
     }
 }
 
+/// The symbol of a member the parse names by its key, `[Symbol.iterator]`.
+fn symbol_key(name: &str) -> Option<&str> {
+    name.strip_prefix("[Symbol.")?.strip_suffix(']')
+}
+
 /// Members keyed by a well-known symbol (`[Symbol.iterator]`) take its
 /// name, with `@js(symbol = ...)` and no `name` (§6). Other symbol keys
 /// have no IR form.
@@ -3073,11 +3205,7 @@ fn symbol_keys(out: &mut Vec<Overload>) {
             abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => n,
             _ => return true,
         };
-        let Some(symbol) = name
-            .strip_prefix("[Symbol.")
-            .and_then(|s| s.strip_suffix(']'))
-            .map(str::to_string)
-        else {
+        let Some(symbol) = symbol_key(name).map(str::to_string) else {
             return true;
         };
         if !ts_gen_abi::validate::WELL_KNOWN_SYMBOLS.contains(&symbol.as_str()) {
@@ -3087,7 +3215,7 @@ fn symbol_keys(out: &mut Vec<Overload>) {
             abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => {
                 *n = symbol.clone()
             }
-            abi::MemberKind::New(_) => unreachable!(),
+            abi::MemberKind::New(_) | abi::MemberKind::Const(..) => unreachable!(),
         }
         o.member
             .meta
@@ -4049,6 +4177,234 @@ pub(crate) fn accessors_apart(
     }
 }
 
+/// The constant a readonly property of one numeric literal is (IR.md §6),
+/// of the scalar its first `@tw-abi` tag states, which [`one_constants`]
+/// holds to the one its tags state. None where the IR has no constant of
+/// it: under a name it escapes or a symbol's key, of a value the scalar
+/// doesn't hold, or of one that is no finite number.
+fn constant(js: &str, ty: &TypeRef, doc: Option<String>, is_static: bool) -> Option<abi::Member> {
+    let TypeRef::NumberLiteral(n, width) = ty else {
+        return None;
+    };
+    let scalar = (width.0.first()).map_or(abi::Scalar::F64, |s| s.scalar.scalar());
+    let value = num_literal(*n);
+    let named = names::escape_member(js) == js && symbol_key(js).is_none();
+    (named && n.is_finite() && scalar.holds(&value)).then(|| abi::Member {
+        meta: abi::Meta {
+            doc,
+            ..Default::default()
+        },
+        export: false,
+        is_static,
+        kind: abi::MemberKind::Const(js.into(), value),
+        tparams: Vec::new(),
+        params: Vec::new(),
+        result: abi::Type::Scalar(scalar),
+        throws: None,
+    })
+}
+
+/// The getter of its literal that a constant is where the IR has no
+/// constant of it.
+pub(crate) fn constant_getter(m: &mut abi::Member) {
+    if let abi::MemberKind::Const(name, value) = &m.kind {
+        m.result = abi::Type::Union(vec![abi::Type::Lit(value.clone())]);
+        m.kind = abi::MemberKind::Get(name.clone());
+    }
+}
+
+/// The getters of `items` that a constant would be, each by where it is
+/// declared and its JS name: a value of a namespace or of a module, and a
+/// static of a class or an `enum`.
+pub(crate) fn value_getters(
+    items: &[abi::Decl],
+    at: &mut Location,
+    out: &mut HashSet<(Location, String)>,
+) {
+    let getter = |m: &abi::Member| match (&m.kind, property(m)) {
+        (abi::MemberKind::Get(_), Some((name, _))) => Some(name),
+        _ => None,
+    };
+    for d in items {
+        match d {
+            abi::Decl::Member(m) => out.extend(getter(m).map(|name| (at.clone(), name))),
+            abi::Decl::Class(abi::Class { name, members, .. })
+            | abi::Decl::Enum(abi::Enum { name, members, .. }) => {
+                at.path.push(name.clone());
+                let statics = members.iter().filter(|m| m.is_static);
+                out.extend(statics.filter_map(getter).map(|name| (at.clone(), name)));
+                at.path.pop();
+            }
+            abi::Decl::Namespace(n) => {
+                at.path.push(n.name.clone());
+                value_getters(&n.items, at, out);
+                at.path.pop();
+            }
+            abi::Decl::Module(m) => {
+                let mut at = Location {
+                    module: Some(m.spec.clone()),
+                    path: Vec::new(),
+                };
+                value_getters(&m.items, &mut at, out);
+            }
+            abi::Decl::Alias(_) => {}
+        }
+    }
+}
+
+/// The property a getter, a setter or a constant is of, and whether it is
+/// a static one.
+fn property(m: &abi::Member) -> Option<(String, bool)> {
+    match &m.kind {
+        abi::MemberKind::Get(n) | abi::MemberKind::Set(n) | abi::MemberKind::Const(n, _)
+            if m.meta.attrs.js.symbol().is_none() =>
+        {
+            Some((js_name(m).unwrap_or_else(|| n.clone()), m.is_static))
+        }
+        _ => None,
+    }
+}
+
+/// Makes one constant of its declarations among `items`, which are the
+/// constants of one name and value: the first, with the first doc among
+/// them, stating what a declaration of their blocks does
+/// ([`Stated::merge`]). Its scalar is the one their tags state, which `stated` gives by
+/// its name and value, and where they state two it is the getter of its
+/// literal. A later constant of the name with another value is left out,
+/// and returned with the first's value and its own.
+pub(crate) fn one_constants<T>(
+    items: &mut Vec<T>,
+    member: impl Fn(&mut T) -> Option<&mut abi::Member>,
+    stated: impl Fn(&str, &abi::Literal) -> Vec<abi::Scalar>,
+) -> Vec<(String, abi::Literal, abi::Literal)> {
+    let mut firsts: Vec<((String, bool), abi::Literal, usize)> = Vec::new();
+    let mut again = vec![false; items.len()];
+    let mut others = Vec::new();
+    for i in 0..items.len() {
+        let Some(m) = member(&mut items[i]) else {
+            continue;
+        };
+        let abi::MemberKind::Const(name, value) = &m.kind else {
+            continue;
+        };
+        let (key, value) = ((name.clone(), m.is_static), value.clone());
+        let later = m.meta.clone();
+        match firsts.iter().find(|(k, ..)| *k == key) {
+            Some((_, first, at)) => {
+                again[i] = true;
+                if *first == value {
+                    declared_again(&mut member(&mut items[*at]).unwrap().meta, &later);
+                } else {
+                    others.push((key.0, first.clone(), value));
+                }
+            }
+            None => firsts.push((key, value, i)),
+        }
+    }
+    for ((name, _), value, first) in &firsts {
+        let first = member(&mut items[*first]).unwrap();
+        match stated(name, value)[..] {
+            [] => {}
+            [scalar] => first.result = abi::Type::Scalar(scalar),
+            _ => constant_getter(first),
+        }
+    }
+    let mut again = again.into_iter();
+    items.retain(|_| !again.next().unwrap());
+    others
+}
+
+/// `doc` without what it states.
+fn text_of(doc: &Option<String>) -> Option<String> {
+    match Stated::of(doc).is_empty() {
+        true => doc.clone(),
+        false => Stated::split(doc.as_deref()).0,
+    }
+}
+
+/// What a constant states with `later`, a later declaration of it: the
+/// first text of the two, and what a declaration of two blocks does, with
+/// the features of the namespace either folds from.
+fn declared_again(meta: &mut abi::Meta, later: &abi::Meta) {
+    let (mut stated, other) = (Stated::of(&meta.doc), Stated::of(&later.doc));
+    meta.doc = match stated.is_empty() && other.is_empty() {
+        true => meta.doc.take().or_else(|| later.doc.clone()),
+        false => {
+            stated.merge(&other);
+            stated.onto(&text_of(&meta.doc).or_else(|| text_of(&later.doc)))
+        }
+    };
+    for f in &later.attrs.feature {
+        if !meta.attrs.feature.contains(f) {
+            meta.attrs.feature.push(f.clone());
+        }
+    }
+}
+
+/// Holds each constant of `members` to being the one property of its name
+/// (IR.md §6): beside a getter, a setter or another constant of the name,
+/// it is the getter of its literal.
+pub(crate) fn lone_constants(members: &mut [&mut abi::Member]) {
+    let beside: Vec<usize> = (0..members.len())
+        .filter(|&i| matches!(members[i].kind, abi::MemberKind::Const(..)))
+        .filter(|&i| {
+            let of = property(members[i]);
+            (members.iter().enumerate()).any(|(j, o)| j != i && property(o) == of)
+        })
+        .collect();
+    for i in beside {
+        constant_getter(members[i]);
+    }
+}
+
+/// [`lone_constants`] for the members of a class or an enum, where an
+/// instance property of a static constant's name and value, with no
+/// setter, declares the constant again: it is left out, with what it
+/// states, and its text is the doc of a constant that has none. A
+/// property in `held` is the class's member, and stays.
+pub(crate) fn settle_constants(out: &mut Vec<Overload>, held: &HashSet<String>) {
+    lone_constants(&mut out.iter_mut().map(|o| &mut o.member).collect::<Vec<_>>());
+    let written: HashSet<String> = (out.iter())
+        .filter(|o| matches!(o.member.kind, abi::MemberKind::Set(_)) && !o.member.is_static)
+        .filter_map(|o| property(&o.member).map(|(name, _)| name))
+        .collect();
+    let mut docs: HashMap<String, Option<String>> = HashMap::new();
+    let constants: Vec<(String, abi::Type)> = (out.iter())
+        .filter_map(|o| match &o.member.kind {
+            abi::MemberKind::Const(name, value) if o.member.is_static => Some((
+                name.clone(),
+                abi::Type::Union(vec![abi::Type::Lit(value.clone())]),
+            )),
+            _ => None,
+        })
+        .collect();
+    out.retain(|o| {
+        let m = &o.member;
+        let again = matches!(m.kind, abi::MemberKind::Get(_))
+            && m.throws.is_none()
+            && property(m).is_some_and(|(name, is_static)| {
+                !is_static
+                    && !written.contains(&name)
+                    && !held.contains(&name)
+                    && constants.contains(&(name, m.result.clone()))
+            });
+        if again {
+            let (name, _) = property(m).unwrap();
+            docs.entry(name).or_insert_with(|| m.meta.doc.clone());
+        }
+        !again
+    });
+    for o in out {
+        if let abi::MemberKind::Const(name, _) = &o.member.kind {
+            let doc = &mut o.member.meta.doc;
+            if text_of(doc).is_none() {
+                let text = docs.remove(name).and_then(|doc| text_of(&doc));
+                *doc = Stated::of(doc).onto(&text);
+            }
+        }
+    }
+}
+
 /// The member's key, less the declaration path: what must be unique
 /// within one declaration.
 fn local_key(m: &abi::Member) -> String {
@@ -4057,6 +4413,7 @@ fn local_key(m: &abi::Member) -> String {
         abi::MemberKind::Get(n) => ("get:", n.as_str()),
         abi::MemberKind::Set(n) => ("set:", n.as_str()),
         abi::MemberKind::New(n) => ("new:", n.as_deref().unwrap_or("")),
+        abi::MemberKind::Const(n, _) => ("const:", n.as_str()),
     };
     let rest = |p: &abi::Param| if p.rest { "..." } else { "" };
     let params: Vec<String> = (m.params.iter())
@@ -4089,6 +4446,7 @@ fn base_name(m: &abi::Member) -> String {
             js_name(m).unwrap_or_else(|| n.clone())
         }
         abi::MemberKind::New(_) => "new".into(),
+        abi::MemberKind::Const(n, _) => n.clone(),
     }
 }
 
@@ -4129,6 +4487,8 @@ pub(crate) fn rename_member(m: &mut abi::Member, to: &str) {
                 Some(rest) => Some(names::camel(rest)),
             }
         }
+        // A constant takes no `@js(name = ...)`, so it has no other name.
+        abi::MemberKind::Const(..) => {}
     }
 }
 
@@ -4381,7 +4741,7 @@ fn type_arg_tag(t: &TypeRef) -> Option<String> {
 }
 
 /// Overloads that are the same import: equal but for the doc.
-fn same_overload(a: &abi::Member, b: &abi::Member) -> bool {
+pub(crate) fn same_overload(a: &abi::Member, b: &abi::Member) -> bool {
     let strip = |m: &abi::Member| {
         let mut m = m.clone();
         m.meta.doc = None;
@@ -4394,7 +4754,7 @@ fn literal(t: &TypeRef) -> Option<abi::Literal> {
     match t {
         TypeRef::StringLiteral(s) => Some(abi::Literal::Str(s.clone())),
         TypeRef::BooleanLiteral(b) => Some(abi::Literal::Bool(*b)),
-        TypeRef::NumberLiteral(n) if n.fract() == 0.0 && n.abs() < 9e15 => {
+        TypeRef::NumberLiteral(n, _) if n.fract() == 0.0 && n.abs() < 9e15 => {
             Some(abi::Literal::Int(*n as i64))
         }
         _ => None,

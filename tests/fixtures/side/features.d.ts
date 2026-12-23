@@ -9,3 +9,8 @@ interface Tail {
 
 /** @tw-feature tail */
 interface TailEvent {}
+
+declare class Store {
+  /** @tw-feature flush */
+  static readonly MAX_VALUE: number;
+}

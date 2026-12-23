@@ -55,14 +55,6 @@ external fun ret_externref(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun make_f64(p0: Double): JsAny?
 
-/** tw:js/global set:filter(Filter2) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun set_filter_Filter2(p0: JsAny?)
-
-/** tw:js/global get:filter() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun get_filter(): JsAny?
-
 /** tw:js/global walk(Filter) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun walk_Filter(p0: Int, p1: JsAny?)
@@ -123,14 +115,6 @@ external fun Reply_get_text(p0: JsAny?): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_tally(): Double
 
-/** tw:js/global Filter2.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Filter2_new(): JsAny?
-
-/** tw:js/global Filter2#get:SKIP() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Filter2_get_SKIP(p0: JsAny?): Int
-
 /** tw:err set:err */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun err_set_err(p0: Int, p1: JsAny?)
@@ -166,14 +150,6 @@ external fun unbox_Filter(p0: JsAny?): Int
 /** tw:box Filter */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Filter(p0: Int, p1: JsAny?): JsAny?
-
-/** tw:unbox Filter2Skip */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Filter2Skip(p0: JsAny?): Int
-
-/** tw:box Filter2Skip */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Filter2Skip(p0: Int): JsAny?
 
 /** tw:call fn(f64)->f64 */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

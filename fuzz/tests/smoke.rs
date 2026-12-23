@@ -58,6 +58,8 @@ const CONSTRUCTS: &[&str] = &[
     "Get",
     "Set",
     "New",
+    "Const",
+    "Float",
     "Subtype",
     "In",
     "KeyOf",
@@ -256,6 +258,87 @@ fn classes_implement_interfaces() {
         }
     }
     assert_eq!(reached, [true; 5]);
+}
+
+/// A constant is of each number scalar at each edge of what it holds
+/// (§6), and of each place one is declared in: nothing exported, which
+/// holds none. It states a feature and a deprecation as any member does.
+#[test]
+fn constants_reach_every_edge() {
+    use std::collections::BTreeSet;
+    use ts_gen_abi::ir::{ClassKind, Decl, Member, MemberKind, Type};
+    type Found = Vec<(String, Member)>;
+    fn put(at: String, members: &[Member], out: &mut Found) {
+        let constant = |m: &&Member| matches!(m.kind, MemberKind::Const(..));
+        let constants = members.iter().filter(constant);
+        out.extend(constants.map(|m| (at.clone(), m.clone())));
+    }
+    fn constants(items: &[Decl], at: &str, out: &mut Found) {
+        for d in items {
+            match d {
+                Decl::Namespace(n) if n.export => constants(&n.items, "an exported namespace", out),
+                Decl::Namespace(n) => constants(&n.items, "a namespace", out),
+                Decl::Module(m) => constants(&m.items, "a module", out),
+                Decl::Class(c) if c.export => put("an exported class".into(), &c.members, out),
+                Decl::Class(c) if c.kind == ClassKind::Interface => {
+                    put(format!("an interface of {at}"), &c.members, out)
+                }
+                Decl::Class(c) => put(format!("a class of {at}"), &c.members, out),
+                Decl::Enum(e) => put(format!("an enum of {at}"), &e.members, out),
+                Decl::Member(m) => put(at.to_string(), std::slice::from_ref(m), out),
+                Decl::Alias(_) => {}
+            }
+        }
+    }
+    let (mut places, mut values) = (BTreeSet::new(), BTreeSet::new());
+    let mut stated = BTreeSet::new();
+    for seed in 0..2000 {
+        let bytes = seed_bytes(seed);
+        let ir = valid::ir(&mut Source::new(&bytes));
+        let mut found = Vec::new();
+        constants(&ir.items, "the top level", &mut found);
+        for (at, m) in found {
+            places.insert(at);
+            let attrs = &m.meta.attrs;
+            stated.extend(attrs.feature.first().map(|_| "a feature"));
+            stated.extend(attrs.deprecated.as_ref().map(|d| match d.note {
+                Some(_) => "a deprecation with a note",
+                None => "a deprecation",
+            }));
+            if let (MemberKind::Const(_, value), Type::Scalar(s)) = (&m.kind, &m.result) {
+                values.insert((s.name(), text::print_literal(value)));
+            }
+        }
+    }
+    let unreached: Vec<(&str, String)> = valid::NUMBERS
+        .into_iter()
+        .flat_map(|s| valid::edges(s).into_iter().map(move |n| (s, n)))
+        .map(|(s, n)| (s.name(), text::print_literal(&n)))
+        .filter(|edge| !values.contains(edge))
+        .collect();
+    assert_eq!(unreached, []);
+    let stated: Vec<&str> = stated.into_iter().collect();
+    assert_eq!(
+        stated,
+        ["a deprecation", "a deprecation with a note", "a feature"]
+    );
+    let places: Vec<&str> = places.iter().map(String::as_str).collect();
+    assert_eq!(
+        places,
+        [
+            "a class of a module",
+            "a class of a namespace",
+            "a class of the top level",
+            "a module",
+            "a namespace",
+            "an enum of a module",
+            "an enum of a namespace",
+            "an enum of the top level",
+            "an interface of a namespace",
+            "an interface of the top level",
+            "the top level",
+        ]
+    );
 }
 
 /// Each mutation finds a site in some valid IR, and the validator rejects
@@ -704,6 +787,14 @@ mod front {
         "declare class Fault extends Error {}",
         "*/ constructor(",
         "*/ get p",
+        "static readonly k",
+        "declare const k",
+        "  const k",
+        "  prototype: I",
+        "declare var O",
+        "/** @tw-abi ",
+        ": 0x8000;",
+        ": 1e21;",
     ];
 
     fn texts(target: For, write: fn(&mut Source, For) -> String) -> Vec<String> {
@@ -798,6 +889,14 @@ mod front {
         "@tw-feature r2 */ readonly p",
         "@tw-feature r2 */ constructor(",
         "@tw-feature r2 */ get p",
+        "@tw-feature r2 */ static readonly k",
+        "@tw-feature r2 */ readonly k",
+        "@tw-feature r2 */ declare const k",
+        "@tw-feature r2 */ const k",
+        "*/ declare var O",
+        "/** @deprecated */ static readonly k",
+        "/** @deprecated Use another. */ declare const k",
+        " * @tw-abi u8\n * @deprecated\n * @tw-feature ",
         "@tw-feature web-socket",
         "@tw-feature v1.2",
         "@tw-feature x+y",

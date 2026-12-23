@@ -2490,7 +2490,7 @@ fn assignable(ty: &TypeRef, to: &TypeRef) -> bool {
         || matches!(
             (ty, to),
             (TypeRef::StringLiteral(_), TypeRef::String)
-                | (TypeRef::NumberLiteral(_), TypeRef::Number)
+                | (TypeRef::NumberLiteral(..), TypeRef::Number)
                 | (TypeRef::BooleanLiteral(_), TypeRef::Boolean)
         )
         || matches!(to, TypeRef::Any | TypeRef::Unknown)
@@ -2636,7 +2636,7 @@ fn spell_in(
             instance_spelling(&to_pascal_case(segments.last().unwrap()), &args, taken)
         }
         TypeRef::StringLiteral(s) => spelling_pascal(s),
-        TypeRef::NumberLiteral(n) => spelling_pascal(&n.to_string()),
+        TypeRef::NumberLiteral(n, _) => spelling_pascal(&n.to_string()),
         TypeRef::BooleanLiteral(b) => to_pascal_case(&b.to_string()),
         TypeRef::Union(u) => u.members().iter().map(spell).collect::<Vec<_>>().join("Or"),
         TypeRef::Array(e) => format!("{}Array", spell(e)),
@@ -2694,7 +2694,7 @@ fn props_to_members(props: &[Prop], scope: ScopeId) -> Vec<Member> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::InterfaceClassification;
+    use crate::ir::{InterfaceClassification, Width};
 
     fn parse(src: &str) -> (Module, GlobalContext) {
         super::super::parse_single_source(src, None).unwrap()
@@ -3197,7 +3197,7 @@ mod tests {
         let literals = TypeRef::union([
             TypeRef::StringLiteral("*".into()),
             TypeRef::StringLiteral(String::new()),
-            TypeRef::NumberLiteral(1.5),
+            TypeRef::NumberLiteral(1.5, Width::default()),
         ]);
         assert_eq!(spell(&literals), "StarOrEmptyOr15");
         // A type with no spelling of its own is the words of its text.

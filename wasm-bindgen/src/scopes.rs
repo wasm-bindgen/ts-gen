@@ -27,18 +27,19 @@ pub(crate) enum Key {
         index: Option<Indexing>,
         js: String,
     },
-    /// A function or variable: its module, JS namespace and JS name, and
-    /// whether it is a variable.
-    Value(Option<String>, Vec<String>, String, bool),
+    /// A function, variable or constant: its module, JS namespace and JS
+    /// name, and which it is.
+    Value(Option<String>, Vec<String>, String, Value),
 }
 
 impl Key {
-    /// The key of the member `m` of a type: none for a constructor.
+    /// The key of the member `m` of a type: none for a constructor or a
+    /// constant.
     pub(crate) fn member(m: &Member) -> Option<Key> {
         let property = match m.kind {
             MemberKind::Get(_) | MemberKind::Set(_) => true,
             MemberKind::Method(_) => false,
-            MemberKind::New(_) => return None,
+            MemberKind::New(_) | MemberKind::Const(..) => return None,
         };
         Some(Key::Member {
             is_static: m.is_static,
@@ -46,6 +47,12 @@ impl Key {
             index: m.indexing(),
             js: js_name(m).to_string(),
         })
+    }
+
+    fn js(&self) -> &str {
+        match self {
+            Key::Member { js, .. } | Key::Value(_, _, js, _) => js,
+        }
     }
 }
 
@@ -64,8 +71,34 @@ fn stem(base: &str) -> &str {
     }
 }
 
-/// Names the function or variable `m` of `at`, which the Rust module
-/// `module` declares and JS has in `namespace`.
+/// What a module declares a value as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Value {
+    Fn,
+    Variable,
+    Const,
+}
+
+impl Value {
+    pub(crate) fn of(m: &Member) -> Value {
+        match m.kind {
+            MemberKind::Get(_) | MemberKind::Set(_) => Value::Variable,
+            MemberKind::Const(..) => Value::Const,
+            MemberKind::Method(_) | MemberKind::New(_) => Value::Fn,
+        }
+    }
+
+    /// What its name is cased as.
+    pub(crate) fn kind(self) -> Kind {
+        match self {
+            Value::Const => Kind::Const,
+            Value::Fn | Value::Variable => Kind::Value,
+        }
+    }
+}
+
+/// Names the function, variable or constant `m` of `at`, which the Rust
+/// module `module` declares and JS has in `namespace`.
 fn value(
     gen: &Gen<'_>,
     m: &Member,
@@ -75,24 +108,46 @@ fn value(
     values: &mut Vec<Pending>,
 ) {
     let set = matches!(m.kind, MemberKind::Set(_));
-    let variable = set || matches!(m.kind, MemberKind::Get(_));
+    let value = Value::of(m);
     for form in gen.forms(m, at) {
-        let candidate = public(&naming::ident_chars(&form.rust));
+        let name = naming::ident_chars(&form.rust);
+        let candidate = match value {
+            Value::Const => ident(&name).to_string(),
+            Value::Fn | Value::Variable => public(&name),
+        };
         let module_js = at.module.map(Into::into);
-        let key = Key::Value(module_js, namespace.to_vec(), form.js, variable);
+        let key = Key::Value(module_js, namespace.to_vec(), form.js, value);
         values.push((module.to_vec(), key, candidate, set));
     }
 }
 
-/// The names of one Rust scope: a type's extern block, or a module's
-/// functions and variables. The declared names are chosen up front and held
-/// until their bindings are emitted, so a derived name (`try_count`,
-/// `set_data`) yields to a declared one and is numbered.
+/// Declares in `taken` each constant of `constants`, a JS name with the
+/// Rust name it would have, and returns the names in their order. One
+/// whose JS name is its Rust name claims it first, as a function's does
+/// ([`naming_priority`]), and the rest are numbered as they are declared.
+fn declare_constants(taken: &mut LocalScope, constants: &[(&str, String)]) -> Vec<String> {
+    let mut order: Vec<usize> = (0..constants.len()).collect();
+    order.sort_by_key(|i| naming_priority(constants[*i].0, &constants[*i].1));
+    let mut names = vec![String::new(); constants.len()];
+    for i in order {
+        names[i] = taken.declare(&constants[i].1, Suffix::Snake);
+    }
+    names
+}
+
+/// The names of one Rust scope: a type's extern block and constants, or
+/// a module's functions, variables and constants. The declared names are
+/// chosen up front and held until their bindings are emitted, so a
+/// derived name (`try_count`, `set_data`) yields to a declared one and is
+/// numbered.
 #[derive(Default)]
 pub(crate) struct Scope {
     taken: RefCell<LocalScope>,
     bases: HashMap<Key, String>,
     setters: HashMap<Key, String>,
+    /// The constants of a module still to be emitted, which a function
+    /// of the JS name is apart from.
+    constants: RefCell<HashMap<Key, String>>,
     /// The base a property named like a generated name had before it took
     /// its trailing underscore, which its setter follows.
     stems: HashMap<Key, String>,
@@ -242,6 +297,23 @@ impl Scope {
         self.emitted.borrow_mut().insert((key.clone(), set))
     }
 
+    /// The name of the constant `key` of a module, the first time it is
+    /// asked: a redeclared constant is emitted once.
+    pub(crate) fn constant(&self, key: &Key) -> Option<String> {
+        self.constants.borrow_mut().remove(key)
+    }
+
+    /// The names of `constants`, a type's, in their order: each its name
+    /// as a [`Kind::Const`], numbered where a member or another constant
+    /// is spelled so. An `impl` holds its functions and its constants as
+    /// one set of names.
+    pub(crate) fn constants(&self, constants: &[&Member]) -> Vec<String> {
+        let js = constants.iter().map(|m| m.kind.name().unwrap_or_default());
+        let cased = |js: &str| naming::ident_chars(&rustify(Kind::Const, js));
+        let named: Vec<(&str, String)> = js.map(|js| (js, ident(&cased(js)).to_string())).collect();
+        declare_constants(&mut self.taken.borrow_mut(), &named)
+    }
+
     /// The binding `Display` calls, where the type has a `toString()`.
     pub(crate) fn display(&self) -> Option<(TokenStream, String)> {
         self.display.borrow_mut().take()
@@ -357,8 +429,11 @@ pub(crate) struct Names {
     /// a block `--external` maps among them, which the surface is
     /// without.
     exported: Rc<HashMap<Location, Vec<String>>>,
-    /// The functions and variables of each Rust module.
+    /// The functions, variables and constants of each Rust module.
     values: HashMap<Vec<String>, Scope>,
+    /// The constants each Rust module declares, which no parameter in
+    /// their scope can be named as.
+    constants: HashMap<Vec<String>, Vec<String>>,
     empty: Scope,
 }
 
@@ -398,7 +473,10 @@ impl Names {
                 None => named.push((key, candidate, set)),
             }
         }
-        for (module, mut named) in modules {
+        for (module, named) in modules {
+            let constant =
+                |(key, ..): &(Key, String, bool)| matches!(key, Key::Value(.., Value::Const));
+            let (constants, mut named): (Vec<_>, Vec<_>) = named.into_iter().partition(constant);
             let priority = |(key, candidate, _): &(Key, String, bool)| match key {
                 Key::Value(_, _, js, _) => naming_priority(js, candidate.trim_end_matches('_')),
                 Key::Member { .. } => 0,
@@ -429,6 +507,18 @@ impl Names {
             let held = scope.bases.values().chain(scope.setters.values());
             let held: Vec<String> = held.cloned().collect();
             held.into_iter().for_each(|name| taken.reserve(name));
+            // A module holds its functions, variables and constants as one
+            // set of names, which the functions and variables claim first.
+            let named: Vec<(&str, String)> = constants
+                .iter()
+                .map(|(key, candidate, _)| (key.js(), candidate.clone()))
+                .collect();
+            let declared = declare_constants(taken, &named);
+            let held = names.constants.entry(module.clone()).or_default();
+            for ((key, ..), name) in constants.iter().zip(declared) {
+                held.push(name.clone());
+                scope.constants.get_mut().insert(key.clone(), name);
+            }
             names.values.insert(module, scope);
         }
         names
@@ -696,17 +786,45 @@ impl Names {
         self.values.get(module).unwrap_or(&self.empty)
     }
 
-    /// The identifiers of `params`, a parameter list: names converting
+    /// The identifiers of `params`, a parameter list of the Rust module
+    /// `module`: each as [`Naming::param`] spells it, and names converting
     /// alike are numbered.
-    pub(crate) fn params<'p>(&self, params: impl Iterator<Item = &'p str>) -> Vec<syn::Ident> {
+    pub(crate) fn params<'p>(
+        &self,
+        module: &[String],
+        params: impl Iterator<Item = &'p str>,
+    ) -> Vec<syn::Ident> {
         let mut taken = LocalScope::default();
         params
             .map(|p| {
-                use syn::ext::IdentExt;
-                let name = ident(&rustify(Kind::Value, p)).unraw().to_string();
+                let name = self.param(module, &rustify(Kind::Value, p));
                 ident(&taken.declare(&name, Suffix::Param))
             })
             .collect()
+    }
+
+    /// `name` as a parameter of the Rust module `module` is spelled: the
+    /// identifier it is written as, which is what a constant is named by
+    /// (`1` is `_1`). One named like a constant in scope, which a child
+    /// module imports from its parent, takes a trailing underscore, as
+    /// does one wasm-bindgen splits into a numbered constant's name
+    /// (`a_1` … `a_4`).
+    pub(crate) fn param(&self, module: &[String], name: &str) -> String {
+        use syn::ext::IdentExt;
+        let mut name = ident(name).unraw().to_string();
+        let split = (1..=4).map(|n| format!("{name}_{n}"));
+        let mut bound = std::iter::once(name.clone()).chain(split);
+        if bound.any(|b| self.is_constant(module, &b)) {
+            name.push('_');
+        }
+        name
+    }
+
+    /// Whether a constant named `name` is in scope in the Rust module
+    /// `module`: its own, or one a parent module declares.
+    pub(crate) fn is_constant(&self, module: &[String], name: &str) -> bool {
+        let mut outer = (0..=module.len()).filter_map(|n| self.constants.get(&module[..n]));
+        outer.any(|constants| constants.iter().any(|c| c == name))
     }
 }
 
@@ -727,25 +845,26 @@ impl<'a> Gen<'a> {
         !stub || self.named_by_mapping(loc)
     }
 
-    /// The names the function or variable `m`, declared at `at`, is bound
-    /// under: each its module exports it as, else its own. A default
-    /// export has no name of its own, so it keeps the local one.
+    /// The names the function, variable or constant `m`, declared at
+    /// `at`, is bound under: each its module exports it as, else its own.
+    /// A default export has no name of its own, so it keeps the local one.
     pub(crate) fn forms(&self, m: &Member, at: &At<'_>) -> Vec<Form> {
         let own = js_name(m);
         let loc = at.loc(m.kind.name().unwrap_or_default());
         let mut exported = self.surface.exported_as(&loc).to_vec();
         exported.sort_by_key(|n| n == "default");
+        let kind = Value::of(m).kind();
         let mut forms: Vec<Form> = Vec::new();
         for public in exported {
-            let mut rust = rustify(Kind::Value, naming::rust_name(own, &public));
+            let mut rust = rustify(kind, naming::rust_name(own, &public));
             if forms.iter().any(|f| f.rust == rust) {
-                rust = rustify(Kind::Value, &public);
+                rust = rustify(kind, &public);
             }
             forms.push(Form { rust, js: public });
         }
         if forms.is_empty() {
             forms.push(Form {
-                rust: rustify(Kind::Value, own),
+                rust: rustify(kind, own),
                 js: own.to_string(),
             });
         }
@@ -1046,6 +1165,133 @@ mod tests {
             "{out}"
         );
     }
+    #[test]
+    fn a_constant_is_named_in_upper_case_and_one_spelled_so_first() {
+        let consts = "const maxValue: u8 = 1; const MAX_VALUE: u8 = 2; const max_value: u8 = 3; \
+                      const \"2D\": u8 = 4; const TEXTURE_2D: u8 = 5; const \"text/plain\": u8 = 6; \
+                      const innerHTML: u8 = 7; const texImage2D: u8 = 8;";
+        let names = [
+            "pub const MAX_VALUE_2: u8 = 1;",
+            "pub const MAX_VALUE: u8 = 2;",
+            "pub const MAX_VALUE_3: u8 = 3;",
+            "pub const _2D: u8 = 4;",
+            "pub const TEXTURE_2D: u8 = 5;",
+            "pub const TEXT_PLAIN: u8 = 6;",
+            "pub const INNER_HTML: u8 = 7;",
+            "pub const TEX_IMAGE_2D: u8 = 8;",
+        ];
+        has(consts, &names);
+        has(&format!("namespace N {{ {consts} }}"), &names);
+        has(
+            &format!("class C {{ {} }}", consts.replace("const", "static const")),
+            &[&format!("impl C {{\n    {}\n}}", names.join("\n    "))],
+        );
+    }
+
+    #[test]
+    fn a_constant_is_apart_from_the_function_of_its_name() {
+        has(
+            "f(): f64;\nconst f: u8 = 1;\nclass C { static f(): f64; f(): f64; static const f: u8 = 2; }",
+            &[
+                "pub fn f() -> f64;",
+                "pub const F: u8 = 1;",
+                "pub fn f(this: &C) -> f64;",
+                "pub fn f_static() -> f64;",
+                "pub const F: u8 = 2;",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_constant_is_apart_from_a_variable_s_functions() {
+        has(
+            "get maxValue(): f64;\nset maxValue(v: f64);\nconst MAX_VALUE: u8 = 1;\n\
+             const \"$値\": u8 = 2;\nget \"値\"(): f64;\nset \"値\"(v: f64);",
+            &[
+                "pub fn max_value() -> f64;",
+                "pub fn set_max_value(val: f64);",
+                "pub const MAX_VALUE: u8 = 1;",
+                "pub fn 値() -> f64;",
+                "pub fn set_値(val: f64);",
+                "pub const 値_2: u8 = 2;",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_constant_spelled_as_a_binding_of_its_scope_is_numbered() {
+        has(
+            "\"値\"();\nconst \"値\": u8 = 1;\nclass C { static \"値\"(): f64 throws; static const \"値\": u8 = 2; static const try_: u8 = 3; }",
+            &[
+                "pub fn 値();",
+                "pub const 値_2: u8 = 1;",
+                "pub fn 値() -> f64;",
+                "pub fn try_値() -> Result<f64, JsValue>;",
+                "pub const 値_2: u8 = 2;",
+                "pub const TRY: u8 = 3;",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_parameter_spelled_as_a_constant_in_scope_is_respelled() {
+        has(
+            "const \"値\": u8 = 1;\nnamespace ns { take(\"値\": f64, value: f64); }",
+            &[
+                "pub const 値: u8 = 1;",
+                "pub fn take(値_: f64, value: f64);",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_parameter_split_into_a_constant_in_scope_is_respelled() {
+        has(
+            "\"値\"();\nconst \"値\": u8 = 1;\ntake(\"値\": f64, other: f64);",
+            &[
+                "pub const 値_2: u8 = 1;",
+                "pub fn take(値_: f64, other: f64);",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_constant_named_new_leaves_new_to_a_constructor() {
+        has(
+            "class S { @js(new = SN) new(); static const new: u8 = 1; }",
+            &[
+                "js_class = \"SN\")]\n    pub fn new() -> S;",
+                "impl S {\n    pub const NEW: u8 = 1;\n}",
+            ],
+        );
+    }
+
+    #[test]
+    fn constants_of_one_rust_module_are_numbered() {
+        let out = rust(
+            "ir 1;\nconst LEVEL: u8 = 1;\nmodule \"m\" { const LEVEL: u8 = 2; export { LEVEL }; }\n\
+             enum E { @js(\"a\") A; static const LEVEL: u8 = 3; }\nnamespace E { const level: u8 = 4; }",
+            &GenerateOptions::new().roots(vec![Root::Ir]),
+        );
+        let out = out.split_whitespace().collect::<Vec<_>>().join(" ");
+        for item in [
+            "pub const LEVEL: u8 = 1;",
+            "pub mod m { #[allow(unused_imports)] use super::*; pub const LEVEL: u8 = 2; }",
+            "pub mod e { #[allow(unused_imports)] use super::*; pub const LEVEL_2: u8 = 4; pub const LEVEL: u8 = 3; }",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        let lib = ts_gen_abi::text::parse(
+            "ir 1;\nconst LEVEL: u8 = 1;\nmodule \"m\" { const LEVEL: u8 = 2; export { LEVEL }; }",
+        );
+        let options = GenerateOptions::new().roots(vec![Root::Global, Root::Module("m".into())]);
+        let (out, _) = crate::generate_from_ir(lib.unwrap(), Some("m"), |_| {}, &options).unwrap();
+        assert!(
+            out.contains("pub const LEVEL: u8 = 1;") && out.contains("pub const LEVEL_2: u8 = 2;"),
+            "{out}"
+        );
+    }
+
     #[test]
     fn a_variable_is_read_and_written_by_functions() {
         let ir = ts_gen_abi::text::parse("ir 1;\nget level(): f64;\nset level(value: f64);");

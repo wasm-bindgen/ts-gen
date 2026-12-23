@@ -1,0 +1,19 @@
+ir 1;
+
+class Shape {
+  static const SIDES: f64 = 4;
+  static const KIND: u16 = 7;
+  static const BELOW: f64 = -1;
+  static const HALF: f64 = 0.5;
+  get dimensions(): ShapeDimensions;
+}
+
+namespace BufferUsage {
+  const MAP_READ: f64 = 1;
+}
+
+const VERSION: f64 = 3;
+
+enum ShapeDimensions {
+  2;
+}

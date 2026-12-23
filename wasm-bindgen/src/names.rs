@@ -11,6 +11,7 @@ use ts_gen_abi::surface::Root;
 
 use crate::externals::{ExternalMap, JS_SYS_RESERVED, WEB_SYS_DEFAULTS};
 use crate::naming::{self, rustify, Kind};
+use crate::scopes::Value;
 use crate::Gen;
 
 /// Prelude names the generated code spells bare, Rust's and the two of
@@ -193,10 +194,10 @@ pub(crate) fn externalised(
         let Decl::Module(m) = d else { continue };
         let names = modules.entry(&m.spec).or_default();
         for d in &m.items {
-            // A function or variable is known by its Rust name, once for
-            // its overloads and its setter.
+            // A function, variable or constant is known by its Rust name,
+            // once for its overloads and its setter.
             let name = match d {
-                Decl::Member(m) => m.kind.name().map(|n| rustify(Kind::Value, n)),
+                Decl::Member(m) => m.kind.name().map(|n| rustify(Value::of(m).kind(), n)),
                 d => d.name().map(Into::into),
             };
             let repeated = |n: &String| matches!(d, Decl::Member(_)) && names.contains(n);
@@ -782,10 +783,10 @@ mod tests {
 
     #[test]
     fn a_module_an_external_covers_in_part_is_warned_of() {
-        let ir = "ir 1;\nmodule \"m\" { class Foo {} class Bar {} doIt(); doIt(n: f64); get maxDepth(): f64; export { Foo, Bar, doIt, maxDepth }; }";
+        let ir = "ir 1;\nmodule \"m\" { class Foo {} class Bar {} doIt(); doIt(n: f64); get maxDepth(): f64; const maxSize: u8 = 1; export { Foo, Bar, doIt, maxDepth, maxSize }; }";
         let (out, diagnostics) = generate(ir, "Foo=::other::Foo", &["m"]);
         let partial = "module \"m\" partially externalised; emitting bindings for unresolved \
-                       types: Bar, do_it, max_depth";
+                       types: Bar, do_it, max_depth, MAX_SIZE";
         assert_eq!(diagnostics.warnings, [partial]);
         assert!(
             out.contains("pub type Bar;") && !out.contains("pub type Foo;"),

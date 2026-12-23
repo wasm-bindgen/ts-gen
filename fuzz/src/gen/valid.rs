@@ -8,7 +8,8 @@
 //! It works in two passes, as the producer does. The first names every
 //! declaration with its kind and type parameters, so the second can refer
 //! to any of them, forwards included, while it writes members, arms and
-//! alias bodies for the position each type stands in.
+//! alias bodies for the position each type stands in. Constants (§6) are
+//! put last, beside every member a constant's name is held against.
 
 use std::collections::BTreeMap;
 
@@ -387,6 +388,59 @@ const CARRIERS: [Scalar; 8] = [
     Scalar::I64,
     Scalar::U64,
 ];
+
+/// The number scalars, which a constant is of (§6).
+pub const NUMBERS: [Scalar; 13] = [
+    Scalar::I8,
+    Scalar::U8,
+    Scalar::I16,
+    Scalar::U16,
+    Scalar::I32,
+    Scalar::U32,
+    Scalar::I53,
+    Scalar::U53,
+    Scalar::I64,
+    Scalar::U64,
+    Scalar::F16,
+    Scalar::F32,
+    Scalar::F64,
+];
+
+/// The numbers at the edges of what a number scalar holds exactly (§6):
+/// an integer type's least and greatest, and a float's too, with the
+/// least it tells from zero and the greatest it holds a fraction of.
+pub fn edges(s: Scalar) -> Vec<Literal> {
+    const SAFE: i64 = (1 << 53) - 1;
+    let ints = |ns: &[i64]| -> Vec<Literal> { ns.iter().map(|n| Literal::Int(*n)).collect() };
+    let doubles = |fs: &[f64]| -> Vec<Literal> {
+        let double = |f: &f64| Literal::Float(Float(*f));
+        fs.iter().map(double).collect()
+    };
+    match s {
+        Scalar::Bool => Vec::new(),
+        Scalar::I53 => ints(&[-SAFE, SAFE]),
+        Scalar::U53 => ints(&[0, SAFE]),
+        // Its greatest is an integer of under 53 bits, which a number
+        // literal spells as one.
+        Scalar::F16 => {
+            let mut edges = ints(&[-65504, 65504]);
+            edges.extend(doubles(&[2f64.powi(-24), 1023.5]));
+            edges
+        }
+        Scalar::F32 => {
+            let least = f32::from_bits(1) as f64;
+            doubles(&[f32::MIN as f64, f32::MAX as f64, least, 8_388_607.5])
+        }
+        Scalar::F64 => {
+            let least = f64::from_bits(1);
+            doubles(&[f64::MIN, f64::MAX, least, 4_503_599_627_370_495.5])
+        }
+        s => {
+            let (min, max) = range(s);
+            ints(&[min, max])
+        }
+    }
+}
 
 /// JS globals an error arm can match.
 const ERROR_CLASSES: &[&str] = &["TypeError", "RangeError", "DOMException", "SyntaxError"];
@@ -1276,6 +1330,7 @@ impl Valid<'_, '_> {
                 (params, Type::Unit)
             }
             MemberKind::New(_) => (self.params(role, &scope, 3), Type::Unit),
+            MemberKind::Const(_, value) => (Vec::new(), Type::Scalar(self.holding(value))),
         };
         // A parameter the call reads a property of, and doesn't pass (§7).
         let mut through = None;
@@ -1296,8 +1351,9 @@ impl Valid<'_, '_> {
             last.rest = sequence && self.src.flip();
         }
         let mut entries = Vec::new();
+        // A constructor has no name, and a constant no call to rename.
         let renamed = self.src.chance(24);
-        if renamed && !matches!(kind, MemberKind::New(_)) {
+        if renamed && !matches!(kind, MemberKind::New(_) | MemberKind::Const(..)) {
             entries.push(JsEntry::Name(self.fresh("js")));
         }
         if through.is_some() || !params.is_empty() && self.src.chance(40) {
@@ -1318,7 +1374,10 @@ impl Valid<'_, '_> {
         if self.src.chance(24) {
             meta.doc = Some(self.src.pick(DOCS).to_string());
         }
-        let throws = self.throws();
+        let throws = match kind {
+            MemberKind::Const(..) => None,
+            _ => self.throws(),
+        };
         self.shadow = outer;
         Member {
             meta,
@@ -1372,6 +1431,139 @@ impl Valid<'_, '_> {
             overload.params[0].ty = other;
             overload
         })
+    }
+
+    /// A number: any integer, a fraction, a double past the integers of
+    /// 53 bits, or an edge of a number scalar.
+    fn number(&mut self) -> Literal {
+        const DOUBLES: [f64; 4] = [-0.1, 9_007_199_254_740_992.0, 1e21, -1e300];
+        match self.src.below(8) {
+            0 | 1 => Literal::Int(self.src.i64()),
+            2 => Literal::Float(Float(self.src.byte() as f64 - 128.5)),
+            3 => Literal::Float(Float(*self.src.pick(&DOUBLES))),
+            _ => {
+                let s = *self.src.pick(&NUMBERS);
+                self.src.pick(&edges(s)).clone()
+            }
+        }
+    }
+
+    /// A number scalar that holds `value` exactly (§6): one it's an edge
+    /// of, as often as not. An integer is an `i64` and any other number
+    /// an `f64`, so one does.
+    fn holding(&mut self, value: &Literal) -> Scalar {
+        let of = |holds: &dyn Fn(Scalar) -> bool| -> Vec<Scalar> {
+            NUMBERS.into_iter().filter(|s| holds(*s)).collect()
+        };
+        let edge = of(&|s| edges(s).contains(value));
+        match (edge.is_empty(), self.src.flip()) {
+            (false, true) => *self.src.pick(&edge),
+            _ => *self.src.pick(&of(&|s| s.holds(value))),
+        }
+    }
+
+    /// A constant's name: its own, one the text quotes, a keyword, or
+    /// what a type or a member beside it is named, where that is no
+    /// property of `beside` (§6) and no type of `types`.
+    fn constant_name(&mut self, beside: &[&Member], types: &[&str], is_static: bool) -> String {
+        const WORDS: [&str; 4] = ["const", "static", "new", "MAX_VALUE"];
+        let js = |m: &Member| {
+            m.meta
+                .attrs
+                .js
+                .rename()
+                .or(m.kind.name())
+                .map(str::to_string)
+        };
+        let name = match self.src.below(8) {
+            0..=3 => None,
+            4 => Some(self.src.pick(&KEYS).to_string()),
+            5 => Some(self.src.pick(&WORDS).to_string()),
+            6 => {
+                let declared = self.world.declared();
+                (!declared.is_empty()).then(|| self.src.pick(&declared).to_string())
+            }
+            _ => (!beside.is_empty())
+                .then(|| *self.src.pick(beside))
+                .and_then(js),
+        };
+        let property = |m: &Member| {
+            let held = matches!(
+                m.kind,
+                MemberKind::Const(..) | MemberKind::Get(_) | MemberKind::Set(_)
+            );
+            held && m.is_static == is_static && m.meta.attrs.js.symbol().is_none()
+        };
+        let free = |name: &String| {
+            let taken = |m: &&Member| property(m) && js(m).as_ref() == Some(name);
+            !beside.iter().any(taken) && !types.contains(&name.as_str())
+        };
+        match name.filter(free) {
+            Some(name) => name,
+            None => self.fresh("k"),
+        }
+    }
+
+    /// A constant beside `beside` (§6): a value, with no call to give
+    /// attributes or a `throws`.
+    fn constant(&mut self, beside: &[&Member], types: &[&str], is_static: bool) -> Member {
+        let name = self.constant_name(beside, types, is_static);
+        let value = self.number();
+        let mut m = self.member(MemberKind::Const(name, value), Role::Import, &[]);
+        m.is_static = is_static;
+        m
+    }
+
+    /// Pass 3: the constants of `items`, the declarations of `home`. A
+    /// class, an interface and an enum have theirs as statics, and the
+    /// rest are values of the container. What is exported has none (§6):
+    /// a constant is nothing the language provides. Gives the names of
+    /// the container's.
+    fn constants(&mut self, items: &mut Vec<Decl>, home: Home) -> Vec<String> {
+        for d in items.iter_mut() {
+            let members = match d {
+                Decl::Class(c) => {
+                    let map = self.world.classes.iter().any(|s| s.map && s.name == c.name);
+                    // A module's unexported declaration has no JS value
+                    // to read a static from (§5).
+                    let local = home == Home::Module && c.kind == ClassKind::Interface;
+                    match map || local || c.export {
+                        true => continue,
+                        false => &mut c.members,
+                    }
+                }
+                Decl::Enum(e) => &mut e.members,
+                _ => continue,
+            };
+            if !self.src.chance(64) {
+                continue;
+            }
+            for _ in 0..1 + self.src.count(1) {
+                let beside: Vec<&Member> = members.iter().collect();
+                let m = self.constant(&beside, &[], true);
+                members.insert(self.src.below(members.len() + 1), m);
+            }
+        }
+        let mut names = Vec::new();
+        if !self.src.chance(64) {
+            return names;
+        }
+        for _ in 0..1 + self.src.count(2) {
+            let (mut beside, mut types) = (Vec::new(), Vec::new());
+            for d in items.iter() {
+                match d {
+                    Decl::Member(m) => beside.push(m),
+                    Decl::Class(c) => types.push(c.name.as_str()),
+                    Decl::Enum(e) => types.push(e.name.as_str()),
+                    Decl::Alias(a) => types.push(a.name.as_str()),
+                    Decl::Namespace(_) | Decl::Module(_) => {}
+                }
+            }
+            let m = self.constant(&beside, &types, false);
+            names.extend(m.kind.name().map(str::to_string));
+            items.insert(self.src.below(items.len() + 1), Decl::Member(m));
+        }
+        names
     }
 
     /// A map's properties: getters, by names the text quotes too.
@@ -1980,6 +2172,14 @@ impl Valid<'_, '_> {
             let other = self.overload(&mut m);
             exported.push(Decl::Member(m));
             exported.extend(other.map(Decl::Member));
+        }
+        self.constants(&mut out.top, Home::Top);
+        self.constants(&mut out.namespace, Home::Namespace);
+        // The module exports each of its own, which has a JS value (§5).
+        for name in self.constants(&mut out.module, Home::Module) {
+            if !out.exports.contains(&name) {
+                out.exports.push(name);
+            }
         }
         let mut items = out.top;
         if !out.namespace.is_empty() {

@@ -682,6 +682,20 @@ mod tests {
     }
 
     #[test]
+    fn an_abi_states_the_width_of_a_literal_it_holds() {
+        let input = "declare class Shape { static readonly SIDES: 4; static readonly BELOW: -1; }";
+        let errs = errors(input, &["Shape.SIDES=abi(u8),Shape.BELOW=abi(i8)"]);
+        assert!(errs.is_empty(), "{errs:?}");
+        let errs = errors(input, &["Shape.BELOW=abi(u16)"]);
+        assert!(
+            errs.len() == 1
+                && errs[0].contains("`-1` cannot cross as `@tw-abi u16`")
+                && errs[0].contains("holds its value exactly"),
+            "{errs:?}"
+        );
+    }
+
+    #[test]
     fn a_name_both_instance_and_static_is_an_error() {
         let input = "
             interface Thing { make(): Thing; }

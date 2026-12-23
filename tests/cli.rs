@@ -268,6 +268,50 @@ fn rejects() {
     assert!(e.contains("set TS_GEN_WASM_BINDGEN to its binary"), "{e}");
 }
 
+/// A `@tw-abi` tag on a numeric literal that is no constant: written in
+/// the input it is reported, as the parse's errors are, and laid over it
+/// by a side file it fails the run.
+#[test]
+fn a_tag_on_a_literal_that_is_no_constant_is_an_error() {
+    let d = scratch("stray-tags");
+    let stray = "cannot cross as `u16` (the tag states the scalar of a constant";
+    let tagged = d.join("tagged.d.ts");
+    std::fs::write(
+        &tagged,
+        "interface I { /** @tw-abi u16 */ readonly kind: 7; }\n",
+    )
+    .unwrap();
+    let out = bin().args(["--ir", "-i"]).arg(&tagged).output().unwrap();
+    let e = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{e}");
+    assert!(e.contains("error") && e.contains(stray), "{e}");
+
+    let input = d.join("node.d.ts");
+    std::fs::write(
+        &input,
+        "interface Node { readonly ELEMENT_NODE: 1; }
+         declare var Node: { prototype: Node; new (): Node; readonly ELEMENT_NODE: 1; };\n",
+    )
+    .unwrap();
+    let side = d.join("side.d.ts");
+    let annotated = |side_src: &str| {
+        std::fs::write(&side, side_src).unwrap();
+        let mut c = bin();
+        c.args(["--ir", "-i"])
+            .arg(&input)
+            .arg("--annotate")
+            .arg(&side);
+        c
+    };
+    let on_static = "declare class Node { /** @tw-abi u16 */ static readonly ELEMENT_NODE: 1; }";
+    let ir = stdout(&annotated(on_static).output().unwrap());
+    assert!(ir.contains("static const ELEMENT_NODE: u16 = 1;"), "{ir}");
+    let e = error(&mut annotated(
+        "interface Node { /** @tw-abi u16 */ readonly ELEMENT_NODE: 1; }",
+    ));
+    assert!(e.contains("--annotate:") && e.contains(stray), "{e}");
+}
+
 /// A fixture's IR without the comments that head it.
 fn fixture_ir(name: &str) -> String {
     let path = root().join(format!("tests/fixtures/{name}.tw"));

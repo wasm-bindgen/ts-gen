@@ -1815,3 +1815,435 @@ fn an_exported_class_implements_what_it_can_export() {
         "has no `at`: it declares each member of an interface it implements",
     );
 }
+
+#[test]
+fn a_scalar_holds_the_literals_that_are_its_values() {
+    use ts_gen_abi::ir::{Float, Literal, Scalar};
+    let int = Literal::Int;
+    let float = |n: f64| Literal::Float(Float::new(n).unwrap());
+    let ranges = [
+        (Scalar::I8, -128, 127),
+        (Scalar::U8, 0, 255),
+        (Scalar::I16, -32768, 32767),
+        (Scalar::U16, 0, 65535),
+        (Scalar::I32, i64::from(i32::MIN), i64::from(i32::MAX)),
+        (Scalar::U32, 0, i64::from(u32::MAX)),
+        (Scalar::I53, -9007199254740991, 9007199254740991),
+        (Scalar::U53, 0, 9007199254740991),
+    ];
+    for (s, min, max) in ranges {
+        for n in [min, max, 0, 1] {
+            assert!(s.holds(&int(n)), "{} holds {n}", s.name());
+        }
+        for n in [min - 1, max + 1] {
+            assert!(!s.holds(&int(n)), "{} holds {n}", s.name());
+        }
+    }
+    for n in [i64::MIN, -1, 0, i64::MAX] {
+        assert!(Scalar::I64.holds(&int(n)), "i64 holds {n}");
+        assert_eq!(Scalar::U64.holds(&int(n)), n >= 0, "u64 holds {n}");
+    }
+    // An integer type holds no fraction, and no number written as one.
+    for s in Scalar::ALL.into_iter().take(11) {
+        for n in [0.5, 1e21, -2.5e-7, 1.152921504606847e18] {
+            assert!(!s.holds(&float(n)), "{} holds {n}", s.name());
+        }
+    }
+    for n in [0, -1, 4294967296, 9007199254740991, -9007199254740991] {
+        assert!(Scalar::F64.holds(&int(n)), "f64 holds {n}");
+    }
+    // Past the safe range, only what a double is.
+    assert!(Scalar::F64.holds(&int(1 << 60)));
+    assert!(!Scalar::F64.holds(&int(9007199254740993)));
+    assert!(!Scalar::F64.holds(&int(i64::MAX)));
+    for n in [0.5, 0.1, 1e21, -2.5e-7, 1e300, f64::MAX, 5e-324] {
+        assert!(Scalar::F64.holds(&float(n)), "f64 holds {n}");
+    }
+    for n in [0, 1, -1, 16777216, -16777216, 1 << 40] {
+        assert!(Scalar::F32.holds(&int(n)), "f32 holds {n}");
+    }
+    for n in [16777217, -16777217, 4294967295, i64::MAX] {
+        assert!(!Scalar::F32.holds(&int(n)), "f32 holds {n}");
+    }
+    for n in [
+        0.5,
+        -0.25,
+        1.5,
+        1.401298464324817e-45,
+        3.4028234663852886e38,
+    ] {
+        assert!(Scalar::F32.holds(&float(n)), "f32 holds {n}");
+    }
+    for n in [0.1, 1e-46, 1e39, 1e300, 0.30000000000000004] {
+        assert!(!Scalar::F32.holds(&float(n)), "f32 holds {n}");
+    }
+    for n in [0, 1, -1, 2048, 2050, 65504, -65504] {
+        assert!(Scalar::F16.holds(&int(n)), "f16 holds {n}");
+    }
+    for n in [2049, 65505, 65520, 65536, -65536, 16777216] {
+        assert!(!Scalar::F16.holds(&int(n)), "f16 holds {n}");
+    }
+    // Its least subnormal, its least normal and one of its eleven bits.
+    for n in [
+        0.5,
+        -0.25,
+        1023.5,
+        5.960464477539063e-8,
+        6.103515625e-5,
+        6.109476089477539e-5,
+    ] {
+        assert!(Scalar::F16.holds(&float(n)), "f16 holds {n}");
+    }
+    for n in [
+        0.1,
+        2047.5 + 1.0,
+        2.9802322387695312e-8,
+        8.940696716308594e-8,
+        1e5 + 0.5,
+    ] {
+        assert!(!Scalar::F16.holds(&float(n)), "f16 holds {n}");
+    }
+    let others = [Literal::Str("1".into()), Literal::Bool(true), Literal::Null];
+    for s in Scalar::ALL {
+        for l in &others {
+            assert!(!s.holds(l), "{} holds {l:?}", s.name());
+        }
+        assert_eq!(s.holds(&int(1)), s != Scalar::Bool, "{}", s.name());
+    }
+    assert!(!Scalar::Bool.holds(&int(0)));
+}
+
+#[test]
+fn a_constant_is_a_number_of_its_type() {
+    ok("class Node { static const ELEMENT_NODE: u16 = 1; }");
+    ok("interface Node { static const ELEMENT_NODE: u16 = 1; }");
+    ok("namespace GPUBufferUsage { const MAP_READ: f64 = 1; const COPY: u32 = 4; }");
+    ok("const VERSION: f64 = 3;\nconst HALF: f64 = 0.5;\nconst HUGE: f64 = 1e21;");
+    ok("module \"m\" { const LEVEL: i8 = -3; export { LEVEL }; }");
+    ok("enum NodeFilter { @js(1) Accept; static const FILTER_ACCEPT: f64 = 1; }");
+    for ty in [
+        "i8", "u8", "i16", "u16", "i32", "u32", "i53", "u53", "i64", "u64", "f16", "f32", "f64",
+    ] {
+        ok(&format!("const A: {ty} = 1;"));
+    }
+    ok("const A: f32 = 0.5;\nconst B: f16 = 0.5;\nconst C: i64 = -9223372036854775808;");
+    ok("const A: u53 = 9007199254740991;\nconst B: f32 = 16777216;");
+
+    let not = "which doesn't hold";
+    bad("const A: u16 = -1;", "the constant `A` is a `u16`, which doesn't hold `-1`: a constant's value is exactly a value of its type");
+    bad("const A: u8 = 256;", not);
+    bad("const A: u16 = 0.5;", not);
+    bad("const A: i32 = 1e21;", not);
+    bad("const A: f32 = 0.1;", not);
+    bad("const A: f32 = 16777217;", not);
+    bad("const A: f16 = 0.1;", not);
+    bad("const A: u53 = -1;", not);
+    bad("const A: u64 = -1;", not);
+    bad("const A: i53 = 9007199254740992;", not);
+    bad("const A: f64 = 9007199254740993;", not);
+
+    let number =
+        "a constant is a number scalar, `i8` to `u64`, `i53`, `u53`, `f16`, `f32` or `f64`";
+    bad(
+        "const A: bool = 1;",
+        "the constant `A` has the type `bool`: a constant is a number scalar",
+    );
+    for ty in [
+        "str", "U16", "F64", "bigint", "u16?", "Any", "unit", "arr<u8>", "Flags", "Missing", "1",
+    ] {
+        bad(&format!("type Flags = u32;\nconst A: {ty} = 1;"), number);
+    }
+}
+
+/// What the text can't spell of a constant.
+#[test]
+fn a_constant_is_a_value_and_no_call() {
+    use ts_gen_abi::ir::{Decl, Literal, MemberKind, Param, Path, Type, TypeParam};
+    let check = |change: &dyn Fn(&mut ts_gen_abi::ir::Member)| {
+        let mut ir = text::parse("ir 1;\nconst A: u8 = 1;\n").unwrap();
+        let Decl::Member(m) = &mut ir.items[0] else {
+            panic!()
+        };
+        change(m);
+        let es = validate::validate(&ir).unwrap_err();
+        es.iter().map(|e| e.to_string()).collect::<Vec<_>>()
+    };
+    let has = |es: Vec<String>, needle: &str| {
+        assert!(es.iter().any(|e| e.contains(needle)), "{es:?}");
+    };
+    let shape = "the constant `A` has no parameters, type parameters or `throws`";
+    has(
+        check(&|m| {
+            m.params.push(Param {
+                name: "a".into(),
+                ty: Type::Str,
+                once: false,
+                unshared: false,
+                rest: false,
+                span: m.meta.span,
+            })
+        }),
+        shape,
+    );
+    has(
+        check(&|m| {
+            m.tparams.push(TypeParam {
+                name: "T".into(),
+                bound: None,
+                default: None,
+            })
+        }),
+        shape,
+    );
+    has(check(&|m| m.throws = Some(Path::err())), shape);
+    for value in [Literal::Str("a".into()), Literal::Bool(true), Literal::Null] {
+        has(
+            check(&|m| m.kind = MemberKind::Const("A".into(), value.clone())),
+            "a constant is a number",
+        );
+    }
+}
+
+#[test]
+fn a_constant_of_a_class_is_static() {
+    let e = "a constant of a class or interface is `static`; `A` of `C` isn't";
+    bad("class C { const A: u8 = 1; }", e);
+    bad("interface C { const A: u8 = 1; }", e);
+    bad(
+        "static const A: u8 = 1;",
+        "`static` applies to class members, not `const A`",
+    );
+    bad(
+        "namespace n { static const A: u8 = 1; }",
+        "`static` applies to class members",
+    );
+    bad(
+        "module \"m\" { static const A: u8 = 1; export { A }; }",
+        "`static` applies to class members",
+    );
+}
+
+#[test]
+fn a_constant_states_a_feature_and_a_deprecation() {
+    ok("@feature(\"a\") @deprecated(\"Use `B`.\") const A: u8 = 1;");
+    ok("@feature(\"dom\") class C { @feature(\"a\", \"b\") @deprecated static const A: u8 = 1; }");
+    ok("interface I { @deprecated static const A: u8 = 1; }");
+    ok("enum E { @js(1) One; @feature(\"a\") @deprecated(\"gone\") static const A: u8 = 1; }");
+    ok("@feature(\"n\") namespace n { @feature(\"a\") const A: u8 = 1; }");
+    ok("module \"m\" { @feature(\"a\") @deprecated const A: u8 = 1; export { A }; }");
+    bad("@feature(\"\") const A: u8 = 1;", "names no feature");
+    bad(
+        "class C { @feature(\"a\", \"a\") static const A: u8 = 1; }",
+        "`@feature(\"a\")` is stated twice",
+    );
+    bad(
+        "enum E { @js(1) One; @deprecated(\"\") static const A: u8 = 1; }",
+        "says nothing",
+    );
+}
+
+#[test]
+fn a_constant_takes_no_attribute_of_a_call_and_no_export() {
+    let js = "the constant `A` takes no `@js(...)`: it is a value, and no call";
+    bad("@js(name = \"B\") const A: u8 = 1;", js);
+    bad("class C { @js(name = \"B\") static const A: u8 = 1; }", js);
+    bad("@js(getter) const A: u8 = 1;", js);
+    bad("@js(args = (1)) const A: u8 = 1;", js);
+    bad("@js(1) const A: u8 = 1;", js);
+    bad(
+        "enum E { @js(1) One; @js(name = \"B\") static const A: u8 = 1; }",
+        js,
+    );
+    bad(
+        "@fallback const A: u8 = 1;",
+        "`@fallback` goes on an enum arm",
+    );
+    bad(
+        "class C { @fallback static const A: u8 = 1; }",
+        "`@fallback` goes on an enum arm",
+    );
+    bad(
+        "@once const A: u8 = 1;",
+        "`@once` goes inline on a callback parameter",
+    );
+    bad(
+        "class C { @once static const A: u8 = 1; }",
+        "`@once` goes inline on a callback parameter",
+    );
+    let export = "`export` marks what the language provides, and the constant `A` is a value";
+    bad("export const A: u8 = 1;", export);
+    bad("namespace n { export const A: u8 = 1; }", export);
+    bad("class C { export static const A: u8 = 1; }", export);
+}
+
+/// What is exported holds no constant: every member of it is an export
+/// (§17), and a constant is nothing the language provides.
+#[test]
+fn a_constant_is_in_nothing_exported() {
+    let within = |what: &str| {
+        format!("`export` marks what the language provides, and the constant `A` in the exported {what} is a value")
+    };
+    let (n, c) = (within("namespace `n`"), within("class `C`"));
+    bad("export namespace n { const A: u8 = 1; f(); }", &n);
+    bad(
+        "export namespace default { const A: f64 = 3; }",
+        &within("namespace `default`"),
+    );
+    bad(
+        "export class C { static const A: u8 = 1; static f(): f64; }",
+        &c,
+    );
+    bad(
+        "namespace n { export class C { static const A: u8 = 1; } }",
+        &c,
+    );
+    // A namespace, a class and an enum of an exported namespace are exported with it.
+    let deep = within("namespace `n.m`");
+    bad(
+        "export namespace n { namespace m { const A: u8 = 1; } }",
+        &deep,
+    );
+    bad(
+        "namespace n { export namespace m { const A: u8 = 1; } }",
+        &deep,
+    );
+    bad(
+        "export namespace n { namespace m { namespace o { const A: u8 = 1; } } }",
+        &within("namespace `n.m.o`"),
+    );
+    bad(
+        "export namespace n { class C { static const A: u8 = 1; } }",
+        &n,
+    );
+    bad(
+        "export namespace n { interface C { static const A: u8 = 1; } }",
+        &n,
+    );
+    bad(
+        "export namespace n { namespace m { class C { static const A: u8 = 1; } } }",
+        &deep,
+    );
+    bad(
+        "export namespace n { export class C { static const A: u8 = 1; } }",
+        &c,
+    );
+    bad(
+        "export namespace n { enum E { @js(1) One; static const A: u8 = 1; } }",
+        &n,
+    );
+    // One error each, and `export` on the constant itself is the other rule's.
+    let es = check("export namespace n { const A: u8 = 1; export const B: u8 = 1; }").unwrap_err();
+    assert_eq!(
+        es,
+        [
+            format!("2:22: {n}"),
+            "2:39: `export` marks what the language provides, and the constant `B` is a value"
+                .into(),
+        ]
+    );
+    let es =
+        check("export namespace n { export class C { static const A: u8 = 1; } }").unwrap_err();
+    assert_eq!(es, [format!("2:39: {c}")]);
+
+    ok("namespace n { const A: u8 = 1; f(); }");
+    ok("namespace default { const A: f64 = 3; }");
+    ok("class C { static const A: u8 = 1; static f(): f64; }");
+    ok("namespace n { namespace m { const A: u8 = 1; } }");
+    ok("namespace n { class C { static const A: u8 = 1; } }");
+    ok("namespace n { enum E { @js(1) One; static const A: u8 = 1; } }");
+    // What an exported namespace or class is beside holds its own.
+    ok("export namespace n { f(); }\nnamespace m { const A: u8 = 1; }\nconst A: u8 = 1;");
+    ok("export class C { static f(): f64; }\nclass D { static const A: u8 = 1; }");
+    ok("namespace n { export class C { static f(): f64; } const A: u8 = 1; }");
+    ok("namespace n { export f(); const A: u8 = 1; }");
+}
+
+#[test]
+fn a_constant_is_the_one_property_of_its_name() {
+    let one = "a constant is the one property of its name";
+    ok("class C { static const A: u8 = 1; static const B: u8 = 1; }");
+    // An instance's property is another than the class's.
+    ok("class C { static const A: u8 = 1; get A(): u8; set A(value: u8); }");
+    ok("class C { static const A: u8 = 1; static get B(): u8; }");
+    ok("const A: u8 = 1;\nnamespace n { const A: u8 = 2; }\nnamespace m { get A(): u8; }");
+    bad(
+        "class C { static const A: u8 = 1; static const A: u8 = 2; }",
+        "the constant `A` is declared twice",
+    );
+    bad(
+        "class C { static const A: u8 = 1; static get A(): u8; }",
+        "the property `A` is a constant, and has `get A` too: a constant is the one property of its name",
+    );
+    bad(
+        "class C { static set A(value: u8); static const A: u8 = 1; }",
+        "the property `A` is a constant, and has `set A` too",
+    );
+    bad(
+        "class C { static const A: u8 = 1; @js(name = \"A\") static get a(): u8; }",
+        "the property `A` is a constant, and has `get a` too",
+    );
+    bad("const A: u8 = 1;\nconst A: f64 = 1;", "declared twice");
+    bad("const A: u8 = 1;\nget A(): u8;", one);
+    bad("set A(value: u8);\nconst A: u8 = 1;", one);
+    bad("namespace n { const A: u8 = 1; get A(): u8; }", one);
+    bad(
+        "module \"m\" { const A: u8 = 1; get A(): u8; export { A }; }",
+        one,
+    );
+    bad(
+        "enum E { @js(1) One; static const A: u8 = 1; static get A(): u8; }",
+        one,
+    );
+    bad(
+        "enum E { @js(1) One; static const A: u8 = 1; static const A: u8 = 1; }",
+        "declared twice",
+    );
+}
+
+/// A constant is a static, which is the interface's alone (§4).
+#[test]
+fn a_constant_is_no_member_a_class_implements() {
+    ok("interface I { static const A: u8 = 1; m(); }\nclass C implements I { m(); }");
+    ok("interface I { get A(): u8; }\nclass C implements I { static const A: u8 = 1; get A(): u8; }");
+    bad(
+        "interface I { get A(): u8; }\nclass C implements I { static const A: u8 = 1; }",
+        "`class C` implements `I` and has no `A`",
+    );
+    bad(
+        "interface I { get A(): u8; }\nexport class C implements I { static const A: u8 = 1; get A(): u8; }",
+        "the constant `A` in the exported class `C` is a value",
+    );
+}
+
+#[test]
+fn a_constant_is_a_value_of_its_container() {
+    for ty in [
+        "class A {}",
+        "interface A {}",
+        "enum A { @js(\"a\") X; }",
+        "type A = str;",
+    ] {
+        bad(
+            &format!("{ty}\nconst A: u8 = 1;"),
+            "`A` is both a type and a value here; a constant takes no `@js(name = ...)`, so it's a getter under another name",
+        );
+    }
+    ok("class A { static const A: u8 = 1; }");
+    ok("class A {}\nnamespace A { const B: u8 = 1; }\nnamespace n { const A: u8 = 1; }");
+    // A constant has no key, so nothing collides with one.
+    ok("class C { static const A: u8 = 1; static A(): u8; }");
+    // A local of a module has no JS value to be a constant of.
+    bad(
+        "module \"m\" { const A: u8 = 1; }",
+        "`const A` in module \"m\" has no JS value, since it isn't exported",
+    );
+    bad(
+        "module \"m\" { interface H { static const A: u8 = 1; } }",
+        "`H.const A` in module \"m\" has no JS value, since `H` isn't exported",
+    );
+    // A template's path reads members, and a constant is none.
+    bad(
+        "class C { static const A: u8 = 1; }\n@js(args = (C.A)) f();",
+        "`C` has no static member `A`",
+    );
+}

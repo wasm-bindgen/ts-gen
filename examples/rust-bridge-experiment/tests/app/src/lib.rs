@@ -18,7 +18,8 @@ fn describe(p: Point) -> String {
 }
 
 fn add(a: u32, b: u32) -> u32 {
-    let total = host::total(1, -2, 1 << 40, 4, 0.5);
+    // Each constant is its value: `total` is 2 ** 40 + 3.5.
+    let total = host::total(1, -i16::from(Point::DIMENSIONS), bindings::FAR, 4, host::HALF);
     a + b + (total - (1u64 << 40) as f64) as u32
 }
 

@@ -71,3 +71,15 @@ fn a_deprecated_field_is_set_by_its_builder() {
     assert_eq!(options.protocols(), Some(vec!["b".to_string()]));
     assert_eq!(options.timeout(), Some(1.0));
 }
+
+#[wasm_bindgen_test]
+fn a_deprecated_constant_is_the_constant_it_would_be() {
+    assert_eq!((Socket::OPEN, Socket::CLOSED), (1.0, 3.0));
+    assert_eq!(Socket::MAX_FRAME, 65536.0);
+    assert_eq!((sockets::LIMIT, sockets::BACKLOG), (8.0, 16.0));
+    assert_eq!(MAX_SOCKETS, 16.0);
+    // A deprecated object of constants is a deprecated module.
+    assert_eq!((states::OPEN, states::CLOSING), (1.0, 2.0));
+    assert_eq!((Port::DEFAULT, Port::SECURE), (80.0, 443.0));
+    assert_eq!(Buffer::CAPACITY, 4096.0);
+}

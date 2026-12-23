@@ -14,7 +14,7 @@ use ts_gen_abi::text::print_type;
 use super::{names, LitParam, Lowerer, Place, Rename, Stating};
 use crate::context::TypeId;
 use crate::ir::{
-    EnumSource, FunctionSig, StringEnumDecl, TypeAliasDecl, TypeKind, TypeParam, TypeRef,
+    EnumSource, FunctionSig, StringEnumDecl, TypeAliasDecl, TypeKind, TypeParam, TypeRef, Width,
 };
 use crate::parse::scope::{Binding, ScopeId};
 
@@ -470,15 +470,18 @@ impl Lowerer<'_> {
             TypeRef::Boolean => T::Scalar(abi::Scalar::Bool),
             TypeRef::Number => T::Scalar(abi::Scalar::F64),
             TypeRef::String => T::Str,
-            TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(_) | TypeRef::BooleanLiteral(_)
+            TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(..) | TypeRef::BooleanLiteral(_)
                 if !cx.arg && self.leaves_of(t, cx).lone().is_some() =>
             {
                 self.leaves_of(t, cx).lone().unwrap()
             }
             TypeRef::BooleanLiteral(_) => self.widened(t, T::Scalar(abi::Scalar::Bool), cx),
-            TypeRef::NumberLiteral(_) => self.widened(t, T::Scalar(abi::Scalar::F64), cx),
+            TypeRef::NumberLiteral(n, width) => {
+                self.typed_width(*n, width, cx);
+                self.widened(t, T::Scalar(abi::Scalar::F64), cx)
+            }
             TypeRef::StringLiteral(_) | TypeRef::Template { .. } => self.widened(t, T::Str, cx),
-            TypeRef::AbiScalar(s) => T::Scalar(abi_scalar(*s)),
+            TypeRef::AbiScalar(s) => T::Scalar(s.scalar()),
             // A 64-bit typed array's elements are its element type, not
             // the unbounded `bigint` the lib spells them as.
             TypeRef::BigInt => match cx
@@ -544,6 +547,14 @@ impl Lowerer<'_> {
                 ));
                 T::Any
             }
+        }
+    }
+
+    /// A numeric literal that is lowered as a type is no constant, which
+    /// is all that takes the scalar a `@tw-abi` tag states for it.
+    fn typed_width(&mut self, n: f64, width: &Width, cx: &Tcx) {
+        for tag in &width.0 {
+            self.stray_tag(*tag, n, &cx.location());
         }
     }
 
@@ -651,7 +662,10 @@ impl Lowerer<'_> {
             TypeRef::Never => {}
             TypeRef::Any | TypeRef::Unknown => out.push((Leaf::Top, cx.clone())),
             TypeRef::StringLiteral(s) => out.push((Leaf::Str(s.clone()), cx.clone())),
-            TypeRef::NumberLiteral(n) => out.push((Leaf::Num(*n), cx.clone())),
+            TypeRef::NumberLiteral(n, width) => {
+                self.typed_width(*n, width, cx);
+                out.push((Leaf::Num(*n), cx.clone()))
+            }
             TypeRef::BooleanLiteral(b) => out.push((Leaf::Bool(*b), cx.clone())),
             TypeRef::Reference {
                 segments,
@@ -1738,7 +1752,7 @@ impl Lowerer<'_> {
             | TypeRef::Intersection(_)
             | TypeRef::Unresolved(_)
             | TypeRef::StringLiteral(_)
-            | TypeRef::NumberLiteral(_)
+            | TypeRef::NumberLiteral(..)
             | TypeRef::BooleanLiteral(_) => false,
             TypeRef::Reference {
                 segments,
@@ -2215,7 +2229,7 @@ impl Lowerer<'_> {
                 TypeRef::Union(u) if u.values().len() > 1 => return Some((id, args, cx)),
                 // A lone literal is the enum of it, so its alias is too.
                 TypeRef::StringLiteral(_)
-                | TypeRef::NumberLiteral(_)
+                | TypeRef::NumberLiteral(..)
                 | TypeRef::BooleanLiteral(_) => return Some((id, args, cx)),
                 _ => return None,
             }
@@ -2808,10 +2822,6 @@ fn not_lowered(alias: &str, why: &str) -> String {
     format!("`type {alias}`: {why}, so the alias is not lowered")
 }
 
-pub(crate) fn abi_scalar(s: crate::ir::AbiScalar) -> abi::Scalar {
-    abi::Scalar::from_name(s.as_str()).expect("every tag scalar is an IR scalar")
-}
-
 /// `t` without the empties written on it, and whether it had a `?` and a
 /// `!`.
 pub(crate) fn split_empties(mut t: abi::Type) -> (abi::Type, bool, bool) {
@@ -2853,13 +2863,7 @@ pub(crate) fn boxed(t: abi::Type) -> abi::Type {
     }
 }
 
-/// The literal of the number `n`: an integer where it's a safe one.
-pub(crate) fn num_literal(n: f64) -> abi::Literal {
-    match abi::Float::new(n) {
-        Some(f) => abi::Literal::Float(f),
-        None => abi::Literal::Int(n as i64),
-    }
-}
+pub(crate) use crate::ir::number_literal as num_literal;
 
 /// The narrowest of `i32`, `u32` and `i64` holding every value.
 pub(crate) fn int_carrier(values: &[i64]) -> abi::Scalar {

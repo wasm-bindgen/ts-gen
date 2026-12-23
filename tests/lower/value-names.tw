@@ -30,10 +30,11 @@ interface Make {
 
 @js(name = "Make")
 make(n: f64): Make throws;
-@js(name = "Filter")
-get filter(): Filter2;
-@js(name = "Filter")
-set filter(value: Filter2);
+
+namespace Filter {
+  const SKIP: f64 = 1;
+}
+
 walk(filter: Filter) throws;
 
 interface Env {
@@ -71,13 +72,6 @@ interface Reply {
 @js(name = "Tally")
 get tally(): f64;
 
-@js(instance = [SKIP = 1])
-interface Filter2 {
-  @js(object = { SKIP = 1 })
-  new();
-  get SKIP(): Filter2Skip;
-}
-
 enum Filter {
   Fn(fn(f64) -> f64);
   Object(Object);
@@ -105,7 +99,3 @@ module "remote" {
 }
 
 interface Object {}
-
-enum Filter2Skip {
-  1;
-}

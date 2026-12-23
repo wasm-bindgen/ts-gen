@@ -57,6 +57,17 @@ export sealed class Value {
  * @deprecated Use `Store`.
  */
 export extension class Database on externref {
+  /**
+   * The most it holds.
+   *
+   * @deprecated Use `size`.
+   */
+  static MAX_SIZE: u32 = 1024;
+  /**
+   * @deprecated
+   */
+  static PAGES: u16 = 16;
+  static PAGE_SIZE: u16 = 4096;
   label: String {
     get {
       return __Database_label((this as externref));
@@ -384,3 +395,27 @@ export function writeWithFlush(value: String, flush: boolean): void {
 export function flush(): void {
   __flush();
 }
+
+/**
+ * @deprecated Lines wrap.
+ */
+export let Tools_WIDTH: u8 = 80;
+
+export let Tools_INDENT: u8 = 2;
+
+/**
+ * @deprecated Count the arms.
+ */
+export let Mode_MODES: u8 = 2;
+
+/**
+ * The revision.
+ *
+ * @deprecated Use `version`.
+ */
+export let REVISION: f64 = 3.0;
+
+/**
+ * @deprecated
+ */
+export let EPOCH: i32 = -1;

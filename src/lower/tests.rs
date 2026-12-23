@@ -47,6 +47,13 @@ fn assert_lines(text: &str, lines: &[&str]) {
 }
 
 fn printed(lowered: &Lowered) -> String {
+    assert_eq!(lowered.stray_tags, []);
+    assert_eq!(lowered.redeclared, [""; 0]);
+    text(lowered)
+}
+
+/// The IR's text, whatever tags lowering found to state nothing.
+fn text(lowered: &Lowered) -> String {
     let text = ts_gen_abi::text::print(&lowered.ir);
     let back = ts_gen_abi::text::parse(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
     assert_eq!(back, lowered.ir);
@@ -2202,7 +2209,7 @@ declare const URL: URL;
 interface Make { made: boolean; }
 declare function Make(n: number): Make;
 type Filter = ((n: number) => number) | { accept(n: number): number };
-declare var Filter: { readonly SKIP: 1 };
+declare var Filter: { readonly SKIP: string };
 declare function walk(filter: Filter): void;
 ");
     assert_lines(
@@ -7968,4 +7975,2080 @@ fn a_copy_states_what_its_member_does_and_its_interfaces_features() {
   base() throws;
 }"
     );
+}
+
+/// The errors of `src`, the parse's and then the lowering's of its JSDoc
+/// tags, with its IR.
+fn ir_errors(src: &str) -> (String, Vec<String>) {
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let parse = (gctx.diagnostics.diagnostics.iter())
+        .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Error)
+        .map(|d| d.message.clone());
+    let tags = lowered.stray_tags.iter().map(|t| {
+        assert!(!t.overlaid, "{}", t.message);
+        t.message.clone()
+    });
+    let errors = parse.chain(lowered.redeclared.iter().cloned()).chain(tags);
+    (text(&lowered), errors.collect())
+}
+
+/// The IR of `src` under the `--annotate` side file `side`.
+fn ir_annotated(src: &str, side: &str) -> Result<String, Vec<String>> {
+    let (module, mut gctx) = crate::parse_source(src, None).unwrap();
+    let (annotations, agctx) = crate::parse_source(side, None).unwrap();
+    assert!(!agctx.diagnostics.has_errors(), "{side}");
+    let errors = crate::parse::annotate::apply(&mut gctx, &module, &annotations, &agctx);
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let lowered = lower(&module, &gctx);
+    let tags = lowered.stray_tags.iter().map(|t| {
+        assert!(t.overlaid, "{}", t.message);
+        t.message.clone()
+    });
+    match lowered.stray_tags.is_empty() {
+        true => Ok(text(&lowered)),
+        false => Err(tags.collect()),
+    }
+}
+
+#[track_caller]
+fn assert_no_line(text: &str, has: &str) {
+    assert!(!text.lines().any(|l| l.contains(has)), "`{has}` in\n{text}");
+}
+
+#[test]
+fn a_static_readonly_numeric_literal_is_a_constant() {
+    let class = ir("declare class Shape { static readonly SIDES: 4; constructor(); }");
+    assert_lines(&class, &["  static const SIDES: f64 = 4;"]);
+    assert_no_line(&class, "enum");
+    assert_no_line(&class, "get SIDES");
+
+    let pair = ir("interface Node { readonly nodeType: number; }
+         declare var Node: { prototype: Node; new (): Node; readonly ELEMENT_NODE: 1; };");
+    assert_lines(
+        &pair,
+        &[
+            "class Node {",
+            "  static const ELEMENT_NODE: f64 = 1;",
+            "  get nodeType(): f64;",
+        ],
+    );
+    assert_no_line(&pair, "enum");
+}
+
+#[test]
+fn a_constant_is_a_value_of_its_type() {
+    let out = ir("declare class C {
+           static readonly BELOW: -1;
+           static readonly HALF: 0.5;
+           static readonly LARGE: 4294967296;
+           static readonly MASK: 0x8000;
+           static readonly TENTH: 0.1;
+           static readonly HUGE: 1e21;
+         }");
+    assert_lines(
+        &out,
+        &[
+            "  static const BELOW: f64 = -1;",
+            "  static const HALF: f64 = 0.5;",
+            "  static const LARGE: f64 = 4294967296;",
+            "  static const MASK: f64 = 32768;",
+            "  static const TENTH: f64 = 0.1;",
+            "  static const HUGE: f64 = 1e21;",
+        ],
+    );
+    assert_no_line(&out, "enum");
+}
+
+#[test]
+fn an_instance_declaration_of_a_constant_folds_into_it() {
+    let pair = ir(
+        "interface Node { readonly ELEMENT_NODE: 1; readonly TEXT_NODE: 3; }
+         declare var Node: {
+           prototype: Node;
+           new (): Node;
+           readonly ELEMENT_NODE: 1;
+           readonly TEXT_NODE: 3;
+         };",
+    );
+    assert_lines(
+        &pair,
+        &[
+            "  static const ELEMENT_NODE: f64 = 1;",
+            "  static const TEXT_NODE: f64 = 3;",
+        ],
+    );
+    assert_no_line(&pair, "get ");
+    assert_no_line(&pair, "enum");
+
+    let class = ir("declare class C { readonly A: 1; static readonly A: 1; }");
+    assert_lines(&class, &["  static const A: f64 = 1;"]);
+    assert_no_line(&class, "get A");
+}
+
+#[test]
+fn an_instance_declaration_that_is_not_the_constant_stays_a_getter() {
+    // Another value.
+    let other = ir("declare class C { static readonly ORDER: 1; readonly ORDER: 2; }");
+    assert_lines(
+        &other,
+        &[
+            "  static const ORDER: f64 = 1;",
+            "  get ORDER(): COrder;",
+            "enum COrder {",
+            "  2;",
+        ],
+    );
+    assert_eq!(other.matches("enum ").count(), 1, "{other}");
+
+    // Optional, or writable.
+    let optional = ir("declare class C { static readonly A: 1; readonly A?: 1; }");
+    assert_lines(
+        &optional,
+        &["  static const A: f64 = 1;", "  get A(): CA?;"],
+    );
+    let writable = ir("declare class C { static readonly A: 1; A: 1; }");
+    assert_lines(
+        &writable,
+        &[
+            "  static const A: f64 = 1;",
+            "  get A(): CA;",
+            "  set A(value: CA);",
+        ],
+    );
+
+    // A parent's or a mixin's is another declaration's, and the class's
+    // copy of it is its member.
+    let parent = ir("interface Base { readonly DEPTH: 256; }
+         interface Mixin { readonly LEVEL: 3; }
+         interface Context extends Base, Mixin { m(): void; }
+         declare var Context: {
+           prototype: Context;
+           new (): Context;
+           readonly DEPTH: 256;
+           readonly LEVEL: 3;
+         };");
+    assert_lines(
+        &parent,
+        &[
+            "  get DEPTH(): BaseDepth;",
+            "  get LEVEL(): MixinLevel;",
+            "  static const DEPTH: f64 = 256;",
+            "  static const LEVEL: f64 = 3;",
+            "  get DEPTH(): ContextDepth;",
+            "  get LEVEL(): ContextLevel;",
+        ],
+    );
+    assert_eq!(parent.matches("enum ").count(), 4, "{parent}");
+}
+
+#[test]
+fn a_literal_that_is_no_static_readonly_number_is_no_constant() {
+    let out = ir(r#"declare class Shape {
+           readonly dimensions: 2;
+           static count: 3;
+           static readonly EITHER: 1 | 2;
+           static readonly MAYBE?: 4;
+           static readonly LABEL: "shape";
+           static readonly CLOSED: true;
+           static scale(by: 2): void;
+         }"#);
+    assert_no_line(&out, "const");
+    assert_lines(
+        &out,
+        &[
+            "  get dimensions(): ShapeDimensions;",
+            "  static get count(): ShapeCount;",
+            "  static set count(value: ShapeCount);",
+            "  static get EITHER(): ShapeEither;",
+            "  static get MAYBE(): ShapeMaybe?;",
+            "  static get LABEL(): ShapeLabel;",
+            "  static get CLOSED(): ShapeClosed;",
+            "  static scale(by: ShapeBy) throws;",
+            "enum ShapeDimensions {",
+            "enum ShapeCount {",
+            "enum ShapeMaybe {",
+        ],
+    );
+
+    // An interface has no static side of its own.
+    let instance = ir("interface Ext { readonly COLOR: 0x8CE0; m(): void; }");
+    assert_lines(
+        &instance,
+        &["  get COLOR(): ExtColor;", "enum ExtColor {", "  36064;"],
+    );
+    assert_no_line(&instance, "const");
+}
+
+#[test]
+fn a_literals_enum_stays_for_what_else_names_it() {
+    let out = ir("declare class C {
+           static readonly A: 1;
+           static readonly B: 2;
+           b(): 2;
+           static take(x: 1 | 2): void;
+         }
+         type One = 1;
+         declare function one(): One;");
+    assert_lines(
+        &out,
+        &[
+            "  static const A: f64 = 1;",
+            "  static const B: f64 = 2;",
+            "one(): One throws;",
+            "enum One {",
+        ],
+    );
+    assert_no_line(&out, "get ");
+    // The result of `b`, the parameter of `take` and the alias.
+    assert_eq!(out.matches("enum ").count(), 3, "{out}");
+}
+
+#[test]
+fn a_constant_takes_the_width_its_tag_states() {
+    let (out, errors) = ir_errors(
+        "declare class C {
+           /** @tw-abi u16 */ static readonly KIND: 7;
+           /** @tw-abi i8 */ static readonly BELOW: -1;
+           /** @tw-abi i64 */ static readonly WIDE: 5000000000;
+           /** @tw-abi u64 */ static readonly COUNT: 5;
+           /** @tw-abi f32 */ static readonly HALF: 0.5;
+           /** @tw-abi u32 */ static readonly ALL: 0xFFFFFFFF;
+         }
+         interface Node { readonly ELEMENT_NODE: 1; }
+         declare var Node: {
+           prototype: Node;
+           new (): Node;
+           /** @tw-abi u16 */ readonly ELEMENT_NODE: 1;
+         };",
+    );
+    assert_eq!(errors, [""; 0]);
+    assert_lines(
+        &out,
+        &[
+            "  static const KIND: u16 = 7;",
+            "  static const BELOW: i8 = -1;",
+            "  static const WIDE: i53 = 5000000000;",
+            "  static const COUNT: u53 = 5;",
+            "  static const HALF: f32 = 0.5;",
+            "  static const ALL: u32 = 4294967295;",
+            "  static const ELEMENT_NODE: u16 = 1;",
+        ],
+    );
+    assert_no_line(&out, "enum");
+}
+
+#[test]
+fn a_width_that_does_not_hold_the_literal_is_an_error() {
+    for (tag, value) in [
+        ("u16", "-1"),
+        ("u16", "0.5"),
+        ("u8", "256"),
+        ("f32", "0.1"),
+        ("i64", "0.5"),
+    ] {
+        let (out, errors) = ir_errors(&format!(
+            "declare class C {{ /** @tw-abi {tag} */ static readonly A: {value}; }}"
+        ));
+        assert_eq!(
+            errors,
+            [format!(
+                "`@tw-abi {tag}` on `A`: `{value}` cannot cross as `{tag}` (a literal takes a scalar that holds its value exactly)"
+            )],
+        );
+        assert_lines(&out, &[&format!("  static const A: f64 = {value};")]);
+    }
+}
+
+/// What lowering says of a `@tw-abi` tag on a literal that is no constant.
+fn stray(scalar: &str, at: &str, literal: &str) -> String {
+    format!(
+        "`@tw-abi {scalar}` on `{at}`: `{literal}` cannot cross as `{scalar}` (the tag states the \
+         scalar of a constant, and this literal is none)"
+    )
+}
+
+/// `src` without its `@tw-abi` JSDoc.
+fn untagged(src: &str) -> String {
+    let mut out = String::new();
+    let mut rest = src;
+    while let Some(at) = rest.find("/** @tw-abi") {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        rest = &rest[rest.find("*/").unwrap() + 2..];
+    }
+    out + rest
+}
+
+#[test]
+fn a_width_on_a_literal_that_is_no_constant_is_an_error() {
+    for (src, errors) in [
+        // An instance's, as a mixin declares it.
+        (
+            "interface I { /** @tw-abi u16 */ readonly kind: 7; }",
+            vec![stray("u16", "I.kind", "7")],
+        ),
+        // The instance's declaration of a constant, which is left out.
+        (
+            "interface Node { /** @tw-abi u8 */ readonly TEXT_NODE: 3; }
+             declare var Node: { prototype: Node; new (): Node; readonly TEXT_NODE: 3; };",
+            vec![stray("u8", "Node.TEXT_NODE", "3")],
+        ),
+        // A writable static: a getter and a setter of one tag.
+        (
+            "declare class C { /** @tw-abi u8 */ static count: 3; }",
+            vec![stray("u8", "C.count", "3")],
+        ),
+        (
+            "interface I { /** @tw-abi u16 */ level: 3 | null; }",
+            vec![stray("u16", "I.level", "3")],
+        ),
+        // A result and a parameter.
+        (
+            "interface I { /** @tw-abi u8 */ m(): 2; }",
+            vec![stray("u8", "I.m", "2")],
+        ),
+        (
+            "interface I { /** @tw-abi x: u8 */ m(x: 1): void; }",
+            vec![stray("u8", "I.m.x", "1")],
+        ),
+        (
+            "/** @tw-abi u16 */ declare function f(): 7;",
+            vec![stray("u16", "f", "7")],
+        ),
+        (
+            "/** @tw-abi n: u16 */ declare function f(n: 7): void;",
+            vec![stray("u16", "f.n", "7")],
+        ),
+        (
+            "/** @tw-abi u16 */ declare function f(): Promise<7>;",
+            vec![stray("u16", "f", "7")],
+        ),
+        // A variable that is written.
+        (
+            "/** @tw-abi u16 */ declare let seven: 7;",
+            vec![stray("u16", "seven", "7")],
+        ),
+        // `f64` is a scalar a tag states as any other.
+        (
+            "interface I { /** @tw-abi f64 */ readonly kind: 7; }",
+            vec![stray("f64", "I.kind", "7")],
+        ),
+    ] {
+        let (out, found) = ir_errors(src);
+        assert_eq!(found, errors, "{src}");
+        // The tag is ignored.
+        assert_eq!(out, ir(&untagged(src)), "{src}");
+    }
+}
+
+#[test]
+fn a_width_on_a_static_declaration_that_stays_a_getter_is_an_error() {
+    for (src, errors) in [
+        // Optional.
+        (
+            "declare class C { /** @tw-abi u8 */ static readonly MAYBE?: 4; }",
+            vec![stray("u8", "C.MAYBE", "4")],
+        ),
+        // Under a name the IR escapes.
+        (
+            "declare class C { /** @tw-abi u8 */ static readonly \"new\": 1; }",
+            vec![stray("u8", "C.new", "1")],
+        ),
+        // Named as a type of its container.
+        (
+            "/** @tw-abi u8 */ declare const Mode: 1;
+             interface Mode { m(): void; }",
+            vec![stray("u8", "Mode", "1")],
+        ),
+        (
+            "declare namespace N {
+               /** @tw-abi u8 */ const Level: 2;
+               interface Level { m(): void; }
+             }",
+            vec![stray("u8", "N.Level", "2")],
+        ),
+        // Beside another property of its name.
+        (
+            "declare class C { /** @tw-abi u8 */ static readonly A: 1; }
+             declare namespace C { let A: 1; }",
+            vec![stray("u8", "C.A", "1")],
+        ),
+        // An object of constants that is the value it was.
+        (
+            "declare var Usage: { /** @tw-abi u8 */ readonly READ: 1; };
+             declare namespace Usage { const READ: 2; }",
+            vec![stray("u8", "Usage.READ", "1")],
+        ),
+        (
+            "declare var Any: { /** @tw-abi u8 */ readonly A: 1; };",
+            vec![stray("u8", "Any.A", "1")],
+        ),
+        (
+            "declare var Flags: { /** @tw-abi u8 */ readonly A: 1; };
+             declare function take(flags: typeof Flags): void;",
+            vec![stray("u8", "Flags.A", "1")],
+        ),
+    ] {
+        let (out, found) = ir_errors(src);
+        assert_eq!(found, errors, "{src}");
+        // The tag is ignored, and its literal the getter it was.
+        assert_eq!(out, ir(&untagged(src)), "{src}");
+    }
+
+    // One name and value stated as two scalars is two constants of the
+    // name, so neither is one, where untagged they are one constant.
+    let (out, errors) = ir_errors(
+        "declare class C { /** @tw-abi u8 */ static readonly A: 1; }
+         declare namespace C { /** @tw-abi u16 */ const A: 1; }",
+    );
+    assert_eq!(errors, [stray("u8", "C.A", "1"), stray("u16", "C.A", "1")]);
+    assert_lines(&out, &["  static get A(): CA;"]);
+    assert_no_line(&out, "const ");
+
+    // A constant beside it keeps the scalar its own tag states.
+    let (out, errors) = ir_errors(
+        "declare class C {
+           /** @tw-abi u8 */ static readonly A: 1;
+           /** @tw-abi u8 */ static readonly B: 2;
+         }
+         declare namespace C { let A: 1; /** @tw-abi u8 */ const B: 2; }
+         declare namespace N {
+           class C { /** @tw-abi u8 */ static readonly A: 1; }
+           namespace Inner { /** @tw-abi u16 */ const A: 1; }
+         }
+         declare enum Mode { Only = \"only\" }
+         declare var Mode: { /** @tw-abi u8 */ readonly ON: 1; };",
+    );
+    assert_eq!(errors, [stray("u8", "C.A", "1")]);
+    assert_lines(
+        &out,
+        &[
+            "  static const B: u8 = 2;",
+            "    static const A: u8 = 1;",
+            "    const A: u16 = 1;",
+            "  static const ON: u8 = 1;",
+        ],
+    );
+}
+
+#[test]
+fn a_namespaces_stray_tag_is_named_by_its_path() {
+    let (_, errors) = ir_errors(
+        "declare namespace Two {
+           /** @tw-abi u8 */ const A: 1;
+           interface A { m(): void; }
+         }
+         declare namespace Outer.Inner {
+           /** @tw-abi u16 */ const Level: 2;
+           interface Level { m(): void; }
+           var Usage: { /** @tw-abi u8 */ readonly READ: 1; };
+           namespace Usage { const READ: 2; }
+         }
+         /** @tw-abi u8 */ declare const Mode: 3;
+         interface Mode { m(): void; }",
+    );
+    assert_eq!(
+        errors,
+        [
+            stray("u8", "Outer.Inner.Usage.READ", "1"),
+            stray("u8", "Two.A", "1"),
+            stray("u16", "Outer.Inner.Level", "2"),
+            stray("u8", "Mode", "3"),
+        ]
+    );
+}
+
+#[test]
+fn declarations_of_one_constant_are_one_constant() {
+    // Untagged, as before.
+    let plain = ir("declare namespace Two { const A: 1; }
+         declare namespace Two { const A: 1; }");
+    assert_eq!(plain, "ir 1;\n\nnamespace Two {\n  const A: f64 = 1;\n}\n");
+
+    // The scalar is the one stated among them, whichever states it.
+    for src in [
+        "declare namespace Two { /** @tw-abi u8 */ const A: 1; }
+         declare namespace Two { const A: 1; }",
+        "declare namespace Two { const A: 1; }
+         declare namespace Two { /** @tw-abi u8 */ const A: 1; }",
+        "declare namespace Two { /** @tw-abi u8 */ const A: 1; }
+         declare namespace Two { const A: 1; }
+         declare namespace Two { /** @tw-abi u8 */ const A: 1; }",
+    ] {
+        let (out, errors) = ir_errors(src);
+        assert_eq!(errors, [""; 0], "{src}");
+        assert_eq!(
+            out, "ir 1;\n\nnamespace Two {\n  const A: u8 = 1;\n}\n",
+            "{src}"
+        );
+    }
+    for src in [
+        "declare class C { /** @tw-abi u8 */ static readonly A: 1; }
+         declare namespace C { const A: 1; }",
+        "declare class C { static readonly A: 1; }
+         declare namespace C { /** @tw-abi u8 */ const A: 1; }",
+        "declare class C { /** @tw-abi u8 */ static readonly A: 1; readonly A: 1; }
+         declare namespace C { const A: 1; }
+         declare namespace C { /** @tw-abi u8 */ const A: 1; }",
+    ] {
+        let (out, errors) = ir_errors(src);
+        assert_eq!(errors, [""; 0], "{src}");
+        assert_eq!(
+            out, "ir 1;\n\nclass C {\n  static const A: u8 = 1;\n}\n",
+            "{src}"
+        );
+    }
+
+    // At the top level, in a module and among an enum's statics.
+    let (out, errors) = ir_errors(
+        "/** @tw-abi u8 */ declare const A: 1;
+         declare const A: 1;
+         declare enum Mode { Only = \"only\" }
+         declare namespace Mode { const ON: 1; }
+         declare namespace Mode { /** @tw-abi u16 */ const ON: 1; }
+         declare module \"m\" { export const B: 1; }
+         declare module \"m\" { /** @tw-abi i8 */ export const B: 1; }",
+    );
+    assert_eq!(errors, [""; 0]);
+    assert_lines(
+        &out,
+        &[
+            "const A: u8 = 1;",
+            "  static const ON: u16 = 1;",
+            "  const B: i8 = 1;",
+        ],
+    );
+    assert_eq!(out.matches("const ").count(), 3, "{out}");
+    assert_no_line(&out, "get ");
+
+    // It takes the first doc among them.
+    let doc = ir("declare namespace Two { const A: 1; }
+         declare namespace Two { /** One. */ const A: 1; }
+         declare namespace Two { /** Again. */ const A: 1; }");
+    assert_eq!(
+        doc,
+        "ir 1;\n\nnamespace Two {\n  /// One.\n  const A: f64 = 1;\n}\n"
+    );
+}
+
+#[test]
+fn one_constant_stated_as_two_scalars_is_one_getter() {
+    for (src, errors) in [
+        (
+            "declare namespace Two { /** @tw-abi u8 */ const A: 1; }
+             declare namespace Two { /** @tw-abi u16 */ const A: 1; }",
+            vec![stray("u8", "Two.A", "1"), stray("u16", "Two.A", "1")],
+        ),
+        // `f64` is stated as any other is.
+        (
+            "declare namespace Two { /** @tw-abi f64 */ const A: 1; }
+             declare namespace Two { const A: 1; }
+             declare namespace Two { /** @tw-abi u8 */ const A: 1; }",
+            vec![stray("f64", "Two.A", "1"), stray("u8", "Two.A", "1")],
+        ),
+        (
+            "declare class Two { /** @tw-abi u8 */ static readonly A: 1; }
+             declare namespace Two { /** @tw-abi u16 */ const A: 1; }
+             declare namespace Two { const A: 1; }",
+            vec![stray("u8", "Two.A", "1"), stray("u16", "Two.A", "1")],
+        ),
+    ] {
+        // `text` validates the IR.
+        let (out, found) = ir_errors(src);
+        assert_eq!(found, errors, "{src}");
+        assert_eq!(out.matches("get A(): ").count(), 1, "{src}:\n{out}");
+        assert_no_line(&out, "const ");
+    }
+}
+
+#[test]
+fn an_instances_declaration_stays_where_a_folded_static_leaves_no_constant() {
+    // The namespace's tag makes the static a getter after the class is
+    // lowered, so the instance's property declares no constant again.
+    let (out, errors) = ir_errors(
+        "declare class C { /** @tw-abi u8 */ static readonly A: 1; readonly A: 1; }
+         declare namespace C { /** @tw-abi u16 */ const A: 1; }",
+    );
+    assert_eq!(errors, [stray("u8", "C.A", "1"), stray("u16", "C.A", "1")]);
+    assert_lines(&out, &["  static get A(): CA;", "  get A(): CA;"]);
+    assert_no_line(&out, "const ");
+
+    let written = ir("declare class C { static readonly A: 1; readonly A: 1; }
+         declare namespace C { let A: 1; }");
+    assert_lines(
+        &written,
+        &[
+            "  static get A(): CA;",
+            "  get A(): CA;",
+            "  static set A(value: CA);",
+        ],
+    );
+    assert_no_line(&written, "const ");
+
+    // Where the fold leaves the constant, it is left out as before.
+    let folded = ir("declare class C { readonly A: 1; }
+         declare namespace C { const A: 1; }");
+    assert_eq!(
+        folded,
+        "ir 1;\n\nclass C {\n  static const A: f64 = 1;\n}\n"
+    );
+}
+
+/// The IR of the input files `files`, in their order, each a name and its
+/// source, with the errors.
+fn ir_errors_of(files: &[(&str, &str)], lib_name: Option<&str>) -> (String, Vec<String>) {
+    use std::hash::{Hash, Hasher};
+    let mut hash = std::collections::hash_map::DefaultHasher::new();
+    files.hash(&mut hash);
+    let dir = std::env::temp_dir().join(format!(
+        "ts-gen-lower-files-{}-{:x}",
+        std::process::id(),
+        hash.finish()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let paths: Vec<_> = files.iter().map(|(name, _)| dir.join(name)).collect();
+    for (path, (_, src)) in paths.iter().zip(files) {
+        std::fs::write(path, src).unwrap();
+    }
+    let parsed = crate::parse::parse_dts_files(&paths, lib_name);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let (module, gctx) = parsed.unwrap();
+    let lowered = lower(&module, &gctx);
+    let parse = (gctx.diagnostics.diagnostics.iter())
+        .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Error)
+        .map(|d| d.message.clone());
+    let tags = lowered.stray_tags.iter().map(|t| t.message.clone());
+    let errors = parse.chain(lowered.redeclared.iter().cloned()).chain(tags);
+    (text(&lowered), errors.collect())
+}
+
+/// One constant of each shape a file declares one in, its width stated
+/// as `tag`: a variable, a namespace's `const`, a property of an object
+/// of constants, and a static of a `declare var` static side.
+fn constants_stating(tag: &str) -> String {
+    format!(
+        "{tag} declare const A: 1;
+         declare namespace N {{ {tag} const B: 1; }}
+         declare var U: {{ {tag} readonly READ: 1; }};
+         interface K {{ readonly X: 1 }}
+         declare var K: {{ new(): K; prototype: K; {tag} readonly X: 1; }};"
+    )
+}
+
+#[test]
+fn a_constant_two_files_declare_is_of_the_scalar_either_states() {
+    let plain = constants_stating("");
+    let tagged = constants_stating("/** @tw-abi u8 */");
+    for files in [
+        [("a.d.ts", &*plain), ("b.d.ts", &*tagged)],
+        [("a.d.ts", &*tagged), ("b.d.ts", &*plain)],
+        [("a.d.ts", &*tagged), ("b.d.ts", &*tagged)],
+    ] {
+        let (out, errors) = ir_errors_of(&files, None);
+        assert_eq!(errors, [""; 0], "{files:?}");
+        assert_lines(
+            &out,
+            &[
+                "const A: u8 = 1;",
+                "  const B: u8 = 1;",
+                "  const READ: u8 = 1;",
+                "  static const X: u8 = 1;",
+            ],
+        );
+        assert_eq!(out.matches("const ").count(), 4, "{files:?}:\n{out}");
+        assert_no_line(&out, "get ");
+    }
+    let (out, errors) = ir_errors_of(&[("a.d.ts", &plain), ("b.d.ts", &plain)], None);
+    assert_eq!(errors, [""; 0]);
+    assert_eq!(out.matches(": f64 = 1;").count(), 4, "{out}");
+}
+
+#[test]
+fn a_constant_two_files_state_as_two_scalars_is_one_getter() {
+    let narrow = constants_stating("/** @tw-abi u8 */");
+    let wide = constants_stating("/** @tw-abi u16 */");
+    let mut expected: Vec<String> = ["A", "N.B", "U.READ", "K.X"]
+        .iter()
+        .flat_map(|at| [stray("u8", at, "1"), stray("u16", at, "1")])
+        .collect();
+    expected.sort();
+    for files in [
+        [("a.d.ts", &*narrow), ("b.d.ts", &*wide)],
+        [("a.d.ts", &*wide), ("b.d.ts", &*narrow)],
+    ] {
+        let (out, mut errors) = ir_errors_of(&files, None);
+        errors.sort();
+        assert_eq!(errors, expected, "{files:?}");
+        assert_lines(
+            &out,
+            &[
+                "get A(): AOne;",
+                "  get B(): BOne;",
+                "  get READ(): ReadOne;",
+                "  static get X(): KX;",
+                // No constant's declaration again, so the getter it was.
+                "  get X(): KX;",
+            ],
+        );
+        assert_eq!(out.matches("get ").count(), 5, "{files:?}:\n{out}");
+        assert_no_line(&out, "const ");
+    }
+}
+
+#[test]
+fn a_static_side_declared_twice_states_its_constants_scalar_once() {
+    for (first, second) in [
+        ("/** @tw-abi u8 */", ""),
+        ("", "/** @tw-abi u8 */"),
+        ("/** @tw-abi u8 */", "/** @tw-abi u8 */"),
+    ] {
+        let src = format!(
+            "interface K {{ readonly X: 1 }}
+             declare var K: {{ new(): K; prototype: K; {first} readonly X: 1; }};
+             declare var K: {{ new(): K; prototype: K; {second} readonly X: 1; }};"
+        );
+        let (out, errors) = ir_errors(&src);
+        assert_eq!(errors, [""; 0], "{src}");
+        assert_lines(&out, &["  static const X: u8 = 1;"]);
+        assert_eq!(out.matches(" X").count(), 1, "{src}:\n{out}");
+    }
+    let (out, errors) = ir_errors(
+        "interface K { readonly X: 1 }
+         declare var K: { new(): K; prototype: K; /** @tw-abi u8 */ readonly X: 1; };
+         declare var K: { new(): K; prototype: K; /** @tw-abi u16 */ readonly X: 1; };",
+    );
+    assert_eq!(errors, [stray("u8", "K.X", "1"), stray("u16", "K.X", "1")]);
+    assert_lines(&out, &["  static get X(): KX;"]);
+    assert_no_line(&out, "const ");
+}
+
+/// The error of the constant `at`, declared as `first` and again as
+/// `other`.
+fn redeclared(at: &str, first: &str, other: &str) -> String {
+    format!(
+        "`{at}` is declared as `{first}` and again as `{other}` (a constant has one value, and \
+         the first declared is kept)"
+    )
+}
+
+#[test]
+fn a_constant_declared_again_with_another_value_is_an_error() {
+    for (src, at, kept) in [
+        (
+            "declare const A: 1;
+             declare const A: 2;",
+            "A",
+            "const A: f64 = 1;",
+        ),
+        (
+            "declare namespace N { const A: 1; }
+             declare namespace N { const A: 2; }",
+            "N.A",
+            "  const A: f64 = 1;",
+        ),
+        (
+            "declare namespace Outer.Inner { const A: 1; const A: 2; }",
+            "Outer.Inner.A",
+            "    const A: f64 = 1;",
+        ),
+        (
+            "declare var U: { readonly A: 1; };
+             declare var U: { readonly A: 2; };",
+            "U.A",
+            "  const A: f64 = 1;",
+        ),
+        (
+            "declare class C { static readonly A: 1; static readonly A: 2; }",
+            "C.A",
+            "  static const A: f64 = 1;",
+        ),
+        (
+            "declare class C { static readonly A: 1; }
+             declare namespace C { const A: 2; }",
+            "C.A",
+            "  static const A: f64 = 1;",
+        ),
+        (
+            "interface K { m(): void; }
+             declare var K: { new(): K; prototype: K; readonly A: 1; };
+             declare var K: { new(): K; prototype: K; readonly A: 2; };",
+            "K.A",
+            "  static const A: f64 = 1;",
+        ),
+        (
+            "declare enum Mode { Only = \"only\" }
+             declare namespace Mode { const A: 1; const A: 2; }",
+            "Mode.A",
+            "  static const A: f64 = 1;",
+        ),
+    ] {
+        // `text` validates the IR.
+        let (out, errors) = ir_errors(src);
+        assert_eq!(errors, [redeclared(at, "1", "2")], "{src}");
+        assert_lines(&out, &[kept]);
+        assert_eq!(out.matches(" A").count(), 1, "{src}:\n{out}");
+    }
+
+    // Each later value once, and the first's scalar is its own.
+    let (out, errors) = ir_errors(
+        "declare namespace N { /** @tw-abi u8 */ const A: 1; }
+         declare namespace N { /** @tw-abi u16 */ const A: 2; const A: 0.5; }
+         declare namespace N { const A: 2; const A: 1; }",
+    );
+    assert_eq!(
+        errors,
+        [redeclared("N.A", "1", "2"), redeclared("N.A", "1", "0.5")]
+    );
+    assert_eq!(out, "ir 1;\n\nnamespace N {\n  const A: u8 = 1;\n}\n");
+
+    // An instance's declaration of the first folds as it did.
+    let (out, errors) = ir_errors(
+        "declare class C { static readonly A: 1; readonly A: 1; }
+         declare namespace C { const A: 2; }",
+    );
+    assert_eq!(errors, [redeclared("C.A", "1", "2")]);
+    assert_eq!(out, "ir 1;\n\nclass C {\n  static const A: f64 = 1;\n}\n");
+}
+
+#[test]
+fn a_constant_another_file_declares_with_another_value_is_an_error() {
+    let of = |value: &str| {
+        format!(
+            "declare const A: {value};
+             declare namespace N {{ const B: {value}; }}
+             declare var U: {{ readonly READ: {value}; }};
+             interface K {{ m(): void; }}
+             declare var K: {{ new(): K; prototype: K; readonly X: {value}; }};"
+        )
+    };
+    let (one, two) = (of("1"), of("2"));
+    for (files, first, other) in [
+        ([("a.d.ts", &*one), ("b.d.ts", &*two)], "1", "2"),
+        ([("a.d.ts", &*two), ("b.d.ts", &*one)], "2", "1"),
+    ] {
+        let (out, mut errors) = ir_errors_of(&files, None);
+        let mut expected: Vec<String> = ["A", "N.B", "U.READ", "K.X"]
+            .iter()
+            .map(|at| redeclared(at, first, other))
+            .collect();
+        expected.sort();
+        errors.sort();
+        assert_eq!(errors, expected, "{files:?}");
+        assert_eq!(out.matches("const ").count(), 4, "{files:?}:\n{out}");
+        assert_eq!(
+            out.matches(&format!(": f64 = {first};")).count(),
+            4,
+            "{files:?}:\n{out}"
+        );
+        assert_no_line(&out, "get ");
+    }
+
+    // A property that only the later file declares is one of the object.
+    let (out, errors) = ir_errors_of(
+        &[
+            ("a.d.ts", "declare var U: { readonly A: 1; };"),
+            (
+                "b.d.ts",
+                "declare var U: { readonly A: 1; /** @tw-abi u8 */ readonly B: 2; };",
+            ),
+        ],
+        None,
+    );
+    assert_eq!(errors, [""; 0]);
+    assert_eq!(
+        out,
+        "ir 1;\n\nnamespace U {\n  const A: f64 = 1;\n  const B: u8 = 2;\n}\n"
+    );
+}
+
+#[test]
+fn a_width_on_an_exported_classs_literal_is_an_error() {
+    let (module, mut gctx) = crate::parse_source("declare class Dep { m(): void; }", None).unwrap();
+    let path = std::env::temp_dir().join(format!("ts-gen-stray-{}.d.ts", std::process::id()));
+    let provides = "export class Shape {
+           static readonly SIDES: 4;
+           /** @tw-abi u8 */ static readonly KIND: 7;
+           constructor();
+         }
+         export const VERSION: 3;
+         export const api: { f(): void; readonly LEVEL: 2; };";
+    std::fs::write(&path, provides).unwrap();
+    let resolved = crate::provides::resolve(path.to_str().unwrap(), &module, &mut gctx);
+    std::fs::remove_file(&path).unwrap();
+    let opts = Options {
+        provides: resolved.unwrap(),
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let tags: Vec<&str> = (lowered.stray_tags.iter())
+        .map(|t| t.message.as_str())
+        .collect();
+    assert_eq!(tags, [stray("u8", "Shape.KIND", "7")]);
+    // An export's value is one JS reads, so it is no constant, and an
+    // exported namespace holds functions alone.
+    let out = text(&lowered);
+    assert_lines(
+        &out,
+        &[
+            "export namespace api {",
+            "export class Shape {",
+            "  static get SIDES(): ShapeSides;",
+            "  static get KIND(): ShapeKind;",
+        ],
+    );
+    assert_no_line(&out, "const ");
+}
+
+#[test]
+fn a_side_file_states_a_constants_width() {
+    let input = "interface Node { readonly ELEMENT_NODE: 1; }
+         declare var Node: { prototype: Node; new (): Node; readonly ELEMENT_NODE: 1; };
+         declare class Shape { static readonly SIDES: 4; static readonly BELOW: -1; }";
+    let out = ir_annotated(
+        input,
+        "declare class Node { /** @tw-abi u16 */ static readonly ELEMENT_NODE: number; }
+         declare class Shape { /** @tw-abi u8 */ static readonly SIDES: 4; }",
+    )
+    .unwrap();
+    assert_lines(
+        &out,
+        &[
+            "  static const ELEMENT_NODE: u16 = 1;",
+            "  static const SIDES: u8 = 4;",
+            "  static const BELOW: f64 = -1;",
+        ],
+    );
+    assert_no_line(&out, "get ");
+
+    // The instance's declaration is none of the constant, whichever
+    // type the side file writes.
+    for side in [
+        "interface Node { /** @tw-abi u16 */ readonly ELEMENT_NODE: number; }",
+        "interface Node { /** @tw-abi u16 */ readonly ELEMENT_NODE: 1; }",
+    ] {
+        let errors = ir_annotated(input, side).unwrap_err();
+        assert_eq!(errors, [stray("u16", "Node.ELEMENT_NODE", "1")], "{side}");
+    }
+    // As is a static that is no constant.
+    let errors = ir_annotated(
+        "declare class C { static count: 3; m(): 2; }",
+        "declare class C {
+           /** @tw-abi u8 */ static count: number;
+           /** @tw-abi u8 */ m(): number;
+         }",
+    )
+    .unwrap_err();
+    assert_eq!(
+        errors,
+        [stray("u8", "C.count", "3"), stray("u8", "C.m", "2")]
+    );
+
+    let errors = ir_annotated(
+        input,
+        "declare class Shape { /** @tw-abi u16 */ static readonly BELOW: number; }",
+    )
+    .unwrap_err();
+    assert_eq!(
+        errors,
+        ["`Shape` static property `BELOW`: type `-1` cannot cross as `@tw-abi u16` (a literal takes a scalar that holds its value exactly)"]
+    );
+}
+
+#[test]
+fn a_const_variable_of_a_numeric_literal_is_a_constant() {
+    let out = ir("declare namespace GPUBufferUsage {
+           const MAP_READ: 1;
+           /** @tw-abi u32 */ const MAP_WRITE: 2;
+           let cursor: 5;
+           var depth: 6;
+           const LABEL: \"usage\";
+           const EITHER: 1 | 2;
+         }
+         /** The version. */
+         declare const VERSION: 3;
+         declare var REVISION: 4;");
+    assert_lines(
+        &out,
+        &[
+            "namespace GPUBufferUsage {",
+            "  const MAP_READ: f64 = 1;",
+            "  const MAP_WRITE: u32 = 2;",
+            "  get cursor(): CursorFive;",
+            "  set cursor(value: CursorFive);",
+            "  get depth(): DepthSix;",
+            "  set depth(value: DepthSix);",
+            "  get LABEL(): LabelUsage;",
+            "  get EITHER(): EitherKind;",
+            "/// The version.",
+            "const VERSION: f64 = 3;",
+            "get REVISION(): RevisionFour;",
+            "set REVISION(value: RevisionFour);",
+        ],
+    );
+    assert_no_line(&out, "get MAP_");
+    assert_no_line(&out, "get VERSION");
+}
+
+#[test]
+fn a_literal_whose_read_is_tagged_to_throw_is_no_constant() {
+    let out = ir(r#"declare class Shape {
+           /** @throws {RangeError} */
+           static readonly LIMIT: 9;
+         }
+         /** @throws {RangeError} */
+         declare const GUARDED: 3;
+         /** @throws {RangeError} */
+         declare var Flags: { readonly A: 1 };
+         /** @throws when detached */
+         declare const PLAIN: 4;"#);
+    assert_lines(
+        &out,
+        &[
+            "  static get LIMIT(): ShapeLimit throws RangeErr;",
+            "get GUARDED(): GuardedThree throws RangeErr;",
+            "get Flags(): Flags2 throws RangeErr;",
+            "set Flags(value: Flags2);",
+            "const PLAIN: f64 = 4;",
+        ],
+    );
+    assert_eq!(out.matches("const ").count(), 1, "{out}");
+    assert_no_line(&out, "namespace");
+}
+
+#[test]
+fn a_literal_variable_of_a_module_is_set_where_js_assigns_it() {
+    let out = ir(r#"declare module "m" {
+           export const LEVEL: 2;
+           export let cursor: 5;
+           export var Kept: { readonly READ: 1 };
+           export function take(k: typeof Kept): void;
+           export namespace config { let depth: 7; const MAX: 8; }
+         }"#);
+    assert_lines(
+        &out,
+        &[
+            "  const LEVEL: f64 = 2;",
+            "  get cursor(): CursorFive;",
+            "  get Kept(): Kept2;",
+            "    get depth(): DepthSeven;",
+            "    set depth(value: DepthSeven);",
+            "    const MAX: f64 = 8;",
+        ],
+    );
+    assert_no_line(&out, "set cursor");
+    assert_no_line(&out, "set Kept");
+}
+
+#[test]
+fn a_modules_constant_is_one_it_exports() {
+    let (module, gctx) = crate::parse_source(
+        "export declare const VERSION: 3;
+         declare const LOCAL: 4;
+         declare const _PORT: 80;
+         export { _PORT as PORT };
+         export declare namespace Usage { const READ: 1; }
+         export declare class Shape { static readonly SIDES: 4; }",
+        Some("lib"),
+    )
+    .unwrap();
+    let out = printed(&lower(&module, &gctx));
+    assert_lines(
+        &out,
+        &[
+            "module \"lib\" {",
+            "  const VERSION: f64 = 3;",
+            "  const _PORT: f64 = 80;",
+            "    const READ: f64 = 1;",
+            "    static const SIDES: f64 = 4;",
+            "  export { VERSION, _PORT as PORT, Usage, Shape };",
+        ],
+    );
+    assert_no_line(&out, "LOCAL");
+    assert_no_line(&out, "enum");
+}
+
+#[test]
+fn a_namespaces_constant_folds_into_the_class_of_its_name() {
+    let out = ir("declare class Usage { readonly READ: 1; }
+         declare namespace Usage { const READ: 1; const WRITE: 2; let level: 3; }");
+    assert_lines(
+        &out,
+        &[
+            "class Usage {",
+            "  static const READ: f64 = 1;",
+            "  static const WRITE: f64 = 2;",
+            "  static get level(): UsageLevel;",
+        ],
+    );
+    assert_no_line(&out, "namespace");
+    assert_no_line(&out, "get READ");
+}
+
+#[test]
+fn an_object_of_constants_is_a_namespace_of_them() {
+    let out = ir("/** Which nodes to show. */
+         declare var Filter: {
+           /** Accepts the node. */
+           readonly ACCEPT: 1;
+           readonly REJECT: 2;
+           /** @tw-abi u32 */
+           readonly SHOW_ALL: 0xFFFFFFFF;
+         };
+         declare let Level: { readonly LOW: 0; };
+         declare const Depth: { readonly DEEP: -1; };");
+    assert_eq!(
+        out,
+        "ir 1;
+
+namespace Filter {
+  /// Accepts the node.
+  const ACCEPT: f64 = 1;
+  const REJECT: f64 = 2;
+  const SHOW_ALL: u32 = 4294967295;
+}
+
+namespace Level {
+  const LOW: f64 = 0;
+}
+
+namespace Depth {
+  const DEEP: f64 = -1;
+}
+"
+    );
+}
+
+#[test]
+fn an_object_of_constants_sits_beside_the_type_of_its_name() {
+    // lib.dom's `NodeFilter`: a union alias and a value of one name.
+    let out = ir("interface Node {}
+         type NodeFilter = ((node: Node) => number) | { acceptNode(node: Node): number; };
+         declare var NodeFilter: { readonly FILTER_ACCEPT: 1; readonly FILTER_REJECT: 2; };
+         declare function walk(filter: NodeFilter): void;");
+    assert_lines(
+        &out,
+        &[
+            "namespace NodeFilter {",
+            "  const FILTER_ACCEPT: f64 = 1;",
+            "  const FILTER_REJECT: f64 = 2;",
+            "walk(filter: NodeFilter) throws;",
+            "enum NodeFilter {",
+        ],
+    );
+    assert_no_line(&out, "get ");
+    assert_no_line(&out, "NodeFilter2");
+    assert_eq!(out.matches("enum ").count(), 1, "{out}");
+
+    // It folds into an `enum` of its name, as a namespace of that name
+    // does, though TypeScript rejects the two.
+    let folded = ir("declare enum Mode { Only = \"only\" }
+         declare var Mode: { readonly ON: 1; };");
+    assert_eq!(
+        folded,
+        "ir 1;\n\nenum Mode {\n  @js(\"only\") Only;\n  static const ON: f64 = 1;\n}\n"
+    );
+
+    let beside = ir("interface Opts { depth?: number; }
+         declare namespace Opts { interface Inner { a: string; } }
+         declare var Opts: { readonly DEEP: 9; };");
+    assert_lines(
+        &beside,
+        &[
+            "namespace Opts {",
+            "  interface Inner {",
+            "  const DEEP: f64 = 9;",
+        ],
+    );
+    assert_eq!(beside.matches("namespace ").count(), 1, "{beside}");
+}
+
+#[test]
+fn an_object_of_constants_is_exported_as_its_namespace() {
+    let (module, gctx) = crate::parse_source(
+        "export declare var Filter: { readonly ACCEPT: 1; };
+         declare var Hidden: { readonly A: 1; };
+         export declare namespace Outer { var Inner: { readonly B: 2; }; }
+         export {};",
+        Some("lib"),
+    )
+    .unwrap();
+    let out = printed(&lower(&module, &gctx));
+    assert_lines(
+        &out,
+        &[
+            "  namespace Filter {",
+            "    const ACCEPT: f64 = 1;",
+            "    namespace Inner {",
+            "      const B: f64 = 2;",
+            "  export { Filter, Outer };",
+        ],
+    );
+    // One the module keeps to itself has no value, as any variable.
+    assert_no_line(&out, "const A:");
+    assert_no_line(&out, "namespace Hidden");
+}
+
+#[test]
+fn an_object_with_any_other_member_is_a_value_of_its_interface() {
+    for members in [
+        "readonly A: 1; readonly b: string;",
+        "readonly A: 1; B: 2;",
+        "readonly A: 1; readonly B?: 2;",
+        "readonly A: 1; readonly B: 2 | 3;",
+        "readonly A: 1; readonly B: \"b\";",
+        "readonly A: 1; m(): void;",
+    ] {
+        let out = ir(&format!("declare var Mixed: {{ {members} }};"));
+        assert!(out.contains("\nget Mixed(): "), "{out}");
+        assert!(out.contains("\nset Mixed(value: "), "{out}");
+        assert_no_line(&out, "const");
+        assert_no_line(&out, "namespace");
+    }
+    // The static side of an interface of its name is a class's.
+    let merged = ir("interface Both { m(): void; }
+         declare var Both: { prototype: Both; readonly A: 1; };");
+    assert_lines(&merged, &["class Both {", "  static const A: f64 = 1;"]);
+    assert_no_line(&merged, "namespace");
+}
+
+#[test]
+fn a_constant_the_ir_has_no_form_for_stays_a_getter() {
+    // Named as a type of its container.
+    let typed = ir("declare const Mode: 1;
+         interface Mode { m(): void; }
+         declare namespace N { const Level: 2; interface Level { m(): void; } }");
+    assert_lines(
+        &typed,
+        &[
+            "@js(name = \"Mode\")",
+            "get mode(): ModeOne;",
+            "  @js(name = \"Level\")",
+            "  get level(): LevelTwo;",
+        ],
+    );
+    assert_no_line(&typed, "const");
+
+    // Beside another property of its name.
+    let twice = ir("declare class C { static readonly A: 1; }
+         declare namespace C { let A: 1; let B: 3; const B: 3; }");
+    assert_no_line(&twice, "const");
+
+    // Beside the getter it would be, which it declares again.
+    let again = ir("declare namespace G { const B: 1; let B: 1; }
+         declare const T: 2;
+         declare var T: 2;");
+    assert_eq!(again.matches("get B(): ").count(), 1, "{again}");
+    assert_eq!(again.matches("get T(): ").count(), 1, "{again}");
+    assert_no_line(&again, "const");
+
+    // Beside a value of its name that a namespace of the object's holds.
+    let held = ir("declare var Usage: { readonly READ: 1; };
+         declare namespace Usage { const READ: 2; }");
+    assert_lines(&held, &["get Usage(): Usage2;", "  const READ: f64 = 2;"]);
+    assert_eq!(held.matches("const ").count(), 1, "{held}");
+
+    // A name the IR escapes.
+    let escaped = ir("declare namespace N { const str: 1; }
+         declare class C { static readonly \"new\": 1; }
+         declare var Any: { readonly A: 1; };");
+    assert_lines(
+        &escaped,
+        &[
+            "  const str: f64 = 1;",
+            "  @js(name = \"new\")",
+            "  static get new_(): CNew;",
+            "get Any(): Any2;",
+        ],
+    );
+    assert_no_line(&escaped, "const new");
+    assert_no_line(&escaped, "const A");
+}
+
+#[test]
+fn a_constant_takes_its_static_declarations_doc() {
+    let out = ir("interface Node {
+           /** An instance's. */ readonly ELEMENT_NODE: 1;
+           /** A text node. */ readonly TEXT_NODE: 3;
+         }
+         declare var Node: {
+           prototype: Node;
+           new (): Node;
+           /** An element. */ readonly ELEMENT_NODE: 1;
+           readonly TEXT_NODE: 3;
+         };");
+    assert_lines(
+        &out,
+        &[
+            "  /// An element.",
+            "  static const ELEMENT_NODE: f64 = 1;",
+            "  /// A text node.",
+            "  static const TEXT_NODE: f64 = 3;",
+        ],
+    );
+    assert_no_line(&out, "An instance's.");
+}
+
+#[test]
+fn a_symbol_keyed_literal_is_no_constant() {
+    let out = ir("declare class S {
+           static readonly [Symbol.iterator]: 17;
+           static readonly [Symbol.foo]: 1;
+           static get [Symbol.toStringTag](): 3;
+           static readonly A: 1;
+         }
+         interface W { m(): void; }
+         declare var W: {
+           prototype: W;
+           new (): W;
+           readonly [Symbol.iterator]: 3;
+           readonly B: 2;
+         };");
+    assert_lines(
+        &out,
+        &[
+            "  @js(symbol = iterator)",
+            "  static get iterator(): SIterator;",
+            "  @js(symbol = toStringTag)",
+            "  static get toStringTag(): SToStringTag;",
+            "  static const A: f64 = 1;",
+            "  static const B: f64 = 2;",
+        ],
+    );
+    assert_eq!(out.matches("const ").count(), 2, "{out}");
+    assert_no_line(&out, "[Symbol.");
+    // A symbol that is no well-known one has no IR form.
+    assert_no_line(&out, "foo");
+
+    // An object with a symbol-keyed property is no object of constants.
+    let object = ir("declare var V: { readonly [Symbol.iterator]: 3; readonly A: 1; };");
+    assert!(object.contains("\nget V(): "), "{object}");
+    assert_no_line(&object, "const ");
+    assert_no_line(&object, "namespace");
+}
+
+#[test]
+fn a_literal_that_is_no_finite_number_is_no_constant() {
+    let (module, gctx) = crate::parse_source(
+        "declare class C {
+           static readonly BELOW: -1e400;
+           static readonly ABOVE: 1e400;
+           static readonly MOST: 1.7976931348623157e308;
+         }
+         declare const INF: 1e400;
+         declare var Limits: { readonly TOP: 1e400; };",
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let out = ts_gen_abi::text::print(&lowered.ir);
+    assert_lines(
+        &out,
+        &[
+            "  static get BELOW(): CBelow;",
+            "  static get ABOVE(): CAbove;",
+            "  static const MOST: f64 = 1.7976931348623157e308;",
+            "get Limits(): Limits2;",
+        ],
+    );
+    assert!(out.contains("\nget INF(): "), "{out}");
+    assert_eq!(out.matches("const ").count(), 1, "{out}");
+    // The IR has no literal of it, as before.
+    assert!(ts_gen_abi::validate::validate(&lowered.ir).is_err());
+}
+
+#[test]
+fn an_object_of_constants_a_type_query_names_stays_a_value() {
+    let out = ir("declare var Flags: { readonly A: 1; };
+         declare function take(flags: typeof Flags): void;
+         declare namespace NS { var Inner: { readonly B: 2; }; }
+         declare var one: typeof NS.Inner.B;
+         declare var Other: { readonly C: 3; };");
+    assert_lines(
+        &out,
+        &[
+            "get Flags(): Flags2;",
+            "set Flags(value: Flags2);",
+            "take(flags: Any) throws;",
+            "  get Inner(): Inner2;",
+            "namespace Other {",
+            "  const C: f64 = 3;",
+        ],
+    );
+    assert_eq!(out.matches("const ").count(), 1, "{out}");
+    assert_no_line(&out, "namespace Flags");
+    assert_no_line(&out, "namespace Inner");
+}
+
+/// The object of constants `Flags` stays a value under `rest`, which
+/// names it in a `typeof` query.
+#[track_caller]
+fn assert_queried(rest: &str) {
+    let src = format!(
+        "declare var Flags: {{ readonly A: 1; }};
+         declare var Other: {{ readonly C: 3; }};
+         {rest}"
+    );
+    let (module, gctx) = crate::parse_source(&src, None).unwrap();
+    let out = text(&lower(&module, &gctx));
+    assert_lines(&out, &["namespace Other {", "  const C: f64 = 3;"]);
+    assert!(out.contains("get Flags(): Flags2;"), "{rest}:\n{out}");
+    assert!(out.contains("set Flags(value: Flags2);"), "{rest}:\n{out}");
+    assert_eq!(out.matches("const ").count(), 1, "{rest}:\n{out}");
+}
+
+#[test]
+fn a_type_query_in_a_functions_constraint_names_a_value() {
+    assert_queried("declare function c<T extends typeof Flags>(x: T): T;");
+    assert_queried("interface I { m<T extends typeof Flags>(x: T): T; }");
+    assert_queried("declare var f: <T extends typeof Flags>(x: T) => T;");
+}
+
+#[test]
+fn a_type_query_in_a_classs_constraint_names_a_value() {
+    assert_queried("declare class C<T extends typeof Flags> { m(): T; }");
+    assert_queried("interface I<T extends typeof Flags> { m(): T; }");
+    assert_queried("type Held<T extends typeof Flags> = T[];");
+}
+
+#[test]
+fn a_type_query_in_a_default_names_a_value() {
+    assert_queried("declare function d<T = typeof Flags>(x: T): T;");
+    assert_queried("declare class C<T = typeof Flags> { m(): T; }");
+}
+
+#[test]
+fn a_type_query_in_a_type_predicate_names_a_value() {
+    assert_queried("declare function is(x: unknown): x is typeof Flags;");
+    assert_queried("interface I { is(x: unknown): asserts x is typeof Flags; }");
+}
+
+#[test]
+fn a_type_query_in_a_call_signature_names_a_value() {
+    assert_queried("interface Call { (flags: typeof Flags): void; }");
+    assert_queried("interface Make { new (flags: typeof Flags): Make; }");
+    assert_queried("interface Keyed { [key: string]: typeof Flags; }");
+}
+
+#[test]
+fn a_type_query_in_a_conditional_type_names_a_value() {
+    assert_queried("type Cond<T> = T extends typeof Flags ? 1 : 2;");
+    assert_queried("type Cond<T> = T extends string ? typeof Flags : never;");
+}
+
+#[test]
+fn a_type_query_in_a_mapped_or_indexed_type_names_a_value() {
+    assert_queried("type Flag = typeof Flags[keyof typeof Flags];");
+    assert_queried("type Named = { [K in keyof typeof Flags]: string };");
+}
+
+#[test]
+fn a_type_query_of_a_nested_path_names_each_segment() {
+    assert_queried(
+        "declare namespace NS { var Flags: { readonly B: 2; }; }
+         declare function n<T extends typeof NS.Flags>(x: T): T;",
+    );
+    assert_queried("declare function a<T extends typeof Flags.A>(x: T): T;");
+    // An import type's qualifier is a path into its module.
+    assert_queried("declare function i<T extends typeof import(\"m\").Flags>(x: T): T;");
+}
+
+#[test]
+fn a_type_query_in_a_dropped_declaration_names_a_value() {
+    // Whichever declaration writes it, lowered or not.
+    assert_queried(
+        "declare module \"m\" { function hidden(flags: typeof Flags): void; export {}; }",
+    );
+    assert_queried("declare class D extends Base<typeof Flags> {}");
+}
+
+#[test]
+fn a_type_query_in_the_provides_file_names_a_value() {
+    let src = "declare var Flags: { readonly A: 1; };
+         declare var Other: { readonly C: 3; };";
+    let out = ir_providing(src, "export function take(flags: typeof Flags): void;");
+    assert_lines(
+        &out,
+        &[
+            "get Flags(): Flags2;",
+            "set Flags(value: Flags2);",
+            "namespace Other {",
+        ],
+    );
+    assert_eq!(out.matches("const ").count(), 1, "{out}");
+    let constraint = ir_providing(
+        src,
+        "export class Held<T extends typeof Flags> { m(): void; }",
+    );
+    assert_lines(&constraint, &["get Flags(): Flags2;"]);
+}
+
+#[test]
+fn a_type_query_in_a_side_file_names_a_value() {
+    let out = ir_annotated(
+        "declare var Flags: { readonly A: 1; };
+         interface I { flags(): object; }",
+        "interface I { /** @retype */ flags(): typeof Flags; }",
+    )
+    .unwrap();
+    assert_lines(&out, &["get Flags(): Flags2;"]);
+    assert_no_line(&out, "const ");
+}
+
+#[test]
+fn a_type_query_of_an_import_alias_names_what_it_aliases() {
+    assert_queried("declare namespace N { import F = Flags; function take(x: typeof F): void; }");
+    // Each segment of the path it aliases.
+    assert_queried(
+        "declare namespace NS { var Flags: { readonly B: 2; }; }
+         declare namespace N { import F = NS.Flags; function take(x: typeof F): void; }",
+    );
+    // An alias of an alias.
+    assert_queried(
+        "declare namespace N {
+           import F = Flags;
+           import G = F;
+           function take(x: typeof G.A): void;
+         }",
+    );
+}
+
+#[test]
+fn a_type_query_of_a_renamed_export_names_what_it_exports() {
+    assert_queried(
+        "declare module \"a\" { const Flags: { readonly A: 1; }; export { Flags as Bits }; }
+         declare module \"b\" {
+           import { Bits } from \"a\";
+           export function take(x: typeof Bits): void;
+         }",
+    );
+    // Exported again from another module, and imported under a third name.
+    assert_queried(
+        "declare module \"a\" { export const Flags: { readonly A: 1; }; }
+         declare module \"c\" { export { Flags as Bits } from \"a\"; }
+         declare module \"b\" {
+           import { Bits as B } from \"c\";
+           export function take(x: typeof B): void;
+         }",
+    );
+}
+
+#[test]
+fn a_type_query_of_a_renamed_import_names_what_it_imports() {
+    let a = "export declare const Flags: { readonly A: 1; };
+         export declare const Other: { readonly C: 3; };";
+    let b = "import { Flags as F } from \"./a\";
+         export declare function take(x: typeof F): void;";
+    for files in [
+        [("a.d.ts", a), ("b.d.ts", b)],
+        [("b.d.ts", b), ("a.d.ts", a)],
+    ] {
+        let (out, errors) = ir_errors_of(&files, Some("lib"));
+        assert_eq!(errors, [""; 0]);
+        assert_lines(
+            &out,
+            &[
+                "  get Flags(): Flags2;",
+                "  namespace Other {",
+                "    const C: f64 = 3;",
+            ],
+        );
+        assert_eq!(out.matches("const ").count(), 1, "{out}");
+    }
+
+    // A default import is one of `default`, which the module exports a
+    // value as.
+    let a = "declare const Flags: { readonly A: 1; };
+         export default Flags;
+         export declare const Other: { readonly C: 3; };";
+    let b = "import F from \"./a\";
+         export declare function take(x: typeof F): void;";
+    let (out, errors) = ir_errors_of(&[("a.d.ts", a), ("b.d.ts", b)], Some("lib"));
+    assert_eq!(errors, [""; 0]);
+    assert_lines(&out, &["  get Flags(): Flags2;", "    const C: f64 = 3;"]);
+    assert_eq!(out.matches("const ").count(), 1, "{out}");
+}
+
+#[test]
+fn a_type_query_indexed_by_a_string_literal_names_it() {
+    assert_queried("declare function take(x: (typeof globalThis)[\"Flags\"]): void;");
+    assert_queried("declare function take(x: (typeof import(\"m\"))[\"Flags\"]): void;");
+    assert_queried(
+        "declare namespace NS { var Flags: { readonly B: 2; }; }
+         declare function take(x: (typeof globalThis)[\"NS\"][\"Flags\"]): void;",
+    );
+}
+
+#[test]
+fn a_name_a_type_query_reaches_another_way_is_not_followed() {
+    // An index that is no string literal written in place.
+    let out = ir("declare var Flags: { readonly A: 1; };
+         type Key = \"Flags\";
+         declare function take(x: (typeof globalThis)[Key]): void;");
+    assert_lines(&out, &["namespace Flags {", "  const A: f64 = 1;"]);
+    assert_no_line(&out, "get Flags");
+}
+
+#[test]
+fn an_attr_states_no_width_of_a_literal_that_is_no_constant() {
+    let stray_tags = |attr: &str| {
+        let (module, mut gctx) = crate::parse_source(
+            "declare class Shape { static readonly SIDES: 4; readonly dimensions: 2; }",
+            None,
+        )
+        .unwrap();
+        let attrs = crate::parse::attr::parse_all(&[attr.to_string()]).unwrap();
+        let errors = crate::parse::attr::apply(&mut gctx, &module, &attrs, None);
+        assert_eq!(errors, [""; 0]);
+        lower(&module, &gctx).stray_tags
+    };
+    assert_eq!(stray_tags("Shape.SIDES=abi(u8)"), []);
+    assert_eq!(
+        stray_tags("Shape.dimensions=abi(u8)"),
+        [super::StrayTag {
+            message: stray("u8", "Shape.dimensions", "2"),
+            overlaid: true,
+        }]
+    );
+}
+
+/// The IR of `src` with the `--attr` pairs `attrs`, or their errors.
+fn ir_attr(src: &str, attrs: &[&str]) -> Result<String, Vec<String>> {
+    let (module, mut gctx) = crate::parse_source(src, None).unwrap();
+    let attrs: Vec<String> = attrs.iter().map(|a| a.to_string()).collect();
+    let attrs = crate::parse::attr::parse_all(&attrs).unwrap();
+    let errors = crate::parse::attr::apply(&mut gctx, &module, &attrs, None);
+    match errors.is_empty() {
+        true => Ok(printed(&lower(&module, &gctx))),
+        false => Err(errors),
+    }
+}
+
+/// A constant in each form it lowers from, and a property beside it.
+const TAGGED_CONSTANTS: &str = r#"
+declare class Shape { static readonly SIDES: 4; static readonly label: string; }
+interface Node { readonly ELEMENT_NODE: 1; }
+declare var Node: { prototype: Node; new (): Node; readonly ELEMENT_NODE: 1; readonly TEXT_NODE: 3; };
+declare namespace Usage { const MAP_READ: 1; }
+declare const VERSION: 3;
+declare const version: string;
+declare var Filter: { readonly ACCEPT: 1; };
+declare module "m" { export const LEVEL: 2; }
+"#;
+
+#[test]
+fn a_constant_states_the_tags_of_its_declaration() {
+    let out = ir(r#"
+declare class Shape {
+  /**
+   * How many sides.
+   * @tw-feature geometry
+   */
+  static readonly SIDES: 4;
+  /** @deprecated Use `SIDES`. */
+  static readonly EDGES: 4;
+  /** @deprecated */
+  static get OLD(): 5;
+}
+interface Node { readonly nodeType: number; }
+declare var Node: {
+  prototype: Node;
+  new (): Node;
+  /**
+   * @tw-feature dom
+   * @tw-feature nodes
+   * @deprecated
+   */
+  readonly ELEMENT_NODE: 1;
+};
+declare namespace Usage {
+  /** @tw-feature gpu */
+  const MAP_READ: 1;
+  /**
+   * Mapped to write.
+   * @deprecated Use `MAP_READ`.
+   */
+  const MAP_WRITE: 2;
+}
+/**
+ * The version.
+ * @tw-feature meta
+ * @deprecated
+ */
+declare const VERSION: 3;
+declare module "m" {
+  /**
+   * @tw-feature levels
+   * @deprecated It is fixed.
+   */
+  export const LEVEL: 2;
+}
+"#);
+    assert!(
+        !out.contains("/// @") && !out.contains("tw-feature"),
+        "{out}"
+    );
+    for decl in [
+        "  /// How many sides.\n  @feature(\"geometry\")\n  static const SIDES: f64 = 4;",
+        "  @deprecated(\"Use `SIDES`.\")\n  static const EDGES: f64 = 4;",
+        "  @deprecated\n  static const OLD: f64 = 5;",
+        "  @feature(\"dom\", \"nodes\")\n  @deprecated\n  static const ELEMENT_NODE: f64 = 1;",
+        "  @feature(\"gpu\")\n  const MAP_READ: f64 = 1;",
+        "  /// Mapped to write.\n  @deprecated(\"Use `MAP_READ`.\")\n  const MAP_WRITE: f64 = 2;",
+        "/// The version.\n@feature(\"meta\")\n@deprecated\nconst VERSION: f64 = 3;",
+        "  @feature(\"levels\")\n  @deprecated(\"It is fixed.\")\n  const LEVEL: f64 = 2;",
+    ] {
+        assert!(out.contains(decl), "no\n{decl}\nin\n{out}");
+    }
+}
+
+#[test]
+fn a_side_file_and_an_attr_state_the_feature_of_a_constant() {
+    let side = r#"
+declare class Shape { /** @tw-feature geometry */ static readonly SIDES: number; }
+declare class Node {
+  /** @tw-feature dom */
+  static readonly ELEMENT_NODE: number;
+  /** @tw-feature text */
+  static readonly TEXT_NODE: 3;
+}
+/** @tw-feature meta */
+declare const VERSION: unknown;
+/** @tw-feature filters */
+declare const Filter: unknown;
+/** @tw-feature levels */
+declare const LEVEL: unknown;
+"#;
+    let attrs = [
+        "Shape.SIDES=feature(geometry),Node.TEXT_NODE=feature(text)",
+        "VERSION=feature(meta),Filter=feature(filters),LEVEL=feature(levels)",
+    ];
+    let annotated = ir_annotated(TAGGED_CONSTANTS, side).unwrap();
+    let attributed = ir_attr(TAGGED_CONSTANTS, &attrs).unwrap();
+    for (out, both) in [(&annotated, true), (&attributed, false)] {
+        for decl in [
+            "  @feature(\"geometry\")\n  static const SIDES: f64 = 4;",
+            "  @feature(\"text\")\n  static const TEXT_NODE: f64 = 3;",
+            "@feature(\"meta\")\nconst VERSION: f64 = 3;",
+            "@feature(\"filters\")\nnamespace Filter {\n  const ACCEPT: f64 = 1;",
+            "  @feature(\"levels\")\n  const LEVEL: f64 = 2;",
+        ] {
+            assert!(out.contains(decl), "no\n{decl}\nin\n{out}");
+        }
+        // Only a side file's `static` names the static of the two.
+        let element = "  @feature(\"dom\")\n  static const ELEMENT_NODE: f64 = 1;";
+        assert_eq!(out.contains(element), both, "{out}");
+    }
+    assert_eq!(
+        ir_attr(TAGGED_CONSTANTS, &["Node.ELEMENT_NODE=feature(dom)"]).unwrap_err(),
+        [
+            "`Node.ELEMENT_NODE=feature`: `Node.ELEMENT_NODE` is both a property and a static \
+          property; annotate it with a side file, where `static` says which"
+        ]
+    );
+    // What a namespace or an object of constants declares has no path.
+    for (attr, name) in [
+        ("Usage.MAP_READ=feature(gpu)", "Usage"),
+        ("Filter.ACCEPT=feature(a)", "Filter"),
+    ] {
+        assert_eq!(
+            ir_attr(TAGGED_CONSTANTS, &[attr]).unwrap_err(),
+            [format!(
+                "`{}`: no declaration named `{name}`",
+                attr.split('(').next().unwrap()
+            )]
+        );
+    }
+}
+
+#[test]
+fn an_object_of_constants_states_its_tags_as_its_namespace() {
+    let out = ir(r#"
+/**
+ * What a filter says.
+ * @tw-feature filters
+ * @deprecated Use `Filter`.
+ */
+declare var NodeFilter: {
+  /** @tw-feature accept */
+  readonly FILTER_ACCEPT: 1;
+  /** @deprecated */
+  readonly FILTER_REJECT: 2;
+};
+declare module "m" {
+  /** @tw-feature flags */
+  export const Flags: { readonly A: 1; };
+}
+"#);
+    for decl in [
+        "@feature(\"filters\")\n@deprecated(\"Use `Filter`.\")\nnamespace NodeFilter {\n  \
+         @feature(\"accept\")\n  const FILTER_ACCEPT: f64 = 1;\n  \
+         @deprecated\n  const FILTER_REJECT: f64 = 2;\n}",
+        "  @feature(\"flags\")\n  namespace Flags {\n    const A: f64 = 1;",
+    ] {
+        assert!(out.contains(decl), "no\n{decl}\nin\n{out}");
+    }
+
+    // The variable is a block of the namespace of its name.
+    let beside = ir("
+/** @tw-feature a
+ * @deprecated */
+declare var Flags: { readonly A: 1; };
+/** @tw-feature b */
+declare namespace Flags { function f(): void; }
+/** @deprecated */
+declare var Bits: { readonly A: 1; };
+/** @deprecated twice */
+declare var Bits: { readonly B: 2; };
+");
+    assert!(
+        beside.contains("@feature(\"a\", \"b\")\nnamespace Flags {"),
+        "{beside}"
+    );
+    // Deprecated when each of them is, with the first note there is.
+    assert!(
+        beside.contains("@deprecated(\"twice\")\nnamespace Bits {"),
+        "{beside}"
+    );
+    assert_eq!(beside.matches("@deprecated").count(), 1, "{beside}");
+
+    // Folded into an `enum`, its constants keep its features, as the
+    // values of a namespace merged into a class do.
+    let folded = ir("declare enum Mode { Only = \"only\" }
+/** @tw-feature modes
+ * @deprecated */
+declare var Mode: { /** @tw-feature on */ readonly ON: 1; readonly OFF: 0; };");
+    assert_eq!(
+        folded,
+        "ir 1;\n\nenum Mode {\n  @js(\"only\") Only;\n  @feature(\"modes\", \"on\")\n  \
+         static const ON: f64 = 1;\n  @feature(\"modes\")\n  static const OFF: f64 = 0;\n}\n"
+    );
+}
+
+#[test]
+fn the_instances_declaration_of_a_constant_is_left_out_with_its_tags() {
+    let out = ir(r#"
+interface Node {
+  /**
+   * @tw-feature instances
+   * @deprecated Read it of `Node`.
+   */
+  readonly ELEMENT_NODE: 1;
+  /**
+   * A text node.
+   * @tw-feature instances
+   * @deprecated
+   */
+  readonly TEXT_NODE: 3;
+  /** A comment. */
+  readonly COMMENT_NODE: 8;
+}
+declare var Node: {
+  prototype: Node;
+  new (): Node;
+  /**
+   * @tw-feature dom
+   * @deprecated Gone.
+   */
+  readonly ELEMENT_NODE: 1;
+  readonly TEXT_NODE: 3;
+  /** @deprecated */
+  readonly COMMENT_NODE: 8;
+};
+"#);
+    assert_eq!(
+        out,
+        "ir 1;\n\nclass Node {\n  new() throws;\n  @feature(\"dom\")\n  @deprecated(\"Gone.\")\n  \
+         static const ELEMENT_NODE: f64 = 1;\n  /// A text node.\n  \
+         static const TEXT_NODE: f64 = 3;\n  /// A comment.\n  @deprecated\n  \
+         static const COMMENT_NODE: f64 = 8;\n}\n"
+    );
+}
+
+#[test]
+fn a_constant_declared_again_states_what_a_declaration_of_several_blocks_does() {
+    let out = ir(r#"
+declare namespace N {
+  /** @deprecated first */
+  const A: 1;
+  /** @tw-feature a */
+  const B: 2;
+  /** @deprecated */
+  const C: 3;
+}
+declare namespace N {
+  /** @deprecated second */
+  const A: 1;
+  /**
+   * The second.
+   * @tw-feature b
+   * @tw-feature a
+   */
+  const B: 2;
+  const C: 3;
+}
+declare class K {
+  /** @deprecated */
+  static readonly X: 1;
+  static readonly Y: 2;
+}
+/** @tw-feature extra */
+declare namespace K {
+  /** @deprecated */
+  const X: 1;
+  /** @tw-feature more */
+  const Y: 2;
+}
+"#);
+    assert_eq!(
+        out,
+        "ir 1;\n\nnamespace N {\n  @deprecated(\"first\")\n  const A: f64 = 1;\n  \
+         /// The second.\n  @feature(\"a\", \"b\")\n  const B: f64 = 2;\n  const C: f64 = 3;\n}\n\n\
+         class K {\n  @feature(\"extra\")\n  @deprecated\n  static const X: f64 = 1;\n  \
+         @feature(\"extra\", \"more\")\n  static const Y: f64 = 2;\n}\n"
+    );
+}
+
+#[test]
+fn an_implemented_interfaces_literal_is_the_classes_member_beside_its_constant() {
+    // The class has a member of each property it implements (IR.md §4),
+    // so its copy of one is no declaration of the constant.
+    let (text, warnings) = std_ir(
+        "interface Base { readonly DEPTH: 256; }
+         interface Mixin { readonly LEVEL: 3; mix(): void; }
+         interface Context extends Base, Mixin { m(): void; }
+         declare var Context: {
+           prototype: Context;
+           new (): Context;
+           readonly DEPTH: 256;
+           readonly LEVEL: 3;
+         };",
+    );
+    assert_eq!(
+        class_of(&text, "Context"),
+        "class Context implements Base, Mixin {
+  new() throws;
+  static const DEPTH: f64 = 256;
+  static const LEVEL: f64 = 3;
+  m() throws;
+  get DEPTH(): ContextDepth;
+  get LEVEL(): ContextLevel;
+  mix() throws;
+}"
+    );
+    assert_eq!(warnings, [""; 0]);
+
+    // Nor is its own declaration of the interface's property.
+    let (text, warnings) = std_ir(
+        "interface Level { readonly LEVEL: 3; }
+         interface Own extends Level { readonly LEVEL: 3; readonly ONLY: 4; }
+         declare var Own: {
+           prototype: Own;
+           new (): Own;
+           readonly LEVEL: 3;
+           readonly ONLY: 4;
+         };",
+    );
+    assert_eq!(
+        class_of(&text, "Own"),
+        "class Own implements Level {
+  new() throws;
+  static const LEVEL: f64 = 3;
+  static const ONLY: f64 = 4;
+  get LEVEL(): OwnLevel;
+}"
+    );
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn an_interfaces_constants_are_its_own() {
+    // A static is the interface's alone (IR.md §4): a class implementing
+    // it has the instance's property, and no constant it doesn't declare.
+    let (text, warnings) = std_ir(&format!(
+        "interface Mixin {{ readonly LEVEL: 3; mix(): void; }}
+         declare var Mixin: {{ readonly LEVEL: 3; readonly OTHER: 4 }};
+         interface C extends Mixin {{}}
+         declare var C: {CTOR};
+         interface Own extends Mixin {{}}
+         declare var Own: {{ prototype: Own; new (): Own; readonly OTHER: 4 }};"
+    ));
+    assert_lines(
+        &text,
+        &[
+            "namespace Mixin {",
+            "  const LEVEL: f64 = 3;",
+            "  const OTHER: f64 = 4;",
+        ],
+    );
+    assert_eq!(
+        class_of(&text, "C"),
+        "class C implements Mixin {
+  new() throws;
+  get LEVEL(): CLevel;
+  mix() throws;
+}"
+    );
+    assert_eq!(
+        class_of(&text, "Own"),
+        "class Own implements Mixin {
+  new() throws;
+  static const OTHER: f64 = 4;
+  get LEVEL(): OwnLevel;
+  mix() throws;
+}"
+    );
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn a_copy_beside_a_constant_states_its_own_tags_and_the_constant_its_own() {
+    let text = ir("/** @tw-feature gl */
+         interface Mixin {
+           /** @deprecated Use `Context.LEVEL`. */
+           readonly LEVEL: 3;
+         }
+         interface Context extends Mixin {}
+         declare var Context: {
+           prototype: Context;
+           new (): Context;
+           /** @tw-feature levels */
+           readonly LEVEL: 3;
+         };");
+    assert_eq!(
+        class_of(&text, "Context"),
+        "class Context implements Mixin {
+  new() throws;
+  @feature(\"levels\")
+  static const LEVEL: f64 = 3;
+  @feature(\"gl\")
+  @deprecated(\"Use `Context.LEVEL`.\")
+  get LEVEL(): ContextLevel;
+}"
+    );
+}
+
+#[test]
+fn a_class_no_export_reaches_has_no_constant_for_its_instances_to_declare() {
+    // Its statics have no JS value, and what its instances read is there.
+    let text = ir("declare module \"m\" {
+           class Hidden { static readonly LEVEL: 3; readonly LEVEL: 3; hide(): void; }
+           class Shown extends Hidden { static readonly LEVEL: 3; show(): void; }
+           export { Shown };
+         }");
+    assert_lines(
+        &text,
+        &[
+            "  interface Hidden {",
+            "    get LEVEL(): HiddenLevel;",
+            "    hide() throws;",
+            "  class Shown implements Hidden {",
+            "    static const LEVEL: f64 = 3;",
+            "    show() throws;",
+            "    get LEVEL(): ShownLevel;",
+        ],
+    );
+    assert_no_line(&text, "    static const LEVEL: f64 = 3;\n    hide");
 }

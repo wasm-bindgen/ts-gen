@@ -21,6 +21,8 @@ pub fn apply(
     agctx: &GlobalContext,
 ) -> Vec<String> {
     let mut errors = Vec::new();
+    // A `@retype` member's type is the input's, with the queries it writes.
+    gctx.scopes.note_queries_of(&agctx.scopes);
     // What the side file's parse declares for a member's evaluated type
     // is no declaration of the side file's.
     let written = annotations
@@ -397,7 +399,7 @@ impl Overlay<'_> {
             *ty = ty.nullish();
         }
         let scalar = self.own?;
-        match ty.with_abi_scalar(scalar) {
+        match ty.with_overlaid_abi_scalar(scalar) {
             Some(forced) => {
                 *ty = forced;
                 None
@@ -422,7 +424,7 @@ impl Overlay<'_> {
         for ap in self.params.iter().filter(|p| is_tagged(p)) {
             if let Some(tp) = targets.iter_mut().find(|tp| tp.name == ap.name) {
                 if let Some(scalar) = scalar_leaf(&ap.type_ref) {
-                    match tp.type_ref.with_abi_scalar(scalar) {
+                    match tp.type_ref.with_overlaid_abi_scalar(scalar) {
                         Some(forced) => tp.type_ref = forced,
                         None => mismatched.push(mismatch(
                             scalar,
@@ -728,9 +730,10 @@ fn errors_section(doc: Option<&str>) -> Option<&str> {
 
 fn mismatch(scalar: AbiScalar, what: &str, ty: &TypeRef) -> String {
     format!(
-        "{what} `{}` cannot cross as `@tw-abi {}` (a `number` takes any scalar, a `bigint` only `i64`/`u64`)",
+        "{what} `{}` cannot cross as `@tw-abi {}` ({})",
         ty.format_ts(),
-        scalar.as_str()
+        scalar.as_str(),
+        crate::parse::members::abi_rule(ty)
     )
 }
 
@@ -738,6 +741,7 @@ fn mismatch(scalar: AbiScalar, what: &str, ty: &TypeRef) -> String {
 fn scalar_leaf(ty: &TypeRef) -> Option<AbiScalar> {
     match ty {
         TypeRef::AbiScalar(s) => Some(*s),
+        TypeRef::NumberLiteral(_, width) => width.0.first().map(|s| s.scalar),
         TypeRef::Array(inner) => scalar_leaf(inner),
         TypeRef::Union(u) => u.members().iter().find_map(scalar_leaf),
         TypeRef::Reference { generic_args, .. } => generic_args.iter().find_map(scalar_leaf),
@@ -970,6 +974,46 @@ mod tests {
             errs[0].contains("cannot cross as `@tw-abi u32`"),
             "{errs:?}"
         );
+    }
+
+    #[test]
+    fn a_literal_takes_the_scalar_that_holds_it() {
+        let input = "
+            interface Node { readonly ELEMENT_NODE: 1; }
+            declare var Node: { prototype: Node; new (): Node; readonly ELEMENT_NODE: 1; };
+            declare class Shape { static readonly BELOW: -1; static readonly HALF: 0.5; }
+        ";
+        for side in [
+            "declare class Node { /** @tw-abi u16 */ static readonly ELEMENT_NODE: number; }",
+            "declare class Node { /** @tw-abi u16 */ static readonly ELEMENT_NODE: 1; }",
+            "declare class Shape { /** @tw-abi i8 */ static readonly BELOW: number; }",
+            "declare class Shape { /** @tw-abi f32 */ static readonly HALF: number; }",
+        ] {
+            assert_eq!(errors(input, side), [""; 0], "{side}");
+        }
+        // A literal that holds the scalar takes it wherever it is, and
+        // lowering rejects it where it is no constant: on the instance.
+        let (module, mut gctx) = crate::parse::parse_single_source(input, None).unwrap();
+        let side = "interface Node { /** @tw-abi u16 */ readonly ELEMENT_NODE: 1; }";
+        let (annotations, agctx) = crate::parse::parse_single_source(side, None).unwrap();
+        assert_eq!(apply(&mut gctx, &module, &annotations, &agctx), [""; 0]);
+        let stray = crate::lower::lower(&module, &gctx).stray_tags;
+        assert!(
+            matches!(&stray[..], [tag] if tag.overlaid && tag.message.contains("`Node.ELEMENT_NODE`")),
+            "{stray:?}"
+        );
+        for (side, error) in [
+            (
+                "declare class Shape { /** @tw-abi u16 */ static readonly BELOW: number; }",
+                "`Shape` static property `BELOW`: type `-1` cannot cross as `@tw-abi u16` (a literal takes a scalar that holds its value exactly)",
+            ),
+            (
+                "declare class Shape { /** @tw-abi u16 */ static readonly HALF: number; }",
+                "`Shape` static property `HALF`: type `0.5` cannot cross as `@tw-abi u16` (a literal takes a scalar that holds its value exactly)",
+            ),
+        ] {
+            assert_eq!(errors(input, side), [error], "{side}");
+        }
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! @ts-gen --annotate tests/fixtures/side/features.d.ts
-//! @ts-gen --attr tail=feature(tail),Tail.size=feature(sized)
+//! @ts-gen --attr tail=feature(tail),Tail.size=feature(sized),Store.MAX_KEY=feature(sized)
 //! @ts-gen --cargo-features features.toml
 //! @ts-gen --error-enum
 
@@ -54,6 +54,14 @@ declare class Message {
   delay: number;
   /** @tw-feature batch */
   static of(ids: string[]): Message[];
+  // A constant is its class's, and one with a feature adds to it.
+  /** The longest an id is. */
+  static readonly MAX_ID: 64;
+  /**
+   * @tw-feature retries
+   * @tw-abi u8
+   */
+  static readonly MAX_RETRIES: 3;
 }
 
 // No feature, with a featured parent, and an alias with a featured target.
@@ -76,6 +84,10 @@ declare function send(m: Message, to: R2Object, body: Body): Batch;
 declare function query(sql: string): string;
 /** @tw-feature d1 */
 declare const version: string;
+// A constant of the top level, with a feature and with none.
+/** @tw-feature d1 */
+declare const D1_VERSION: 1;
+declare const API_VERSION: 2;
 
 // A namespace's feature is on the namespace alone, which covers what it
 // declares.
@@ -85,6 +97,9 @@ declare namespace D1 {
     run(sql: string): void;
   }
   function open(): Db;
+  const MAX_PARAMS: 100;
+  /** @tw-feature batch */
+  const MAX_BATCH: 50;
 }
 
 // A keyed member.
@@ -102,6 +117,19 @@ declare enum Consistency {
   Strong = "strong",
   Eventual = "eventual",
 }
+// A constant among an enum's statics is there with the enum.
+declare namespace Consistency {
+  const LEVELS: 2;
+}
+
+// An object of constants is a namespace of them, with the variable's
+// feature.
+/** @tw-feature kv */
+declare var Limits: {
+  readonly MAX_KEY: 512;
+  /** @tw-feature cache */
+  readonly MAX_TTL: 86400;
+};
 
 // Merged blocks state the features of each, once.
 /** @tw-feature kv */
@@ -119,28 +147,39 @@ interface Namespace {
 // A namespace merged into its class leaves its feature on its members.
 declare class Cache {
   match(key: string): string;
+  static readonly MAX_AGE: 300;
 }
 /** @tw-feature cache */
 declare namespace Cache {
   function open(name: string): Cache;
+  const SHARDS: 8;
 }
 
 // A class has the members of an interface it implements, each under the
-// interface's features and its own.
+// interface's features and its own. One is beside the class's constant of
+// its name, which is under the constant's.
 /** @tw-feature streams */
 interface Closable {
   close(): void;
   /** @tw-feature retries */
   reopen(): void;
+  /** @tw-feature retries */
+  readonly ATTEMPTS: 3;
 }
 /** @tw-feature r2 */
 interface R2Upload extends Closable {
   part(n: number): void;
 }
-declare var R2Upload: { prototype: R2Upload; new (): R2Upload };
+declare var R2Upload: {
+  prototype: R2Upload;
+  new (): R2Upload;
+  /** @tw-feature batch */
+  readonly ATTEMPTS: 3;
+};
 
-// Features stated outside the declarations: `Tail`, `Tail.flush` and
-// `TailEvent` by the side file, `tail` and `Tail.size` by `--attr`.
+// Features stated outside the declarations: `Tail`, `Tail.flush`,
+// `TailEvent` and `Store.MAX_VALUE` by the side file, `tail`, `Tail.size`
+// and `Store.MAX_KEY` by `--attr`.
 interface Tail {
   flush(): void;
   readonly size: number;
@@ -181,4 +220,6 @@ declare class Store {
   /** @throws {TypeError} */
   check(): void;
   size(): number;
+  static readonly MAX_KEY: 1024;
+  static readonly MAX_VALUE: 4096;
 }

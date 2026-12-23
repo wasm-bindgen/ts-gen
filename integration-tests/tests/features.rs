@@ -72,3 +72,15 @@ fn a_gated_function_variable_and_namespace_call_through() {
     let ran = js_sys::eval("globalThis.ran").unwrap();
     assert_eq!(ran.as_string().as_deref(), Some("select 1"));
 }
+
+#[wasm_bindgen_test]
+fn a_gated_constant_is_the_constant_it_is_with_no_gate() {
+    // `queues` of its class, and `retries` of its own.
+    assert_eq!(Message::MAX_ID, 64.0);
+    let retries: u8 = Message::MAX_RETRIES;
+    assert_eq!(retries, 3);
+    assert_eq!((D1_VERSION, API_VERSION), (1.0, 2.0));
+    assert_eq!((d1::MAX_PARAMS, d1::MAX_BATCH), (100.0, 50.0));
+    // Beside its class's member of an interface's property of the name.
+    assert_eq!(R2Upload::ATTEMPTS, 3.0);
+}

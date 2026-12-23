@@ -31,6 +31,13 @@
 //! declared in, null for a function's; its `"scope"` is its module block
 //! and `"namespace"` its enclosing namespaces.
 //!
+//! A constant (§6) is among the `"members"` as `"kind": "const"`: its
+//! `"name"`, its `"type"`, a number scalar, and its `"value"`, a number,
+//! with the `"owner"`, `"scope"`, `"namespace"`, `"static"` and `"doc"`
+//! of any member, and its `"features"` and `"deprecated"`. It is no call,
+//! and has nothing of one: no `"key"`, `"role"`, `"module"`, `"params"`
+//! or `"sig"`.
+//!
 //! A rest parameter (`...rest: T`, §7) has `"rest"`: the call takes the
 //! sequence's elements as its remaining arguments.
 //!
@@ -137,7 +144,7 @@ use std::fmt::Write;
 
 use crate::enums;
 use crate::ir::*;
-use crate::key::{self, Keyed, Role};
+use crate::key::{self, Constant, Declared, Keyed, Owner, Role};
 use crate::layout::*;
 use crate::naming;
 use crate::profile::{Carrier, Encoding, Profile, StrCarrier, Throws};
@@ -477,8 +484,14 @@ pub fn lower_with(ir: &Ir, libs: &[&Ir], profile: &Profile) -> Json {
                 .done()
         })
         .collect();
-    let keyed = l.keys.members();
-    let members = keyed.iter().map(|k| member(&l, k)).collect();
+    let declared = l.keys.declared();
+    let members = declared
+        .iter()
+        .map(|d| match d {
+            Declared::Call(k) => member(&l, k),
+            Declared::Const(c) => constant(&l, c),
+        })
+        .collect();
     let mut recs = Vec::new();
     let mut seen = HashSet::new();
     while let Some((ty, t)) = RECS.with(|r| r.borrow_mut().pop()) {
@@ -812,6 +825,43 @@ fn spelled_word(t: &Type) -> String {
     }
 }
 
+/// The path of the class, interface or enum a member is declared in,
+/// whose name resolves in `cx`.
+fn owner(l: &Layouts<'_>, owner: Option<Owner<'_>>, cx: &Context<'_>) -> Json {
+    let at = |o: Owner<'_>| match l.keys.symbols.resolve(&Path::new([o.name()]), cx) {
+        Some(Target::Decl(loc, _)) => Some(key::location(loc)),
+        _ => None,
+    };
+    Json::opt_str(owner.and_then(at))
+}
+
+fn namespace(cx: &Context<'_>) -> Json {
+    Json::Arr(cx.namespace.iter().map(|n| Json::str(*n)).collect())
+}
+
+/// A constant: where it is declared, as a member is, and its type and
+/// value in place of a key and a layout.
+fn constant(l: &Layouts<'_>, c: &Constant<'_>) -> Json {
+    let value = match c.value {
+        Literal::Int(n) => Json::Int(*n),
+        Literal::Float(n) => Json::Float(*n),
+        Literal::Str(s) => Json::str(s),
+        Literal::Bool(b) => Json::Bool(*b),
+        Literal::Null => Json::Null,
+    };
+    Json::obj()
+        .set("owner", owner(l, c.owner, &c.cx))
+        .set("scope", Json::opt_str(c.cx.module))
+        .set("namespace", namespace(&c.cx))
+        .set("kind", Json::str("const"))
+        .set("name", Json::str(c.name))
+        .set("static", Json::Bool(c.member.is_static))
+        .set("type", Json::str(l.keys.ty(c.ty, &c.cx)))
+        .set("value", value)
+        .meta(&c.member.meta)
+        .done()
+}
+
 fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
     l.take_warnings();
     let m = k.member;
@@ -819,21 +869,12 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
         Role::Import(module) => ("import", Json::str(l.profile.module(module))),
         Role::Export => ("export", Json::Null),
     };
-    let owner = k.owner.and_then(|o| {
-        match l
-            .keys
-            .symbols
-            .resolve(&Path::new([o.name()]), &k.owner_cx())
-        {
-            Some(Target::Decl(loc, _)) => Some(key::location(loc)),
-            _ => None,
-        }
-    });
     let (kind, mname) = match &m.kind {
         MemberKind::Method(n) => ("method", Some(n.clone())),
         MemberKind::Get(n) => ("get", Some(n.clone())),
         MemberKind::Set(n) => ("set", Some(n.clone())),
         MemberKind::New(n) => ("new", n.clone()),
+        MemberKind::Const(n, _) => ("const", Some(n.clone())),
     };
     let tparams = m.tparams.iter().map(|p| tparam(l, p, &k.cx)).collect();
     let params = m
@@ -865,12 +906,9 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
         .set("key", Json::str(&k.key))
         .set("role", Json::str(role))
         .set("module", module)
-        .set("owner", Json::opt_str(owner))
+        .set("owner", owner(l, k.owner, &k.owner_cx()))
         .set("scope", Json::opt_str(k.cx.module))
-        .set(
-            "namespace",
-            Json::Arr(k.cx.namespace.iter().map(|n| Json::str(*n)).collect()),
-        )
+        .set("namespace", namespace(&k.cx))
         .set("kind", Json::str(kind))
         .set("name", Json::opt_str(mname))
         .set("static", Json::Bool(m.is_static))

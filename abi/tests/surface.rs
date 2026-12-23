@@ -266,6 +266,41 @@ print(with: tools.Printer);
 
 /// A type is without its statics and its constructors, and nothing is
 /// reached through them; a root has them.
+/// A constant of the top level or of a namespace is a value there, and a
+/// static one is its declaration's, held with it whole.
+#[test]
+fn a_constant_is_held_as_a_value_is() {
+    let src = "class Node { static const ELEMENT_NODE: u16 = 1; get parent(): Node; }
+const VERSION: f64 = 3;
+namespace usage { const MAP_READ: f64 = 1; read(n: Node); }
+module \"m\" { const LEVEL: i8 = -3; export { LEVEL }; }
+";
+    assert_eq!(
+        held(src, &[Root::Ir]),
+        [
+            "Node",
+            "VERSION()",
+            "usage.MAP_READ()",
+            "usage.read()",
+            "\"m\".LEVEL()",
+            "namespace usage"
+        ]
+    );
+    assert_eq!(held(src, &[decl("VERSION")]), ["VERSION()"]);
+    assert_eq!(
+        held(src, &[decl("usage.MAP_READ")]),
+        ["usage.MAP_READ()", "path usage"]
+    );
+    assert_eq!(held(src, &[Root::Module("m".into())]), ["\"m\".LEVEL()"]);
+    // A type a held value names is without its statics, a constant among them.
+    let ir = text::parse(&format!("ir 1;\n{src}")).unwrap();
+    let Decl::Class(node) = &ir.items[0] else {
+        panic!()
+    };
+    assert_eq!(held(src, &[decl("usage.read")])[0], "type Node");
+    assert!(Held::Whole.keeps(&node.members[0]) && !Held::Type.keeps(&node.members[0]));
+}
+
 #[test]
 fn a_type_is_without_what_binds_through_its_value() {
     let src = "class Body {

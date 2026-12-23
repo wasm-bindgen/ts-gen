@@ -468,6 +468,7 @@ fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Input> {
     for d in &lowered.diagnostics {
         eprintln!("[ts-gen] ir: {d}");
     }
+    input::report_errors(&lowered, &mut gctx, &load)?;
     Ok(Input {
         ir: lowered.ir,
         parse: Some((module, gctx)),

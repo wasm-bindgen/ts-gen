@@ -760,7 +760,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                     }
                 }
 
-                let type_ref = declarator
+                let mut type_ref = declarator
                     .type_annotation
                     .as_ref()
                     .map(|ann| {
@@ -773,6 +773,21 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                     .unwrap_or(ir::TypeRef::Any);
 
                 let rust_name = to_snake_case(&name);
+                if !matches!(type_ref, ir::TypeRef::Function(_)) {
+                    // A variable's doc states its width, as a property's does.
+                    let width = crate::parse::docs::JsDocInfo {
+                        abi_type: info.abi_type.clone(),
+                        ..Default::default()
+                    };
+                    crate::parse::members::apply_abi_tags(
+                        &width,
+                        Some(&mut type_ref),
+                        &mut [],
+                        &name,
+                        dcx.scope,
+                        &mut self.parse_ctx(),
+                    );
+                }
                 if let ir::TypeRef::Function(sig) = type_ref {
                     declarations.push(dcx.decl(
                         ir::TypeKind::Function(ir::FunctionDecl {
@@ -793,6 +808,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                     ));
                 } else {
                     let is_const = matches!(var_decl.kind, ast::VariableDeclarationKind::Const);
+                    let constants = self.object_constants(declarator, dcx.scope);
                     declarations.push(dcx.decl(
                         ir::TypeKind::Variable(ir::VariableDecl {
                             name: rust_name,
@@ -802,11 +818,61 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                             constructs,
                             type_of: queried_value(declarator),
                             throws: info.throws(),
+                            constants,
                         }),
                         doc.clone(),
                     ));
                 }
             }
+        }
+    }
+
+    /// The properties of `var X: { readonly A: 1; readonly B: 2 }`, an
+    /// object of constants: none unless every member of the literal is a
+    /// readonly, required property of one numeric literal.
+    fn object_constants(
+        &mut self,
+        declarator: &ast::VariableDeclarator<'_>,
+        scope: ScopeId,
+    ) -> Vec<ir::StaticGetterMember> {
+        let Some(ast::TSType::TSTypeLiteral(lit)) = declarator
+            .type_annotation
+            .as_ref()
+            .map(|ann| &ann.type_annotation)
+        else {
+            return Vec::new();
+        };
+        let constant = |m: &ast::TSSignature<'_>| {
+            matches!(m, ast::TSSignature::TSPropertySignature(p)
+            if p.readonly
+                && !p.optional
+                && matches!(
+                    p.type_annotation.as_ref().map(|a| &a.type_annotation),
+                    Some(ast::TSType::TSLiteralType(_))
+                ))
+        };
+        if lit.members.is_empty() || !lit.members.iter().all(constant) {
+            return Vec::new();
+        }
+        let (_, members) = extract_var_members(&lit.members, scope, &mut self.parse_ctx());
+        let mut names = std::collections::HashSet::new();
+        let constants: Vec<ir::StaticGetterMember> = members
+            .into_iter()
+            .filter_map(|m| match m {
+                ir::Member::StaticGetter(g)
+                    if matches!(g.type_ref, ir::TypeRef::NumberLiteral(..))
+                        && matches!(g.throws, ir::Throws::None)
+                        && names.insert(g.js_name.clone()) =>
+                {
+                    Some(g)
+                }
+                _ => None,
+            })
+            .collect();
+        if constants.len() == lit.members.len() {
+            constants
+        } else {
+            Vec::new()
         }
     }
 

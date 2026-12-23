@@ -137,10 +137,18 @@ pub(crate) fn apply_abi_tags(
 /// Diagnostic for a `@tw-abi` scalar whose target type cannot carry it.
 pub(crate) fn incompatible(scalar: &str, member: &str, ty: &TypeRef) -> String {
     format!(
-        "`@tw-abi {scalar}` on `{member}`: `{}` cannot cross as `{scalar}` (a `number` takes \
-         any scalar, a `bigint` only `i64`/`u64`)",
-        ty.format_ts()
+        "`@tw-abi {scalar}` on `{member}`: `{}` cannot cross as `{scalar}` ({})",
+        ty.format_ts(),
+        abi_rule(ty)
     )
+}
+
+/// What a `@tw-abi` scalar is held to on `ty`.
+pub(crate) fn abi_rule(ty: &TypeRef) -> &'static str {
+    match ty.abi_leaf() {
+        TypeRef::NumberLiteral(..) => "a literal takes a scalar that holds its value exactly",
+        _ => "a `number` takes any scalar, a `bigint` only `i64`/`u64`",
+    }
 }
 
 /// Push the given type parameters into a fresh child of `parent_scope`

@@ -125,6 +125,7 @@ fn produce(fixture: &Path, to: For, strict: bool) -> Result<String, String> {
         d.opts.provides.classes.extend(p.classes);
     }
     let lowered = ts_gen::lower::lower_with(&module, &gctx, &d.opts);
+    ts_gen::input::report_errors(&lowered, &mut gctx, &load).map_err(|e| e.to_string())?;
     let text = ts_gen_abi::text::print(&lowered.ir);
     let back = ts_gen_abi::text::parse(&text).map_err(|e| format!("{e}\n{text}"))?;
     if back != lowered.ir {

@@ -832,14 +832,16 @@ class Store {
         "f64"
     );
     assert_eq!(
-        l.keys.member(
-            &["Target"],
-            true,
-            on.member,
-            &[ty("SocketEvents"), lit("message")],
-            &on.cx
-        ),
-        r#"Target#on<SocketEvents,"message">(K,fn(M[K]))"#
+        l.keys
+            .member(
+                &["Target"],
+                true,
+                on.member,
+                &[ty("SocketEvents"), lit("message")],
+                &on.cx
+            )
+            .as_deref(),
+        Some(r#"Target#on<SocketEvents,"message">(K,fn(M[K]))"#)
     );
 }
 

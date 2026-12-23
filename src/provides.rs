@@ -637,6 +637,7 @@ fn from_file(
         bail!("--provides {}: {e}", path.display());
     }
     let program = &parsed.program;
+    crate::parse::types::note_type_queries(program, &mut gctx.scopes);
     let docs = DocComments::new(&program.comments, &source);
     let scope = gctx.create_child_scope(types_scope(module));
 

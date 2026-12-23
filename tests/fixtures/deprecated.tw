@@ -26,6 +26,12 @@ class Socket {
   @deprecated("It is negotiated.")
   set protocol(value: str);
   get url(): str;
+  /// The state of an open socket.
+  @deprecated("Use `ReadyState.Open`.")
+  static const OPEN: f64 = 1;
+  @deprecated
+  static const CLOSED: f64 = 3;
+  static const MAX_FRAME: f64 = 65536;
 }
 
 connect(url: str): Socket throws;
@@ -51,6 +57,9 @@ interface SocketOptions {
 @deprecated("Use `Channel.id`.")
 namespace Sockets {
   count(): f64 throws;
+  @deprecated
+  const LIMIT: f64 = 8;
+  const BACKLOG: f64 = 16;
 }
 
 enum ReadyState: i32 {
@@ -73,6 +82,38 @@ enum BinaryType {
 open(url: str): Socket throws;
 @deprecated
 get defaultTimeout(): f64;
+@deprecated("Use `Sockets.BACKLOG`.")
+const MAX_SOCKETS: f64 = 16;
+
+@deprecated("Use `ReadyState`.")
+namespace States {
+  const OPEN: f64 = 1;
+  @deprecated
+  const CLOSING: f64 = 2;
+}
+
+class Port {
+  new() throws;
+  static const DEFAULT: f64 = 80;
+  @deprecated("Use `DEFAULT`.")
+  static const SECURE: f64 = 443;
+}
+
+@js(instance = [CAPACITY = 4096])
+interface Pooled {
+  release() throws;
+  @deprecated("Use `Buffer.CAPACITY`.")
+  get CAPACITY(): PooledCapacity;
+}
+
+class Buffer implements Pooled {
+  new() throws;
+  static const CAPACITY: f64 = 4096;
+  release() throws;
+  @deprecated("Use `Buffer.CAPACITY`.")
+  get CAPACITY(): BufferCapacity;
+}
+
 parse(url: str): str throws;
 
 @deprecated("Gone in 2.0.")
@@ -122,3 +163,11 @@ enum Part {
 
 @deprecated("Use `string`.")
 type Url = str;
+
+enum PooledCapacity {
+  4096;
+}
+
+enum BufferCapacity {
+  4096;
+}

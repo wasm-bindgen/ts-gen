@@ -336,7 +336,7 @@ pub(crate) fn detect_discriminators(branches: &[Vec<Member>]) -> Vec<String> {
                         && matches!(
                             g.type_ref,
                             TypeRef::StringLiteral(_)
-                                | TypeRef::NumberLiteral(_)
+                                | TypeRef::NumberLiteral(..)
                                 | TypeRef::BooleanLiteral(_)
                         )
                 })

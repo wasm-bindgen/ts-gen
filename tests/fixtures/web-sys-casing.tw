@@ -61,7 +61,7 @@ enum VideoPixelFormat {
 }
 
 class Node {
-  static get ELEMENT_NODE(): NodeElementNode;
+  static const ELEMENT_NODE: f64 = 1;
   get MAX_COMBINED_UNIFORM_BLOCKS(): NodeMaxCombinedUniformBlocks;
   get format(): VideoPixelFormat;
   set format(value: VideoPixelFormat);
@@ -104,10 +104,6 @@ enum WebGL2RenderingContextGetParameterResult {
 enum CanvasRenderingContext2DImage {
   HTMLHRElement(HTMLHRElement);
   SVGGElement(SVGGElement);
-}
-
-enum NodeElementNode {
-  1;
 }
 
 enum NodeMaxCombinedUniformBlocks {

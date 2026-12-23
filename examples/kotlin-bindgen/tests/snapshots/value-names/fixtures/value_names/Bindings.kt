@@ -60,14 +60,6 @@ val Reply.text: String
         return r0!!.unsafeCast<JsString>().toString()
     }
 
-external interface Filter2 : JsAny
-
-val Filter2.SKIP: Filter2Skip
-    get() {
-        val r0 = fixtures.value_names.flat.Filter2_get_SKIP(this)
-        return Filter2Skip.fromIndex(r0)
-    }
-
 external interface Item : JsAny
 
 var Item.id: Double
@@ -116,15 +108,6 @@ fun make(n: Double): Make {
     return r2!!.unsafeCast<Make>()
 }
 
-var filter: Filter2
-    get() {
-        val r0 = fixtures.value_names.flat.get_filter()
-        return r0!!.unsafeCast<Filter2>()
-    }
-    set(value) {
-        fixtures.value_names.flat.set_filter_Filter2(value)
-    }
-
 fun walk(filter: Filter) {
     val w0 = encodeFilter(filter)
     try { fixtures.value_names.flat.walk_Filter(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -171,11 +154,6 @@ val tally: Double
         return r0
     }
 
-fun Filter2(): Filter2 {
-    val r0 = fixtures.value_names.flat.Filter2_new()
-    return r0!!.unsafeCast<Filter2>()
-}
-
 fun Item(id: Double): Item {
     val r0 = fixtures.value_names.flat.Item_new_f64(id)
     return r0!!.unsafeCast<Item>()
@@ -186,6 +164,10 @@ val item: Item
         val r0 = fixtures.value_names.flat.get_item()
         return r0!!.unsafeCast<Item>()
     }
+
+object Filter_ {
+    const val SKIP: Double = 1.0
+}
 
 object shapes {
     val thing: Thing
@@ -214,17 +196,6 @@ fun JsAny.toFilter(): Filter {
     return decodeFilter(r1, s2)!!
 }
 
-/** `Filter2Skip` as its box: its arm's JS value. */
-fun Filter2Skip.toJs(): JsAny {
-    return fixtures.value_names.flat.box_Filter2Skip(this.index)!!
-}
-
-/** The `Filter2Skip` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFilter2Skip(): Filter2Skip {
-    val r0 = fixtures.value_names.flat.unbox_Filter2Skip(this)
-    return Filter2Skip.fromIndex(r0)
-}
-
 sealed interface Filter {
     data class Fn(val value: (Double) -> Double) : Filter
     data class Object(val value: fixtures.value_names.Object) : Filter
@@ -240,17 +211,9 @@ fun encodeFilter(v: Filter?): FilterWire = when (v) {
 
 fun decodeFilter(arm: Int, s0: JsAny?): Filter? = when (arm) {
     0 -> null
-    1 -> Filter.Fn(s0!!.let { f -> { a0: Double -> val r1 = fixtures.value_names.flat.call_fn_f64_f64(f, a0); r1 } })
+    1 -> Filter.Fn(s0!!.let { f -> { a0: Double -> val r3 = fixtures.value_names.flat.call_fn_f64_f64(f, a0); r3 } })
     2 -> Filter.Object(s0!!.unsafeCast<Object>())
     else -> throw IllegalStateException("Filter: arm $arm")
-}
-
-enum class Filter2Skip(val index: Int) {
-    _1(1);
-
-    companion object {
-        fun fromIndex(index: Int): Filter2Skip = entries.first { it.index == index }
-    }
 }
 
 sealed interface Err {

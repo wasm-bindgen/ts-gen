@@ -205,12 +205,13 @@ impl Syntax<'_, '_> {
     }
 
     fn member(&mut self, meta: Meta, scope: Scope) -> Member {
-        let kind = match self.src.below(8) {
+        let kind = match self.src.below(9) {
             0..=3 => MemberKind::Method(name(self.src)),
             4 => MemberKind::Get(name(self.src)),
             5 => MemberKind::Set(name(self.src)),
             6 => MemberKind::New(None),
-            _ => MemberKind::New(Some(name(self.src))),
+            7 => MemberKind::New(Some(name(self.src))),
+            _ => MemberKind::Const(name(self.src), self.number()),
         };
         let (tparams, params, result) = match kind {
             MemberKind::Method(_) => {
@@ -229,16 +230,35 @@ impl Syntax<'_, '_> {
             MemberKind::Get(_) => (Vec::new(), Vec::new(), self.ty(DEPTH)),
             MemberKind::Set(_) => (Vec::new(), self.params(1), Type::Unit),
             MemberKind::New(_) => (Vec::new(), self.params(3), Type::Unit),
+            MemberKind::Const(..) => (Vec::new(), Vec::new(), self.ty(DEPTH)),
+        };
+        let export = scope == Scope::Free && self.src.chance(32);
+        let is_static = scope == Scope::Enum || self.src.chance(48);
+        // A constant's text has no place for a `throws`.
+        let throws = match kind {
+            MemberKind::Const(..) => None,
+            _ => self.throws(),
         };
         Member {
             meta,
-            export: scope == Scope::Free && self.src.chance(32),
-            is_static: scope == Scope::Enum || self.src.chance(48),
+            export,
+            is_static,
             kind,
             tparams,
             params,
             result,
-            throws: self.throws(),
+            throws,
+        }
+    }
+
+    /// A number, as a constant's value is written: an integer, or a
+    /// double that is none of at most 53 bits.
+    fn number(&mut self) -> Literal {
+        const DOUBLES: [f64; 6] = [0.5, -0.1, 1e21, 5e-324, f64::MAX, -9_007_199_254_740_992.0];
+        match self.src.below(4) {
+            0 | 1 => Literal::Int(self.src.i64()),
+            2 => Literal::Float(Float(self.src.byte() as f64 - 128.5)),
+            _ => Literal::Float(Float(*self.src.pick(&DOUBLES))),
         }
     }
 

@@ -493,7 +493,9 @@ impl<'a> Gen<'a> {
                 self.parent_members(&grand, cx, bare, &mut ancestors, state);
             }
         }
-        let instance = |m: &&Member| !m.is_static && !matches!(m.kind, MemberKind::New(_));
+        let instance = |m: &&Member| {
+            !m.is_static && !matches!(m.kind, MemberKind::New(_) | MemberKind::Const(..))
+        };
         let read = |m: &Member| {
             let mcx = pcx.with_tparams(&m.tparams);
             let mut open = false;
@@ -1047,12 +1049,14 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 f.calls.push(quote! { inner.#setter(); });
                 continue;
             };
-            // The helpers' own local is `inner`.
+            // The helpers' own local is `inner`, and a constant in scope
+            // can't be a parameter's name.
             let name = match field.base.as_str() {
                 "inner" => "inner_",
                 base => base,
             };
-            let name = ident(name);
+            let name = (self.gen.names).param(&self.gen.rust_mod_at(self.at), name);
+            let name = ident(&name);
             f.calls.push(quote! { inner.#setter(#name); });
             f.params.push((name, ty));
             f.taken.push(Param {
@@ -1535,6 +1539,29 @@ mod tests {
     }
 
     #[test]
+    fn a_constant_is_no_field_of_a_dictionary() {
+        let dictionary = |of_base: &str, of_init: &str| {
+            let ir = format!(
+                "interface Base {{ {of_base} get a(): str?; set a(value: str); }}
+                 interface Init extends Base {{ @js(object) new(); {of_init}
+                 get status(): f64?; set status(value: f64); }}"
+            );
+            (erased(&ir), mono(&ir))
+        };
+        let (erased, mono) = dictionary("static const A: u8 = 1;", "static const STATUS: u8 = 2;");
+        let (plain_erased, plain_mono) = dictionary("", "");
+        let constants = [
+            "impl Base {\n    pub const A: u8 = 1;\n}\n",
+            "impl Init {\n    pub const STATUS: u8 = 2;\n}\n",
+        ];
+        for (out, plain) in [(erased, plain_erased), (mono, plain_mono)] {
+            has(&out, &constants);
+            let rest = constants.iter().fold(out, |out, c| out.replace(c, ""));
+            assert_eq!(rest, plain);
+        }
+    }
+
+    #[test]
     fn a_dictionary_requiring_nothing_is_default() {
         let out = erased(
             "interface Init { @js(object) new(); get status(): f64?; set status(value: f64); }",
@@ -1823,6 +1850,40 @@ mod tests {
                 "pub fn builder(new_: &str, inner_: &str) -> ReservedBuilder {",
                 "inner.set_new(new_); inner.set_inner(inner_);",
                 "pub fn build_(self, val: bool) -> Self { self.inner.set_build(val); self }",
+            ],
+        );
+    }
+
+    #[test]
+    fn an_argument_spelled_as_a_constant_in_scope_is_respelled() {
+        let out = erased(
+            "const \"値\": u8 = 1;\nnamespace ns {
+             interface Init { @js(object = { \"値\" = v }) new(v: str);
+             get \"値\"(): str; set \"値\"(value: str); } }",
+        );
+        has(
+            &out,
+            &[
+                "pub const 値: u8 = 1;",
+                "pub fn new(値_: &str) -> Init {",
+                "inner.set_値(値_);",
+            ],
+        );
+    }
+
+    #[test]
+    fn an_argument_is_respelled_as_the_identifier_it_is_written_as() {
+        let out = erased(
+            "namespace P { const _1: f64 = 1;
+             interface Req { @js(object = { _1 = _1 }) new(_1: str);
+             get _1(): str; set _1(value: str); } }",
+        );
+        has(
+            &out,
+            &[
+                "pub const _1: f64 = 1.0;",
+                "pub fn new(_1_: &str) -> Req {",
+                "inner.set_1(_1_);",
             ],
         );
     }

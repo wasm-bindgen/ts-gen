@@ -1,7 +1,7 @@
 //! Golden keys and protocol names, from IR.md §3, §5, §6, §13, §17–§20.
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{import_module, Keys, Role};
+use ts_gen_abi::key::{import_module, Declared, Keys, Owner, Role};
 use ts_gen_abi::protocol::{self, Import};
 use ts_gen_abi::resolve::{Context, TypeDecl};
 use ts_gen_abi::text;
@@ -222,8 +222,9 @@ fn mono_keys_put_class_arguments_first() {
             &map.members[0],
             &[Type::StrBox, Type::Scalar(Scalar::F64)],
             &cx
-        ),
-        "Map#get<Str,f64>(K)"
+        )
+        .as_deref(),
+        Some("Map#get<Str,f64>(K)")
     );
     let array = class(&ir, "Array");
     let m = &array.members[0];
@@ -237,8 +238,9 @@ fn mono_keys_put_class_arguments_first() {
             m,
             &[Type::Scalar(Scalar::F64), Type::StrBox],
             &cx
-        ),
-        "Array#map<f64,Str>(fn(T)->U)"
+        )
+        .as_deref(),
+        Some("Array#map<f64,Str>(fn(T)->U)")
     );
 }
 
@@ -675,6 +677,81 @@ fn enum_statics_key_as_statics() {
         .map(|k| k.key)
         .collect();
     assert_eq!(keys, ["Color.parse(str)", "Color.get:all()"]);
+}
+
+/// A constant is declared where a member is, and has no key: nothing is
+/// imported for it.
+#[test]
+fn a_constant_has_no_key() {
+    let src = r#"ir 1;
+class Node {
+  static const ELEMENT_NODE: u16 = 1;
+  static make(): Node;
+}
+namespace GPUBufferUsage {
+  const MAP_READ: f64 = 1;
+  read();
+}
+const VERSION: f64 = 3;
+enum NodeFilter {
+  @js("accept") Accept;
+  static const FILTER_ACCEPT: f64 = 1;
+}
+module "m" {
+  const LEVEL: i8 = -3;
+  const LOCAL: i8 = 1;
+  interface Hidden { static const DEPTH: u8 = 2; }
+  export { LEVEL };
+}
+"#;
+    let ir = text::parse(src).unwrap();
+    let keys = Keys::new(&ir);
+    let calls: Vec<String> = keys.members().into_iter().map(|k| k.key).collect();
+    assert_eq!(calls, ["Node.make()", "GPUBufferUsage.read()"]);
+    assert!(keys.lib_members().is_empty());
+    let declared: Vec<String> = (keys.declared().iter())
+        .map(|d| match d {
+            Declared::Call(k) => k.key.clone(),
+            Declared::Const(c) => {
+                let owner = match c.owner {
+                    Some(Owner::Class(_)) => "class ",
+                    Some(Owner::Enum(_)) => "enum ",
+                    None => "",
+                };
+                assert_eq!(c.member.kind.name(), Some(c.name));
+                format!(
+                    "{owner}{}{}: {} = {} in {:?} {:?}",
+                    c.owner.map_or(String::new(), |o| format!("{}.", o.name())),
+                    c.name,
+                    keys.ty(c.ty, &c.cx),
+                    text::print_literal(c.value),
+                    c.cx.module,
+                    c.cx.namespace,
+                )
+            }
+        })
+        .collect();
+    // A local of a module has no JS value to be a constant of (§5).
+    assert_eq!(
+        declared,
+        [
+            "class Node.ELEMENT_NODE: u16 = 1 in None []",
+            "Node.make()",
+            "MAP_READ: f64 = 1 in None [\"GPUBufferUsage\"]",
+            "GPUBufferUsage.read()",
+            "VERSION: f64 = 3 in None []",
+            "enum NodeFilter.FILTER_ACCEPT: f64 = 1 in None []",
+            "LEVEL: i8 = -3 in Some(\"m\") []",
+        ]
+    );
+    let Decl::Class(node) = &ir.items[0] else {
+        panic!()
+    };
+    let cx = Context::default();
+    assert_eq!(
+        keys.member(&["Node"], true, &node.members[0], &[], &cx),
+        None
+    );
 }
 
 #[test]

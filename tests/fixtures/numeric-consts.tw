@@ -1,0 +1,156 @@
+// ts-gen-wasm-bindgen --lib-name numeric-consts --export numeric-consts
+// parse (x2) warning: typeof type queries are not supported, reading as an untyped value
+// parse (x1) warning: `typeof query[keyof typeof query]` could not be evaluated, approximating as `indexed access type`
+// `type Level`: `indexed access type` has no IR type, so the alias is not lowered
+ir 1;
+
+module "numeric-consts" {
+  class Shape {
+    /// How many sides a shape has.
+    static const SIDES: f64 = 4;
+    static const KIND: u16 = 7;
+    static const BELOW: i8 = -1;
+    static const HALF: f64 = 0.5;
+    static const LARGE: f64 = 4294967296;
+    static const MASK: f64 = 32768;
+    static get count(): ShapeCount;
+    static set count(value: ShapeCount);
+    static get EITHER(): ShapeEither;
+    static get LABEL(): ShapeLabel;
+    static get CLOSED(): ShapeClosed;
+    get dimensions(): ShapeDimensions;
+    static const ORDER: f64 = 1;
+    get ORDER(): ShapeOrder;
+    new() throws;
+  }
+
+  class Node {
+    new(nodeType: f64) throws;
+    static const ELEMENT_NODE: u16 = 1;
+    static const TEXT_NODE: u16 = 3;
+    get nodeType(): f64;
+  }
+
+  @js(instance = [DEPTH = 256])
+  interface Base {
+    @js(object = { DEPTH = 256 })
+    new();
+    get DEPTH(): BaseDepth;
+  }
+
+  class Context implements Base {
+    new() throws;
+    static const DEPTH: f64 = 256;
+    get DEPTH(): ContextDepth;
+  }
+
+  namespace Filter {
+    const ACCEPT: f64 = 1;
+    const REJECT: f64 = 2;
+    const SHOW_ALL: u32 = 4294967295;
+  }
+
+  namespace NodeFilter {
+    const FILTER_ACCEPT: f64 = 1;
+    const FILTER_REJECT: f64 = 2;
+  }
+
+  namespace BufferUsage {
+    const MAP_READ: f64 = 1;
+    const MAP_WRITE: u32 = 2;
+    get cursor(): CursorFive;
+    set cursor(value: CursorFive);
+
+    enum CursorFive {
+      5;
+    }
+  }
+
+  const VERSION: f64 = 3;
+  get Level(): Level2;
+
+  namespace Limits {
+    const MAX: u8 = 255;
+    const MIN: f64 = 0;
+  }
+
+  class Casing {
+    static const maxValue: f64 = 255;
+    static const MAX_VALUE: f64 = 256;
+    static const "2D": f64 = 2;
+    static const TEXTURE_2D: f64 = 3553;
+    static const FLOAT_MAT2x3: f64 = 35685;
+    static const innerHTML: f64 = 1;
+  }
+
+  namespace Packets {
+    const _1: f64 = 1;
+
+    interface Tagged {
+      @js(object = { _1 = _1 })
+      new(_1: str);
+      get _1(): str;
+      set _1(value: str);
+    }
+
+    tag(packet: Tagged): str throws;
+  }
+
+  read(path: str): f64 throws;
+
+  @js(instance = [DEBUG = 0, INFO = 1])
+  interface Level2 {
+    @js(object = { DEBUG = 0, INFO = 1 })
+    new();
+    get DEBUG(): Level2Debug;
+    get INFO(): Level2Info;
+  }
+
+  enum NodeFilter {
+    @js("accept") Accept;
+    @js("reject") Reject;
+  }
+
+  enum ShapeCount {
+    3;
+  }
+
+  enum ShapeEither {
+    1;
+    2;
+  }
+
+  enum ShapeLabel {
+    @js("shape") Shape;
+  }
+
+  enum ShapeClosed {
+    @js(true) True;
+  }
+
+  enum ShapeDimensions {
+    2;
+  }
+
+  enum ShapeOrder {
+    2;
+  }
+
+  enum BaseDepth {
+    256;
+  }
+
+  enum ContextDepth {
+    256;
+  }
+
+  enum Level2Debug {
+    0;
+  }
+
+  enum Level2Info {
+    1;
+  }
+
+  export { Shape, Node, Context, Filter, NodeFilter, BufferUsage, VERSION, Level, Limits, Casing, Packets, read, Base, Level2 };
+}

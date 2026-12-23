@@ -174,7 +174,8 @@ pub enum TypeRef {
 
     // === Literal Types ===
     StringLiteral(String),
-    NumberLiteral(f64),
+    /// A numeric literal, with the scalar a `@tw-abi` tag states for it.
+    NumberLiteral(f64, Width),
     BooleanLiteral(bool),
 
     // === Named References ===
@@ -332,6 +333,41 @@ impl TypedArrayElement {
     }
 }
 
+/// The scalars the `@tw-abi` tags of a numeric literal state, which a
+/// constant of it has as its type: each tag once, of every declaration
+/// of the literal that merged into this one. It is no part of the type
+/// the literal is: two literals of one value are equal whatever each
+/// states.
+#[derive(Clone, Debug, Default)]
+pub struct Width(pub Vec<AbiTag>);
+
+impl Width {
+    /// States what `other` does as well, which another declaration of
+    /// the literal carries.
+    pub(crate) fn join(&mut self, other: &Width) {
+        for tag in &other.0 {
+            if !self.0.contains(tag) {
+                self.0.push(*tag);
+            }
+        }
+    }
+}
+
+/// The scalar of a `@tw-abi` tag on a numeric literal, and whether
+/// `--annotate` or `--attr` laid the tag over the input, where one that
+/// states nothing fails the run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AbiTag {
+    pub scalar: AbiScalar,
+    pub overlaid: bool,
+}
+
+impl PartialEq for Width {
+    fn eq(&self, _: &Width) -> bool {
+        true
+    }
+}
+
 /// The scalar set a `@tw-abi` tag may name: the IR's numeric scalars.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AbiScalar {
@@ -377,15 +413,29 @@ impl AbiScalar {
 
     /// The scalar a tag gives `leaf`, or `None` when the leaf can't carry
     /// it. A JS number holds `i64`/`u64` only up to 2^53, so on a `number`
-    /// they lift to `i53`/`u53`; on a `bigint` only `i64`/`u64` apply.
+    /// they lift to `i53`/`u53`; on a `bigint` only `i64`/`u64` apply. A
+    /// numeric literal takes what a `number` does, where the scalar
+    /// [holds](Self::holds) it.
     pub fn on(self, leaf: &TypeRef) -> Option<Self> {
         match (leaf, self) {
             (TypeRef::Number, Self::I64) => Some(Self::I53),
             (TypeRef::Number, Self::U64) => Some(Self::U53),
             (TypeRef::Number, s) => Some(s),
+            (TypeRef::NumberLiteral(n, _), s) => s.on(&TypeRef::Number).filter(|s| s.holds(*n)),
             (TypeRef::BigInt, s) if s.is_bigint() => Some(s),
             _ => None,
         }
+    }
+
+    /// The IR's scalar.
+    pub fn scalar(self) -> ts_gen_abi::ir::Scalar {
+        ts_gen_abi::ir::Scalar::from_name(self.as_str()).expect("every tag scalar is an IR scalar")
+    }
+
+    /// Whether `n` is exactly a value of the scalar, as a constant's is of
+    /// its type (IR.md §6).
+    pub fn holds(self, n: f64) -> bool {
+        self.scalar().holds(&number_literal(n))
     }
 
     /// The IR spelling.
@@ -405,6 +455,15 @@ impl AbiScalar {
             Self::F32 => "f32",
             Self::F64 => "f64",
         }
+    }
+}
+
+/// The IR's literal of the number `n`: an integer where it's a safe one.
+pub(crate) fn number_literal(n: f64) -> ts_gen_abi::ir::Literal {
+    use ts_gen_abi::ir::{Float, Literal};
+    match Float::new(n) {
+        Some(f) => Literal::Float(f),
+        None => Literal::Int(n as i64),
     }
 }
 
@@ -490,19 +549,68 @@ impl TypeRef {
     /// to. `None` when the leaf cannot carry `scalar` (see
     /// [`AbiScalar::accepts`]).
     pub fn with_abi_scalar(&self, scalar: AbiScalar) -> Option<TypeRef> {
+        self.abi_scalar_from(scalar, false)
+    }
+
+    /// [`Self::with_abi_scalar`], of a tag `--annotate` or `--attr` lays
+    /// over the input.
+    pub(crate) fn with_overlaid_abi_scalar(&self, scalar: AbiScalar) -> Option<TypeRef> {
+        self.abi_scalar_from(scalar, true)
+    }
+
+    fn abi_scalar_from(&self, scalar: AbiScalar, overlaid: bool) -> Option<TypeRef> {
         if let Some((core, n)) = self.split_empties() {
-            return Some(core.with_abi_scalar(scalar)?.with_empties(n));
+            return Some(core.abi_scalar_from(scalar, overlaid)?.with_empties(n));
         }
         Some(match self {
-            TypeRef::Array(inner) => TypeRef::Array(Box::new(inner.with_abi_scalar(scalar)?)),
+            TypeRef::Array(inner) => {
+                TypeRef::Array(Box::new(inner.abi_scalar_from(scalar, overlaid)?))
+            }
             TypeRef::Reference {
                 segments,
                 generic_args,
             } if segments.len() == 1 && segments[0] == "Promise" && generic_args.len() == 1 => {
-                TypeRef::generic("Promise", vec![generic_args[0].with_abi_scalar(scalar)?])
+                let inner = generic_args[0].abi_scalar_from(scalar, overlaid)?;
+                TypeRef::generic("Promise", vec![inner])
+            }
+            TypeRef::NumberLiteral(n, _) => {
+                let scalar = scalar.on(self)?;
+                TypeRef::NumberLiteral(*n, Width(vec![AbiTag { scalar, overlaid }]))
             }
             leaf => TypeRef::AbiScalar(scalar.on(leaf)?),
         })
+    }
+
+    /// Whether `again` is a numeric literal of the value `self` is one
+    /// of, as another declaration of one constant has it: `self` then
+    /// states the widths of both. `None` unless both are numeric literals.
+    pub(crate) fn restated_by(&mut self, again: &TypeRef) -> Option<bool> {
+        let (TypeRef::NumberLiteral(value, width), TypeRef::NumberLiteral(other, stated)) =
+            (self, again)
+        else {
+            return None;
+        };
+        if value == other {
+            width.join(stated);
+        }
+        Some(value == other)
+    }
+
+    /// The leaf a `@tw-abi` tag applies to (see [`Self::with_abi_scalar`]).
+    pub fn abi_leaf(&self) -> &TypeRef {
+        match self {
+            TypeRef::Union(u) if u.nullability().is_some() && u.values().len() == 1 => {
+                u.values()[0].abi_leaf()
+            }
+            TypeRef::Array(inner) => inner.abi_leaf(),
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } if segments.len() == 1 && segments[0] == "Promise" && generic_args.len() == 1 => {
+                generic_args[0].abi_leaf()
+            }
+            leaf => leaf,
+        }
     }
 
     /// Construct a single-segment, non-generic reference: `Foo`.
@@ -677,7 +785,7 @@ impl TypeRef {
                 format!("({params}) => {}", sig.return_type.format_ts())
             }
             TypeRef::StringLiteral(s) => format!("\"{s}\""),
-            TypeRef::NumberLiteral(n) => n.to_string(),
+            TypeRef::NumberLiteral(n, _) => n.to_string(),
             TypeRef::BooleanLiteral(b) => b.to_string(),
             TypeRef::Reference {
                 segments,
@@ -852,7 +960,7 @@ impl TypeParam {
         fn of(ty: &TypeRef) -> Option<Erasure> {
             match ty {
                 TypeRef::String | TypeRef::StringLiteral(_) => Some(Erasure::String),
-                TypeRef::Number | TypeRef::NumberLiteral(_) => Some(Erasure::Number),
+                TypeRef::Number | TypeRef::NumberLiteral(..) => Some(Erasure::Number),
                 TypeRef::Boolean | TypeRef::BooleanLiteral(_) => Some(Erasure::Boolean),
                 TypeRef::BigInt => Some(Erasure::BigInt),
                 // `keyof X` is a union of property names; the string reading
@@ -1252,6 +1360,10 @@ pub struct VariableDecl {
     pub type_of: Option<Vec<String>>,
     /// What a read fails with, as a getter's `@throws {X}`. See [`Throws`].
     pub throws: Throws,
+    /// The properties of an object of constants, in order: every member of
+    /// its inline object type, each readonly, required and of one numeric
+    /// literal. Empty for any other variable.
+    pub constants: Vec<StaticGetterMember>,
 }
 
 // ─── Namespace ───────────────────────────────────────────────────────
@@ -1672,6 +1784,72 @@ mod tests {
     }
 
     #[test]
+    fn a_literal_takes_a_scalar_that_holds_it() {
+        let width = |t: &TypeRef| match t {
+            TypeRef::NumberLiteral(_, Width(w)) => w.first().map(|s| s.scalar),
+            other => panic!("expected a literal, got {other:?}"),
+        };
+        let lit = |n: f64| TypeRef::NumberLiteral(n, Width::default());
+        let tagged = |n: f64, s: AbiScalar| lit(n).with_abi_scalar(s).as_ref().map(width);
+        assert_eq!(tagged(7.0, AbiScalar::U16), Some(Some(AbiScalar::U16)));
+        assert_eq!(tagged(-1.0, AbiScalar::I8), Some(Some(AbiScalar::I8)));
+        assert_eq!(tagged(0.5, AbiScalar::F32), Some(Some(AbiScalar::F32)));
+        // As on a `number`, a 64-bit integer is the one a JS number holds.
+        assert_eq!(tagged(5e9, AbiScalar::I64), Some(Some(AbiScalar::I53)));
+        assert_eq!(tagged(5.0, AbiScalar::U64), Some(Some(AbiScalar::U53)));
+        for (n, s) in [
+            (-1.0, AbiScalar::U16),
+            (0.5, AbiScalar::U16),
+            (256.0, AbiScalar::U8),
+            (0.1, AbiScalar::F32),
+            (-1.0, AbiScalar::U64),
+        ] {
+            assert_eq!(tagged(n, s), None, "{n} as {}", s.as_str());
+        }
+        // Through the empties, as a `number`'s.
+        let nullable = TypeRef::union([lit(3.0), TypeRef::Null]);
+        let forced = nullable.with_abi_scalar(AbiScalar::U8).unwrap();
+        assert_eq!(width(forced.abi_leaf()), Some(AbiScalar::U8));
+        assert_eq!(forced, nullable);
+    }
+
+    #[test]
+    fn a_width_is_no_part_of_a_literal() {
+        let stated = |n: f64, overlaid: bool| {
+            let scalar = AbiScalar::U16;
+            TypeRef::NumberLiteral(n, Width(vec![AbiTag { scalar, overlaid }]))
+        };
+        let plain = TypeRef::NumberLiteral(1.0, Width::default());
+        let wide = stated(1.0, false);
+        assert_eq!(plain, wide);
+        assert_eq!(wide, stated(1.0, true));
+        assert_ne!(wide, stated(2.0, false));
+        assert_eq!(TypeRef::union([plain.clone(), wide.clone()]), plain);
+        assert_eq!(wide.format_ts(), "1");
+    }
+
+    #[test]
+    fn a_literal_declared_again_states_the_widths_of_both() {
+        let stated = |n: f64, scalar: AbiScalar| {
+            let overlaid = false;
+            TypeRef::NumberLiteral(n, Width(vec![AbiTag { scalar, overlaid }]))
+        };
+        let scalars = |t: &TypeRef| match t {
+            TypeRef::NumberLiteral(_, Width(w)) => w.iter().map(|s| s.scalar).collect::<Vec<_>>(),
+            other => panic!("expected a literal, got {other:?}"),
+        };
+        let mut one = TypeRef::NumberLiteral(1.0, Width::default());
+        assert_eq!(one.restated_by(&stated(1.0, AbiScalar::U8)), Some(true));
+        assert_eq!(one.restated_by(&stated(1.0, AbiScalar::U8)), Some(true));
+        assert_eq!(one.restated_by(&stated(1.0, AbiScalar::U16)), Some(true));
+        assert_eq!(scalars(&one), [AbiScalar::U8, AbiScalar::U16]);
+        // Another value is another constant, and states nothing of this.
+        assert_eq!(one.restated_by(&stated(2.0, AbiScalar::I8)), Some(false));
+        assert_eq!(one.restated_by(&TypeRef::Number), None);
+        assert_eq!(scalars(&one), [AbiScalar::U8, AbiScalar::U16]);
+    }
+
+    #[test]
     fn format_ts_primitives_use_lowercase_keywords() {
         assert_eq!(TypeRef::String.format_ts(), "string");
         assert_eq!(TypeRef::Number.format_ts(), "number");
@@ -1683,7 +1861,10 @@ mod tests {
     #[test]
     fn format_ts_literals_use_their_textual_form() {
         assert_eq!(TypeRef::StringLiteral("foo".into()).format_ts(), "\"foo\"");
-        assert_eq!(TypeRef::NumberLiteral(32.0).format_ts(), "32");
+        assert_eq!(
+            TypeRef::NumberLiteral(32.0, Width::default()).format_ts(),
+            "32"
+        );
         assert_eq!(TypeRef::BooleanLiteral(true).format_ts(), "true");
     }
 
@@ -1716,7 +1897,7 @@ mod tests {
         let ty = TypeRef::generic(
             "Array",
             vec![TypeRef::union([
-                TypeRef::NumberLiteral(32.0),
+                TypeRef::NumberLiteral(32.0, Width::default()),
                 TypeRef::StringLiteral("foo".into()),
             ])],
         );

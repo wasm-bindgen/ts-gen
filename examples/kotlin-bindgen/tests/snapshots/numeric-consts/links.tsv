@@ -1,0 +1,7 @@
+js_code	fixtures.numeric_consts.flat.Shape_get_dimensions	tw:js/global	Shape#get:dimensions()
+js_code	fixtures.numeric_consts.flat.unbox_ShapeDimensions	tw:unbox	ShapeDimensions
+js_code	fixtures.numeric_consts.flat.box_ShapeDimensions	tw:box	ShapeDimensions
+js_code	tsgen.runtime.futureState	tw:future	state
+js_code	tsgen.runtime.futureCancel	tw:future	cancel
+js_code	tsgen.runtime.futureAddListener	tw:future	add_listener
+js_code	tsgen.runtime.loopWorkAvailable	tw:loop	work_available

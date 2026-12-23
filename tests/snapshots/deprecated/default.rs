@@ -71,6 +71,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn url(this: &Socket) -> String;
 }
+impl Socket {
+    #[doc = " The state of an open socket."]
+    #[deprecated(note = "Use `ReadyState.Open`.")]
+    pub const OPEN: f64 = 1.0;
+    #[deprecated]
+    pub const CLOSED: f64 = 3.0;
+    pub const MAX_FRAME: f64 = 65536.0;
+}
 #[wasm_bindgen]
 extern "C" {
     pub fn connect(url: &str) -> Socket;
@@ -167,6 +175,9 @@ pub mod sockets {
         #[wasm_bindgen(catch, js_name = "count", js_namespace = "Sockets")]
         pub fn try_count() -> Result<f64, JsValue>;
     }
+    #[deprecated]
+    pub const LIMIT: f64 = 8.0;
+    pub const BACKLOG: f64 = 16.0;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,6 +221,62 @@ extern "C" {
     #[deprecated]
     #[wasm_bindgen(getter, js_name = "defaultTimeout")]
     pub fn default_timeout() -> f64;
+}
+#[deprecated(note = "Use `Sockets.BACKLOG`.")]
+pub const MAX_SOCKETS: f64 = 16.0;
+#[deprecated(note = "Use `ReadyState`.")]
+pub mod states {
+    #[allow(unused_imports)]
+    use super::*;
+    pub const OPEN: f64 = 1.0;
+    #[deprecated]
+    pub const CLOSING: f64 = 2.0;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Port;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Port, JsValue>;
+}
+impl Port {
+    pub const DEFAULT: f64 = 80.0;
+    #[deprecated(note = "Use `DEFAULT`.")]
+    pub const SECURE: f64 = 443.0;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = { CAPACITY : 4096 })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Pooled;
+    #[wasm_bindgen(method)]
+    pub fn release(this: &Pooled);
+    #[wasm_bindgen(method, catch, js_name = "release")]
+    pub fn try_release(this: &Pooled) -> Result<(), JsValue>;
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `Buffer.CAPACITY`.")]
+    #[wasm_bindgen(method, getter, js_name = "CAPACITY")]
+    pub fn capacity(this: &Pooled) -> PooledCapacity;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , extends = Pooled)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Buffer;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn release(this: &Buffer);
+    #[wasm_bindgen(method, catch, js_name = "release")]
+    pub fn try_release(this: &Buffer) -> Result<(), JsValue>;
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `Buffer.CAPACITY`.")]
+    #[wasm_bindgen(method, getter, js_name = "CAPACITY")]
+    pub fn capacity(this: &Buffer) -> BufferCapacity;
+}
+impl Buffer {
+    pub const CAPACITY: f64 = 4096.0;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -389,3 +456,15 @@ impl ::core::convert::From<&::js_sys::JsString> for Part {
 #[deprecated(note = "Use `string`.")]
 #[allow(dead_code)]
 pub type Url = JsString;
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum PooledCapacity {
+    _4096 = 4096u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum BufferCapacity {
+    _4096 = 4096u32,
+}

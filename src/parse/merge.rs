@@ -131,11 +131,19 @@ pub fn extract_var_members(
                     Some((d, i)) => (Some(d), i),
                     None => (None, crate::parse::docs::JsDocInfo::default()),
                 };
-                let type_ref = prop
+                let mut type_ref = prop
                     .type_annotation
                     .as_ref()
                     .map(|ann| convert_ts_type_scoped(&ann.type_annotation, parent_scope, ctx))
                     .unwrap_or(TypeRef::Any);
+                crate::parse::members::apply_abi_tags(
+                    &info,
+                    Some(&mut type_ref),
+                    &mut [],
+                    &js_name,
+                    parent_scope,
+                    ctx,
+                );
                 static_members.push(Member::StaticGetter(StaticGetterMember {
                     scope: parent_scope,
                     js_name: js_name.clone(),

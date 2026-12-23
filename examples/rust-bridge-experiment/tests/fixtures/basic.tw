@@ -2,6 +2,8 @@ ir 1;
 
 /// A point the host makes.
 class Point {
+  /// The coordinates a point has.
+  static const DIMENSIONS: u8 = 2;
   new(x: f64, y: f64);
   get x(): f64;
   set x(v: f64);
@@ -16,10 +18,14 @@ class Point {
 }
 
 namespace host {
+  const HALF: f32 = 0.5;
   greet(name: str, loud: bool): str;
   log(v: Any);
   total(a: u8, b: i16, c: i53, d: u64, e: f32): f64;
 }
+
+/// Past what an `i32` holds.
+const FAR: i53 = 1099511627776;
 
 export describe(p: Point): str;
 export add(a: u32, b: u32): u32;

@@ -628,7 +628,7 @@ impl<'a> Gen<'a> {
     /// one that only extends others is named as a class is.
     fn has_fields(&self, t: &Type, cx: &Context<'_>) -> bool {
         let Type::Named(r) = bare(t) else { return true };
-        let own = |m: &Member| !matches!(m.kind, MemberKind::New(_));
+        let own = |m: &Member| !matches!(m.kind, MemberKind::New(_) | MemberKind::Const(..));
         match self.symbols.resolve_decl(&r.path, cx) {
             Some((_, TypeDecl::Class(c))) => c.extends.is_empty() || c.members.iter().any(own),
             _ => true,
@@ -729,6 +729,15 @@ mod tests {
 
     fn has(out: &str, item: &str) {
         assert!(out.contains(item), "no `{item}` in:\n{out}");
+    }
+
+    #[test]
+    fn a_constant_is_no_field_of_a_dictionary_that_only_extends() {
+        let out = rust(
+            "ir 1;\ninterface Base { @js(object) new(); get a(): str?; set a(value: str); }\ninterface Only extends Base { @js(object) new(); static const K: u8 = 1; }\nclass C { f(a: str); f(a: Only); }",
+            &GenerateOptions::new(),
+        );
+        has(&out, "pub fn f_with_only(this: &C, a: &Only);");
     }
 
     #[test]

@@ -1360,3 +1360,172 @@ fn a_feature_and_a_deprecation_print_as_they_parse() {
         "ir 1;\n\n@feature(\"a\", \"b\")\nf();\n"
     );
 }
+
+fn constant(m: &Member) -> Option<(&str, &Type, &Literal)> {
+    match &m.kind {
+        MemberKind::Const(name, value) => Some((name, &m.result, value)),
+        _ => None,
+    }
+}
+
+#[test]
+fn constants_print_as_they_read() {
+    let src = r#"ir 1;
+
+class Node {
+  /// An element.
+  static const ELEMENT_NODE: u16 = 1;
+  static const "not-a-name": i8 = -1;
+  static const const: f32 = 0.5;
+}
+
+namespace GPUBufferUsage {
+  const MAP_READ: f64 = 1;
+  const LARGE: f64 = 4294967296;
+  const HUGE: f64 = 1e21;
+  const SMALL: f64 = -2.5e-7;
+}
+
+const VERSION: f64 = 3;
+
+module "m" {
+  const LEVEL: i64 = -9223372036854775808;
+
+  export { LEVEL };
+}
+
+enum NodeFilter {
+  @js("accept") Accept;
+  static const FILTER_ACCEPT: f64 = 1;
+}
+"#;
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let node = class(&ir, "Node");
+    let u16_ = Type::Scalar(Scalar::U16);
+    assert_eq!(
+        constant(&node.members[0]),
+        Some(("ELEMENT_NODE", &u16_, &Literal::Int(1)))
+    );
+    assert_eq!(node.members[0].meta.doc.as_deref(), Some("An element."));
+    assert!(node.members.iter().all(|m| m.is_static));
+    assert_eq!(
+        constant(&node.members[1]),
+        Some(("not-a-name", &Type::Scalar(Scalar::I8), &Literal::Int(-1)))
+    );
+    let half = Literal::Float(Float::new(0.5).unwrap());
+    assert_eq!(
+        constant(&node.members[2]),
+        Some(("const", &Type::Scalar(Scalar::F32), &half))
+    );
+    let Decl::Namespace(usage) = &ir.items[1] else {
+        panic!()
+    };
+    let values: Vec<&Literal> = (usage.items.iter())
+        .map(|d| match d {
+            Decl::Member(m) => constant(m).unwrap().2,
+            _ => panic!(),
+        })
+        .collect();
+    assert_eq!(
+        values,
+        [
+            &Literal::Int(1),
+            &Literal::Int(4294967296),
+            &Literal::Float(Float::new(1e21).unwrap()),
+            &Literal::Float(Float::new(-2.5e-7).unwrap()),
+        ]
+    );
+    let Decl::Member(version) = &ir.items[2] else {
+        panic!()
+    };
+    assert!(!version.is_static && !version.export);
+    assert!(version.params.is_empty() && version.tparams.is_empty() && version.throws.is_none());
+    assert_eq!(version.kind.name(), Some("VERSION"));
+    let Decl::Enum(filter) = &ir.items[4] else {
+        panic!()
+    };
+    assert_eq!(filter.arms.len(), 1);
+    assert!(constant(&filter.members[0]).is_some());
+}
+
+#[test]
+fn a_constant_prints_its_feature_and_its_deprecation() {
+    let src = "ir 1;\n\nclass Node {\n  /// An element.\n  @feature(\"dom\", \"a b\")\n  \
+               @deprecated(\"Use `nodeType`.\")\n  static const ELEMENT_NODE: u16 = 1;\n}\n\n\
+               @feature(\"gpu\")\nnamespace GPUBufferUsage {\n  @deprecated\n  const MAP_READ: f64 = 1;\n}\n\n\
+               @feature(\"v\")\n@deprecated\nconst VERSION: f64 = 3;\n\n\
+               enum NodeFilter {\n  @js(\"accept\") Accept;\n  @feature(\"filter\")\n  \
+               static const FILTER_ACCEPT: f64 = 1;\n}\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let element = &class(&ir, "Node").members[0];
+    assert!(constant(element).is_some());
+    assert_eq!(element.meta.attrs.feature, ["dom", "a b"]);
+    let note = (element.meta.attrs.deprecated.as_ref()).and_then(|d| d.note.as_deref());
+    assert_eq!(note, Some("Use `nodeType`."));
+    let Decl::Member(version) = &ir.items[2] else {
+        panic!()
+    };
+    assert_eq!(version.meta.attrs.feature, ["v"]);
+    assert_eq!(
+        version.meta.attrs.deprecated,
+        Some(Deprecated { note: None })
+    );
+}
+
+#[test]
+fn const_is_a_name_but_before_a_name_and_a_colon() {
+    let src = "ir 1;\n\nclass C {\n  const();\n  get const(): f64;\n  set const(value: f64);\n  static const<T>(v: T): T;\n  new const();\n}\nconst(a: u8): unit;\nget const(): f64;\n";
+    let ir = parse(src);
+    let c = class(&ir, "C");
+    let kinds: Vec<&MemberKind> = c.members.iter().map(|m| &m.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            &MemberKind::Method("const".into()),
+            &MemberKind::Get("const".into()),
+            &MemberKind::Set("const".into()),
+            &MemberKind::Method("const".into()),
+            &MemberKind::New(Some("const".into())),
+        ]
+    );
+    assert!(
+        matches!(&ir.items[1], Decl::Member(m) if m.kind == MemberKind::Method("const".into()))
+    );
+    assert!(matches!(&ir.items[2], Decl::Member(m) if m.kind == MemberKind::Get("const".into())));
+    let printed = text::print(&ir);
+    assert_eq!(parse(&printed), ir);
+    assert_eq!(text::print(&parse(&printed)), printed);
+}
+
+#[test]
+fn a_constant_is_written_as_a_decimal_number() {
+    let equal = [
+        ("const A: f64 = 1e21;", "const A: f64 = 1E+21;"),
+        ("const A: f64 = -1;", "const A: f64 =-1;"),
+        ("static const A: u8 = 1;", "static  const  A : u8 = 1 ;"),
+    ];
+    for (a, b) in equal {
+        assert_eq!(
+            parse(&format!("ir 1;\n{a}")),
+            parse(&format!("ir 1;\n{b}")),
+            "{a} vs {b}"
+        );
+    }
+    let cases = [
+        ("ir 1;\nconst A: u8;", "2:12: expected `=`, found `;`"),
+        (
+            "ir 1;\nconst A: u8 = \"a\";",
+            "2:15: expected a number, found \"a\"",
+        ),
+        ("ir 1;\nconst A: u8 = true;", "2:15: expected a number, found `true`"),
+        ("ir 1;\nconst A: u8 = 0x10;", "2:16: expected `;`, found `x10`"),
+        ("ir 1;\nconst A: u8 = 1.0;", "2:15: `1.0` is no finite number that isn't an integer: an integer is written without `.` or an exponent"),
+        ("ir 1;\nconst A = 1;", "2:7: expected `(`, found `A`"),
+    ];
+    for (src, want) in cases {
+        let got = text::parse(src).unwrap_err().to_string();
+        assert_eq!(got, want, "{src}");
+    }
+}

@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use heck::{ToSnakeCase, ToUpperCamelCase};
+use heck::{ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 
 /// What a name of the IR names in Rust, which is how it is cased.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,23 +12,25 @@ pub enum Kind {
     Type,
     /// A variant of an enum.
     Arm,
-    /// A function, method, accessor, static, constant, parameter or
-    /// module.
+    /// A function, method, accessor, static, parameter or module.
     Value,
+    /// A constant member, a `pub const`.
+    Const,
 }
 
 /// The Rust name of `name`, a name of the IR or one made from its
 /// names, as a `kind`: a type and an arm in `UpperCamelCase`, a value
-/// in `snake_case`, each as web-sys cases it. An arm of a number
-/// literal is the number, which [`crate::names::ident`] spells. No
-/// Rust identifier is cased any other way; `ident` escapes what this
-/// returns where it is emitted, after a prefix, a suffix or a number is
-/// added.
+/// in `snake_case` and a constant in `UPPER_SNAKE_CASE`, each as web-sys
+/// cases it. An arm of a number literal is the number, which
+/// [`crate::names::ident`] spells. No Rust identifier is cased any other
+/// way; `ident` escapes what this returns where it is emitted, after a
+/// prefix, a suffix or a number is added.
 pub fn rustify(kind: Kind, name: &str) -> String {
     match kind {
         Kind::Arm if ts_gen_abi::text::is_number(name) => name.to_string(),
         Kind::Type | Kind::Arm => upper_camel(name),
         Kind::Value => snake(name),
+        Kind::Const => upper_snake(name),
     }
 }
 
@@ -88,6 +90,18 @@ fn snake(name: &str) -> String {
     match symbol_words(name) {
         Some(words) => words.join("_"),
         None => fixed(name).to_snake_case(),
+    }
+}
+
+/// A JS name as the Rust name of a constant: its `UPPER_SNAKE_CASE` as
+/// web-sys cases it, which is heck's of the name [`fixed`], the words of
+/// [`snake`] in upper case. A name WebIDL writes that way is itself
+/// (`TEXTURE_2D`, `UNSIGNED_SHORT_5_6_5`, `LOG10E`), and `FLOAT_MAT2x3` is
+/// `FLOAT_MAT2X3`.
+fn upper_snake(name: &str) -> String {
+    match symbol_words(name) {
+        Some(words) => words.join("_").to_uppercase(),
+        None => fixed(name).to_shouty_snake_case(),
     }
 }
 
@@ -428,6 +442,62 @@ mod tests {
         assert_eq!(snake_ident("@cf/model"), "cf_model");
         assert_eq!(snake_ident("fooBar"), "foo_bar");
         assert_eq!(snake_ident("$$"), "dollar_dollar");
+    }
+
+    /// A constant is the words of its snake case in upper case, so a
+    /// name WebIDL writes in upper case is itself.
+    #[test]
+    fn a_constant_is_cased_as_web_sys_cases_it() {
+        for js in [
+            "ELEMENT_NODE",
+            "TEXTURE_2D",
+            "TEXTURE_2D_ARRAY",
+            "MAX_3D_TEXTURE_SIZE",
+            "UNSIGNED_SHORT_5_6_5",
+            "UNSIGNED_INT_24_8",
+            "DEPTH24_STENCIL8",
+            "RGB5_A1",
+            "LOG10E",
+            "SQRT1_2",
+            "E",
+            "値",
+        ] {
+            assert_eq!(rustify(Kind::Const, js), js);
+        }
+        for (js, rust) in [
+            ("FLOAT_MAT2x3", "FLOAT_MAT2X3"),
+            (
+                "COMPRESSED_RGBA_ASTC_4x4_KHR",
+                "COMPRESSED_RGBA_ASTC_4X4_KHR",
+            ),
+            ("e", "E"),
+            ("maxValue", "MAX_VALUE"),
+            ("max_value", "MAX_VALUE"),
+            ("MaxValue", "MAX_VALUE"),
+            ("Max_VALUE", "MAX_VALUE"),
+            ("__PRIVATE", "PRIVATE"),
+            ("Float32Array", "FLOAT32_ARRAY"),
+            ("Texture2d", "TEXTURE2D"),
+            ("texImage2D", "TEX_IMAGE_2D"),
+            ("2D", "2D"),
+            ("TEXTURE2D", "TEXTURE_2D"),
+            ("HTMLFoo", "HTML_FOO"),
+            ("innerHTML", "INNER_HTML"),
+            ("HTMLELEMENT", "HTML_ELEMENT"),
+            ("D1Database", "D1_DATABASE"),
+            ("max-value", "MAX_VALUE"),
+            ("$max", "MAX"),
+            ("text/plain", "TEXT_PLAIN"),
+            ("$", "DOLLAR"),
+            ("_", "UNDERSCORE"),
+            ("déjàVu", "DÉJÀ_VU"),
+        ] {
+            assert_eq!(rustify(Kind::Const, js), rust, "{js}");
+        }
+        for js in ["maxValue", "TEXTURE_2D", "HTMLFoo", "$", "text/plain"] {
+            let value = rustify(Kind::Value, js);
+            assert_eq!(rustify(Kind::Const, js), value.to_uppercase());
+        }
     }
 
     #[test]

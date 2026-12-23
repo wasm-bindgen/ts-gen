@@ -91,7 +91,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// A number, where one names an enum's arm.
+    /// A number, where one names an enum's arm or is a constant's value.
     fn number(&mut self) -> Option<Literal> {
         let n = match self.peek() {
             Tok::Int(n) => Literal::Int(*n),
@@ -582,6 +582,27 @@ impl<'a> Parser<'a> {
     fn member(&mut self, meta: Meta) -> Res<Member> {
         let export = self.modifier("export");
         let is_static = self.modifier("static");
+        if self.is_kw("const") && self.is_name_at(1) && is_p(self.peek_at(2), ":") {
+            self.bump();
+            let name = self.name("a constant name")?;
+            self.expect(":")?;
+            let result = self.ty()?;
+            self.expect("=")?;
+            let Some(value) = self.number() else {
+                return self.unexpected("a number");
+            };
+            self.expect(";")?;
+            return Ok(Member {
+                meta,
+                export,
+                is_static,
+                kind: MemberKind::Const(name, value),
+                tparams: Vec::new(),
+                params: Vec::new(),
+                result,
+                throws: None,
+            });
+        }
         let accessor = self.is_name_at(1) && is_p(self.peek_at(2), "(");
         let (kind, tparams) = if accessor && self.eat_kw("get") {
             (MemberKind::Get(self.name("a property name")?), Vec::new())

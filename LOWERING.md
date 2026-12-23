@@ -31,6 +31,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [`var X: { new(...): T }` patterns](#var-x--new-t--patterns)
 * [Module-scoped constructor variables](#module-scoped-constructor-variables)
 * [Variables](#variables)
+* [Constants](#constants)
 * [Overloads and parameters](#overloads-and-parameters)
 * [`Iterable<T>` returns](#iterablet-returns)
 * [Type parameters](#type-parameters)
@@ -315,7 +316,9 @@ One literal alone is the enum of it, in every position a value crosses
 `enum C1T { @js("screen") Screen; }`, `mode: "x"` in `Opts` is
 `OptsMode`, and `type Lone = "only"` is `enum Lone`. A binding of the
 one value is then a binding of an arm, which another literal only adds
-to ([Literal parameters](#literal-parameters)).
+to ([Literal parameters](#literal-parameters)). A readonly numeric
+literal of a static side or a `const` crosses nothing: it is a
+[constant](#constants), and declares no enum.
 
 Any other literal isn't an arm: a literal beside another type widens to
 its primitive. `number | "auto"` is `F64(f64); @js("auto") Auto;`,
@@ -706,7 +709,8 @@ fields are not reachable. Neither is unsound at the ABI.
 A class is a `class` of the IR and an interface an `interface`
 ([IR.md §4](IR.md#classes-and-interfaces)), with a member per
 declaration ([IR.md §6](IR.md#member-forms)): a property is a `get` and
-a `set`, a `readonly` one the `get` alone, and an `abstract` class has
+a `set`, a `readonly` one the `get` alone, a static `readonly` one of a
+numeric literal a [constant](#constants), and an `abstract` class has
 no `new` (you can't `new` an abstract class).
 
 ```ts
@@ -1655,7 +1659,9 @@ is the class `N.Foo` with `new`, a static `create` and `go`. A module's
 constructor variable with no interface of its own is a class of its own
 (see below), taking its constructor and statics the same way. A global
 or namespace variable with no interface of its name is a value of the
-constructor interface's type, which stays an interface.
+constructor interface's type, which stays an interface. One whose type
+is an inline object of numeric literals alone is
+[a namespace of constants](#an-object-of-constants).
 
 A variable typed by an inline object literal is a class even without a
 same-named interface when the literal has constructor shape (a `new`
@@ -1781,10 +1787,11 @@ module "cloudflare:workers" {
 
 ## Variables
 
-A `var`, `let` or `const` that is no function and constructs no class
-([above](#var-x--new-t--patterns)) is a value JS holds, which the IR
-states by its accessors ([IR.md §6](IR.md#member-forms)): a `get` that
-reads it, and a `set` where JS can assign it.
+A `var`, `let` or `const` that is no function, constructs no class
+([above](#var-x--new-t--patterns)) and is no [constant](#constants) is
+a value JS holds, which the IR states by its accessors
+([IR.md §6](IR.md#member-forms)): a `get` that reads it, and a `set`
+where JS can assign it.
 
 ```ts
 declare var innerWidth: number;
@@ -1844,6 +1851,430 @@ module "counter" {
 * `@throws {X}` is the read's, as [a getter's](#throws-jsdoc). Untagged,
   or tagged with no type (`@throws when detached`), a read doesn't
   throw, and the tag is its doc alone.
+
+## Constants
+
+WebIDL's `const unsigned short ELEMENT_NODE = 1;` reaches a `.d.ts` as a
+readonly property of a numeric literal type. Its value is known when the
+bindings are generated, so it lowers to a constant member
+([IR.md §6](IR.md#member-forms)), with no import behind it, in place of
+a getter of the [enum of its literal](#unions):
+
+```ts
+declare class Shape {
+  static readonly SIDES: 4;
+  static readonly BELOW: -1;
+  static readonly HALF: 0.5;
+  static readonly MASK: 0x8000;
+}
+```
+
+```
+class Shape {
+  static const SIDES: f64 = 4;
+  static const BELOW: f64 = -1;
+  static const HALF: f64 = 0.5;
+  static const MASK: f64 = 32768;
+}
+```
+
+A constant is a readonly, required member of a static side whose type is
+one numeric literal, written in place: `static readonly` (or a `static
+get` with no `set`) in a class, and a `readonly` property of the
+`declare var` an interface [merges with](#var-x--new-t--patterns). Any
+other literal-typed member is the getter it was, of its literal's enum:
+
+| declaration | lowers to |
+|---|---|
+| `readonly dimensions: 2` on instances only, as a mixin declares it | `get dimensions(): ShapeDimensions;` |
+| `static count: 3`, writable | `static get count(): ShapeCount;` and its `set` |
+| `static readonly EITHER: 1 \| 2` | `static get EITHER(): ShapeEither;` |
+| `static readonly MAYBE?: 4` | `static get MAYBE(): ShapeMaybe?;` |
+| `static readonly LABEL: "shape"`, `static readonly CLOSED: true` | `static get LABEL(): ShapeLabel;`, `static get CLOSED(): ShapeClosed;` |
+| `/** @throws {RangeError} */ static readonly LIMIT: 9`, whose read is [annotated to throw](#throws-jsdoc) | `static get LIMIT(): ShapeLimit throws RangeErr;` |
+| `scale(by: 2): void` | `scale(by: ShapeBy) throws;` ([literal parameters](#literal-parameters)) |
+
+### The instance's declaration
+
+`lib.dom.d.ts` declares a WebIDL constant on both sides, as JS has it on
+the interface object and on its prototype. An instance property of the
+constant's name and value, readonly and required, declares the constant
+again and is left out, with the enum only it named:
+
+```ts
+interface Node {
+  readonly nodeType: number;
+  readonly ELEMENT_NODE: 1;
+}
+declare var Node: {
+  prototype: Node;
+  new (): Node;
+  readonly ELEMENT_NODE: 1;
+};
+```
+
+```
+class Node {
+  new() throws;
+  static const ELEMENT_NODE: f64 = 1;
+  get nodeType(): f64;
+}
+```
+
+* One of another value, optional or writable is no declaration of the
+  constant, and stays a getter beside it: `static readonly ORDER: 1`
+  with `readonly ORDER: 2` is `static const ORDER: f64 = 1;` and `get
+  ORDER(): ShapeOrder;`.
+* Only the declaration's own instance members fold. A constant a parent
+  or a mixin declares on its instances (`WebGLRenderingContextBase`'s
+  `readonly DEPTH_BUFFER_BIT: 0x00000100`) is that interface's getter.
+* A property of an interface the class
+  [implements](#a-classs-parents) is the class's member, which it has
+  to implement it, and stays a getter beside the constant: the copy
+  the class is given, with what the copy states, or its own
+  declaration of the property. With `interface Mixin { readonly LEVEL:
+  3 }`, `interface Context extends Mixin` over a `declare var Context`
+  with `readonly LEVEL: 3` is `class Context implements Mixin` with
+  `static const LEVEL: f64 = 3;` and `get LEVEL(): ContextLevel;`. The
+  interface's own statics are its alone, and no class it is
+  implemented by is given a constant.
+* A class of a module that no export reaches has no JS value, and so no
+  constant: what its instances declare stays, on the interface it is
+  ([Module declarations](#module-declarations-and-namespaces)).
+* The constant takes the static declaration's doc, or the instance's
+  where that has none, and [states](#what-it-states) what the static
+  declaration does.
+
+### Its type
+
+A constant is an `f64`, unless a [`@tw-abi` tag](#tw-abi-jsdoc) on the
+static declaration states its scalar, in the JSDoc or from an
+[`--annotate` side file](#--annotate-side-files) (whose `static` names
+the static side, and which may write the member as `number`):
+
+```ts
+declare class Shape {
+  /** @tw-abi u16 */
+  static readonly KIND: 7;
+  /** @tw-abi i64 */
+  static readonly WIDE: 5000000000;
+}
+```
+
+```
+class Shape {
+  static const KIND: u16 = 7;
+  static const WIDE: i53 = 5000000000;
+}
+```
+
+The scalar is one that holds the value exactly, as the IR has a
+constant's be: `@tw-abi u16` on `-1` or on `0.5`, or `f32` on `0.1`, is
+an error diagnostic, and the constant stays an `f64`.
+[`--attr`](#--attr-annotations) names a constant by its path
+(`Shape.KIND=abi(u16)`), but not one an instance declares too, where a
+side file's `static` says which.
+
+The tag states the scalar of a constant, so on a numeric literal that
+lowers to none it is an error, and the literal lowers as it does
+untagged:
+
+| tagged | error |
+|---|---|
+| `/** @tw-abi u16 */ readonly dimensions: 2`, on instances only | `` `@tw-abi u16` on `Shape.dimensions`: `2` cannot cross as `u16` (the tag states the scalar of a constant, and this literal is none) `` |
+| the instance's declaration of a constant, `interface Node { /** @tw-abi u16 */ readonly ELEMENT_NODE: 1 }`, which is left out | … on `` `Node.ELEMENT_NODE` `` |
+| `/** @tw-abi u8 */ static count: 3`, writable | … on `` `Shape.count` `` |
+| `/** @tw-abi u8 */ sides(): 4`, `/** @tw-abi by: u8 */ scale(by: 2): void` | … on `` `Shape.sides` ``, `` `Shape.scale.by` `` |
+| a static declaration that [stays a getter](#where-the-ir-has-no-constant): `/** @tw-abi u8 */ static readonly MAYBE?: 4`, one beside another property of its name | … on `` `Shape.MAYBE` `` |
+| a namespace's `const` that stays a getter, by its path: `/** @tw-abi u8 */ const Level: 2` beside `interface Level` in `namespace Outer.Inner` | … on `` `Outer.Inner.Level` `` |
+| a property of an object of constants that stays a value | … on `` `Usage.READ` `` |
+| each tag of a constant its declarations state as two scalars | … on `` `Shape.KIND` ``, once for `u8` and once for `u16` |
+
+A constant declared again, of the same name and value where it is
+declared, is one constant, with the first doc among its declarations,
+[stating](#what-it-states) what they state together.
+That is so however it is declared twice, in one input file or in two,
+whichever comes first: a `const` at the top level, in two blocks of a
+namespace or of a `declare module`, a property of an object of constants
+whose `declare var` is written twice (the namespace has the properties
+of each), a static of a `declare var` static side written twice, and a
+static of a class with a `const` of the
+[namespace merged with it](#a-namespace-merged-with-a-declaration). Its
+scalar is the one stated among them, by one or by several, and `f64`
+where none states one. Stated as two, `f64` being one as any other, it
+is the one getter of its literal:
+
+| declarations | lowers to |
+|---|---|
+| `/** @tw-abi u8 */ const A: 1` and, in another block of the namespace, `const A: 1` | `const A: u8 = 1;` |
+| `declare const A: 1` in one file and `/** @tw-abi u8 */ declare const A: 1` in another, in either order | `const A: u8 = 1;` |
+| `declare var K: { new (): K; /** @tw-abi u8 */ readonly X: 1 }` and again with `readonly X: 1` | `static const X: u8 = 1;` |
+| `static readonly A: 1` and the merged namespace's `/** @tw-abi u8 */ const A: 1` | `static const A: u8 = 1;` |
+| `/** @tw-abi u8 */ const A: 1` and `/** @tw-abi u16 */ const A: 1`, in one file or in two | `get A(): AOne;`, and an error of each tag |
+
+A class's instance property is a declaration of the constant only where
+the static is one: beside the getter two scalars leave, `readonly A: 1`
+is the `get A(): CA;` it was.
+
+Declared again with another value, it is no declaration of the same
+constant, as TypeScript rejects a redeclaration of another type. The
+first declaration is the constant, of the scalar stated for its value,
+and each later one is left out with an error naming the constant by its
+path and the two values, the IR still produced:
+
+```ts
+declare namespace N { const A: 1; }
+declare namespace N { const A: 2; }   // error: `N.A` is declared as `1` and again as `2` (a constant has one value, and the first declared is kept)
+```
+
+```
+namespace N {
+  const A: f64 = 1;
+}
+```
+
+It is the same on each of those paths, in one file or across two: for
+`static readonly A: 1` beside the merged namespace's `const A: 2`, or
+beside a second `static readonly A: 2`, the error names `` `C.A` ``. Only
+two constants are held to it: beside a `var` or a `let` of its name a
+constant is [the getter of its literal](#where-the-ir-has-no-constant),
+and an object of constants that [stays a value](#an-object-of-constants)
+is the first file's declaration of it, as any `var` that a later file
+declares again is.
+
+It is an error of where the tag is written, as any other `@tw-abi`
+error is: in the input's JSDoc it is reported and the IR is still
+produced, and from a side file or an `--attr` it fails the run. The
+static declaration is the one to tag, so a side file for a constant
+that `lib.dom.d.ts` declares on both sides writes `static`.
+
+### What it states
+
+A constant is deprecated and has features as the declaration it lowers
+from is ([Deprecation](#deprecation), [Features](#features)): a JSDoc
+`@deprecated` and a `@tw-feature`, in the input, in a
+[side file](#--annotate-side-files) or as
+[`--attr`](#--attr-annotations), are on the constant as they are on the
+getter it would be.
+
+```ts
+declare class Shape {
+  /**
+   * How many sides.
+   * @tw-feature geometry
+   * @deprecated Use `EDGES`.
+   */
+  static readonly SIDES: 4;
+}
+/** @tw-feature filters */
+declare var NodeFilter: {
+  /** @deprecated */
+  readonly FILTER_ACCEPT: 1;
+};
+```
+
+```
+class Shape {
+  /// How many sides.
+  @feature("geometry")
+  @deprecated("Use `EDGES`.")
+  static const SIDES: f64 = 4;
+}
+@feature("filters")
+namespace NodeFilter {
+  @deprecated
+  const FILTER_ACCEPT: f64 = 1;
+}
+```
+
+* **An object of constants** is a block of the namespace of its name,
+  so the variable's tags are that namespace's, as a `declare namespace`
+  block's are: beside a namespace of its name, or declared twice, the
+  namespace has the features of each and is deprecated when each is.
+  Folded into the statics of an `enum`, its constants keep the
+  variable's features, as the values of a namespace
+  [merged into its class](#a-namespace-merged-with-a-declaration) do,
+  and its deprecation is no static's. A property's tags are its
+  constant's.
+* **The instance's declaration** of a constant is
+  [left out](#the-instances-declaration), and its tags with it, as a
+  tag on any declaration the IR leaves out is: only the doc's text is
+  the constant's, where the static declaration has none. `/**
+  @deprecated */ readonly ELEMENT_NODE: 1` on `interface Node` beside an
+  untagged `readonly ELEMENT_NODE: 1` on `declare var Node` is
+  `static const ELEMENT_NODE: f64 = 1;`.
+* **A constant [declared again](#its-type)** is one declaration of
+  several blocks: it is deprecated when each of its declarations is,
+  with the first note there is, and has the features of each, a
+  namespace's among them where one is a `const` of the namespace
+  merged into its class.
+* **`--attr`** names a constant by its path, `Shape.SIDES=feature(geometry)`
+  or `VERSION=feature(meta)`, and an object of constants by its
+  variable's name. As for [`abi`](#its-type), a constant that an
+  instance declares too is no path's, since the path can't say which:
+  a side file's `static` does. What a namespace or an object of
+  constants declares has no path, as nothing a namespace declares has,
+  so a constant there takes its tags from the JSDoc.
+
+### `const` variables
+
+A `const` whose type is one numeric literal is a constant where it is
+declared: at the top level, in a namespace, in a `declare module` block
+that exports it, or, in a namespace
+[merged with a class or an enum](#a-namespace-merged-with-a-declaration),
+among its statics. Its JSDoc states its width as a member's does; a
+side file annotates no variable but with a
+[`@tw-feature`](#what-it-states). A `var` or a `let` is assigned, and
+stays the [variable](#variables) it is: its getter, and its setter
+where JS can assign it (a module's own `export let cursor: 5` is the
+getter alone). A `const` whose read is annotated `@throws {X}` stays
+one too, the getter that throws.
+
+```ts
+declare namespace GPUBufferUsage {
+  const MAP_READ: 1;
+  /** @tw-abi u32 */
+  const MAP_WRITE: 2;
+  let cursor: 5;
+}
+declare const VERSION: 3;
+```
+
+```
+namespace GPUBufferUsage {
+  const MAP_READ: f64 = 1;
+  const MAP_WRITE: u32 = 2;
+  get cursor(): CursorFive;
+  set cursor(value: CursorFive);
+  enum CursorFive { 5; }
+}
+const VERSION: f64 = 3;
+```
+
+### An object of constants
+
+A variable (`var`, `let` or `const`) whose type is an inline object type
+of readonly, required properties of one numeric literal each, and of
+nothing else, is the namespace of its name with a constant per property,
+rather than a value of an interface made up for its type:
+
+```ts
+type NodeFilter = ((node: Node) => number) | { acceptNode(node: Node): number };
+declare var NodeFilter: {
+  readonly FILTER_ACCEPT: 1;
+  readonly FILTER_REJECT: 2;
+  /** @tw-abi u32 */
+  readonly SHOW_ALL: 0xFFFFFFFF;
+};
+```
+
+```
+namespace NodeFilter {
+  const FILTER_ACCEPT: f64 = 1;
+  const FILTER_REJECT: f64 = 2;
+  const SHOW_ALL: u32 = 4294967295;
+}
+enum NodeFilter { Fn(fn(Node) -> f64); Object(Object); }
+```
+
+It is lowered as a `namespace` of that name would be: beside a type of
+its name, as here, with what a namespace of its name declares, and into
+the statics of an `enum` of its name. An object with any other member
+(a writable, optional, string or union-typed property, a method, a
+property keyed by a symbol) is the value it was, as is one whose
+interface merges with it, which is a class's static side, and one whose
+read is annotated `@throws {X}`.
+
+A namespace is no value, so an object that a `typeof` type query names
+stays the value it was, which the query reads:
+
+```ts
+declare var Flags: { readonly A: 1 };
+declare function take(flags: typeof Flags): void;
+```
+
+```
+get Flags(): Flags2;
+set Flags(value: Flags2);
+take(flags: Any) throws;
+```
+
+A query's value isn't resolved ([it reads as `Any`](#ir-lowering-warnings)),
+so the variable is matched by name, in whichever scope: a variable of a
+name that a query names stays a value, whether or not it is the one the
+query reads. A query names
+
+* each segment of its path: `Flags` of `typeof Flags.A`, `Inner` of
+  `typeof NS.Inner`, `Flags` of `typeof import("m").Flags`;
+* a string literal written as the index of an indexed access into a
+  query: `Flags` of `(typeof globalThis)["Flags"]` and of
+  `(typeof import("m"))["NS"]["Flags"]`;
+* what a name it names is an alias of, through any number of aliases: the
+  imported name of a renamed import (`Flags` of `import { Flags as F }`,
+  for `typeof F`), `default` of a default import, the local name of a
+  renamed export (`Flags` of `export { Flags as Bits }`, with or without
+  a `from`, and of `export default Flags`), and each segment of the path
+  of an `import F = NS.Flags`.
+
+Aliases are by name too, with no regard to the module or the scope they
+are written in. Nothing else is followed: a name the query reaches
+through a type is not, as by an index that is no string literal written
+in place (`(typeof globalThis)[Key]`, `Pick<typeof globalThis, "Flags">`),
+or through `export =` and an `import F = require("m")`. An object so
+reached is a namespace of constants, and the query reads `Any`.
+
+Every query and alias of every file counts, wherever it is written: in
+a type parameter's constraint or default, a type predicate or a
+conditional type, in a declaration that isn't lowered, and in the
+[`--provides`](#--provides-results) file or an
+[`--annotate` side file](#--annotate-side-files).
+
+As a value the object has no constant: it is the getter it was, of the
+interface made up for its type, whose properties are getters of
+one-value enums. The enum-object idiom is one, as its type queries its
+value:
+
+```ts
+declare const LogLevel: { readonly DEBUG: 0; readonly INFO: 1 };
+type LogLevel = typeof LogLevel[keyof typeof LogLevel];
+```
+
+```
+get LogLevel(): LogLevel2;
+@js(instance = [DEBUG = 0, INFO = 1])
+interface LogLevel2 {
+  @js(object = { DEBUG = 0, INFO = 1 })
+  new();
+  get DEBUG(): LogLevel2Debug;
+  get INFO(): LogLevel2Info;
+}
+enum LogLevel2Debug { 0; }
+enum LogLevel2Info { 1; }
+```
+
+### Where the IR has no constant
+
+A constant has its JS name alone and is the one property of its name
+([IR.md §6](IR.md#member-forms)), so a declaration the IR would reject
+as one stays the getter of its literal's enum:
+
+* one named as a type of its container, which is
+  [renamed](#ir-lowering-warnings): `declare const Mode: 1` beside
+  `interface Mode` is `@js(name = "Mode") get mode(): ModeOne;`;
+* one beside another property of its name that is no constant, as a
+  namespace's `let A: 1` folded into a class with `static readonly A: 1`
+  (another constant of the name is [the same one, or an
+  error](#its-type));
+* one under a name the IR escapes (`new`), and an object of constants so
+  named (`Any`);
+* one keyed by a symbol, which is the `@js(symbol = iterator)` getter it
+  was, or left out where the symbol is no well-known one
+  ([IR.md §6](IR.md#member-forms));
+* one whose literal is no finite number (`1e400`, which JS reads as
+  `Infinity`): the IR has no literal of it, and it fails validation as
+  it did;
+* a variable its `declare module` block doesn't export, which has no
+  value, as before.
 
 ## Overloads and parameters
 
@@ -2244,7 +2675,8 @@ count(): future<u32>;
 ```
 
 * `@tw-abi <type>` applies to the member's own type: a property (getter,
-  setter and builder method alike) or a callable's return.
+  setter and builder method alike), a property of a `declare var`'s
+  static side, a variable, or a callable's return.
 * `@tw-abi <param>: <type>` applies to the named parameter of a method,
   constructor or function; several tags may be stacked.
 * The scalar replaces the leaf through `| null` / `| undefined` and an
@@ -2255,6 +2687,13 @@ count(): future<u32>;
   `u64`/`i64` is the `u53`/`i53` a JS number holds exactly. An unknown
   scalar, an incompatible leaf, or a parameter name that does not exist
   is an error diagnostic and the tag is ignored.
+* A numeric literal takes what a `number` does, where the scalar holds
+  its value exactly (`u16` on `7`, not on `-1` or `0.5`, which is an
+  error). It is the type of the [constant](#its-type) the literal lowers
+  to, and of nothing else: where the literal is no constant (a getter, a
+  setter, a parameter, a result) the tag is an error diagnostic, and the
+  literal reads as it does untagged. A union of literals takes no scalar,
+  as before.
 
 Why a JSDoc tag rather than a branded alias (`type u16 = number`): the
 alias form needs the upstream declaration to *use* the alias, which an
@@ -2320,7 +2759,8 @@ connect(url: str): Socket throws;
   members aren't deprecated, nor is a function that names it or a class
   that extends it.
 * **A property**'s tag is on its getter and on its setter, and a
-  writable variable's likewise. An accessor's (`get x()`) is its own,
+  writable variable's likewise, and on the
+  [constant](#what-it-states) of one that lowers to it. An accessor's (`get x()`) is its own,
   and a `set x(v)` with no doc states what its getter does: `/**
   @deprecated */ get x()` beside a bare `set x(v)` deprecates both. A
   setter with a doc of its own, tagged or not, states that doc's alone.
@@ -2429,7 +2869,8 @@ interface Env {
   `kv` and warns of `cache`.
 * **Where.** On the declaration or member the tag is written on, as
   [`@deprecated`](#deprecation) is: a property's on its getter and its
-  setter, one overload's on that overload. The tag of a namespace or a
+  setter or on its [constant](#what-it-states), one overload's on that
+  overload. The tag of a namespace or a
   `declare module` block is on that declaration alone, which covers what
   it declares.
 * **Nothing follows a name.** `Message.body` above names a type of
@@ -2514,8 +2955,9 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   overload of it.
 * A declaration, member or parameter named in the side file that does
   not exist in the input fails the run, so a typo cannot silently miss
-  a binding; so does an invalid `@tw-abi` tag, or one whose scalar the
-  input's type cannot carry. Side members without tags are ignored,
+  a binding; so does an invalid `@tw-abi` tag, one whose scalar the
+  input's type cannot carry, or one on a numeric literal that lowers to
+  no [constant](#its-type). Side members without tags are ignored,
   whatever their description.
 * Only classes, interfaces and functions can be annotated beyond a
   `@tw-feature` of their own: a `declare namespace` that declares

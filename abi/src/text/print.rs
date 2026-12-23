@@ -299,6 +299,16 @@ fn member(m: &Member) -> String {
         MemberKind::New(Some(n)) => {
             let _ = write!(s, "new {}", name(n));
         }
+        MemberKind::Const(n, value) => {
+            // A lookup that ends the type would read the `=` as what it
+            // states.
+            let t = match ends_open(&m.result) {
+                true => format!("({})", ty(&m.result)),
+                false => ty(&m.result),
+            };
+            let _ = write!(s, "const {}: {t} = {};", name(n), literal(value));
+            return s;
+        }
     }
     let params: Vec<String> = m.params.iter().map(param).collect();
     let _ = write!(s, "({})", params.join(", "));

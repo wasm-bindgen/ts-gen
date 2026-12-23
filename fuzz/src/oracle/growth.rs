@@ -93,8 +93,16 @@ fn ir_names(ir: &Ir, out: &mut Names) {
         }
     }
     for m in list(&lowered, "members") {
+        // A constant has no key (§6): it's named where it's declared, as
+        // its type and value.
+        let Some(key) = string(m, "key") else {
+            let text = |k| field(m, k).map_or(String::new(), |j| j.pretty().trim().to_string());
+            let at = ["scope", "namespace", "owner", "name"].map(text).join(" ");
+            let value = ["type", "value"].map(text).join(" = ");
+            out.insert(format!("ir const {at}"), value);
+            continue;
+        };
         let module = string(m, "module").unwrap_or_default();
-        let key = string(m, "key").unwrap_or_default();
         let shared = out.insert(format!("ir key {module:?} {key}"), String::new());
         if shared.is_some() {
             out.insert(SHARED.to_string(), String::new());

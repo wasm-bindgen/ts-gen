@@ -53,6 +53,8 @@ import tw:js/global Date#getTime(): (externref) -> (f64)
 ## Lib IRs
 import tw:js/global Event#get:timeStamp(): (externref) -> (externref)
 
+## Member forms
+
 ## Generic members in keys
 import tw:js/global Headers.new(): () -> (externref)
 import tw:js/global Headers#get(str): (externref, i32, i32) -> (i32, i32)

@@ -1333,6 +1333,7 @@ fn category(k: &MemberKind) -> u8 {
         MemberKind::Get(_) => 1,
         MemberKind::Set(_) => 2,
         MemberKind::New(_) => 3,
+        MemberKind::Const(..) => unreachable!("a constant has no key, and no entry"),
     }
 }
 

@@ -1536,6 +1536,80 @@ module "m" {{
     }
 }
 
+/// A constant is no call (§6): the bridge of an IR with constants is the
+/// bridge of the IR without them, wherever they are declared, and an IR of
+/// constants alone has the bridge of an empty one.
+#[test]
+fn a_constant_is_nothing_to_bridge() {
+    let p = Profile::all_host();
+    let bridge = |src: &str| {
+        let ir = text::parse(src).unwrap_or_else(|e| panic!("{e}"));
+        ts_gen_abi::validate::validate(&ir).unwrap_or_else(|e| panic!("{}", e[0]));
+        let lang = wat::parse_str(passthrough(&ir, &[], &p, "")).unwrap();
+        ts_gen_bridge::generate(&ir, &p, &lang).unwrap_or_else(|e| panic!("{e}"))
+    };
+    let with = r#"ir 1;
+class Node {
+  static const ELEMENT_NODE: u16 = 1;
+  new();
+  static const TIMEOUT_IGNORED: f64 = -1;
+  static make(): Node;
+  get nodeType(): u16;
+}
+interface Flags {
+  static const NONE: u32 = 0;
+  get bits(): u32;
+}
+enum NodeFilter {
+  @js("accept") Accept;
+  static const FILTER_ACCEPT: f64 = 1;
+  static of(n: Node): NodeFilter;
+}
+namespace GPUBufferUsage {
+  const MAP_READ: u32 = 1;
+  usage(f: Flags): u32;
+  namespace Deep {
+    const HALF: f32 = 0.5;
+  }
+}
+const VERSION: i53 = 9007199254740991;
+version(): f64;
+module "m" {
+  const LEVEL: f64 = 0.5;
+  level(): f64;
+  export { LEVEL, level };
+}
+"#;
+    let constant = |l: &&str| {
+        let l = l.trim_start();
+        l.starts_with("const ") || l.starts_with("static const ")
+    };
+    let without: Vec<&str> = with.lines().filter(|l| !constant(l)).collect();
+    let without = without.join("\n").replace("LEVEL, ", "");
+    assert!(!without.contains("const") && !without.contains("LEVEL"));
+    let (with, without) = (bridge(with), bridge(&without));
+    assert_eq!(with.js, without.js);
+    assert_eq!(with.wat, without.wat);
+    for name in ["ELEMENT_NODE", "NONE", "FILTER_ACCEPT", "MAP_READ", "HALF"] {
+        assert!(
+            !with.js.contains(name) && !with.wat.contains(name),
+            "{name}"
+        );
+    }
+    assert!(!with.js.contains("VERSION") && !with.js.contains("LEVEL"));
+
+    let only = r#"ir 1;
+class Node { static const ELEMENT_NODE: u16 = 1; }
+enum NodeFilter { @js("accept") Accept; static const FILTER_ACCEPT: f64 = 1; }
+namespace GPUBufferUsage { const MAP_READ: u32 = 1; }
+const VERSION: f64 = 3;
+module "m" { const LEVEL: f64 = 0.5; export { LEVEL }; }
+"#;
+    let (only, empty) = (bridge(only), bridge("ir 1;\n"));
+    assert_eq!(only.js, empty.js);
+    assert_eq!(only.wat, empty.wat);
+}
+
 /// A lib's member is laid out against the lib's own declarations (§5):
 /// an IR that declares `class Kind` leaves std's `Date#kind()` its
 /// `enum Kind`, and the bridge it has without the class.
