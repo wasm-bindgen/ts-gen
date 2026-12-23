@@ -473,8 +473,8 @@ fn conformed(m: &Member, args: &BTreeMap<String, Type>, path: &dyn Fn(&Path) -> 
 }
 
 /// Whether an export can be `m`, which was written as an import: it has no
-/// view and no `@once` callback, and its template reads through no
-/// parameter (§7).
+/// view and no `@once` callback, its template reads through no parameter
+/// (§7), and it is no element access.
 fn incoming(m: &Member) -> bool {
     let view = |t: &Type| {
         let mut view = false;
@@ -484,7 +484,10 @@ fn incoming(m: &Member) -> bool {
     let through = |e: &Expr| matches!(e, Expr::Ref { path, .. } if path.len() > 1);
     let outgoing = |p: &Param| p.once || p.unshared || view(&p.ty);
     let template = m.meta.attrs.js.args();
-    !m.params.iter().any(outgoing) && !template.is_some_and(|es| es.iter().any(through))
+    let element = |e: &JsEntry| matches!(e, JsEntry::Index | JsEntry::Delete);
+    !m.params.iter().any(outgoing)
+        && !template.is_some_and(|es| es.iter().any(through))
+        && !m.meta.attrs.js.iter().any(element)
 }
 
 fn meta() -> Meta {
