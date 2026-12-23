@@ -30,7 +30,7 @@ namespace N {
     get(): future<PromiseValueStringAtNumber>;
   }
 
-  /// The type of the result of `Binding.get`.
+  /// What `Binding.get` returns.
   interface PromiseValueStringAtNumber {
     @js(object = { value = value })
     new(value: str);
@@ -57,7 +57,7 @@ interface PartialD {
   set b(value: A);
 }
 
-/// The type of the result of `HelloWorldBinding.get`.
+/// What `HelloWorldBinding.get` returns.
 interface PromiseValueStringMsNumber {
   @js(object = { value = value })
   new(value: str);

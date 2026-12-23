@@ -5471,7 +5471,7 @@ namespace Intl {
     @js("h24") H24;
   }
 
-  /// The `tag` argument of `Locale`.
+  /// The `tag` argument of `new Locale`.
   enum LocaleTag {
     Str(str);
     Locale(Locale);
@@ -6654,7 +6654,7 @@ interface LocaleOptions {}
 
 interface AsyncDisposable {}
 
-/// The `value` argument of `Date`.
+/// The `value` argument of `new Date`.
 enum DateValue {
   F64(f64);
   Str(str);
@@ -6688,7 +6688,7 @@ enum DateToPrimitiveResult {
   F64(f64);
 }
 
-/// The `pattern` argument of `RegExp`.
+/// The `pattern` argument of `new RegExp`.
 enum RegExpPattern {
   RegExp(RegExp);
   Str(str);
@@ -6699,7 +6699,7 @@ enum ArrayBufferToStringTag {
   @js("ArrayBuffer") ArrayBuffer;
 }
 
-/// The `array` argument of `Int8Array`.
+/// The `array` argument of `new Int8Array`.
 enum Int8ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6716,7 +6716,7 @@ enum Int8ArrayToStringTag {
   @js("Int8Array") Int8Array;
 }
 
-/// The `array` argument of `Uint8Array`.
+/// The `array` argument of `new Uint8Array`.
 enum Uint8ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6733,7 +6733,7 @@ enum Uint8ArrayToStringTag {
   @js("Uint8Array") Uint8Array;
 }
 
-/// The `array` argument of `Uint8ClampedArray`.
+/// The `array` argument of `new Uint8ClampedArray`.
 enum Uint8ClampedArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6750,7 +6750,7 @@ enum Uint8ClampedArrayToStringTag {
   @js("Uint8ClampedArray") Uint8ClampedArray;
 }
 
-/// The `array` argument of `Int16Array`.
+/// The `array` argument of `new Int16Array`.
 enum Int16ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6767,7 +6767,7 @@ enum Int16ArrayToStringTag {
   @js("Int16Array") Int16Array;
 }
 
-/// The `array` argument of `Uint16Array`.
+/// The `array` argument of `new Uint16Array`.
 enum Uint16ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6784,7 +6784,7 @@ enum Uint16ArrayToStringTag {
   @js("Uint16Array") Uint16Array;
 }
 
-/// The `array` argument of `Int32Array`.
+/// The `array` argument of `new Int32Array`.
 enum Int32ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6801,7 +6801,7 @@ enum Int32ArrayToStringTag {
   @js("Int32Array") Int32Array;
 }
 
-/// The `array` argument of `Uint32Array`.
+/// The `array` argument of `new Uint32Array`.
 enum Uint32ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6818,7 +6818,7 @@ enum Uint32ArrayToStringTag {
   @js("Uint32Array") Uint32Array;
 }
 
-/// The `array` argument of `Float32Array`.
+/// The `array` argument of `new Float32Array`.
 enum Float32ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6835,7 +6835,7 @@ enum Float32ArrayToStringTag {
   @js("Float32Array") Float32Array;
 }
 
-/// The `array` argument of `Float64Array`.
+/// The `array` argument of `new Float64Array`.
 enum Float64ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
@@ -6886,13 +6886,13 @@ enum AsyncIteratorValue {
   Any(Any);
 }
 
-/// The `array` argument of `BigInt64Array`.
+/// The `array` argument of `new BigInt64Array`.
 enum ArrayLikeOrIterable {
   ArrayLike(ArrayLike<I64>);
   Iterable(Iterable<I64>);
 }
 
-/// The `array` argument of `BigInt64Array`.
+/// The `array` argument of `new BigInt64Array`.
 enum ArrayLikeOrArrayBuffer {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<I64>);
@@ -6915,13 +6915,13 @@ enum BigInt64ArrayToStringTag {
   @js("BigInt64Array") BigInt64Array;
 }
 
-/// The `array` argument of `BigUint64Array`.
+/// The `array` argument of `new BigUint64Array`.
 enum ArrayLikeOrIterable2 {
   ArrayLike(ArrayLike<U64>);
   Iterable(Iterable<U64>);
 }
 
-/// The `array` argument of `BigUint64Array`.
+/// The `array` argument of `new BigUint64Array`.
 enum ArrayLikeOrArrayBuffer2 {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<U64>);

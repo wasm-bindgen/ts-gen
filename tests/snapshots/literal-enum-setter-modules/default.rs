@@ -52,7 +52,7 @@ pub mod uses {
     }
     #[allow(dead_code)]
     pub type Maybe<T> = JsNullable<T>;
-    #[doc = " The `code` argument of `Held`."]
+    #[doc = " A value of `Held.code`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeldCode {

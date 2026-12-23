@@ -36,7 +36,7 @@ interface ImageOptions {
   set border(value: ImageOptionsBorder);
 }
 
-/// The type of the result of `Cursor.cost`.
+/// What `Cursor.cost` returns.
 interface CursorCostReturnTotal {
   @js(object = { total = total })
   new(total: f64);
@@ -44,7 +44,7 @@ interface CursorCostReturnTotal {
   set total(value: f64);
 }
 
-/// The type of the result of `Cursor.cost`.
+/// What `Cursor.cost` returns.
 interface CursorCostReturnPerItem {
   @js(object = { perItem = perItem })
   new(perItem: f64);

@@ -128,7 +128,7 @@ module "slice-hints" {
     F64Array(arr<f64>);
   }
 
-  /// The `values` argument of `Weights`.
+  /// A value of `Weights.values`.
   enum WeightsValues {
     Float64Array(Float64Array);
     F64Array(arr<f64>);

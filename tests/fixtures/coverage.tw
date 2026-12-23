@@ -274,7 +274,7 @@ enum FetchOptionsBody {
   ArrayBuffer(ArrayBuffer);
 }
 
-/// The `label` argument of `MutableWidget`.
+/// A value of `MutableWidget.label`.
 enum MutableWidgetLabel {
   Str(str);
   F64(f64);

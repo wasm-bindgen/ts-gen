@@ -270,10 +270,10 @@ pub mod npm {
         }
     }
 }
+#[doc = " Bindings of the `jsr:` modules."]
 pub mod jsr {
     #[allow(unused_imports)]
     use super::*;
-    #[doc = " Bindings of the `jsr:` modules."]
     pub mod std {
         #[allow(unused_imports)]
         use super::*;
@@ -296,10 +296,10 @@ pub mod jsr {
         }
     }
 }
+#[doc = " Bindings of the `https:` modules."]
 pub mod https {
     #[allow(unused_imports)]
     use super::*;
-    #[doc = " Bindings of the `https:` modules."]
     pub mod esmsh {
         #[allow(unused_imports)]
         use super::*;

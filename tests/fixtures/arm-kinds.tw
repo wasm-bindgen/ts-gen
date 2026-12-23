@@ -124,20 +124,20 @@ class Inbox {
 
 inbox(): Inbox throws;
 
-/// The `role` argument of `InputMessage`.
+/// A value of `InputMessage.role`.
 enum InputMessageRole {
   @js("user") User;
   @js("system") System;
 }
 
-/// The `role` argument of `EasyMessage`.
+/// A value of `EasyMessage.role`.
 enum EasyMessageRole {
   @js("user") User;
   @js("system") System;
   @js("assistant") Assistant;
 }
 
-/// The `content` argument of `EasyMessage`.
+/// A value of `EasyMessage.content`.
 enum EasyMessageContent {
   Str(str);
   InputPartArray(arr<InputPart>);
@@ -148,20 +148,20 @@ enum FlagTag {
   @js("a") A;
 }
 
-/// The `tag` argument of `Size`.
+/// A value of `Size.tag`.
 enum SizeTag {
   @js("a") A;
   @js("b") B;
 }
 
-/// The `tag` argument of `Big`.
+/// A value of `Big.tag`.
 enum BigTag {
   @js("a") A;
   @js("b") B;
   @js("c") C;
 }
 
-/// The `tag` argument of `Label`.
+/// A value of `Label.tag`.
 enum LabelTag {
   @js("a") A;
   @js("b") B;
@@ -174,7 +174,7 @@ enum TitledKind {
   @js("note") Note;
 }
 
-/// The `kind` argument of `Counted`.
+/// A value of `Counted.kind`.
 enum CountedKind {
   @js("note") Note;
   @js("tally") Tally;
@@ -185,7 +185,7 @@ enum SignedKind {
   @js("mail") Mail;
 }
 
-/// The `kind` argument of `Posted`.
+/// A value of `Posted.kind`.
 enum PostedKind {
   @js("mail") Mail;
   @js("card") Card;
@@ -202,7 +202,7 @@ enum DraftTitle {
   F64(f64);
 }
 
-/// The `kind` argument of `Sheet`.
+/// A value of `Sheet.kind`.
 enum SheetKind {
   @js("draft") Draft;
   @js("sheet") Sheet;

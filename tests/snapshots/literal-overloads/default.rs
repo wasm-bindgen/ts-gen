@@ -1712,7 +1712,7 @@ impl ::core::convert::From<f64> for LonePutData {
 pub enum LoneReadKind {
     All = "all",
 }
-#[doc = " The `kind` argument of `LoneClass`."]
+#[doc = " The `kind` argument of `new LoneClass`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneClassKind {
@@ -1792,7 +1792,7 @@ pub enum BOrC {
     B = "b",
     C = "c",
 }
-#[doc = " The `kind` argument of `Boxed`."]
+#[doc = " The `kind` argument of `new Boxed`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoxedKind {
@@ -1806,7 +1806,7 @@ pub enum PickFreeKind {
     A = "a",
     B = "b",
 }
-#[doc = " The `kind` argument of `Opener`."]
+#[doc = " The `kind` argument of `new Opener`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenerKind {

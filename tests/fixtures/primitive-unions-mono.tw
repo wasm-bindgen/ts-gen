@@ -130,7 +130,7 @@ module "primitive-unions-mono" {
     F64(f64);
   }
 
-  /// The `key` argument of `Store`.
+  /// The `key` argument of `new Store`.
   enum StoreKeyKind {
     Str(str);
     F64(f64);
@@ -149,20 +149,20 @@ module "primitive-unions-mono" {
     F64(f64);
   }
 
-  /// The `level` argument of `Settings`.
+  /// A value of `Settings.level`.
   enum SettingsLevel {
     @js("low") Low;
     @js("high") High;
     F64(f64);
   }
 
-  /// The `id` argument of `Settings`.
+  /// A value of `Settings.id`.
   enum SettingsId {
     Str(str);
     F64(f64);
   }
 
-  /// The `from` argument of `Settings`.
+  /// A value of `Settings.from`.
   enum SettingsFrom {
     Target(Target);
     Str(str);

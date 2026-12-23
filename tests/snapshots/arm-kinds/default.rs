@@ -444,14 +444,14 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "inbox")]
     pub fn try_inbox() -> Result<Inbox, JsValue>;
 }
-#[doc = " The `role` argument of `InputMessage`."]
+#[doc = " A value of `InputMessage.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputMessageRole {
     User = "user",
     System = "system",
 }
-#[doc = " The `role` argument of `EasyMessage`."]
+#[doc = " A value of `EasyMessage.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EasyMessageRole {
@@ -459,7 +459,7 @@ pub enum EasyMessageRole {
     System = "system",
     Assistant = "assistant",
 }
-#[doc = " The `content` argument of `EasyMessage`."]
+#[doc = " A value of `EasyMessage.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EasyMessageContent {
@@ -507,14 +507,14 @@ impl ::core::convert::From<&Vec<InputPart>> for EasyMessageContent {
 pub enum FlagTag {
     A = "a",
 }
-#[doc = " The `tag` argument of `Size`."]
+#[doc = " A value of `Size.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeTag {
     A = "a",
     B = "b",
 }
-#[doc = " The `tag` argument of `Big`."]
+#[doc = " A value of `Big.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BigTag {
@@ -522,7 +522,7 @@ pub enum BigTag {
     B = "b",
     C = "c",
 }
-#[doc = " The `tag` argument of `Label`."]
+#[doc = " A value of `Label.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LabelTag {
@@ -537,7 +537,7 @@ pub enum LabelTag {
 pub enum TitledKind {
     Note = "note",
 }
-#[doc = " The `kind` argument of `Counted`."]
+#[doc = " A value of `Counted.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CountedKind {
@@ -550,7 +550,7 @@ pub enum CountedKind {
 pub enum SignedKind {
     Mail = "mail",
 }
-#[doc = " The `kind` argument of `Posted`."]
+#[doc = " A value of `Posted.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PostedKind {
@@ -600,7 +600,7 @@ impl ::core::convert::From<f64> for DraftTitle {
         Self::F64(value)
     }
 }
-#[doc = " The `kind` argument of `Sheet`."]
+#[doc = " A value of `Sheet.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SheetKind {

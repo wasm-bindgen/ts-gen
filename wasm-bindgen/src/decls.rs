@@ -226,7 +226,7 @@ impl<'a> Gen<'a> {
                     self.declare(&m.items, &inner, root);
                     // The library's own module is the root, and no `mod`.
                     let inner = self.rust_mod_at(&inner);
-                    if let Some((_, parent)) = inner.split_last() {
+                    if !inner.is_empty() {
                         if !root.at(&inner).is_empty() {
                             if let Some(deprecated) = self.deprecated(&m.meta) {
                                 root.at(&inner).deprecated = Some(deprecated);
@@ -239,12 +239,12 @@ impl<'a> Gen<'a> {
                             .unwrap_or_else(|| format!("Bindings of the `{}` module.", m.spec));
                         root.at(&inner).doc.get_or_insert(doc);
                         // `cloudflare:email` is the module `email` of a
-                        // module `cloudflare` the specifier's scheme names.
-                        if let (Some((scheme, _)), false) =
-                            (m.spec.split_once(':'), parent.is_empty())
+                        // module `cloudflare` the specifier's scheme names,
+                        // the first of the path however deep it is.
+                        if let (Some((scheme, _)), true) = (m.spec.split_once(':'), inner.len() > 1)
                         {
                             let doc = format!("Bindings of the `{scheme}:` modules.");
-                            root.at(parent).doc.get_or_insert(doc);
+                            root.at(&inner[..1]).doc.get_or_insert(doc);
                         }
                     }
                 }

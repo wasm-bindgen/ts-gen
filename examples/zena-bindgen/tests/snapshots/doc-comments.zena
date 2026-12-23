@@ -3,6 +3,16 @@
 
 import { Option, Some, None, none, some } from 'zena:core';
 
+export enum LogLevel {
+  Debug = 1,
+  Error = 2,
+}
+
+export enum StreamFormat {
+  Gzip = 1,
+  Deflate = 2,
+}
+
 export extension class Options on externref {
   /**
    * Which backend to use.
@@ -90,6 +100,19 @@ export extension class SearchInput on externref {
   new(text: String) : super(__SearchInput_new(text));
 }
 
+export extension class Log on externref {
+  level: LogLevel {
+    get {
+      return __Log_level((this as externref));
+    }
+  }
+  new(level: LogLevel) : super(__Log_new(level));
+}
+
+export extension class Stream on externref {
+  new(format: StreamFormat) : super(__Stream_new(format));
+}
+
 /**
  * The type of `filters` in `Options.retrieval`.
  */
@@ -174,6 +197,15 @@ declare function __SearchInput_text(p0: externref): String;
 
 @external("tw:js/global", "SearchInput#set:text(str)", "tw")
 declare function __SearchInput_text2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Log.new(LogLevel)", "tw")
+declare function __Log_new(p0: LogLevel): externref;
+
+@external("tw:js/global", "Log#get:level()", "tw")
+declare function __Log_level(p0: externref): LogLevel;
+
+@external("tw:js/global", "Stream.new(StreamFormat)", "tw, throws:err")
+declare function __Stream_new(p0: StreamFormat): externref;
 
 @external("tw:js/global", "OptionsRetrievalFilters.new()", "tw")
 declare function __OptionsRetrievalFilters_new(): externref;

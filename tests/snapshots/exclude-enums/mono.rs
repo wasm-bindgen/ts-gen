@@ -153,7 +153,7 @@ pub mod inner {
         _1 = 1u32,
         _2 = 2u32,
     }
-    #[doc = " The `g` argument of `Dial`."]
+    #[doc = " The `g` argument of `new Dial`."]
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -171,7 +171,7 @@ pub mod inner {
         _1 = 1u32,
         _2 = 2u32,
     }
-    #[doc = " The `grade` argument of `Graded`."]
+    #[doc = " A value of `Graded.grade`."]
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -217,7 +217,7 @@ pub mod inner {
             Self::F64(value)
         }
     }
-    #[doc = " The `value` argument of `Valued`."]
+    #[doc = " A value of `Valued.value`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum ValuedValue {
@@ -344,7 +344,7 @@ pub mod fine {
         _5 = 5u32,
         _10 = 10u32,
     }
-    #[doc = " The `grade` argument of `Graded`."]
+    #[doc = " A value of `Graded.grade`."]
     #[wasm_bindgen(private, js_namespace = "Fine")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -426,7 +426,7 @@ pub mod steep {
         _0 = 0u32,
         _7 = 7u32,
     }
-    #[doc = " The `level` argument of `Levelled`."]
+    #[doc = " A value of `Levelled.level`."]
     #[wasm_bindgen(private, js_namespace = "Steep")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -546,7 +546,7 @@ pub mod mixed {
         _1 = 1u32,
         _2 = 2u32,
     }
-    #[doc = " The `grade` argument of `Graded`."]
+    #[doc = " A value of `Graded.grade`."]
     #[wasm_bindgen(private, js_namespace = "Mixed")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -637,7 +637,7 @@ pub mod far {
         _0 = 0u32,
         _9 = 9u32,
     }
-    #[doc = " The `range` argument of `Ranged`."]
+    #[doc = " A value of `Ranged.range`."]
     #[wasm_bindgen(private, js_namespace = "Far")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -694,7 +694,7 @@ pub mod fi {
             _0 = 0u32,
             _3 = 3u32,
         }
-        #[doc = " The `grade` argument of `Graded`."]
+        #[doc = " A value of `Graded.grade`."]
         # [wasm_bindgen (private , js_namespace = ["Fi" , "ne"])]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         #[repr(u32)]
@@ -789,7 +789,7 @@ pub mod engine {
             inner
         }
     }
-    #[doc = " The `gear` argument of `Geared`."]
+    #[doc = " A value of `Geared.gear`."]
     #[wasm_bindgen(private, js_namespace = "Engine")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -830,7 +830,7 @@ pub mod runner {
             inner
         }
     }
-    #[doc = " The `pace` argument of `Paced`."]
+    #[doc = " A value of `Paced.pace`."]
     #[wasm_bindgen(private, js_namespace = "Runner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -965,7 +965,7 @@ pub enum GradeResult {
     _1 = 1u32,
     _2 = 2u32,
 }
-#[doc = " The `grade` argument of `Graded`."]
+#[doc = " A value of `Graded.grade`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -1027,7 +1027,7 @@ pub enum LevelResult {
     _0 = 0u32,
     _1 = 1u32,
 }
-#[doc = " The `level` argument of `Levelled`."]
+#[doc = " A value of `Levelled.level`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

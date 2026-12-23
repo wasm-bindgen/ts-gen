@@ -179,7 +179,7 @@ impl From<ImageOptions> for ImageOptionsBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " The type of the result of `Cursor.cost`."]
+    #[doc = " What `Cursor.cost` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorCostReturnTotal;
@@ -198,7 +198,7 @@ impl CursorCostReturnTotal {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " The type of the result of `Cursor.cost`."]
+    #[doc = " What `Cursor.cost` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorCostReturnPerItem;

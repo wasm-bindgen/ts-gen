@@ -588,7 +588,7 @@ pub type Same<T> = T;
 pub type ProviderOf<T> = Provider<Array<T>>;
 #[allow(dead_code)]
 pub type ViaProviderOf = Provider<Array<JsString>>;
-#[doc = " The `role` argument of `Message`."]
+#[doc = " A value of `Message.role`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageRole {

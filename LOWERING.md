@@ -2613,9 +2613,13 @@ an [anonymous interface](#anonymous-interface-synthesis) is ``The type
 of the `options` argument of `R2Bucket.get`.``, ``What
 `SqlStorageCursor.next` returns.``, or ``The type of `border` in
 `BasicImageTransformations.trim`.``; a union's enum is ``The `raw`
-argument of `EmailMessage`.`` or ``What `FormData.get` returns.``; an
-evaluated set of literals is ``The values of …``. Names are the JS
-names. An enum several uses share says the first.
+argument of `new EmailMessage`.``, ``A value of `Log.level`.`` or
+``What `FormData.get` returns.``; an evaluated set of literals is ``The
+values of …``. Whatever is a result says ``What `f` returns.``, and an
+argument of a constructor is one of `new Owner`, but a parameter of the
+object constructor made up for a dictionary is the field it fills, as
+no one wrote that constructor. Names are the JS names. An enum several
+uses share says the first.
 
 ## `@throws` JSDoc
 

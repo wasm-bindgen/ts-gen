@@ -104,14 +104,14 @@ namespace Inner {
 
   type Maybe<T> = T!;
 
-  /// The `code` argument of `Boxed`.
+  /// A value of `Boxed.code`.
   enum BoxedCode {
     @js("x") X;
     @js("y") Y;
     1;
   }
 
-  /// The `maybe` argument of `Boxed`.
+  /// A value of `Boxed.maybe`.
   enum BoxedMaybe {
     @js("x") X;
     @js("y") Y;
@@ -147,7 +147,7 @@ namespace Inner {
     2;
   }
 
-  /// The `code` argument of `Nested`.
+  /// A value of `Nested.code`.
   enum NestedCode {
     @js("r") R;
     @js("s") S;

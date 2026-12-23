@@ -189,7 +189,7 @@ module "intersection" {
 
   type ViaProviderOf = Provider<Arr<str>>;
 
-  /// The `role` argument of `Message`.
+  /// A value of `Message.role`.
   enum MessageRole {
     @js("user") User;
     @js("assistant") Assistant;

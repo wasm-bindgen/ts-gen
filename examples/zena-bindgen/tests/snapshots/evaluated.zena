@@ -646,7 +646,7 @@ export extension class IInline on externref {
 }
 
 /**
- * The type of the result of `early`.
+ * What `early` returns.
  */
 export extension class LateInline on externref {
   x: String {
@@ -691,7 +691,7 @@ export extension class BoxQ<T> on externref {
 }
 
 /**
- * The type of the result of `unbox`.
+ * What `unbox` returns.
  */
 export extension class BoxQ2 on externref {
   w: String {

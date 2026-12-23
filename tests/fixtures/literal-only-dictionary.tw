@@ -76,7 +76,7 @@ enum PlaceholderCertIssuerDN {
   @js("") Empty;
 }
 
-/// The `disposition` argument of `Attachment`.
+/// A value of `Attachment.disposition`.
 enum AttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
@@ -93,43 +93,43 @@ enum PartDisposition {
   @js("attachment") Attachment;
 }
 
-/// The `disposition` argument of `CappedAttachment`.
+/// A value of `CappedAttachment.disposition`.
 enum CappedAttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
 
-/// The `a` argument of `CappedAttachment`.
+/// A value of `CappedAttachment.a`.
 enum CappedAttachmentA {
   Str(str);
   F64(f64);
 }
 
-/// The `b` argument of `CappedAttachment`.
+/// A value of `CappedAttachment.b`.
 enum CappedAttachmentB {
   Str(str);
   F64(f64);
 }
 
-/// The `c` argument of `CappedAttachment`.
+/// A value of `CappedAttachment.c`.
 enum CappedAttachmentC {
   Str(str);
   F64(f64);
 }
 
-/// The `d` argument of `CappedAttachment`.
+/// A value of `CappedAttachment.d`.
 enum CappedAttachmentD {
   Str(str);
   F64(f64);
 }
 
-/// The `e` argument of `CappedAttachment`.
+/// A value of `CappedAttachment.e`.
 enum CappedAttachmentE {
   Str(str);
   F64(f64);
 }
 
-/// The `f` argument of `CappedAttachment`.
+/// A value of `CappedAttachment.f`.
 enum CappedAttachmentF {
   Str(str);
   F64(f64);

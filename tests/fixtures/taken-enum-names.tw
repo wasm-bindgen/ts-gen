@@ -115,7 +115,7 @@ module "writer" {
     Bool(bool);
   }
 
-  /// The `v` argument of `Keeper`.
+  /// The `v` argument of `new Keeper`.
   enum KeeperV {
     Foo(Foo);
     Bar(Bar);
@@ -155,14 +155,14 @@ enum ValueV {
   F64(f64);
 }
 
-/// The `grade` argument of `Held`.
+/// A value of `Held.grade`.
 enum HeldGrade {
   0;
   1;
   2;
 }
 
-/// The `either` argument of `Held`.
+/// A value of `Held.either`.
 enum HeldEither {
   Foo(Foo);
   Bar(Bar);
@@ -174,7 +174,7 @@ enum EitherResult {
   Bar(Bar);
 }
 
-/// The `level` argument of `Levels`.
+/// A value of `Levels.level`.
 enum LevelsLevel {
   0;
   1;

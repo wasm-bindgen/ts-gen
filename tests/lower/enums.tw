@@ -325,7 +325,7 @@ enum ZonesZone {
   @js("z") Z;
 }
 
-/// The `grade` argument of `Scale`.
+/// A value of `Scale.grade`.
 enum ScaleGrade {
   0;
   1;
@@ -371,7 +371,7 @@ enum SpannedResult {
   @fallback Other(Str);
 }
 
-/// The `tone` argument of `Mix`.
+/// A value of `Mix.tone`.
 enum MixTone {
   @js("soft") Soft;
   @js("loud") Loud;
@@ -407,14 +407,14 @@ enum TintedResult {
   @fallback Other(Str);
 }
 
-/// The `grade` argument of `Marks`.
+/// A value of `Marks.grade`.
 enum MarksGrade {
   0;
   5;
   10;
 }
 
-/// The `span` argument of `Marks`.
+/// A value of `Marks.span`.
 enum MarksSpan {
   @js("week") Week;
   @fallback Other(Str);
@@ -463,14 +463,14 @@ enum OpenStatusResult {
   @fallback Other(F64);
 }
 
-/// The `format` argument of `CompressionStream`.
+/// The `format` argument of `new CompressionStream`.
 enum CompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
   @js("deflate-raw") DeflateRaw;
 }
 
-/// The `format` argument of `DecompressionStream`.
+/// The `format` argument of `new DecompressionStream`.
 enum DecompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
@@ -538,20 +538,20 @@ enum ThemeKind {
   @js("dark") Dark;
 }
 
-/// The `hidden` argument of `Shape`.
+/// A value of `Shape.hidden`.
 enum ShapeHidden {
   Bool(bool);
   @js("until-found") UntilFound;
 }
 
-/// The `size` argument of `Shape`.
+/// A value of `Shape.size`.
 enum ShapeSize {
   F64(f64);
   @js("auto") Auto;
   ReadableStream(ReadableStream);
 }
 
-/// The `fill` argument of `Shape`.
+/// A value of `Shape.fill`.
 enum ShapeFill {
   @js("none") None;
   Buffer(buffer);

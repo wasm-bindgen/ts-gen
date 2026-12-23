@@ -44,7 +44,7 @@ namespace N {
     @js("w") W;
   }
 
-  /// The `level` argument of `Opts`.
+  /// A value of `Opts.level`.
   enum OptsLevel {
     @js("low") Low;
     @js("high") High;
@@ -95,7 +95,7 @@ namespace Fourth {
     2;
   }
 
-  /// The `t` argument of `Held`.
+  /// A value of `Held.t`.
   enum HeldT {
     0;
     1;
@@ -127,25 +127,25 @@ enum T {
   3;
 }
 
-/// The `ipv4` argument of `Hosts`.
+/// A value of `Hosts.ipv4`.
 enum HostsIpv4 {
   @js("on") On;
   @js("off") Off;
 }
 
-/// The `ipv6` argument of `Hosts`.
+/// A value of `Hosts.ipv6`.
 enum HostsIpv6 {
   @js("on") On;
   @js("off") Off;
 }
 
-/// The `v1` argument of `Hosts`.
+/// A value of `Hosts.v1`.
 enum HostsV1 {
   0;
   1;
 }
 
-/// The `v2` argument of `Hosts`.
+/// A value of `Hosts.v2`.
 enum HostsV2 {
   0;
   1;
@@ -181,7 +181,7 @@ enum OpenMode {
   @js("w") W;
 }
 
-/// The `level` argument of `Opts`.
+/// A value of `Opts.level`.
 enum OptsLevel {
   @js("low") Low;
   @js("high") High;

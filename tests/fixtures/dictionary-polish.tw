@@ -323,7 +323,7 @@ namespace Polish {
     @js(true) True;
   }
 
-  /// The `direction` argument of `Transition`.
+  /// A value of `Transition.direction`.
   enum TransitionDirection {
     @js("next") Next;
     @js("previous") Previous;

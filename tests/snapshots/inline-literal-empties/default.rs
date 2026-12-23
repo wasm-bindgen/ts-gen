@@ -112,7 +112,7 @@ impl O {
         inner
     }
 }
-#[doc = " The `c` argument of `O`."]
+#[doc = " A value of `O.c`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Oc {
@@ -120,7 +120,7 @@ pub enum Oc {
     Medium = "medium",
     High = "high",
 }
-#[doc = " The `d` argument of `O`."]
+#[doc = " A value of `O.d`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Od {

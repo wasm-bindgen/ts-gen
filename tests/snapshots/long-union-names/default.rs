@@ -355,7 +355,7 @@ impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrlWi
         )
     }
 }
-#[doc = " The `voice` argument of `Speech`."]
+#[doc = " A value of `Speech.voice`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpeechVoice {
@@ -380,7 +380,7 @@ pub enum SpeechVoice {
     Maple = "maple",
     Vale = "vale",
 }
-#[doc = " The `spoken` argument of `Speech`."]
+#[doc = " A value of `Speech.spoken`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpeechSpoken {
@@ -405,7 +405,7 @@ pub enum SpeechSpoken {
     German = "german",
     Greek = "greek",
 }
-#[doc = " The `accent` argument of `Speech`."]
+#[doc = " A value of `Speech.accent`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SpeechAccent {
@@ -859,7 +859,7 @@ impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio
         ))
     }
 }
-#[doc = " The `request` argument of `Codes`."]
+#[doc = " A value of `Codes.request`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodesRequest {
@@ -870,7 +870,7 @@ pub enum CodesRequest {
     InvalidImage = "invalid_image",
     InvalidImageFormat = "invalid_image_format",
 }
-#[doc = " The `upload` argument of `Codes`."]
+#[doc = " A value of `Codes.upload`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodesUpload {
@@ -881,7 +881,7 @@ pub enum CodesUpload {
     ImageTooLarge = "image_too_large",
     ImageTooSmall = "image_too_small",
 }
-#[doc = " The `phase` argument of `Connection`."]
+#[doc = " A value of `Connection.phase`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionPhase {
@@ -891,7 +891,7 @@ pub enum ConnectionPhase {
     Reconnecting = "reconnecting",
     Disconnected = "disconnected",
 }
-#[doc = " The `state` argument of `Connection`."]
+#[doc = " A value of `Connection.state`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionState {

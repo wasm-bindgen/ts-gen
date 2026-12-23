@@ -3998,7 +3998,7 @@ pub mod tail_stream {
     pub enum HibernatableWebSocketEventInfoCloseType {
         Close = "close",
     }
-    #[doc = " The `info` argument of `HibernatableWebSocketEventInfo`."]
+    #[doc = " A value of `HibernatableWebSocketEventInfo.info`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum HibernatableWebSocketEventInfoInfo {
@@ -4066,7 +4066,7 @@ pub mod tail_stream {
     pub enum FetchResponseInfoType {
         Fetch = "fetch",
     }
-    #[doc = " The `info` argument of `Onset`."]
+    #[doc = " A value of `Onset.info`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum OnsetInfo {
@@ -4244,7 +4244,7 @@ pub mod tail_stream {
     pub enum ExceptionType {
         Exception = "exception",
     }
-    #[doc = " The `level` argument of `Log`."]
+    #[doc = " A value of `Log.level`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum LogLevel {
@@ -4278,7 +4278,7 @@ pub mod tail_stream {
     pub enum ReturnType {
         Return = "return",
     }
-    #[doc = " The `value` argument of `Attribute`."]
+    #[doc = " A value of `Attribute.value`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum AttributeValue {
@@ -15687,7 +15687,7 @@ pub mod cloudflare {
             #[wasm_bindgen(method, getter)]
             pub fn to(this: &EmailMessage) -> String;
         }
-        #[doc = " The `raw` argument of `EmailMessage`."]
+        #[doc = " The `raw` argument of `new EmailMessage`."]
         #[wasm_bindgen(private)]
         #[derive(Clone, Debug)]
         pub enum EmailMessageRaw {
@@ -74862,7 +74862,7 @@ impl D1MetaTimings {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[doc = " The type of the result of `HelloWorldBinding.get`."]
+    #[doc = " What `HelloWorldBinding.get` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PromiseValueStringMsNumber;
@@ -77954,7 +77954,7 @@ impl ::core::convert::From<&EventTargetEventListenerOptions>
         Self::EventTargetEventListenerOptions(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `type` argument of `Blob`."]
+#[doc = " The `type` argument of `new Blob`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BlobType {
@@ -78018,7 +78018,7 @@ impl ::core::convert::From<&::js_sys::JsString> for BlobType {
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `bits` argument of `File`."]
+#[doc = " The `bits` argument of `new File`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FileBits {
@@ -78974,7 +78974,7 @@ impl ::core::convert::From<&Uint8Array> for DigestStreamKind {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `algorithm` argument of `DigestStream`."]
+#[doc = " The `algorithm` argument of `new DigestStream`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum DigestStreamAlgorithm {
@@ -79038,7 +79038,7 @@ impl ::core::convert::From<&BigInt> for DigestStreamBytesWritten {
         Self::BigInt(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `data` argument of `MessageEventInit`."]
+#[doc = " A value of `MessageEventInit.data`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageEventInitData {
@@ -79601,9 +79601,9 @@ pub enum ResponseInitEncodeBody {
     Automatic = "automatic",
     Manual = "manual",
 }
-#[doc = " Part of a union: the `input` argument of `Request`."]
+#[doc = " Part of a union: the `input` argument of `new Request`."]
 pub type IncomingRequestCfPropertiesOrRequestInitCfProperties = Object;
-#[doc = " Part of a union: the `input` argument of `Request`."]
+#[doc = " Part of a union: the `input` argument of `new Request`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum RequestOrStr {
@@ -79645,7 +79645,7 @@ impl ::core::convert::From<&::js_sys::JsString> for RequestOrStr {
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `input` argument of `Request`."]
+#[doc = " The `input` argument of `new Request`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum RequestInput {
@@ -80053,7 +80053,7 @@ impl ::core::convert::From<&Vec<String>> for R2BucketKeys {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `onlyIf` argument of `R2BucketOptions`."]
+#[doc = " A value of `R2BucketOptions.onlyIf`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum R2BucketOptionsOnlyIf {
@@ -80080,7 +80080,7 @@ impl ::core::convert::From<&R2Conditional> for R2BucketOptionsOnlyIf {
         Self::R2Conditional(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `onlyIf` argument of `R2BucketPutOptions`."]
+#[doc = " A value of `R2BucketPutOptions.onlyIf`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum R2BucketPutOptionsOnlyIf {
@@ -80834,7 +80834,7 @@ impl ::core::convert::From<&BigInt> for UnderlyingSourceExpectedLength {
 pub enum ReadableStreamGetReaderOptionsMode {
     Byob = "byob",
 }
-#[doc = " The `expectedLength` argument of `FixedLengthStream`."]
+#[doc = " The `expectedLength` argument of `new FixedLengthStream`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FixedLengthStreamExpectedLength {
@@ -80932,7 +80932,7 @@ impl ::core::convert::From<&Uint8Array> for CompressionStreamKind {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `format` argument of `CompressionStream`."]
+#[doc = " The `format` argument of `new CompressionStream`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompressionStreamFormat {
@@ -80967,7 +80967,7 @@ impl ::core::convert::From<&Uint8Array> for DecompressionStreamKind {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `format` argument of `DecompressionStream`."]
+#[doc = " The `format` argument of `new DecompressionStream`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DecompressionStreamFormat {
@@ -81002,11 +81002,11 @@ impl ::core::convert::From<&Uint8Array> for TextDecoderStreamKind {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `event` argument of `TraceItem`."]
+#[doc = " A value of `TraceItem.event`."]
 pub type TraceItemEvent = Object;
-#[doc = " The `getWebSocketEvent` argument of `TraceItemHibernatableWebSocketEventInfo`."]
+#[doc = " A value of `TraceItemHibernatableWebSocketEventInfo.getWebSocketEvent`."]
 pub type TraceItemHibernatableWebSocketEventInfoGetWebSocketEvent = Object;
-#[doc = " The `url` argument of `URL`."]
+#[doc = " The `url` argument of `new URL`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum UrlUrl {
@@ -81048,7 +81048,7 @@ impl ::core::convert::From<&Url> for UrlUrl {
         Self::Url(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `base` argument of `URL`."]
+#[doc = " The `base` argument of `new URL`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum UrlBase {
@@ -81117,7 +81117,7 @@ impl ::core::convert::From<&Blob> for UrlObject {
         Self::Blob(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `init` argument of `URLSearchParams`."]
+#[doc = " The `init` argument of `new URLSearchParams`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum UrlSearchParamsInit {
@@ -81170,7 +81170,7 @@ impl ::core::convert::From<&JsValue> for UrlSearchParamsInit {
         Self::JsValue(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `input` argument of `URLPattern`."]
+#[doc = " The `input` argument of `new URLPattern`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum UrlPatternInput {
@@ -81212,7 +81212,7 @@ impl ::core::convert::From<&UrlPatternInit> for UrlPatternInput {
         Self::UrlPatternInit(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `baseURL` argument of `URLPattern`."]
+#[doc = " The `baseURL` argument of `new URLPattern`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum UrlPatternBaseUrl {
@@ -81254,7 +81254,7 @@ impl ::core::convert::From<&UrlPatternOptions> for UrlPatternBaseUrl {
         Self::UrlPatternOptions(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `inputs` argument of `URLPatternResult`."]
+#[doc = " A value of `URLPatternResult.inputs`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum UrlPatternResultInputs {
@@ -81296,7 +81296,7 @@ impl ::core::convert::From<&UrlPatternInit> for UrlPatternResultInputs {
         Self::UrlPatternInit(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `protocols` argument of `WebSocket`."]
+#[doc = " The `protocols` argument of `new WebSocket`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum WebSocketProtocols {
@@ -81526,7 +81526,7 @@ impl ::core::convert::From<&WorkerLoaderWorkerCode> for WorkerLoaderGetCode {
         Self::WorkerLoaderWorkerCode(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `modules` argument of `WorkerLoaderWorkerCode`."]
+#[doc = " A value of `WorkerLoaderWorkerCode.modules`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum WorkerLoaderWorkerCodeModules {
@@ -81568,7 +81568,7 @@ impl ::core::convert::From<&WorkerLoaderModule> for WorkerLoaderWorkerCodeModule
         Self::WorkerLoaderModule(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `type` argument of `AiSearchConfig`."]
+#[doc = " A value of `AiSearchConfig.type`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiSearchConfigType {
@@ -81609,7 +81609,7 @@ impl ::core::convert::From<&Object> for AiSearchInstanceServiceChatCompletionsRe
         Self::Object(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `text` argument of `AiTextEmbeddingsInput`."]
+#[doc = " A value of `AiTextEmbeddingsInput.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiTextEmbeddingsInputText {
@@ -81651,7 +81651,7 @@ impl ::core::convert::From<&Vec<String>> for AiTextEmbeddingsInputText {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `role` argument of `RoleScopedChatInput`."]
+#[doc = " A value of `RoleScopedChatInput.role`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum RoleScopedChatInputRole {
@@ -81686,7 +81686,7 @@ impl ::core::convert::From<&::js_sys::JsString> for RoleScopedChatInputRole {
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `type` argument of `AiTextGenerationToolInput`."]
+#[doc = " A value of `AiTextGenerationToolInput.type`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiTextGenerationToolInputType {
@@ -81982,7 +81982,7 @@ pub enum ResponsesOutputTruncation {
     Auto = "auto",
     Disabled = "disabled",
 }
-#[doc = " The `content` argument of `EasyInputMessage`."]
+#[doc = " A value of `EasyInputMessage.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EasyInputMessageContent {
@@ -82024,7 +82024,7 @@ impl ::core::convert::From<&Vec<ResponseInputContent>> for EasyInputMessageConte
         Self::VecOfResponseInputContent(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `role` argument of `EasyInputMessage`."]
+#[doc = " A value of `EasyInputMessage.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EasyInputMessageRole {
@@ -82142,7 +82142,7 @@ pub enum ResponseContentReasoningTextType {
 pub enum ResponseCreatedEventType {
     ResponseCreated = "response.created",
 }
-#[doc = " Part of a union: the `output` argument of `ResponseCustomToolCallOutput`."]
+#[doc = " Part of a union: a value of `ResponseCustomToolCallOutput.output`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputTextOrResponseInputImage {
@@ -82169,7 +82169,7 @@ impl ::core::convert::From<&ResponseInputImage> for ResponseInputTextOrResponseI
         Self::ResponseInputImage(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `output` argument of `ResponseCustomToolCallOutput`."]
+#[doc = " A value of `ResponseCustomToolCallOutput.output`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseCustomToolCallOutputOutput {
@@ -82221,7 +82221,7 @@ impl ::core::convert::From<&Vec<ResponseInputTextOrResponseInputImage>>
 pub enum ResponseCustomToolCallOutputType {
     CustomToolCallOutput = "custom_tool_call_output",
 }
-#[doc = " The `code` argument of `ResponseError`."]
+#[doc = " A value of `ResponseError.code`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseErrorCode {
@@ -82300,7 +82300,7 @@ pub enum ResponseFunctionToolCallStatus {
     Completed = "completed",
     Incomplete = "incomplete",
 }
-#[doc = " The `output` argument of `ResponseFunctionToolCallOutputItem`."]
+#[doc = " A value of `ResponseFunctionToolCallOutputItem.output`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseFunctionToolCallOutputItemOutput {
@@ -82366,7 +82366,7 @@ pub enum ResponseFunctionToolCallOutputItemStatus {
 pub enum ResponseIncompleteEventType {
     ResponseIncomplete = "response.incomplete",
 }
-#[doc = " The `detail` argument of `ResponseInputImage`."]
+#[doc = " A value of `ResponseInputImage.detail`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseInputImageDetail {
@@ -82394,7 +82394,7 @@ pub enum ResponseInputImageContentDetail {
     High = "high",
     Auto = "auto",
 }
-#[doc = " The `output` argument of `ResponseInputItemFunctionCallOutput`."]
+#[doc = " A value of `ResponseInputItemFunctionCallOutput.output`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputItemFunctionCallOutputOutput {
@@ -82454,7 +82454,7 @@ pub enum ResponseInputItemFunctionCallOutputStatus {
     Completed = "completed",
     Incomplete = "incomplete",
 }
-#[doc = " The `role` argument of `ResponseInputItemMessage`."]
+#[doc = " A value of `ResponseInputItemMessage.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseInputItemMessageRole {
@@ -82476,7 +82476,7 @@ pub enum ResponseInputItemMessageStatus {
 pub enum ResponseInputItemMessageType {
     Message = "message",
 }
-#[doc = " The `role` argument of `ResponseInputMessageItem`."]
+#[doc = " A value of `ResponseInputMessageItem.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseInputMessageItemRole {
@@ -82522,7 +82522,7 @@ pub enum ResponseOutputItemAddedEventType {
 pub enum ResponseOutputItemDoneEventType {
     ResponseOutputItemDone = "response.output_item.done",
 }
-#[doc = " The `content` argument of `ResponseOutputMessage`."]
+#[doc = " A value of `ResponseOutputMessage.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseOutputMessageContent {
@@ -82549,7 +82549,7 @@ impl ::core::convert::From<&ResponseOutputRefusal> for ResponseOutputMessageCont
         Self::ResponseOutputRefusal(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `status` argument of `ResponseOutputMessage`."]
+#[doc = " A value of `ResponseOutputMessage.status`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseOutputMessageStatus {
@@ -82810,7 +82810,7 @@ pub enum AiCfBaaiBgeLargeEnV15InputPooling {
     Mean = "mean",
     Cls = "cls",
 }
-#[doc = " The `text` argument of `Ai_Cf_Baai_Bge_M3_Input_Embedding`."]
+#[doc = " A value of `Ai_Cf_Baai_Bge_M3_Input_Embedding.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfBaaiBgeM3InputEmbeddingText {
@@ -82852,7 +82852,7 @@ impl ::core::convert::From<&Vec<String>> for AiCfBaaiBgeM3InputEmbeddingText {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `text` argument of `Ai_Cf_Baai_Bge_M3_Input_Embedding_1`."]
+#[doc = " A value of `Ai_Cf_Baai_Bge_M3_Input_Embedding_1.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfBaaiBgeM3InputEmbedding1Text {
@@ -83098,7 +83098,7 @@ pub enum AiCfMetaLlama4Scout17b16eInstructJsonModeType {
 }
 #[doc = " A value of `Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages.tools`."]
 pub type AiCfMetaLlama4Scout17b16eInstructMessagesTools = Object;
-#[doc = " The `requests` argument of `Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch`."]
+#[doc = " A value of `Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch.requests`."]
 pub type AiCfMetaLlama4Scout17b16eInstructAsyncBatchRequests = Object;
 #[doc = " A value of `Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner.tools`."]
 pub type AiCfMetaLlama4Scout17b16eInstructMessagesInnerTools = Object;
@@ -83118,7 +83118,7 @@ pub enum AiCfQwenQwen330bA3bFp8JsonMode1Type {
     JsonObject = "json_object",
     JsonSchema = "json_schema",
 }
-#[doc = " The `requests` argument of `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch`."]
+#[doc = " A value of `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch.requests`."]
 pub type AiCfQwenQwen330bA3bFp8AsyncBatchRequests = Object;
 #[doc = " A value of `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_JSON_Mode_2.type`."]
 #[wasm_bindgen(private)]
@@ -83309,7 +83309,7 @@ impl ::core::convert::From<&Vec<String>> for AiCfQwenQwen3Embedding06bInputText 
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `audio` argument of `Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input`."]
+#[doc = " A value of `Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input.audio`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum AiCfPipecatAiSmartTurnV2InputAudioKind {
@@ -83400,7 +83400,7 @@ pub enum AiCfDeepgramAura1InputContainer {
     Wav = "wav",
     Ogg = "ogg",
 }
-#[doc = " The `text` argument of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input`."]
+#[doc = " A value of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfAi4BharatIndictrans2EnIndic1bInputText {
@@ -83442,7 +83442,7 @@ impl ::core::convert::From<&Vec<String>> for AiCfAi4BharatIndictrans2EnIndic1bIn
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `target_language` argument of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input`."]
+#[doc = " A value of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input.target_language`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiCfAi4BharatIndictrans2EnIndic1bInputTargetLanguage {
@@ -83497,7 +83497,7 @@ pub enum AiCfAisingaporeGemmaSeaLionV427bItJsonMode1Type {
     JsonObject = "json_object",
     JsonSchema = "json_schema",
 }
-#[doc = " The `requests` argument of `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch`."]
+#[doc = " A value of `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch.requests`."]
 pub type AiCfAisingaporeGemmaSeaLionV427bItAsyncBatchRequests = Object;
 #[doc = " A value of `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_JSON_Mode_2.type`."]
 #[wasm_bindgen(private)]
@@ -83527,7 +83527,7 @@ pub enum AiCfAisingaporeGemmaSeaLionV427bItChatCompletionResponseObject {
 pub enum AiCfAisingaporeGemmaSeaLionV427bItTextCompletionResponseObject {
     TextCompletion = "text_completion",
 }
-#[doc = " The `text` argument of `Ai_Cf_Pfnet_Plamo_Embedding_1B_Input`."]
+#[doc = " A value of `Ai_Cf_Pfnet_Plamo_Embedding_1B_Input.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfPfnetPlamoEmbedding1bInputText {
@@ -83935,7 +83935,7 @@ impl ::core::convert::From<&BigInt> for AiGatewayLogMetadata {
         Self::BigInt(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " Part of a union: the `cfAigMetadata` argument of `AIGatewayHeaders`."]
+#[doc = " Part of a union: a value of `AIGatewayHeaders.cf-aig-metadata`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum F64OrStrOrBoolOrBigInt {
@@ -83989,7 +83989,7 @@ impl ::core::convert::From<&BigInt> for F64OrStrOrBoolOrBigInt {
         Self::BigInt(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `cfAigMetadata` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-metadata`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigMetadata {
@@ -84031,7 +84031,7 @@ impl ::core::convert::From<&Object> for AiGatewayHeadersCfAigMetadata {
         Self::Record(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `cfAigCustomCost` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-custom-cost`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigCustomCost {
@@ -84105,7 +84105,7 @@ impl ::core::convert::From<&AiGatewayHeadersCfAigCustomCostTotalCost>
         )))
     }
 }
-#[doc = " The `cfAigCacheTtl` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-cache-ttl`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigCacheTtl {
@@ -84142,7 +84142,7 @@ impl ::core::convert::From<&::js_sys::JsString> for AiGatewayHeadersCfAigCacheTt
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `cfAigSkipCache` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-skip-cache`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigSkipCache {
@@ -84179,7 +84179,7 @@ impl ::core::convert::From<&::js_sys::JsString> for AiGatewayHeadersCfAigSkipCac
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `cfAigRequestTimeout` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-request-timeout`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigRequestTimeout {
@@ -84216,7 +84216,7 @@ impl ::core::convert::From<&::js_sys::JsString> for AiGatewayHeadersCfAigRequest
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `cfAigMaxAttempts` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-max-attempts`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigMaxAttempts {
@@ -84253,7 +84253,7 @@ impl ::core::convert::From<&::js_sys::JsString> for AiGatewayHeadersCfAigMaxAtte
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `cfAigRetryDelay` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-retry-delay`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigRetryDelay {
@@ -84290,7 +84290,7 @@ impl ::core::convert::From<&::js_sys::JsString> for AiGatewayHeadersCfAigRetryDe
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `cfAigCollectLog` argument of `AIGatewayHeaders`."]
+#[doc = " A value of `AIGatewayHeaders.cf-aig-collect-log`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayHeadersCfAigCollectLog {
@@ -84435,7 +84435,7 @@ impl ::core::convert::From<&Object> for AiGatewayHeadersValue {
         Self::Object(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `provider` argument of `AIGatewayUniversalRequest`."]
+#[doc = " A value of `AIGatewayUniversalRequest.provider`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiGatewayUniversalRequestProvider {
@@ -84546,7 +84546,7 @@ impl ::core::convert::From<&::js_sys::JsString> for AiGatewayProvider {
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `type` argument of `ComparisonFilter`."]
+#[doc = " A value of `ComparisonFilter.type`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComparisonFilterType {
@@ -84557,7 +84557,7 @@ pub enum ComparisonFilterType {
     Lt = "lt",
     Lte = "lte",
 }
-#[doc = " The `value` argument of `ComparisonFilter`."]
+#[doc = " A value of `ComparisonFilter.value`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ComparisonFilterValue {
@@ -84600,7 +84600,7 @@ impl ::core::convert::From<bool> for ComparisonFilterValue {
         Self::Bool(value)
     }
 }
-#[doc = " The `type` argument of `CompoundFilter`."]
+#[doc = " A value of `CompoundFilter.type`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompoundFilterType {
@@ -84827,7 +84827,7 @@ pub enum RequestInitCfPropertiesImageFlip {
 pub enum RequestInitCfPropertiesImageCompression {
     Fast = "fast",
 }
-#[doc = " The `tlsClientAuth` argument of `IncomingRequestCfProperties`."]
+#[doc = " A value of `IncomingRequestCfProperties.tlsClientAuth`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum IncomingRequestCfPropertiesTlsClientAuthKind {
@@ -84866,7 +84866,7 @@ impl ::core::convert::From<&IncomingRequestCfPropertiesTlsClientAuthPlaceholder>
         ))
     }
 }
-#[doc = " The `tlsClientAuth` argument of `IncomingRequestCfPropertiesCloudflareAccessOrApiShield`."]
+#[doc = " A value of `IncomingRequestCfPropertiesCloudflareAccessOrApiShield.tlsClientAuth`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth {
@@ -85166,7 +85166,7 @@ pub enum IncomingRequestCfPropertiesGeographicInformationCountry {
 pub enum IncomingRequestCfPropertiesGeographicInformationIsEuCountry {
     One = "1",
 }
-#[doc = " The `certVerified` argument of `IncomingRequestCfPropertiesTLSClientAuth`."]
+#[doc = " A value of `IncomingRequestCfPropertiesTLSClientAuth.certVerified`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IncomingRequestCfPropertiesTlsClientAuthCertVerified {
@@ -85177,7 +85177,7 @@ pub enum IncomingRequestCfPropertiesTlsClientAuthCertVerified {
     FailedCertificateHasExpired = "FAILED:certificate has expired",
     Failed = "FAILED",
 }
-#[doc = " The `certRevoked` argument of `IncomingRequestCfPropertiesTLSClientAuth`."]
+#[doc = " A value of `IncomingRequestCfPropertiesTLSClientAuth.certRevoked`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IncomingRequestCfPropertiesTlsClientAuthCertRevoked {
@@ -85340,7 +85340,7 @@ impl ::core::convert::From<&::js_sys::JsString> for D1DatabaseConstraintOrBookma
 pub type D1PreparedStatementOptionsColumnNames = bool;
 #[doc = " A value of `D1PreparedStatementRawOptions.columnNames`."]
 pub type D1PreparedStatementRawOptionsColumnNames = bool;
-#[doc = " The `content` argument of `EmailAttachment`."]
+#[doc = " A value of `EmailAttachment.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EmailAttachmentContent {
@@ -85400,7 +85400,7 @@ pub enum EmailAttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
-#[doc = " The `from` argument of `SendEmailBuilder`."]
+#[doc = " A value of `SendEmailBuilder.from`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum SendEmailBuilderFrom {
@@ -85442,7 +85442,7 @@ impl ::core::convert::From<&EmailAddress> for SendEmailBuilderFrom {
         Self::EmailAddress(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `to` argument of `SendEmailBuilder`."]
+#[doc = " A value of `SendEmailBuilder.to`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SendEmailBuilderTo {
@@ -85610,7 +85610,7 @@ impl ::core::convert::From<&Vec<String>> for SendEmailBuilderBcc {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `format` argument of `ImageInfoResponse`."]
+#[doc = " A value of `ImageInfoResponse.format`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ImageInfoResponseFormat {
@@ -85763,7 +85763,7 @@ impl ::core::convert::From<&::js_sys::JsString> for ImageDrawOptionsRepeat {
 pub enum ImageInputOptionsEncoding {
     Base64 = "base64",
 }
-#[doc = " The `format` argument of `ImageOutputOptions`."]
+#[doc = " A value of `ImageOutputOptions.format`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImageOutputOptionsFormat {
@@ -85873,7 +85873,7 @@ pub enum MediaTransformationOutputOptionsFormat {
     Png = "png",
     M4a = "m4a",
 }
-#[doc = " The `next` argument of `EventContext`."]
+#[doc = " A value of `EventContext.next`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EventContextNext {
@@ -85915,7 +85915,7 @@ impl ::core::convert::From<&::js_sys::JsString> for EventContextNext {
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `params` argument of `EventContext`."]
+#[doc = " A value of `EventContext.params`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EventContextParams {
@@ -85957,7 +85957,7 @@ impl ::core::convert::From<&Vec<String>> for EventContextParams {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `next` argument of `EventPluginContext`."]
+#[doc = " A value of `EventPluginContext.next`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EventPluginContextNext {
@@ -85999,7 +85999,7 @@ impl ::core::convert::From<&::js_sys::JsString> for EventPluginContextNext {
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `params` argument of `EventPluginContext`."]
+#[doc = " A value of `EventPluginContext.params`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EventPluginContextParams {
@@ -86041,7 +86041,7 @@ impl ::core::convert::From<&Vec<String>> for EventPluginContextParams {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `payload` argument of `PubSubMessage`."]
+#[doc = " A value of `PubSubMessage.payload`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum PubSubMessagePayload {
@@ -86367,7 +86367,7 @@ impl ::core::convert::From<&VectorizeMetadataRetrievalLevel>
         Self::VectorizeMetadataRetrievalLevel(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `values` argument of `VectorizeVector`."]
+#[doc = " A value of `VectorizeVector.values`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum VectorizeVectorValues {
@@ -86519,7 +86519,7 @@ impl ::core::convert::From<&Vec<f64>> for VectorizeQueryVector {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `status` argument of `InstanceStatus`."]
+#[doc = " A value of `InstanceStatus.status`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstanceStatusStatus {
@@ -86554,7 +86554,7 @@ pub enum AiCfBaaiBgeLargeEnV15OutputObjectPooling {
     Mean = "mean",
     Cls = "cls",
 }
-#[doc = " The `image` argument of `AiCfUnumUformGen2Qwen500mInputObject`."]
+#[doc = " A value of `AiCfUnumUformGen2Qwen500mInputObject.image`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfUnumUformGen2Qwen500mInputObjectImage {
@@ -86596,9 +86596,9 @@ impl ::core::convert::From<&::js_sys::JsString> for AiCfUnumUformGen2Qwen500mInp
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `requests` argument of `AiCfBaaiBgeM3InputObject`."]
+#[doc = " A value of `AiCfBaaiBgeM3InputObject.requests`."]
 pub type AiCfBaaiBgeM3InputObjectRequests = Object;
-#[doc = " The `role` argument of `AiSearchSearchRequestMessages`."]
+#[doc = " A value of `AiSearchSearchRequestMessages.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiSearchSearchRequestMessagesRole {
@@ -86608,7 +86608,7 @@ pub enum AiSearchSearchRequestMessagesRole {
     Assistant = "assistant",
     Tool = "tool",
 }
-#[doc = " The `role` argument of `AiSearchChatCompletionsRequestMessages`."]
+#[doc = " A value of `AiSearchChatCompletionsRequestMessages.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiSearchChatCompletionsRequestMessagesRole {
@@ -86618,7 +86618,7 @@ pub enum AiSearchChatCompletionsRequestMessagesRole {
     Assistant = "assistant",
     Tool = "tool",
 }
-#[doc = " The `type` argument of `AiTextGenerationToolLegacyInputParameters`."]
+#[doc = " A value of `AiTextGenerationToolLegacyInputParameters.type`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiTextGenerationToolLegacyInputParametersType {
@@ -86654,7 +86654,7 @@ impl ::core::convert::From<&::js_sys::JsString> for AiTextGenerationToolLegacyIn
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `type` argument of `AiTextGenerationToolInputFunctionParameters`."]
+#[doc = " A value of `AiTextGenerationToolInputFunctionParameters.type`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiTextGenerationToolInputFunctionParametersType {
@@ -86692,7 +86692,7 @@ impl ::core::convert::From<&::js_sys::JsString>
         Self::String(::std::string::String::from(value))
     }
 }
-#[doc = " The `text` argument of `AiCfBaaiBgeBaseEnV15InputRequests`."]
+#[doc = " A value of `AiCfBaaiBgeBaseEnV15InputRequests.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfBaaiBgeBaseEnV15InputRequestsText {
@@ -86741,7 +86741,7 @@ pub enum AiCfBaaiBgeBaseEnV15InputRequestsPooling {
     Mean = "mean",
     Cls = "cls",
 }
-#[doc = " The `text` argument of `AiCfBaaiBgeSmallEnV15InputRequests`."]
+#[doc = " A value of `AiCfBaaiBgeSmallEnV15InputRequests.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfBaaiBgeSmallEnV15InputRequestsText {
@@ -86790,7 +86790,7 @@ pub enum AiCfBaaiBgeSmallEnV15InputRequestsPooling {
     Mean = "mean",
     Cls = "cls",
 }
-#[doc = " The `text` argument of `AiCfBaaiBgeLargeEnV15InputRequests`."]
+#[doc = " A value of `AiCfBaaiBgeLargeEnV15InputRequests.text`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AiCfBaaiBgeLargeEnV15InputRequestsText {
@@ -86916,7 +86916,7 @@ impl ::core::convert::From<&AiCfMetaLlama3211bVisionInstructMessagesMessagesCont
         ))
     }
 }
-#[doc = " The `role` argument of `AiCfMetaLlamaGuard38bInputMessages`."]
+#[doc = " A value of `AiCfMetaLlamaGuard38bInputMessages.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiCfMetaLlamaGuard38bInputMessagesRole {
@@ -87631,7 +87631,7 @@ impl ::core::convert::From<&::js_sys::JsString> for PartialAiGatewayHeadersCfAig
 pub enum AutoRagSearchResponseDataContentType {
     Text = "text",
 }
-#[doc = " The `attributes` argument of `AutoRagSearchResponseData`."]
+#[doc = " A value of `AutoRagSearchResponseData.attributes`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AutoRagSearchResponseDataAttributes {
@@ -87700,7 +87700,7 @@ impl ::core::convert::From<&RequestInitCfPropertiesImageTrimBorder>
         Self::RequestInitCfPropertiesImageTrimBorder(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `mode` argument of `ImageTransformGravity`."]
+#[doc = " A value of `ImageTransformGravity.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImageTransformGravityMode {

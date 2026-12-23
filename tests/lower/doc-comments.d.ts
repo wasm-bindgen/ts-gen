@@ -29,3 +29,14 @@ declare class Search {
   run(options: Options): void;
   query(input: { /** The text searched for. */ text: string }): void;
 }
+
+// A field's union is a value of the field, though the object constructor
+// made up for `Log` takes it first.
+interface Log {
+  readonly level: "debug" | "error";
+}
+
+// A written constructor's union is an argument of `new Stream`.
+declare class Stream {
+  constructor(format: "gzip" | "deflate");
+}

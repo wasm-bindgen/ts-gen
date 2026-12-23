@@ -171,7 +171,7 @@ extern "C" {
     #[wasm_bindgen(js_name = "fetchMaybe")]
     pub fn fetch_maybe_promise() -> Promise;
 }
-#[doc = " The `content` argument of `Erased`."]
+#[doc = " A value of `Erased.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ErasedContent {
@@ -224,14 +224,14 @@ impl ::core::convert::From<&Uint8Array> for ErasedContent {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `tags` argument of `Erased`."]
+#[doc = " A value of `Erased.tags`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErasedTags {
     _32 = 32,
     Foo = "foo",
 }
-#[doc = " The `variant` argument of `NoErasure`."]
+#[doc = " A value of `NoErasure.variant`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoErasureVariant {

@@ -63,7 +63,7 @@ enum DigitsOptionsRoundingMode {
   @js("floor") Floor;
 }
 
-/// The `digits` argument of `RequiredDigits`.
+/// A value of `RequiredDigits.digits`.
 enum RequiredDigitsDigits {
   @js("auto") Auto;
   0;
@@ -71,7 +71,7 @@ enum RequiredDigitsDigits {
   2;
 }
 
-/// The `mode` argument of `Toggle`.
+/// A value of `Toggle.mode`.
 enum ToggleMode {
   @js(true) True;
   @js("x") X;

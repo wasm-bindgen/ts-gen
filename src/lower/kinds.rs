@@ -811,6 +811,22 @@ impl<'a> Pass<'a> {
             site
         };
         let own = says(Site::new(owner, name)).wrote(of, wrote);
+        // A constructor's parameter is an argument of `new Owner`, but one
+        // that fills a field of the object it makes is the field's value:
+        // an object constructor is the generator's, and no one wrote it.
+        let constructor = matches!(m.kind, abi::MemberKind::New(_));
+        let fills = m.meta.attrs.js.iter().find_map(|e| match e {
+            abi::JsEntry::Object(abi::Expr::Fill { fields, .. }) => Some(fields),
+            _ => None,
+        });
+        let filled = |param: &str| {
+            fills?.iter().find_map(|(field, value)| match value {
+                abi::Expr::Ref { path, call: None } if path.len() == 1 && path[0] == param => {
+                    Some(field.as_str())
+                }
+                _ => None,
+            })
+        };
         let mut out = m.clone();
         out.tparams = self.tparams(&m.tparams, &own, &inner);
         for p in &mut out.params {
@@ -820,7 +836,16 @@ impl<'a> Pass<'a> {
                 false => {
                     let method = matches!(m.kind, abi::MemberKind::Method(_));
                     let member = owner.filter(|_| method).map(|_| name);
-                    let site = says(Site::param(owner.or(Some(name)), member, &p.name));
+                    let mut site = says(Site::param(owner.or(Some(name)), member, &p.name));
+                    if let (true, Some(of)) = (constructor, site.said.owner.as_mut()) {
+                        match filled(&p.name) {
+                            Some(field) => {
+                                site.said.anchor = field.to_string();
+                                site.said.param = false;
+                            }
+                            None => *of = format!("new {of}"),
+                        }
+                    }
                     let at = of.into_iter().chain([wrote, &p.name]);
                     Site {
                         at: at.collect::<Vec<_>>().join("."),

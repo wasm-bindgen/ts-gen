@@ -175,10 +175,15 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
         // under the scope its blocks share.
         let listing = super::binding_scope(gctx, anchor);
         let scope = synth.place.scope;
-        let doc = synth.said.as_ref().map(|said| match &synth.kind {
-            SynthKind::Enum(_) => format!("The values of {said}."),
-            SynthKind::Dict { .. } => format!("The type of {said}."),
-        });
+        // A result is `What `f` returns.`, as a union's enum of one says.
+        let doc = synth
+            .said
+            .as_ref()
+            .map(|said| match (&synth.kind, said.strip_prefix("what ")) {
+                (_, Some(rest)) => format!("What {rest}."),
+                (SynthKind::Enum(_), None) => format!("The values of {said}."),
+                (SynthKind::Dict { .. }, None) => format!("The type of {said}."),
+            });
         let kind = match synth.kind {
             SynthKind::Enum(literals) => {
                 TypeKind::StringEnum(string_enum(&synth.name, &literals, EnumSource::Evaluated))
@@ -390,7 +395,8 @@ struct Eval<'g> {
     /// of its inline types, as its own rewrite names them.
     owner: Option<String>,
     /// Where the type being read is written, in its JS names, as prose:
-    /// `` `Owner.prop` ``, `` the `p` argument of `Owner.method` ``. A
+    /// `` `Owner.prop` ``, `` the `p` argument of `Owner.method` ``,
+    /// `` what `f` returns ``. A
     /// declaration made up of it says so in its doc.
     said: Option<String>,
     /// The types as written that index by a key parameter
@@ -466,7 +472,7 @@ impl<'g> Eval<'g> {
                 let name = to_pascal_case(&f.js_name);
                 let js = f.js_name.clone();
                 let scope = f.body_scope;
-                let result = format!("the result of `{js}`");
+                let result = format!("what `{js}` returns");
                 self.rewrite_type_params(&mut f.type_params, scope, &name, place);
                 self.rewrite_params(&mut f.params, scope, &name, &js, place);
                 self.note_keyed(&f.return_type, scope, usize::MAX);
@@ -588,7 +594,7 @@ impl<'g> Eval<'g> {
                     self.rewrite_params(&mut m.params, scope, &name, &of, place);
                     self.note_keyed(&m.return_type, scope, usize::MAX);
                     let hint = format!("{name}Return");
-                    let said = format!("the result of `{of}`");
+                    let said = format!("what `{of}` returns");
                     self.saying(said, |e| {
                         e.rewrite_type(&mut m.return_type, scope, &hint, place)
                     });
@@ -601,7 +607,7 @@ impl<'g> Eval<'g> {
                     self.rewrite_params(&mut m.params, scope, &name, &of, place);
                     self.note_keyed(&m.return_type, scope, usize::MAX);
                     let hint = format!("{name}Return");
-                    let said = format!("the result of `{of}`");
+                    let said = format!("what `{of}` returns");
                     self.saying(said, |e| {
                         e.rewrite_type(&mut m.return_type, scope, &hint, place)
                     });

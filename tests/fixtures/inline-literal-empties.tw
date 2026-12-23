@@ -18,14 +18,14 @@ interface O {
   set d(value: OD!);
 }
 
-/// The `c` argument of `O`.
+/// A value of `O.c`.
 enum OC {
   @js("low") Low;
   @js("medium") Medium;
   @js("high") High;
 }
 
-/// The `d` argument of `O`.
+/// A value of `O.d`.
 enum OD {
   @js("low") Low;
   @js("medium") Medium;

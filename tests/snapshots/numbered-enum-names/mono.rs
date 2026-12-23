@@ -108,7 +108,7 @@ pub mod n {
         R = "r",
         W = "w",
     }
-    #[doc = " The `level` argument of `Opts`."]
+    #[doc = " A value of `Opts.level`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OptsLevel {
@@ -198,7 +198,7 @@ pub mod fourth {
         _1 = 1u32,
         _2 = 2u32,
     }
-    #[doc = " The `t` argument of `Held`."]
+    #[doc = " A value of `Held.t`."]
     #[wasm_bindgen(private, js_namespace = "Fourth")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -241,21 +241,21 @@ pub enum T {
     _2 = 2u32,
     _3 = 3u32,
 }
-#[doc = " The `ipv4` argument of `Hosts`."]
+#[doc = " A value of `Hosts.ipv4`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostsIpv4 {
     On = "on",
     Off = "off",
 }
-#[doc = " The `ipv6` argument of `Hosts`."]
+#[doc = " A value of `Hosts.ipv6`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostsIpv6 {
     On = "on",
     Off = "off",
 }
-#[doc = " The `v1` argument of `Hosts`."]
+#[doc = " A value of `Hosts.v1`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -263,7 +263,7 @@ pub enum HostsV1 {
     _0 = 0u32,
     _1 = 1u32,
 }
-#[doc = " The `v2` argument of `Hosts`."]
+#[doc = " A value of `Hosts.v2`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -306,7 +306,7 @@ pub enum OpenMode {
     R = "r",
     W = "w",
 }
-#[doc = " The `level` argument of `Opts`."]
+#[doc = " A value of `Opts.level`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptsLevel {

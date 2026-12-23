@@ -1541,7 +1541,7 @@ pub enum PlaceholderCertVerified {
 pub enum PlaceholderCertIssuerDn {
     Empty = "",
 }
-#[doc = " The `disposition` argument of `Attachment`."]
+#[doc = " A value of `Attachment.disposition`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttachmentDisposition {
@@ -1561,14 +1561,14 @@ pub enum PartDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
-#[doc = " The `disposition` argument of `CappedAttachment`."]
+#[doc = " A value of `CappedAttachment.disposition`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CappedAttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
-#[doc = " The `a` argument of `CappedAttachment`."]
+#[doc = " A value of `CappedAttachment.a`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentA {
@@ -1605,7 +1605,7 @@ impl ::core::convert::From<f64> for CappedAttachmentA {
         Self::F64(value)
     }
 }
-#[doc = " The `b` argument of `CappedAttachment`."]
+#[doc = " A value of `CappedAttachment.b`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentB {
@@ -1642,7 +1642,7 @@ impl ::core::convert::From<f64> for CappedAttachmentB {
         Self::F64(value)
     }
 }
-#[doc = " The `c` argument of `CappedAttachment`."]
+#[doc = " A value of `CappedAttachment.c`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentC {
@@ -1679,7 +1679,7 @@ impl ::core::convert::From<f64> for CappedAttachmentC {
         Self::F64(value)
     }
 }
-#[doc = " The `d` argument of `CappedAttachment`."]
+#[doc = " A value of `CappedAttachment.d`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentD {
@@ -1716,7 +1716,7 @@ impl ::core::convert::From<f64> for CappedAttachmentD {
         Self::F64(value)
     }
 }
-#[doc = " The `e` argument of `CappedAttachment`."]
+#[doc = " A value of `CappedAttachment.e`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentE {
@@ -1753,7 +1753,7 @@ impl ::core::convert::From<f64> for CappedAttachmentE {
         Self::F64(value)
     }
 }
-#[doc = " The `f` argument of `CappedAttachment`."]
+#[doc = " A value of `CappedAttachment.f`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CappedAttachmentF {

@@ -792,7 +792,7 @@ impl ::core::convert::From<&Vec<f64>> for TargetBuffer {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `values` argument of `Weights`."]
+#[doc = " A value of `Weights.values`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum WeightsValues {

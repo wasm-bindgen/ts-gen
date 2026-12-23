@@ -106,7 +106,7 @@ enum MessagePart {
   WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
 }
 
-/// The `voice` argument of `Speech`.
+/// A value of `Speech.voice`.
 enum SpeechVoice {
   @js("alloy") Alloy;
   @js("ash") Ash;
@@ -130,7 +130,7 @@ enum SpeechVoice {
   @js("vale") Vale;
 }
 
-/// The `spoken` argument of `Speech`.
+/// A value of `Speech.spoken`.
 enum SpeechSpoken {
   @js("afrikaans") Afrikaans;
   @js("arabic") Arabic;
@@ -154,7 +154,7 @@ enum SpeechSpoken {
   @js("greek") Greek;
 }
 
-/// The `accent` argument of `Speech`.
+/// A value of `Speech.accent`.
 enum SpeechAccent {
   @js("received") Received;
   @js("estuary") Estuary;
@@ -259,7 +259,7 @@ enum SendContent {
   WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
 }
 
-/// The `request` argument of `Codes`.
+/// A value of `Codes.request`.
 enum CodesRequest {
   @js("server_error") ServerError;
   @js("rate_limit_exceeded") RateLimitExceeded;
@@ -269,7 +269,7 @@ enum CodesRequest {
   @js("invalid_image_format") InvalidImageFormat;
 }
 
-/// The `upload` argument of `Codes`.
+/// A value of `Codes.upload`.
 enum CodesUpload {
   @js("server_error") ServerError;
   @js("rate_limit_exceeded") RateLimitExceeded;
@@ -279,7 +279,7 @@ enum CodesUpload {
   @js("image_too_small") ImageTooSmall;
 }
 
-/// The `phase` argument of `Connection`.
+/// A value of `Connection.phase`.
 enum ConnectionPhase {
   @js("connecting") Connecting;
   @js("negotiating") Negotiating;
@@ -288,7 +288,7 @@ enum ConnectionPhase {
   @js("disconnected") Disconnected;
 }
 
-/// The `state` argument of `Connection`.
+/// A value of `Connection.state`.
 enum ConnectionState {
   @js("connecting") Connecting;
   @js("negotiating") Negotiating;

@@ -289,7 +289,7 @@ module "literal-overloads" {
     @js("all") All;
   }
 
-  /// The `kind` argument of `LoneClass`.
+  /// The `kind` argument of `new LoneClass`.
   enum LoneClassKind {
     @js("only") Only;
   }
@@ -357,7 +357,7 @@ module "literal-overloads" {
     @js("c") C;
   }
 
-  /// The `kind` argument of `Boxed`.
+  /// The `kind` argument of `new Boxed`.
   enum BoxedKind {
     @js("a") A;
     @js("b") B;
@@ -369,7 +369,7 @@ module "literal-overloads" {
     @js("b") B;
   }
 
-  /// The `kind` argument of `Opener`.
+  /// The `kind` argument of `new Opener`.
   enum OpenerKind {
     @js("a") A;
     @js("b") B;

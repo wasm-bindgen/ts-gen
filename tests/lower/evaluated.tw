@@ -158,7 +158,7 @@ interface IInline {
   set x(value: str);
 }
 
-/// The type of the result of `early`.
+/// What `early` returns.
 interface LateInline {
   @js(object = { x = x })
   new(x: str);
@@ -182,7 +182,7 @@ interface BoxQ<T> {
   set w(value: T);
 }
 
-/// The type of the result of `unbox`.
+/// What `unbox` returns.
 interface BoxQ2 {
   @js(object = { w = w })
   new(w: str);

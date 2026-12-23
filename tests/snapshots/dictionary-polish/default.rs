@@ -1589,7 +1589,7 @@ pub mod polish {
     }
     #[doc = " A value of `Outcome.done`."]
     pub type OutcomeDone = bool;
-    #[doc = " The `direction` argument of `Transition`."]
+    #[doc = " A value of `Transition.direction`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TransitionDirection {

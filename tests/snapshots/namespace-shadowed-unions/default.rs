@@ -397,7 +397,7 @@ pub mod again {
             Self::Bar(::core::clone::Clone::clone(value))
         }
     }
-    #[doc = " The `kept` argument of `Holder`."]
+    #[doc = " A value of `Holder.kept`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum HolderKept {

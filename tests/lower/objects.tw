@@ -243,7 +243,7 @@ enum StreamingStream {
   @js(true) True;
 }
 
-/// The `xCustomCost` argument of `Headers2`.
+/// A value of `Headers2.x-custom-cost`.
 enum Headers2XCustomCost {
   Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
   Headers2XCustomCostTotal(Headers2XCustomCostTotal);

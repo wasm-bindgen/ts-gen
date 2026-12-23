@@ -103,7 +103,7 @@ namespace Again {
     Bar(Bar);
   }
 
-  /// The `kept` argument of `Holder`.
+  /// A value of `Holder.kept`.
   enum HolderKept {
     Baz(Kept.Baz);
     Bar(Bar);

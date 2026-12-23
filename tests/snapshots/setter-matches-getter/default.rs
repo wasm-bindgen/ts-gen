@@ -204,7 +204,7 @@ pub enum DigitsOptionsRoundingMode {
     Ceil = "ceil",
     Floor = "floor",
 }
-#[doc = " The `digits` argument of `RequiredDigits`."]
+#[doc = " A value of `RequiredDigits.digits`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RequiredDigitsDigits {
@@ -213,7 +213,7 @@ pub enum RequiredDigitsDigits {
     _1 = 1,
     _2 = 2,
 }
-#[doc = " The `mode` argument of `Toggle`."]
+#[doc = " A value of `Toggle.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToggleMode {

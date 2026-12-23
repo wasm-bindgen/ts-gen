@@ -86,7 +86,7 @@ enum FailKind {
   @js("fail") Fail;
 }
 
-/// The `kind` argument of `Pending`.
+/// A value of `Pending.kind`.
 enum PendingKind {
   @js("queued") Queued;
   @js("running") Running;

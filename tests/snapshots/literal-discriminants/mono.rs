@@ -151,7 +151,7 @@ pub enum KeepAlive {
     _1 = 1u32,
     _2 = 2u32,
 }
-#[doc = " The `scale` argument of `Scaled`."]
+#[doc = " A value of `Scaled.scale`."]
 pub type ScaledScale = f64;
 #[doc = " What `level` returns."]
 #[wasm_bindgen(private)]
@@ -171,7 +171,7 @@ pub enum DirectionResult {
     _0 = 0i32,
     _1 = 1i32,
 }
-#[doc = " The `value` argument of `Feedback`."]
+#[doc = " A value of `Feedback.value`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]

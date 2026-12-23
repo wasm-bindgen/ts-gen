@@ -442,39 +442,39 @@ enum ReaderMode {
   @js("byob") Byob;
 }
 
-/// The `from` argument of `Email`.
+/// A value of `Email.from`.
 enum EmailFrom {
   Str(str);
   Address(Address);
 }
 
-/// The `to` argument of `Email`.
+/// A value of `Email.to`.
 enum EmailTo {
   Str(str);
   StrArray(arr<str>);
 }
 
-/// The `cost` argument of `Cost`.
+/// A value of `Cost.cost`.
 enum CostCost {
   CostCostPer(CostCostPer);
   CostCostTotal(CostCostTotal);
   Str(str);
 }
 
-/// The `role` argument of `AgentMemoryMessage`.
+/// A value of `AgentMemoryMessage.role`.
 enum AgentMemoryMessageRole {
   @js("system") System;
   @js("user") User;
   @js("assistant") Assistant;
 }
 
-/// The `by` argument of `Scale`.
+/// A value of `Scale.by`.
 enum ScaleBy {
   -1;
   2;
 }
 
-/// The `digit` argument of `Digit`.
+/// A value of `Digit.digit`.
 enum DigitDigit {
   @js("d0") D0;
   @js("d1") D1;
@@ -488,45 +488,45 @@ enum DigitDigit {
   @js("d9") D9;
 }
 
-/// The `side` argument of `Corner`.
+/// A value of `Corner.side`.
 enum CornerSide {
   @js("left") Left;
   @js("right") Right;
 }
 
-/// The `edge` argument of `Corner`.
+/// A value of `Corner.edge`.
 enum CornerEdge {
   @js("top") Top;
   @js("bottom") Bottom;
 }
 
-/// The `sep` argument of `Sep`.
+/// A value of `Sep.sep`.
 enum SepSep {
   @js("a-b") AB;
   @js("a b") AB2;
 }
 
-/// The `disposition` argument of `Disposition`.
+/// A value of `Disposition.disposition`.
 enum DispositionDisposition {
   @js("inline") Inline;
   @fallback Other(Str);
 }
 
-/// The `to` argument of `Either`.
+/// A value of `Either.to`.
 enum EitherTo {
   Address(Address);
   Email(Email);
   @js("all") All;
 }
 
-/// The `mode` argument of `Mixed`.
+/// A value of `Mixed.mode`.
 enum MixedMode {
   @js(true) True;
   @js("x") X;
   @js("y") Y;
 }
 
-/// The `size` argument of `Sized`.
+/// A value of `Sized.size`.
 enum SizedSize {
   Size(Size);
   F64(f64);
@@ -538,7 +538,7 @@ enum DiscKind {
   @js("b") B;
 }
 
-/// The `content` argument of `Attachment`.
+/// A value of `Attachment.content`.
 enum AttachmentContent {
   Str(str);
   ArrayBuffer(ArrayBuffer);
@@ -569,7 +569,7 @@ enum PartData {
   ArrayBuffer(ArrayBuffer);
 }
 
-/// The `level` argument of `Shape`.
+/// A value of `Shape.level`.
 enum ShapeLevel {
   @js("low") Low;
   @js("high") High;

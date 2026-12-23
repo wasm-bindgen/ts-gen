@@ -239,7 +239,7 @@ enum TaggedÜnï {
   @js("é") É;
 }
 
-/// The `grade` argument of `Graded`.
+/// A value of `Graded.grade`.
 enum GradedGrade {
   @js("pass") Pass;
   @js("fail") Fail;

@@ -1549,7 +1549,7 @@ namespace Temporal {
     @js("reject") Reject;
   }
 
-  /// The `direction` argument of `TransitionOptions`.
+  /// A value of `TransitionOptions.direction`.
   enum TransitionOptionsDirection {
     @js("next") Next;
     @js("previous") Previous;

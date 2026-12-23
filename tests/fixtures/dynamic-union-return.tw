@@ -33,19 +33,19 @@ interface Lookup {
 /// As does an awaited one.
 fetchMaybe(): future<FetchMaybeResult?>;
 
-/// The `content` argument of `Erased`.
+/// A value of `Erased.content`.
 enum ErasedContent {
   Str(str);
   Buffer(buffer);
 }
 
-/// The `tags` argument of `Erased`.
+/// A value of `Erased.tags`.
 enum ErasedTags {
   32;
   @js("foo") Foo;
 }
 
-/// The `variant` argument of `NoErasure`.
+/// A value of `NoErasure.variant`.
 enum NoErasureVariant {
   @js("a") A;
   @js("b") B;

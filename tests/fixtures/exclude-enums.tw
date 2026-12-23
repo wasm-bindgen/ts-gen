@@ -47,7 +47,7 @@ namespace Inner {
     2;
   }
 
-  /// The `g` argument of `Dial`.
+  /// The `g` argument of `new Dial`.
   enum DialG {
     0;
     1;
@@ -61,7 +61,7 @@ namespace Inner {
     2;
   }
 
-  /// The `grade` argument of `Graded`.
+  /// A value of `Graded.grade`.
   enum GradedGrade {
     0;
     1;
@@ -74,7 +74,7 @@ namespace Inner {
     F64(f64);
   }
 
-  /// The `value` argument of `Valued`.
+  /// A value of `Valued.value`.
   enum ValuedValue {
     Str(str);
     F64(f64);
@@ -125,7 +125,7 @@ namespace Fine {
     10;
   }
 
-  /// The `grade` argument of `Graded`.
+  /// A value of `Graded.grade`.
   enum GradedGrade {
     0;
     5;
@@ -170,7 +170,7 @@ namespace Steep {
     7;
   }
 
-  /// The `level` argument of `Levelled`.
+  /// A value of `Levelled.level`.
   enum LevelledLevel {
     0;
     7;
@@ -242,7 +242,7 @@ namespace Mixed {
     2;
   }
 
-  /// The `grade` argument of `Graded`.
+  /// A value of `Graded.grade`.
   enum GradedGrade {
     0;
     1;
@@ -300,7 +300,7 @@ namespace Far {
     9;
   }
 
-  /// The `range` argument of `Ranged`.
+  /// A value of `Ranged.range`.
   enum RangedRange {
     0;
     9;
@@ -332,7 +332,7 @@ namespace Fi {
       3;
     }
 
-    /// The `grade` argument of `Graded`.
+    /// A value of `Graded.grade`.
     enum GradedGrade {
       0;
       3;
@@ -380,7 +380,7 @@ namespace Engine {
     set gear(value: GearedGear);
   }
 
-  /// The `gear` argument of `Geared`.
+  /// A value of `Geared.gear`.
   enum GearedGear {
     0;
     1;
@@ -402,7 +402,7 @@ namespace Runner {
     set pace(value: PacedPace);
   }
 
-  /// The `pace` argument of `Paced`.
+  /// A value of `Paced.pace`.
   enum PacedPace {
     0;
     2;
@@ -467,7 +467,7 @@ enum GradeResult {
   2;
 }
 
-/// The `grade` argument of `Graded`.
+/// A value of `Graded.grade`.
 enum GradedGrade {
   0;
   1;
@@ -492,7 +492,7 @@ enum LevelResult {
   1;
 }
 
-/// The `level` argument of `Levelled`.
+/// A value of `Levelled.level`.
 enum LevelledLevel {
   0;
   1;

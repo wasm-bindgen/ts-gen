@@ -1584,7 +1584,7 @@ impl ::core::convert::From<f64> for CurrentResult {
         Self::F64(value)
     }
 }
-#[doc = " The `key` argument of `Store`."]
+#[doc = " The `key` argument of `new Store`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum StoreKeyKind {
@@ -1686,7 +1686,7 @@ impl ::core::convert::From<f64> for StoreValue {
         Self::F64(value)
     }
 }
-#[doc = " The `level` argument of `Settings`."]
+#[doc = " A value of `Settings.level`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SettingsLevel {
@@ -1699,7 +1699,7 @@ impl ::core::convert::From<f64> for SettingsLevel {
         Self::F64(value)
     }
 }
-#[doc = " The `id` argument of `Settings`."]
+#[doc = " A value of `Settings.id`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SettingsId {
@@ -1736,7 +1736,7 @@ impl ::core::convert::From<f64> for SettingsId {
         Self::F64(value)
     }
 }
-#[doc = " The `from` argument of `Settings`."]
+#[doc = " A value of `Settings.from`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum SettingsFrom {

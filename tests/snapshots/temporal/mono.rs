@@ -9488,7 +9488,7 @@ pub mod temporal {
         Constrain = "constrain",
         Reject = "reject",
     }
-    #[doc = " The `direction` argument of `TransitionOptions`."]
+    #[doc = " A value of `TransitionOptions.direction`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TransitionOptionsDirection {

@@ -258,7 +258,7 @@ pub mod inner {
     pub type Box_<T> = T;
     #[allow(dead_code)]
     pub type Maybe<T> = JsNullable<T>;
-    #[doc = " The `code` argument of `Boxed`."]
+    #[doc = " A value of `Boxed.code`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedCode {
@@ -266,7 +266,7 @@ pub mod inner {
         Y = "y",
         _1 = 1,
     }
-    #[doc = " The `maybe` argument of `Boxed`."]
+    #[doc = " A value of `Boxed.maybe`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedMaybe {
@@ -307,7 +307,7 @@ pub mod inner {
         Y = "y",
         _2 = 2,
     }
-    #[doc = " The `code` argument of `Nested`."]
+    #[doc = " A value of `Nested.code`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum NestedCode {

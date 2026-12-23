@@ -1092,7 +1092,7 @@ namespace TailStream {
     @js("close") Close;
   }
 
-  /// The `info` argument of `HibernatableWebSocketEventInfo`.
+  /// A value of `HibernatableWebSocketEventInfo.info`.
   enum HibernatableWebSocketEventInfoInfo {
     HibernatableWebSocketEventInfoClose(HibernatableWebSocketEventInfoClose);
     HibernatableWebSocketEventInfoError(HibernatableWebSocketEventInfoError);
@@ -1114,7 +1114,7 @@ namespace TailStream {
     @js("fetch") Fetch;
   }
 
-  /// The `info` argument of `Onset`.
+  /// A value of `Onset.info`.
   enum OnsetInfo {
     FetchEventInfo(FetchEventInfo);
     JsRpcEventInfo(JsRpcEventInfo);
@@ -1164,7 +1164,7 @@ namespace TailStream {
     @js("exception") Exception;
   }
 
-  /// The `level` argument of `Log`.
+  /// A value of `Log.level`.
   enum LogLevel {
     @js("debug") Debug;
     @js("error") Error;
@@ -1193,7 +1193,7 @@ namespace TailStream {
     @js("return") Return;
   }
 
-  /// The `value` argument of `Attribute`.
+  /// A value of `Attribute.value`.
   enum AttributeValue {
     Str(str);
     StrArray(arr<str>);
@@ -16336,7 +16336,7 @@ interface D1MetaTimings {
   set sql_duration_ms(value: f64);
 }
 
-/// The type of the result of `HelloWorldBinding.get`.
+/// What `HelloWorldBinding.get` returns.
 interface PromiseValueStringMsNumber {
   @js(object = { value = value })
   new(value: str);
@@ -16911,7 +16911,7 @@ module "cloudflare:email" {
     get to(): str;
   }
 
-  /// The `raw` argument of `EmailMessage`.
+  /// The `raw` argument of `new EmailMessage`.
   enum EmailMessageRaw {
     ReadableStream(ReadableStream<Any>);
     Str(str);
@@ -17317,14 +17317,14 @@ enum EventTargetRemoveEventListenerOptions {
   Bool(bool);
 }
 
-/// The `type` argument of `Blob`.
+/// The `type` argument of `new Blob`.
 enum BlobType {
   Blob(Blob);
   Buffer(buffer);
   Str(str);
 }
 
-/// The `bits` argument of `File`.
+/// The `bits` argument of `new File`.
 enum FileBits {
   Blob(Blob);
   Buffer(buffer);
@@ -17473,7 +17473,7 @@ enum DigestStreamKind {
   ArrayBufferView(ArrayBufferView);
 }
 
-/// The `algorithm` argument of `DigestStream`.
+/// The `algorithm` argument of `new DigestStream`.
 enum DigestStreamAlgorithm {
   Str(str);
   SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm);
@@ -17485,7 +17485,7 @@ enum DigestStreamBytesWritten {
   BigInt(bigint);
 }
 
-/// The `data` argument of `MessageEventInit`.
+/// A value of `MessageEventInit.data`.
 enum MessageEventInitData {
   ArrayBuffer(ArrayBuffer);
   Str(str);
@@ -17578,19 +17578,19 @@ enum ResponseInitEncodeBody {
   @js("manual") Manual;
 }
 
-/// Part of a union: the `input` argument of `Request`.
+/// Part of a union: the `input` argument of `new Request`.
 enum IncomingRequestCfPropertiesOrRequestInitCfProperties {
   IncomingRequestCfProperties(.IncomingRequestCfProperties<CfProperties>);
   RequestInitCfProperties(.RequestInitCfProperties);
 }
 
-/// Part of a union: the `input` argument of `Request`.
+/// Part of a union: the `input` argument of `new Request`.
 enum RequestOrStr {
   Request(.Request<CfProperties, IncomingRequestCfPropertiesOrRequestInitCfProperties>);
   Str(str);
 }
 
-/// The `input` argument of `Request`.
+/// The `input` argument of `new Request`.
 enum RequestInput {
   RequestOrStr(RequestOrStr);
   URL(URL);
@@ -17679,13 +17679,13 @@ enum R2BucketKeys {
   StrArray(arr<str>);
 }
 
-/// The `onlyIf` argument of `R2BucketOptions`.
+/// A value of `R2BucketOptions.onlyIf`.
 enum R2BucketOptionsOnlyIf {
   Headers(Headers);
   R2Conditional(R2Conditional);
 }
 
-/// The `onlyIf` argument of `R2BucketPutOptions`.
+/// A value of `R2BucketPutOptions.onlyIf`.
 enum R2BucketPutOptionsOnlyIf {
   Headers(Headers);
   R2Conditional(R2Conditional);
@@ -17816,7 +17816,7 @@ enum ReadableStreamGetReaderOptionsMode {
   @js("byob") Byob;
 }
 
-/// The `expectedLength` argument of `FixedLengthStream`.
+/// The `expectedLength` argument of `new FixedLengthStream`.
 enum FixedLengthStreamExpectedLength {
   F64(f64);
   BigInt(bigint);
@@ -17840,7 +17840,7 @@ enum CompressionStreamKind {
   ArrayBufferView(ArrayBufferView);
 }
 
-/// The `format` argument of `CompressionStream`.
+/// The `format` argument of `new CompressionStream`.
 enum CompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
@@ -17853,7 +17853,7 @@ enum DecompressionStreamKind {
   ArrayBufferView(ArrayBufferView);
 }
 
-/// The `format` argument of `DecompressionStream`.
+/// The `format` argument of `new DecompressionStream`.
 enum DecompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
@@ -17866,7 +17866,7 @@ enum TextDecoderStreamKind {
   ArrayBufferView(ArrayBufferView);
 }
 
-/// The `event` argument of `TraceItem`.
+/// A value of `TraceItem.event`.
 enum TraceItemEvent {
   TraceItemFetchEventInfo(TraceItemFetchEventInfo);
   TraceItemJsRpcEventInfo(TraceItemJsRpcEventInfo);
@@ -17879,20 +17879,20 @@ enum TraceItemEvent {
   TraceItemHibernatableWebSocketEventInfo(TraceItemHibernatableWebSocketEventInfo);
 }
 
-/// The `getWebSocketEvent` argument of `TraceItemHibernatableWebSocketEventInfo`.
+/// A value of `TraceItemHibernatableWebSocketEventInfo.getWebSocketEvent`.
 enum TraceItemHibernatableWebSocketEventInfoGetWebSocketEvent {
   TraceItemHibernatableWebSocketEventInfoMessage(TraceItemHibernatableWebSocketEventInfoMessage);
   TraceItemHibernatableWebSocketEventInfoClose(TraceItemHibernatableWebSocketEventInfoClose);
   TraceItemHibernatableWebSocketEventInfoError(TraceItemHibernatableWebSocketEventInfoError);
 }
 
-/// The `url` argument of `URL`.
+/// The `url` argument of `new URL`.
 enum UrlUrl {
   Str(str);
   URL(URL);
 }
 
-/// The `base` argument of `URL`.
+/// The `base` argument of `new URL`.
 enum UrlBase {
   Str(str);
   URL(URL);
@@ -17904,32 +17904,32 @@ enum UrlObject {
   Blob(Blob);
 }
 
-/// The `init` argument of `URLSearchParams`.
+/// The `init` argument of `new URLSearchParams`.
 enum URLSearchParamsInit {
   Iterable(Iterable<Iterable<Str>>);
   Record(Record<Str>);
   Str(str);
 }
 
-/// The `input` argument of `URLPattern`.
+/// The `input` argument of `new URLPattern`.
 enum URLPatternInput {
   Str(str);
   URLPatternInit(URLPatternInit);
 }
 
-/// The `baseURL` argument of `URLPattern`.
+/// The `baseURL` argument of `new URLPattern`.
 enum URLPatternBaseURL {
   Str(str);
   URLPatternOptions(URLPatternOptions);
 }
 
-/// The `inputs` argument of `URLPatternResult`.
+/// A value of `URLPatternResult.inputs`.
 enum URLPatternResultInputs {
   Str(str);
   URLPatternInit(URLPatternInit);
 }
 
-/// The `protocols` argument of `WebSocket`.
+/// The `protocols` argument of `new WebSocket`.
 enum WebSocketProtocols {
   StrArray(arr<str>);
   Str(str);
@@ -17984,13 +17984,13 @@ enum WorkerLoaderGetCode {
   WorkerLoaderWorkerCode(WorkerLoaderWorkerCode);
 }
 
-/// The `modules` argument of `WorkerLoaderWorkerCode`.
+/// A value of `WorkerLoaderWorkerCode.modules`.
 enum WorkerLoaderWorkerCodeModules {
   WorkerLoaderModule(WorkerLoaderModule);
   Str(str);
 }
 
-/// The `type` argument of `AiSearchConfig`.
+/// A value of `AiSearchConfig.type`.
 enum AiSearchConfigType {
   @js("r2") R2;
   @js("web-crawler") WebCrawler;
@@ -18008,13 +18008,13 @@ enum AiSearchInstanceServiceChatCompletionsResult {
   Object(Object);
 }
 
-/// The `text` argument of `AiTextEmbeddingsInput`.
+/// A value of `AiTextEmbeddingsInput.text`.
 enum AiTextEmbeddingsInputText {
   Str(str);
   StrArray(arr<str>);
 }
 
-/// The `role` argument of `RoleScopedChatInput`.
+/// A value of `RoleScopedChatInput.role`.
 enum RoleScopedChatInputRole {
   @js("user") User;
   @js("assistant") Assistant;
@@ -18023,7 +18023,7 @@ enum RoleScopedChatInputRole {
   @fallback Other(Str);
 }
 
-/// The `type` argument of `AiTextGenerationToolInput`.
+/// A value of `AiTextGenerationToolInput.type`.
 enum AiTextGenerationToolInputType {
   @js("function") Function;
   @fallback Other(Str);
@@ -18106,13 +18106,13 @@ enum ResponsesOutputTruncation {
   @js("disabled") Disabled;
 }
 
-/// The `content` argument of `EasyInputMessage`.
+/// A value of `EasyInputMessage.content`.
 enum EasyInputMessageContent {
   Str(str);
   ResponseInputContentArray(arr<ResponseInputContent>);
 }
 
-/// The `role` argument of `EasyInputMessage`.
+/// A value of `EasyInputMessage.role`.
 enum EasyInputMessageRole {
   @js("user") User;
   @js("assistant") Assistant;
@@ -18175,13 +18175,13 @@ enum ResponseCreatedEventType {
   @js("response.created") ResponseCreated;
 }
 
-/// Part of a union: the `output` argument of `ResponseCustomToolCallOutput`.
+/// Part of a union: a value of `ResponseCustomToolCallOutput.output`.
 enum ResponseInputTextOrResponseInputImage {
   ResponseInputText(ResponseInputText);
   ResponseInputImage(ResponseInputImage);
 }
 
-/// The `output` argument of `ResponseCustomToolCallOutput`.
+/// A value of `ResponseCustomToolCallOutput.output`.
 enum ResponseCustomToolCallOutputOutput {
   Str(str);
   ResponseInputTextOrResponseInputImageArray(arr<ResponseInputTextOrResponseInputImage>);
@@ -18192,7 +18192,7 @@ enum ResponseCustomToolCallOutputType {
   @js("custom_tool_call_output") CustomToolCallOutput;
 }
 
-/// The `code` argument of `ResponseError`.
+/// A value of `ResponseError.code`.
 enum ResponseErrorCode {
   @js("server_error") ServerError;
   @js("rate_limit_exceeded") RateLimitExceeded;
@@ -18261,7 +18261,7 @@ enum ResponseFunctionToolCallStatus {
   @js("incomplete") Incomplete;
 }
 
-/// The `output` argument of `ResponseFunctionToolCallOutputItem`.
+/// A value of `ResponseFunctionToolCallOutputItem.output`.
 enum ResponseFunctionToolCallOutputItemOutput {
   Str(str);
   ResponseInputTextOrResponseInputImageArray(arr<ResponseInputTextOrResponseInputImage>);
@@ -18284,7 +18284,7 @@ enum ResponseIncompleteEventType {
   @js("response.incomplete") ResponseIncomplete;
 }
 
-/// The `detail` argument of `ResponseInputImage`.
+/// A value of `ResponseInputImage.detail`.
 enum ResponseInputImageDetail {
   @js("low") Low;
   @js("high") High;
@@ -18308,7 +18308,7 @@ enum ResponseInputImageContentDetail {
   @js("auto") Auto;
 }
 
-/// The `output` argument of `ResponseInputItemFunctionCallOutput`.
+/// A value of `ResponseInputItemFunctionCallOutput.output`.
 enum ResponseInputItemFunctionCallOutputOutput {
   Str(str);
   ResponseFunctionCallOutputItemArray(arr<ResponseFunctionCallOutputItem>);
@@ -18326,7 +18326,7 @@ enum ResponseInputItemFunctionCallOutputStatus {
   @js("incomplete") Incomplete;
 }
 
-/// The `role` argument of `ResponseInputItemMessage`.
+/// A value of `ResponseInputItemMessage.role`.
 enum ResponseInputItemMessageRole {
   @js("user") User;
   @js("system") System;
@@ -18345,7 +18345,7 @@ enum ResponseInputItemMessageType {
   @js("message") Message;
 }
 
-/// The `role` argument of `ResponseInputMessageItem`.
+/// A value of `ResponseInputMessageItem.role`.
 enum ResponseInputMessageItemRole {
   @js("user") User;
   @js("system") System;
@@ -18384,13 +18384,13 @@ enum ResponseOutputItemDoneEventType {
   @js("response.output_item.done") ResponseOutputItemDone;
 }
 
-/// The `content` argument of `ResponseOutputMessage`.
+/// A value of `ResponseOutputMessage.content`.
 enum ResponseOutputMessageContent {
   ResponseOutputText(ResponseOutputText);
   ResponseOutputRefusal(ResponseOutputRefusal);
 }
 
-/// The `status` argument of `ResponseOutputMessage`.
+/// A value of `ResponseOutputMessage.status`.
 enum ResponseOutputMessageStatus {
   @js("in_progress") InProgress;
   @js("completed") Completed;
@@ -18522,13 +18522,13 @@ enum AiCfBaaiBgeLargeEnV15InputPooling {
   @js("cls") Cls;
 }
 
-/// The `text` argument of `Ai_Cf_Baai_Bge_M3_Input_Embedding`.
+/// A value of `Ai_Cf_Baai_Bge_M3_Input_Embedding.text`.
 enum AiCfBaaiBgeM3InputEmbeddingText {
   Str(str);
   StrArray(arr<str>);
 }
 
-/// The `text` argument of `Ai_Cf_Baai_Bge_M3_Input_Embedding_1`.
+/// A value of `Ai_Cf_Baai_Bge_M3_Input_Embedding_1.text`.
 enum AiCfBaaiBgeM3InputEmbedding1Text {
   Str(str);
   StrArray(arr<str>);
@@ -18642,7 +18642,7 @@ enum AiCfMetaLlama4Scout17b16eInstructMessagesTools {
   AiCfMetaLlama4Scout17b16eInstructMessagesToolsType(AiCfMetaLlama4Scout17b16eInstructMessagesToolsType);
 }
 
-/// The `requests` argument of `Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch`.
+/// A value of `Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch.requests`.
 enum AiCfMetaLlama4Scout17b16eInstructAsyncBatchRequests {
   AiCfMetaLlama4Scout17b16eInstructPromptInner(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt_Inner);
   AiCfMetaLlama4Scout17b16eInstructMessagesInner(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner);
@@ -18672,7 +18672,7 @@ enum AiCfQwenQwen330bA3bFp8JsonMode1Type {
   @js("json_schema") JsonSchema;
 }
 
-/// The `requests` argument of `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch`.
+/// A value of `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch.requests`.
 enum AiCfQwenQwen330bA3bFp8AsyncBatchRequests {
   AiCfQwenQwen330bA3bFp8Prompt1(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt_1);
   AiCfQwenQwen330bA3bFp8Messages1(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1);
@@ -18755,7 +18755,7 @@ enum AiCfQwenQwen3Embedding06bInputText {
   StrArray(arr<str>);
 }
 
-/// The `audio` argument of `Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input`.
+/// A value of `Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input.audio`.
 enum AiCfPipecatAiSmartTurnV2InputAudioKind {
   AiCfPipecatAiSmartTurnV2InputAudio(AiCfPipecatAiSmartTurnV2InputAudio);
   Str(str);
@@ -18802,13 +18802,13 @@ enum AiCfDeepgramAura1InputContainer {
   @js("ogg") Ogg;
 }
 
-/// The `text` argument of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input`.
+/// A value of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input.text`.
 enum AiCfAi4BharatIndictrans2EnIndic1bInputText {
   Str(str);
   StrArray(arr<str>);
 }
 
-/// The `target_language` argument of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input`.
+/// A value of `Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input.target_language`.
 enum AiCfAi4BharatIndictrans2EnIndic1bInputTargetLanguage {
   @js("asm_Beng") AsmBeng;
   @js("awa_Deva") AwaDeva;
@@ -18864,7 +18864,7 @@ enum AiCfAisingaporeGemmaSeaLionV427bItJsonMode1Type {
   @js("json_schema") JsonSchema;
 }
 
-/// The `requests` argument of `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch`.
+/// A value of `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch.requests`.
 enum AiCfAisingaporeGemmaSeaLionV427bItAsyncBatchRequests {
   AiCfAisingaporeGemmaSeaLionV427bItPrompt1(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt_1);
   AiCfAisingaporeGemmaSeaLionV427bItMessages1(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1);
@@ -18898,7 +18898,7 @@ enum AiCfAisingaporeGemmaSeaLionV427bItTextCompletionResponseObject {
   @js("text_completion") TextCompletion;
 }
 
-/// The `text` argument of `Ai_Cf_Pfnet_Plamo_Embedding_1B_Input`.
+/// A value of `Ai_Cf_Pfnet_Plamo_Embedding_1B_Input.text`.
 enum AiCfPfnetPlamoEmbedding1bInputText {
   Str(str);
   StrArray(arr<str>);
@@ -19072,7 +19072,7 @@ enum AiGatewayLogMetadata {
   BigInt(bigint);
 }
 
-/// Part of a union: the `cfAigMetadata` argument of `AIGatewayHeaders`.
+/// Part of a union: a value of `AIGatewayHeaders.cf-aig-metadata`.
 enum F64OrStrOrBoolOrBigInt {
   F64(f64);
   Str(str);
@@ -19080,50 +19080,50 @@ enum F64OrStrOrBoolOrBigInt {
   BigInt(bigint);
 }
 
-/// The `cfAigMetadata` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-metadata`.
 enum AIGatewayHeadersCfAigMetadata {
   Record(Record<F64OrStrOrBoolOrBigInt!>);
   Str(str);
 }
 
-/// The `cfAigCustomCost` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-custom-cost`.
 enum AIGatewayHeadersCfAigCustomCost {
   AIGatewayHeadersCfAigCustomCostPerTokenIn(AIGatewayHeadersCfAigCustomCostPerTokenIn);
   AIGatewayHeadersCfAigCustomCostTotalCost(AIGatewayHeadersCfAigCustomCostTotalCost);
   Str(str);
 }
 
-/// The `cfAigCacheTtl` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-cache-ttl`.
 enum AIGatewayHeadersCfAigCacheTtl {
   F64(f64);
   Str(str);
 }
 
-/// The `cfAigSkipCache` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-skip-cache`.
 enum AIGatewayHeadersCfAigSkipCache {
   Bool(bool);
   Str(str);
 }
 
-/// The `cfAigRequestTimeout` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-request-timeout`.
 enum AIGatewayHeadersCfAigRequestTimeout {
   F64(f64);
   Str(str);
 }
 
-/// The `cfAigMaxAttempts` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-max-attempts`.
 enum AIGatewayHeadersCfAigMaxAttempts {
   F64(f64);
   Str(str);
 }
 
-/// The `cfAigRetryDelay` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-retry-delay`.
 enum AIGatewayHeadersCfAigRetryDelay {
   F64(f64);
   Str(str);
 }
 
-/// The `cfAigCollectLog` argument of `AIGatewayHeaders`.
+/// A value of `AIGatewayHeaders.cf-aig-collect-log`.
 enum AIGatewayHeadersCfAigCollectLog {
   Bool(bool);
   Str(str);
@@ -19145,7 +19145,7 @@ enum AIGatewayHeadersValue {
   Object(Object);
 }
 
-/// The `provider` argument of `AIGatewayUniversalRequest`.
+/// A value of `AIGatewayUniversalRequest.provider`.
 enum AIGatewayUniversalRequestProvider {
   AIGatewayProviders(AIGatewayProviders);
   Str(str);
@@ -19163,7 +19163,7 @@ enum AiGatewayProvider {
   Str(str);
 }
 
-/// The `type` argument of `ComparisonFilter`.
+/// A value of `ComparisonFilter.type`.
 enum ComparisonFilterType {
   @js("eq") Eq;
   @js("ne") Ne;
@@ -19173,14 +19173,14 @@ enum ComparisonFilterType {
   @js("lte") Lte;
 }
 
-/// The `value` argument of `ComparisonFilter`.
+/// A value of `ComparisonFilter.value`.
 enum ComparisonFilterValue {
   Str(str);
   F64(f64);
   Bool(bool);
 }
 
-/// The `type` argument of `CompoundFilter`.
+/// A value of `CompoundFilter.type`.
 enum CompoundFilterType {
   @js("and") And;
   @js("or") Or;
@@ -19322,13 +19322,13 @@ enum RequestInitCfPropertiesImageCompression {
   @js("fast") Fast;
 }
 
-/// The `tlsClientAuth` argument of `IncomingRequestCfProperties`.
+/// A value of `IncomingRequestCfProperties.tlsClientAuth`.
 enum IncomingRequestCfPropertiesTlsClientAuthKind {
   IncomingRequestCfPropertiesTLSClientAuth(IncomingRequestCfPropertiesTLSClientAuth);
   IncomingRequestCfPropertiesTLSClientAuthPlaceholder(IncomingRequestCfPropertiesTLSClientAuthPlaceholder);
 }
 
-/// The `tlsClientAuth` argument of `IncomingRequestCfPropertiesCloudflareAccessOrApiShield`.
+/// A value of `IncomingRequestCfPropertiesCloudflareAccessOrApiShield.tlsClientAuth`.
 enum IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth {
   IncomingRequestCfPropertiesTLSClientAuth(IncomingRequestCfPropertiesTLSClientAuth);
   IncomingRequestCfPropertiesTLSClientAuthPlaceholder(IncomingRequestCfPropertiesTLSClientAuthPlaceholder);
@@ -19593,7 +19593,7 @@ enum IncomingRequestCfPropertiesGeographicInformationIsEUCountry {
   @js("1") One;
 }
 
-/// The `certVerified` argument of `IncomingRequestCfPropertiesTLSClientAuth`.
+/// A value of `IncomingRequestCfPropertiesTLSClientAuth.certVerified`.
 enum IncomingRequestCfPropertiesTLSClientAuthCertVerified {
   @js("SUCCESS") SUCCESS;
   @js("FAILED:self signed certificate") FailedSelfSignedCertificate;
@@ -19603,7 +19603,7 @@ enum IncomingRequestCfPropertiesTLSClientAuthCertVerified {
   @js("FAILED") FAILED;
 }
 
-/// The `certRevoked` argument of `IncomingRequestCfPropertiesTLSClientAuth`.
+/// A value of `IncomingRequestCfPropertiesTLSClientAuth.certRevoked`.
 enum IncomingRequestCfPropertiesTLSClientAuthCertRevoked {
   @js("1") One;
   @js("0") Zero;
@@ -19720,7 +19720,7 @@ enum D1PreparedStatementRawOptionsColumnNames {
   @js(false) False;
 }
 
-/// The `content` argument of `EmailAttachment`.
+/// A value of `EmailAttachment.content`.
 enum EmailAttachmentContent {
   Str(str);
   Buffer(buffer);
@@ -19732,13 +19732,13 @@ enum EmailAttachmentDisposition {
   @js("attachment") Attachment;
 }
 
-/// The `from` argument of `SendEmailBuilder`.
+/// A value of `SendEmailBuilder.from`.
 enum SendEmailBuilderFrom {
   Str(str);
   EmailAddress(EmailAddress);
 }
 
-/// The `to` argument of `SendEmailBuilder`.
+/// A value of `SendEmailBuilder.to`.
 enum SendEmailBuilderTo {
   Str(str);
   StrArray(arr<str>);
@@ -19762,7 +19762,7 @@ enum SendEmailBuilderBcc {
   StrArray(arr<str>);
 }
 
-/// The `format` argument of `ImageInfoResponse`.
+/// A value of `ImageInfoResponse.format`.
 enum ImageInfoResponseFormat {
   @js("image/svg+xml") ImageSvgXml;
   @fallback Other(Str);
@@ -19834,7 +19834,7 @@ enum ImageInputOptionsEncoding {
   @js("base64") Base64;
 }
 
-/// The `format` argument of `ImageOutputOptions`.
+/// A value of `ImageOutputOptions.format`.
 enum ImageOutputOptionsFormat {
   @js("image/jpeg") ImageJpeg;
   @js("image/png") ImagePng;
@@ -19895,31 +19895,31 @@ enum MediaTransformationOutputOptionsFormat {
   @js("m4a") M4a;
 }
 
-/// The `next` argument of `EventContext`.
+/// A value of `EventContext.next`.
 enum EventContextNext {
   Request(Request<Any, CfProperties>);
   Str(str);
 }
 
-/// The `params` argument of `EventContext`.
+/// A value of `EventContext.params`.
 enum EventContextParams {
   Str(str);
   StrArray(arr<str>);
 }
 
-/// The `next` argument of `EventPluginContext`.
+/// A value of `EventPluginContext.next`.
 enum EventPluginContextNext {
   Request(Request<Any, CfProperties>);
   Str(str);
 }
 
-/// The `params` argument of `EventPluginContext`.
+/// A value of `EventPluginContext.params`.
 enum EventPluginContextParams {
   Str(str);
   StrArray(arr<str>);
 }
 
-/// The `payload` argument of `PubSubMessage`.
+/// A value of `PubSubMessage.payload`.
 enum PubSubMessagePayload {
   Str(str);
   Uint8Array(Uint8Array);
@@ -20022,7 +20022,7 @@ enum VectorizeQueryOptionsReturnMetadata {
   VectorizeMetadataRetrievalLevel(VectorizeMetadataRetrievalLevel);
 }
 
-/// The `values` argument of `VectorizeVector`.
+/// A value of `VectorizeVector.values`.
 enum VectorizeVectorValues {
   VectorFloatArray(VectorFloatArray);
   F64Array(arr<f64>);
@@ -20046,7 +20046,7 @@ enum VectorizeQueryVector {
   F64Array(arr<f64>);
 }
 
-/// The `status` argument of `InstanceStatus`.
+/// A value of `InstanceStatus.status`.
 enum InstanceStatusStatus {
   @js("queued") Queued;
   @js("running") Running;
@@ -20077,19 +20077,19 @@ enum AiCfBaaiBgeLargeEnV15OutputObjectPooling {
   @js("cls") Cls;
 }
 
-/// The `image` argument of `AiCfUnumUformGen2Qwen500mInputObject`.
+/// A value of `AiCfUnumUformGen2Qwen500mInputObject.image`.
 enum AiCfUnumUformGen2Qwen500mInputObjectImage {
   F64Array(arr<f64>);
   Str(str);
 }
 
-/// The `requests` argument of `AiCfBaaiBgeM3InputObject`.
+/// A value of `AiCfBaaiBgeM3InputObject.requests`.
 enum AiCfBaaiBgeM3InputObjectRequests {
   AiCfBaaiBgeM3InputQueryAndContexts1(Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1);
   AiCfBaaiBgeM3InputEmbedding1(Ai_Cf_Baai_Bge_M3_Input_Embedding_1);
 }
 
-/// The `role` argument of `AiSearchSearchRequestMessages`.
+/// A value of `AiSearchSearchRequestMessages.role`.
 enum AiSearchSearchRequestMessagesRole {
   @js("system") System;
   @js("developer") Developer;
@@ -20098,7 +20098,7 @@ enum AiSearchSearchRequestMessagesRole {
   @js("tool") Tool;
 }
 
-/// The `role` argument of `AiSearchChatCompletionsRequestMessages`.
+/// A value of `AiSearchChatCompletionsRequestMessages.role`.
 enum AiSearchChatCompletionsRequestMessagesRole {
   @js("system") System;
   @js("developer") Developer;
@@ -20107,19 +20107,19 @@ enum AiSearchChatCompletionsRequestMessagesRole {
   @js("tool") Tool;
 }
 
-/// The `type` argument of `AiTextGenerationToolLegacyInputParameters`.
+/// A value of `AiTextGenerationToolLegacyInputParameters.type`.
 enum AiTextGenerationToolLegacyInputParametersType {
   @js("object") Object;
   @fallback Other(Str);
 }
 
-/// The `type` argument of `AiTextGenerationToolInputFunctionParameters`.
+/// A value of `AiTextGenerationToolInputFunctionParameters.type`.
 enum AiTextGenerationToolInputFunctionParametersType {
   @js("object") Object;
   @fallback Other(Str);
 }
 
-/// The `text` argument of `AiCfBaaiBgeBaseEnV15InputRequests`.
+/// A value of `AiCfBaaiBgeBaseEnV15InputRequests.text`.
 enum AiCfBaaiBgeBaseEnV15InputRequestsText {
   Str(str);
   StrArray(arr<str>);
@@ -20131,7 +20131,7 @@ enum AiCfBaaiBgeBaseEnV15InputRequestsPooling {
   @js("cls") Cls;
 }
 
-/// The `text` argument of `AiCfBaaiBgeSmallEnV15InputRequests`.
+/// A value of `AiCfBaaiBgeSmallEnV15InputRequests.text`.
 enum AiCfBaaiBgeSmallEnV15InputRequestsText {
   Str(str);
   StrArray(arr<str>);
@@ -20143,7 +20143,7 @@ enum AiCfBaaiBgeSmallEnV15InputRequestsPooling {
   @js("cls") Cls;
 }
 
-/// The `text` argument of `AiCfBaaiBgeLargeEnV15InputRequests`.
+/// A value of `AiCfBaaiBgeLargeEnV15InputRequests.text`.
 enum AiCfBaaiBgeLargeEnV15InputRequestsText {
   Str(str);
   StrArray(arr<str>);
@@ -20162,7 +20162,7 @@ enum AiCfMetaLlama3211bVisionInstructMessagesMessagesContentKind {
   AiCfMetaLlama3211bVisionInstructMessagesMessagesContent(AiCfMetaLlama3211bVisionInstructMessagesMessagesContent);
 }
 
-/// The `role` argument of `AiCfMetaLlamaGuard38bInputMessages`.
+/// A value of `AiCfMetaLlamaGuard38bInputMessages.role`.
 enum AiCfMetaLlamaGuard38bInputMessagesRole {
   @js("user") User;
   @js("assistant") Assistant;
@@ -20266,7 +20266,7 @@ enum AutoRagSearchResponseDataContentType {
   @js("text") Text;
 }
 
-/// The `attributes` argument of `AutoRagSearchResponseData`.
+/// A value of `AutoRagSearchResponseData.attributes`.
 enum AutoRagSearchResponseDataAttributes {
   Str(str);
   F64(f64);
@@ -20279,7 +20279,7 @@ enum RequestInitCfPropertiesImageTrimBorderKind {
   RequestInitCfPropertiesImageTrimBorder(RequestInitCfPropertiesImageTrimBorder);
 }
 
-/// The `mode` argument of `ImageTransformGravity`.
+/// A value of `ImageTransformGravity.mode`.
 enum ImageTransformGravityMode {
   @js("remainder") Remainder;
   @js("box-center") BoxCenter;

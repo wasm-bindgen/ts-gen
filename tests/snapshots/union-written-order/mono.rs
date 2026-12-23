@@ -880,7 +880,7 @@ impl ::core::convert::From<&Item> for Count {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `swapped` argument of `Layout`."]
+#[doc = " A value of `Layout.swapped`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutSwapped {
@@ -897,7 +897,7 @@ impl ::core::convert::From<&Item> for LayoutSwapped {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `again` argument of `Layout`."]
+#[doc = " A value of `Layout.again`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutAgain {
@@ -914,7 +914,7 @@ impl ::core::convert::From<&Item> for LayoutAgain {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `counted` argument of `Layout`."]
+#[doc = " A value of `Layout.counted`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutCounted {
@@ -937,7 +937,7 @@ impl ::core::convert::From<f64> for LayoutCounted {
         Self::F64(value)
     }
 }
-#[doc = " The `width` argument of `Layout`."]
+#[doc = " A value of `Layout.width`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutWidth {

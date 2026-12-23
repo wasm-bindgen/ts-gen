@@ -52,6 +52,17 @@ interface SearchInput {
   set text(value: str);
 }
 
+@js(instance = [level = "debug"] | [level = "error"])
+interface Log {
+  @js(object = { level = level })
+  new(level: LogLevel);
+  get level(): LogLevel;
+}
+
+class Stream {
+  new(format: StreamFormat) throws;
+}
+
 /// The type of `filters` in `Options.retrieval`.
 interface OptionsRetrievalFilters {
   @js(object)
@@ -74,4 +85,16 @@ interface OptionsRetrieval {
   get filters(): OptionsRetrievalFilters?;
   /// Score filters.
   set filters(value: OptionsRetrievalFilters);
+}
+
+/// A value of `Log.level`.
+enum LogLevel {
+  @js("debug") Debug;
+  @js("error") Error;
+}
+
+/// The `format` argument of `new Stream`.
+enum StreamFormat {
+  @js("gzip") Gzip;
+  @js("deflate") Deflate;
 }

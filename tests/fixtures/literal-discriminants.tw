@@ -42,7 +42,7 @@ module "literal-discriminants" {
     2;
   }
 
-  /// The `scale` argument of `Scaled`.
+  /// A value of `Scaled.scale`.
   enum ScaledScale {
     -1;
     0.5;
@@ -62,7 +62,7 @@ module "literal-discriminants" {
     1;
   }
 
-  /// The `value` argument of `Feedback`.
+  /// A value of `Feedback.value`.
   enum FeedbackValue {
     -1;
     1;

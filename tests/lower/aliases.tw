@@ -159,7 +159,7 @@ enum FieldsResult {
   Bool(bool);
 }
 
-/// The `mode` argument of `Flag`.
+/// A value of `Flag.mode`.
 enum FlagModeKind {
   @js("on") On;
   @js("off") Off;

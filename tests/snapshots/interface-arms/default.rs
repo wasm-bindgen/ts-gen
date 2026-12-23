@@ -549,7 +549,7 @@ pub enum TaggedEmpty {
 pub enum TaggedÜnï {
     É = "é",
 }
-#[doc = " The `grade` argument of `Graded`."]
+#[doc = " A value of `Graded.grade`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GradedGrade {

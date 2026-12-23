@@ -140,7 +140,7 @@ impl From<Optional> for OptionalBuilder {
         Self { inner }
     }
 }
-#[doc = " The `mode` argument of `BoolOrStrings`."]
+#[doc = " A value of `BoolOrStrings.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoolOrStringsMode {
@@ -148,7 +148,7 @@ pub enum BoolOrStringsMode {
     X = "x",
     Y = "y",
 }
-#[doc = " The `mode` argument of `NumberOrStrings`."]
+#[doc = " A value of `NumberOrStrings.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NumberOrStringsMode {
@@ -156,7 +156,7 @@ pub enum NumberOrStringsMode {
     X = "x",
     Y = "y",
 }
-#[doc = " The `mode` argument of `Mixed`."]
+#[doc = " A value of `Mixed.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MixedMode {
@@ -166,7 +166,7 @@ pub enum MixedMode {
     _2 = 2,
     False = false,
 }
-#[doc = " The `level` argument of `Level`."]
+#[doc = " A value of `Level.level`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -175,7 +175,7 @@ pub enum LevelLevel {
     _1 = 1u32,
     _2 = 2u32,
 }
-#[doc = " The `mode` argument of `Open`."]
+#[doc = " A value of `Open.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum OpenMode {

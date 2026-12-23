@@ -120,7 +120,7 @@ pub mod n {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[doc = " The type of the result of `Binding.get`."]
+        #[doc = " What `Binding.get` returns."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PromiseValueStringAtNumber;
@@ -233,7 +233,7 @@ impl From<PartialD> for PartialDBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " The type of the result of `HelloWorldBinding.get`."]
+    #[doc = " What `HelloWorldBinding.get` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PromiseValueStringMsNumber;

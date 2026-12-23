@@ -1353,8 +1353,9 @@ Each item carries its IR doc as `#[doc]` lines: the `pub type` of a
 class or interface, an enum (a string enum's arms state none), an alias,
 and each binding, a setter's included. A module's doc is its
 namespace's, or for a `module "<spec>"` block ``Bindings of the
-`cloudflare:email` module.``, and the module its scheme names
-``Bindings of the `cloudflare:` modules.``
+`cloudflare:email` module.``, and the module its scheme names, the
+first of its path however deep the specifier, ``Bindings of the
+`cloudflare:` modules.``
 
 ## Interfaces (class-like vs dictionary)
 

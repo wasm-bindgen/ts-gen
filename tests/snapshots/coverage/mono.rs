@@ -1102,7 +1102,7 @@ impl ::core::convert::From<&ArrayBuffer> for FetchOptionsBody {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `label` argument of `MutableWidget`."]
+#[doc = " A value of `MutableWidget.label`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MutableWidgetLabel {

@@ -21,7 +21,7 @@ module "uses" {
 
   type Maybe<T> = T!;
 
-  /// The `code` argument of `Held`.
+  /// A value of `Held.code`.
   enum HeldCode {
     @js("x") X;
     @js("y") Y;

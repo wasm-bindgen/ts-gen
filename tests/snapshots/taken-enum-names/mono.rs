@@ -437,7 +437,7 @@ pub mod writer {
             Self::Bool(value)
         }
     }
-    #[doc = " The `v` argument of `Keeper`."]
+    #[doc = " The `v` argument of `new Keeper`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum KeeperV {
@@ -602,7 +602,7 @@ impl ::core::convert::From<f64> for ValueV {
         Self::F64(value)
     }
 }
-#[doc = " The `grade` argument of `Held`."]
+#[doc = " A value of `Held.grade`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -611,7 +611,7 @@ pub enum HeldGrade {
     _1 = 1u32,
     _2 = 2u32,
 }
-#[doc = " The `either` argument of `Held`."]
+#[doc = " A value of `Held.either`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum HeldEither {
@@ -665,7 +665,7 @@ impl ::core::convert::From<&Bar> for EitherResult {
         Self::Bar(::core::clone::Clone::clone(value))
     }
 }
-#[doc = " The `level` argument of `Levels`."]
+#[doc = " A value of `Levels.level`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
