@@ -7041,3 +7041,68 @@ declare class Graph<T = typeof URL> {
         lowered.diagnostics
     );
 }
+
+#[test]
+fn an_index_signature_keeps_a_method_it_is_keyed_as() {
+    let text = ir(r#"
+interface W { [key: string]: any; at(key: string): number; }
+interface X { at(key: string): string; setAt(key: string, value: string): void; [key: string]: any; }
+"#);
+    let w = text.split("interface X").next().unwrap();
+    assert_lines(
+        w,
+        &[
+            "  atIndex(key: str): Any?;",
+            "  setAt(key: str, value: Any);",
+            "  at(key: str): f64 throws;",
+        ],
+    );
+    let x = text.split("interface X").nth(1).unwrap();
+    assert_lines(
+        x,
+        &[
+            "  at(key: str): str throws;",
+            "  setAt(key: str, value: str) throws;",
+            "  atIndex(key: str): Any?;",
+            // No method has this key: an overload of the name.
+            "  setAt(key: str, value: Any);",
+        ],
+    );
+    assert!(!text.contains("name ="), "{text}");
+    assert_eq!(text.matches("@js(index)").count(), 4, "{text}");
+}
+
+#[test]
+fn an_index_signature_renamed_takes_its_other_key_with_it() {
+    let text = ir(r#"
+interface O3 { at(key: string): number; [key: string]: any; [i: number]: any; }
+interface O4 { [i: number]: any; [key: string]: any; at(key: string): number; }
+"#);
+    for o in text.split("interface ").skip(1) {
+        assert_lines(
+            o,
+            &[
+                "  at(key: str): f64 throws;",
+                "  atIndex(key: str): Any?;",
+                "  atIndex(i: u32): Any?;",
+                "  setAt(key: str, value: Any);",
+                "  setAt(i: u32, value: Any);",
+            ],
+        );
+        assert!(!o.contains("  at(i: u32)"), "{o}");
+    }
+}
+
+#[test]
+fn a_static_index_signature_is_static_element_access() {
+    let text = ir("declare class Stat { static [key: string]: number; [i: number]: string; }");
+    assert_lines(
+        &text,
+        &[
+            "  static at(key: str): f64?;",
+            "  static setAt(key: str, value: f64);",
+            "  at(i: u32): str?;",
+            "  setAt(i: u32, value: str);",
+        ],
+    );
+}

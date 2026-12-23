@@ -1025,6 +1025,10 @@ impl<'a> Parser<'a> {
                 self.bump();
                 Ok(JsEntry::Index)
             }
+            "delete" if bare => {
+                self.bump();
+                Ok(JsEntry::Delete)
+            }
             "getter" if bare => {
                 self.bump();
                 Ok(JsEntry::Getter)

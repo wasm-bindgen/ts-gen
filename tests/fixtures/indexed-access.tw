@@ -1,0 +1,219 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class Item {
+  new(name: str) throws;
+  get name(): str;
+}
+
+interface StringMap {
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str);
+}
+
+interface ItemList {
+  @js(object = { length = length })
+  new(length: f64);
+  get length(): f64;
+  @js(index)
+  at(i: u32): Item?;
+}
+
+class Collection {
+  new() throws;
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+  @js(index)
+  at(key: str): Item?;
+  @js(index)
+  setAt(key: str, value: Item);
+}
+
+interface NullableMap {
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str!);
+}
+
+interface Table<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+interface Sequence {
+  at(index: f64): Item? throws;
+  setAt(index: f64, value: Item) throws;
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface NamedItems extends ItemList {
+  namedItem(name: str): Item! throws;
+}
+
+interface Lookup {
+  @js(index)
+  atIndex(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+  at(key: str): f64 throws;
+}
+
+interface Entry {
+  @js(object = { at = at })
+  new(at: str);
+  get at(): str;
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str);
+}
+
+class Registry {
+  @js(index)
+  static at(key: str): f64?;
+  @js(index)
+  static setAt(key: str, value: f64);
+  @js(index)
+  at(i: u32): str?;
+  @js(index)
+  setAt(i: u32, value: str);
+}
+
+interface Positioned {
+  at(index: f64): Item? throws;
+}
+
+interface PositionedItems extends Positioned {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface Sized {
+  @js(object = { size = size })
+  new(size: f64);
+  get size(): f64;
+}
+
+interface Keyed {
+  @js(index)
+  at(key: str): Item?;
+  @js(index)
+  setAt(key: str, value: Item);
+}
+
+interface SizedKeyed extends Sized, Keyed {
+  at(index: f64): Item? throws;
+}
+
+interface SizedPositioned extends Sized, Positioned {
+  @js(index)
+  at(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+}
+
+interface SizedBoth extends Sized, Keyed, Positioned {}
+
+interface Indexed {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface KeyedIndexed extends Keyed {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface SizedKeyedIndexed extends Sized, Keyed {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface KeyedAndIndexed extends Keyed, Indexed {}
+
+interface SizedKeyedAndIndexed extends Sized, Keyed, Indexed {}
+
+interface KeyedAt extends Keyed {
+  at(index: f64): Item? throws;
+}
+
+interface LookupBoth {
+  at(key: str): f64 throws;
+  @js(index)
+  atIndex(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+  @js(index)
+  atIndex(i: u32): Any?;
+  @js(index)
+  setAt(i: u32, value: Any);
+}
+
+interface Label {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+}
+
+@js(instance = [setA])
+interface LabelSet extends Label {
+  @js(object = { a = a, setA = setA })
+  new(a: str, setA: str);
+  get setA(): str;
+}
+
+interface Note {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+  set a(value: str);
+}
+
+@js(instance = [setA])
+interface NoteSet extends Note {
+  @js(object = { a = a, setA = setA })
+  new(a: str, setA: str);
+  get setA(): str;
+}
+
+@js(instance = NoteSet[more])
+interface NoteSetMore extends NoteSet {
+  @js(object = { a = a, setA = setA, more = more })
+  new(a: str, setA: str, more: str);
+  get more(): str;
+}
+
+makeMap(): StringMap throws;
+makeItems(): NamedItems throws;
+makeCollection(): Collection throws;
+makeNullable(): NullableMap throws;
+makeTable(): Table<F64> throws;
+makeSequence(): Sequence throws;
+makeLookup(): Lookup throws;
+makePositioned(): PositionedItems throws;
+makeSizedKeyed(): SizedKeyed throws;
+makeSizedPositioned(): SizedPositioned throws;
+makeSizedBoth(): SizedBoth throws;
+makeKeyedIndexed(): KeyedIndexed throws;
+makeKeyedAndIndexed(): KeyedAndIndexed throws;
+makeKeyedAt(): KeyedAt throws;
+makeLookupBoth(): LookupBoth throws;
+useIndexed(a: SizedKeyedIndexed, b: SizedKeyedAndIndexed) throws;

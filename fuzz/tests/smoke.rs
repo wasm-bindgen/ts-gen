@@ -5,8 +5,8 @@
 
 use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
-use ts_gen_fuzz::gen::mutate::MUTATIONS;
-use ts_gen_fuzz::gen::{syntax, valid};
+use ts_gen_fuzz::gen::mutate::{each_member, MUTATIONS};
+use ts_gen_fuzz::gen::{data, syntax, valid};
 use ts_gen_fuzz::oracle::downstream::{generate, Outcome};
 use ts_gen_fuzz::oracle::runtime;
 use ts_gen_fuzz::oracle::text::{corpus_files, reads_back};
@@ -96,6 +96,7 @@ const CONSTRUCTS: &[&str] = &[
     "Number",
     "Name",
     "Object",
+    "Delete",
     "Symbol",
     "This",
     "Args",
@@ -182,6 +183,29 @@ fn unit_arms_have_literals_of_each_kind() {
     assert_eq!((kinds, mixed), ([true; 3], true));
 }
 
+/// A valid IR's element access (§6) is a read, a write and a delete, each
+/// of an instance and of a class's value, and its key a string, an index,
+/// and each of them as two overloads.
+#[test]
+fn elements_are_accessed_each_way() {
+    use std::collections::HashSet;
+    let (mut ways, mut keys, mut overloaded) = (HashSet::new(), HashSet::new(), false);
+    for seed in 0..2000 {
+        let bytes = seed_bytes(seed);
+        let mut ir = valid::ir(&mut Source::new(&bytes));
+        let mut names = HashSet::new();
+        each_member(&mut ir, &mut |m, _, _| {
+            if let Some(access) = m.indexing() {
+                ways.insert((access, m.is_static));
+                keys.insert(m.params[0].ty.clone());
+                overloaded |= !names.insert(m.kind.name().map(str::to_string));
+            }
+        });
+    }
+    let reached = (ways.len(), keys.len(), overloaded);
+    assert_eq!(reached, (6, 2, true), "{ways:?}, by {keys:?}");
+}
+
 /// Each mutation finds a site in some valid IR, and the validator rejects
 /// what it leaves, for the mutation's rule.
 #[test]
@@ -219,16 +243,19 @@ fn bridges_generate() {
 }
 
 /// Most echo IRs run, under most of their profiles, so `runtime-echo`
-/// checks values and not what a profile doesn't carry.
+/// checks values and not what a profile doesn't carry, and some of them
+/// through element access.
 #[test]
 fn values_echo() {
-    let (mut ran, mut profiles) = (0, 0);
+    let (mut ran, mut profiles, mut elements) = (0, 0, 0);
     for seed in 0..200 {
         let bytes = seed_bytes(seed);
         match runtime::run(&mut Source::new(&bytes)) {
             Ok(runtime::Outcome::Ran(n)) => {
                 ran += 1;
                 profiles += n;
+                let case = data::echo(&mut Source::new(&bytes));
+                elements += usize::from(case.at.is_some());
             }
             Ok(runtime::Outcome::Skipped) => {}
             Ok(runtime::Outcome::NoNode) => return,
@@ -236,8 +263,8 @@ fn values_echo() {
         }
     }
     assert!(
-        ran > 180 && profiles > 500,
-        "{ran} ran, under {profiles} profiles"
+        ran > 180 && profiles > 500 && elements > 30,
+        "{ran} ran, {elements} through element access, under {profiles} profiles"
     );
 }
 

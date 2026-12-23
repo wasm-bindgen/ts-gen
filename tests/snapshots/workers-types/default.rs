@@ -27131,6 +27131,10 @@ extern "C" {
     pub fn ai_search_options(this: &AiSearchChatCompletionsRequest) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
     pub fn set_ai_search_options(this: &AiSearchChatCompletionsRequest, val: &Object);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &AiSearchChatCompletionsRequest, key: &str) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &AiSearchChatCompletionsRequest, key: &str, value: &JsValue);
 }
 impl AiSearchChatCompletionsRequest {
     pub fn new(
@@ -27322,6 +27326,10 @@ extern "C" {
     pub fn source(this: &AiSearchInstance) -> Option<String>;
     #[wasm_bindgen(method, setter)]
     pub fn set_source(this: &AiSearchInstance, val: &str);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &AiSearchInstance, key: &str) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &AiSearchInstance, key: &str, value: &JsValue);
 }
 impl AiSearchInstance {
     pub fn new(id: &str) -> AiSearchInstance {
@@ -44477,6 +44485,16 @@ extern "C" {
     pub fn content_type(this: &AiGatewayHeaders) -> String;
     #[wasm_bindgen(method, setter, js_name = "Content-Type")]
     pub fn set_content_type(this: &AiGatewayHeaders, val: &str);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &AiGatewayHeaders, key: &str) -> Option<AiGatewayHeadersAtResult>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &AiGatewayHeaders, key: &str, value: &str);
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_f64(this: &AiGatewayHeaders, key: &str, value: f64);
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_bool(this: &AiGatewayHeaders, key: &str, value: bool);
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_object(this: &AiGatewayHeaders, key: &str, value: &Object);
 }
 impl AiGatewayHeaders {
     pub fn new(
@@ -56365,6 +56383,40 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type VectorizeVectorMetadataFilter;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(
+        this: &VectorizeVectorMetadataFilter,
+        key: &str,
+    ) -> Option<VectorizeVectorMetadataFilterAtResult>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &VectorizeVectorMetadataFilter, key: &str, value: &str);
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_f64(this: &VectorizeVectorMetadataFilter, key: &str, value: f64);
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_bool(this: &VectorizeVectorMetadataFilter, key: &str, value: bool);
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_vectorize_vector_metadata_filter_op_map(
+        this: &VectorizeVectorMetadataFilter,
+        key: &str,
+        value: &VectorizeVectorMetadataFilterOpMap,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at_with_vectorize_vector_metadata_filter_collection_op_map(
+        this: &VectorizeVectorMetadataFilter,
+        key: &str,
+        value: &VectorizeVectorMetadataFilterCollectionOpMap,
+    );
+    #[wasm_bindgen(method, indexing_setter)]
+    fn __set_at_with_null(
+        this: &VectorizeVectorMetadataFilter,
+        key: &str,
+        value: &::wasm_bindgen::JsValue,
+    );
+}
+impl VectorizeVectorMetadataFilter {
+    pub fn set_at_with_null(&self, key: &str) {
+        self.__set_at_with_null(key, &::wasm_bindgen::JsValue::NULL)
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57781,6 +57833,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DispatchNamespaceArgs;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &DispatchNamespaceArgs, key: &str) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &DispatchNamespaceArgs, key: &str, value: &JsValue);
 }
 #[wasm_bindgen]
 extern "C" {

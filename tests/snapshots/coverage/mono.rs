@@ -13,12 +13,31 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StringMap;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &StringMap, key: impl ::wasm_bindgen::JsStringLike) -> Option<String>;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_js_string(
+        this: &StringMap,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Option<JsString>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(
+        this: &StringMap,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: impl ::wasm_bindgen::JsStringLike,
+    );
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NumberIndexed;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &NumberIndexed, i: u32) -> Option<String>;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at_js_string(this: &NumberIndexed, i: u32) -> Option<JsString>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &NumberIndexed, i: u32, value: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
     pub fn length(this: &NumberIndexed) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -42,6 +61,10 @@ extern "C" {
     pub fn name_js_string(this: &MixedWithIndex) -> JsString;
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &MixedWithIndex, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &MixedWithIndex, key: impl ::wasm_bindgen::JsStringLike) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &MixedWithIndex, key: impl ::wasm_bindgen::JsStringLike, value: &JsValue);
 }
 impl MixedWithIndex {
     pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> MixedWithIndex {

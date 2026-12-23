@@ -1510,6 +1510,7 @@ impl<'a> Lowerer<'a> {
                     key,
                     abi::Type::Nullable(Box::new(value.clone()), false),
                     Some(value),
+                    false,
                 ),
             }));
         }

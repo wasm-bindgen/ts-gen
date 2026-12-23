@@ -124,6 +124,9 @@ assert.deepEqual(str(L.call("Bag#at(u32)", bag, 0)), "a");
 assert.deepEqual(L.call("Bag#at(u32)", bag, 5), [0, -1]);
 L.call("Bag#setAt(u32,str)", bag, 0, ...L.str("z"));
 assert.equal(bag.items[0], "z");
+bag[7] = "own";
+L.call("Bag#removeAt(u32)", bag, 7);
+assert.ok(!(7 in bag));
 // Well-known symbols.
 assert.deepEqual([...L.call("Bag#iterator()", bag)], ["z", "b"]);
 assert.equal(L.call("Bag#isBag(Any)", bag, bag), 1);

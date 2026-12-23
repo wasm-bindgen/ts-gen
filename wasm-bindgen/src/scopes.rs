@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use proc_macro2::TokenStream;
 
-use ts_gen_abi::ir::{is_builtin_name, Decl, JsEntries, Member, MemberKind};
+use ts_gen_abi::ir::{is_builtin_name, Decl, Indexing, JsEntries, Member, MemberKind};
 use ts_gen_abi::resolve::Location;
 
 use crate::names::{fn_ident, ident, At};
@@ -31,6 +31,8 @@ pub(crate) enum Key {
     Member {
         is_static: bool,
         property: bool,
+        /// Element access, which is named apart from a method of its name.
+        index: Option<Indexing>,
         js: String,
     },
     /// A function or static: its module, JS namespace and JS name.
@@ -48,6 +50,7 @@ impl Key {
         Some(Key::Member {
             is_static: m.is_static,
             property,
+            index: m.indexing(),
             js: js_name(m).to_string(),
         })
     }
@@ -106,9 +109,13 @@ impl Scope {
     /// Instance members claim before statics, each in
     /// [`naming_priority`] order, then the setters' `set_` names. A
     /// property named like a generated name takes a trailing underscore,
-    /// and a static named like an instance member takes `_static`.
+    /// and a static named like an instance member `_static`. Element
+    /// access named like a member, or like the `set_` name of a property,
+    /// takes `_index`: a member of the type's own or one of `reached`,
+    /// which its deref reaches.
     pub(crate) fn of_members<'m>(
         members: impl Iterator<Item = &'m Member> + Clone,
+        reached: impl Iterator<Item = &'m Member>,
         generated: &[&str],
     ) -> Scope {
         let mut scope = Scope::default();
@@ -118,17 +125,46 @@ impl Scope {
         });
         let mut keys: Vec<Key> = members.clone().filter_map(Key::member).collect();
         let order = |key: &Key| match key {
-            Key::Member { is_static, js, .. } => {
-                (*is_static, naming_priority(js, &naming::snake_ident(js)))
+            Key::Member {
+                is_static,
+                index,
+                js,
+                ..
+            } => {
+                let priority = naming_priority(js, &naming::snake_ident(js));
+                (*is_static, index.is_some(), priority)
             }
-            Key::Value(..) => (false, 0),
+            Key::Value(..) => (false, false, 0),
         };
         keys.sort_by_key(order);
         let mut instance = HashSet::new();
+        // A property's `set_` name is its setter's, or the private one
+        // its factory writes it through.
+        let name = |named: &mut HashSet<(bool, String)>, key: &Key| {
+            let Key::Member {
+                is_static,
+                property,
+                index: None,
+                js,
+            } = key
+            else {
+                return;
+            };
+            let snake = naming::snake_ident(js);
+            if *property {
+                named.insert((*is_static, format!("set_{snake}")));
+            }
+            named.insert((*is_static, snake));
+        };
+        let mut named = HashSet::new();
+        for key in reached.filter_map(Key::member) {
+            name(&mut named, &key);
+        }
         for key in keys {
             let Key::Member {
                 is_static,
                 property,
+                index,
                 js,
             } = &key
             else {
@@ -138,6 +174,11 @@ impl Scope {
                 continue;
             }
             let mut snake = naming::snake_ident(js);
+            match index {
+                Some(_) if named.contains(&(*is_static, snake.clone())) => snake.push_str("_index"),
+                Some(_) => {}
+                None => name(&mut named, &key),
+            }
             if !is_static {
                 instance.insert(snake.clone());
             } else if instance.contains(&snake) {

@@ -1110,6 +1110,7 @@ fn convert_index_signature(
         key_type,
         value_type,
         readonly: idx.readonly,
+        is_static: idx.r#static,
     }))
 }
 

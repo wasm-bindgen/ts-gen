@@ -769,6 +769,56 @@ fn js_member_entries() {
         "class A { @js(index) get x(): u8; }",
         "`@js(index)` applies to a method",
     );
+    ok("class A { @js(delete) removeAt(i: u32); @js(delete) static removeAt(key: str) throws; }");
+    // A read with no result is no delete, which has an entry of its own.
+    ok("class A { @js(index) touch(i: u32); @js(delete) touch(key: str); }");
+    for member in [
+        "@js(delete) get x(): u8;",
+        "@js(delete) f();",
+        "@js(delete) f(i: u32, v: Str);",
+        "@js(delete) f(i: u32): bool;",
+    ] {
+        bad(
+            &format!("class A {{ {member} }}"),
+            "`@js(delete)` applies to a method taking an index, with no result",
+        );
+    }
+    // A write has no result, as a setter has none.
+    bad(
+        "class A { @js(index) setAt(i: u32, v: Str): Str; }",
+        "`@js(index)` applies to a method taking an index, or an index and a value to set with no result",
+    );
+    // A key stands where a JS name would, and nothing is called.
+    for (entry, other) in [
+        ("index, name = \"item\"", "name"),
+        ("delete, symbol = iterator", "symbol"),
+        ("index, args = (i, 1)", "args"),
+        ("index, cancel = i", "cancel"),
+    ] {
+        bad(
+            &format!("class A {{ @js({entry}) f(i: u32); }}"),
+            &format!("has a key in place of a JS name and makes no call, so it excludes `{other}`"),
+        );
+    }
+    // The globals and a namespace are objects, and a module's scope is none.
+    ok("@js(index) at(k: str): Any;\nnamespace N { @js(delete) removeAt(k: str); }");
+    ok("module \"m\" { namespace N { @js(index) at(k: str): Any; } export { N }; }");
+    bad(
+        "module \"m\" { @js(index) at(k: str): Any; export { at }; }",
+        "`@js(index)` at the top of a module has no object to access an element of",
+    );
+    bad(
+        "export class A { @js(delete) removeAt(i: u32); }",
+        "`@js(delete)` applies to an import, not `removeAt`",
+    );
+    bad(
+        "class A { @js(index, delete) f(i: u32); }",
+        "`@js(index)` and `@js(delete)` exclude each other",
+    );
+    bad(
+        "class A { @js(getter, delete) f(i: u32); }",
+        "`@js(getter)` reads or writes the property, so it excludes `delete`",
+    );
     ok("class A { @js(symbol = iterator) iterator(): Any; }");
     bad(
         "class A { @js(symbol = nope) f(): Any; }",
@@ -852,6 +902,7 @@ fn rest_parameters() {
         "@js(setter) setItems(...xs: arr<str>);",
         "@js(index) get(...k: arr<str>): Any;",
         "@js(index) set(k: str, ...v: arr<str>);",
+        "@js(delete) remove(...k: arr<str>);",
     ] {
         bad(
             &format!("class C {{ {member} }}"),

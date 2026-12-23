@@ -13,12 +13,20 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StringMap;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &StringMap, key: &str) -> Option<String>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &StringMap, key: &str, value: &str);
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NumberIndexed;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &NumberIndexed, i: u32) -> Option<String>;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &NumberIndexed, i: u32, value: &str);
     #[wasm_bindgen(method, getter)]
     pub fn length(this: &NumberIndexed) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -40,6 +48,10 @@ extern "C" {
     pub fn name(this: &MixedWithIndex) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &MixedWithIndex, val: &str);
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &MixedWithIndex, key: &str) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &MixedWithIndex, key: &str, value: &JsValue);
 }
 impl MixedWithIndex {
     pub fn new(name: &str) -> MixedWithIndex {

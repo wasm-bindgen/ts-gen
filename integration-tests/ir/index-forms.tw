@@ -1,0 +1,33 @@
+// ts-gen-wasm-bindgen
+// Element access no `.d.ts` lowers to, written by hand.
+ir 1;
+
+class Shelf {
+  new() throws;
+  get size(): f64;
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str) throws;
+  @js(delete)
+  removeAt(key: str) throws;
+  @js(index)
+  static at(key: str): f64?;
+  @js(index)
+  static setAt(key: str, value: f64);
+  @js(delete)
+  static removeAt(key: str);
+}
+
+interface Bag {
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str);
+  @js(delete)
+  removeAt(key: str);
+  @js(index)
+  pending(key: str): future<str>;
+}
+
+makeBag(): Bag;

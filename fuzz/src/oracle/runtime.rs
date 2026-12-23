@@ -134,8 +134,9 @@ pub fn run(src: &mut Source) -> Result<Outcome, Failure> {
     if variants.is_empty() {
         return Ok(Outcome::Skipped);
     }
+    let at = case.at.map_or("null".into(), |at| at.to_string());
     let request = format!(
-        "{{\"shape\":{},\"seed\":{seed},\"rounds\":{ROUNDS},\"variants\":[{}]}}",
+        "{{\"shape\":{},\"at\":{at},\"seed\":{seed},\"rounds\":{ROUNDS},\"variants\":[{}]}}",
         case.shape.json(),
         variants.join(",")
     );

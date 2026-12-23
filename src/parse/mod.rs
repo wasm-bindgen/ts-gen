@@ -1295,6 +1295,9 @@ pub fn member_key(member: &crate::ir::Member) -> MemberKey {
         crate::ir::Member::Method(m) => MemberKey::Proto(m.name.clone()),
         crate::ir::Member::Getter(g) => MemberKey::ProtoGetter(g.js_name.clone()),
         crate::ir::Member::Setter(s) => MemberKey::ProtoSetter(s.js_name.clone()),
+        crate::ir::Member::IndexSignature(i) if i.is_static => {
+            MemberKey::StaticMethod("[index]".to_string())
+        }
         crate::ir::Member::IndexSignature(_) => MemberKey::Proto("[index]".to_string()),
     }
 }

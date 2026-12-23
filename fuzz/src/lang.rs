@@ -17,6 +17,8 @@ use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Throws};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text, union};
 
+use crate::gen::data;
+
 /// The allocator and table the bridge's own tests count with.
 const RUNTIME: &str = include_str!("../../bridge/tests/runtime.wat");
 
@@ -468,8 +470,10 @@ pub fn passthrough(
 
 /// The echo language module of a [`crate::gen::data`] IR: `echo` lends its
 /// argument to `observe` and returns it, and `make` returns what `produce`
-/// gives. `None` when the type's wire differs by direction, so that a
-/// value can't be forwarded as it is.
+/// gives. Where those are element access (§6), each takes the index
+/// first, and `make` has `forget` delete the element it read. `None` when
+/// the type's wire differs by direction, so that a value can't be
+/// forwarded as it is.
 pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     let l = Layouts::new(ir, profile);
     let keys = Keys::new(ir);
@@ -479,12 +483,20 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
         k.expect("an echo IR's member")
     };
     let [observe, produce, echo, make] = ["observe", "produce", "echo", "make"].map(named);
+    let forget = members
+        .iter()
+        .find(|k| k.member.kind.name() == Some("forget"));
     let core = |k: &Keyed<'_>| l.member(k, &[]).map(|s| s.core());
     let (o, p, e, m) = (core(observe)?, core(produce)?, core(echo)?, core(make)?);
-    let forwards = o.params == e.params
+    // The index of an element: a `u32`, which the language gives.
+    let (key, at) = match forget {
+        Some(_) => (vec![ValType::I32], format!(" (i32.const {})", data::AT)),
+        None => (Vec::new(), String::new()),
+    };
+    let forwards = o.params == [&key[..], &e.params[..]].concat()
         && e.results == e.params
         && o.results.is_empty()
-        && p.params.is_empty()
+        && p.params == key
         && m.params.is_empty()
         && m.results == p.results;
     if !forwards {
@@ -511,7 +523,11 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     } else {
         ("externref", "(ref.null extern)")
     };
-    for (name, k, f) in [("observe", observe, &o), ("produce", produce, &p)] {
+    let mut called = vec![("observe", observe, o), ("produce", produce, p)];
+    if let Some(forget) = forget {
+        called.push(("forget", forget, core(forget)?));
+    }
+    for (name, k, f) in &called {
         let _ = writeln!(
             imports,
             "  (import {} {} (func ${name}{}))",
@@ -535,7 +551,13 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     } else {
         String::new()
     };
-    let mut make_body = String::from(" (call $produce)");
+    // Its status is dropped: deleting an element doesn't throw.
+    let forgets = match (forget, status) {
+        (None, _) => String::new(),
+        (Some(_), false) => format!(" (call $forget{at})"),
+        (Some(_), true) => format!(" (drop (call $forget{at}))"),
+    };
+    let mut make_body = format!(" (call $produce{at})");
     if status {
         let mut locals = String::new();
         let mut sets = String::new();
@@ -563,10 +585,15 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
                 }
             }
         }
-        make_body = format!("{locals}{make_body}{sets}{}{gets}", rethrow(&zeros));
+        make_body = format!(
+            "{locals}{make_body}{sets}{}{forgets}{gets}",
+            rethrow(&zeros)
+        );
+    } else {
+        make_body.push_str(&forgets);
     }
     let funcs = format!(
-        "  (func (export {}){}{args} (call $observe){check}{args})\n  (func (export {}){}{make_body})\n",
+        "  (func (export {}){}{at}{args} (call $observe){check}{args})\n  (func (export {}){}{make_body})\n",
         wat_str(&echo.key),
         types.sig(&l.lang_ty(&e)),
         wat_str(&make.key),

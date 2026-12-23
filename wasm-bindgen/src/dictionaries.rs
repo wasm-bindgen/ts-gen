@@ -33,10 +33,24 @@ pub(crate) fn is_object_new(m: &Member) -> bool {
     matches!(m.kind, MemberKind::New(_)) && m.meta.attrs.js.object().is_some()
 }
 
+/// Whether `a` and `b` are one member: one kind and JS name, and an
+/// element access one key type's.
 fn same_member(a: &Member, b: &Member) -> bool {
+    let key = |m: &Member| m.indexing().and(m.params.first().map(|p| p.ty.clone()));
     std::mem::discriminant(&a.kind) == std::mem::discriminant(&b.kind)
         && a.is_static == b.is_static
         && js_name(a) == js_name(b)
+        && a.indexing() == b.indexing()
+        && key(a) == key(b)
+}
+
+/// The name a method call finds `m` by, which its overloads share.
+fn found_by(m: &Member) -> String {
+    let snake = naming::snake_ident(js_name(m));
+    match m.kind {
+        MemberKind::Set(_) => format!("set_{snake}"),
+        _ => snake,
+    }
 }
 
 /// Whether `own` declares `inherited` again.
@@ -70,6 +84,17 @@ pub(crate) struct Inherited {
     /// property: as its own block names them, from its types as it
     /// writes them.
     names: Names,
+    /// The type's own element accesses that overload one of `beyond`,
+    /// each read as an inherited member is.
+    own: Vec<(*const Member, Member)>,
+}
+
+impl Inherited {
+    /// The type's own member `m` as its overloads read it.
+    pub(crate) fn own<'m>(&'m self, m: &'m Member) -> &'m Member {
+        let read = self.own.iter().find(|(of, _)| std::ptr::eq(*of, m));
+        read.map_or(m, |(_, read)| read)
+    }
 }
 
 /// Whether a value of `t` can be `undefined`.
@@ -290,18 +315,19 @@ impl<'a> Gen<'a> {
         let mut unread = Vec::new();
         // The first parent's members as `extends` gives it its arguments.
         let mut given = Vec::new();
+        let mut first = None;
+        let read = |parent: &TypeRef, bare: bool, unread: &mut Vec<String>| {
+            let (mut members, mut names) = (Vec::new(), Vec::new());
+            let state = (&mut Vec::new(), unread, &mut names);
+            self.parent_members(parent, cx, bare, &mut members, state);
+            (members, names)
+        };
         for (i, parent) in c.extends.iter().enumerate() {
             let parent = self
                 .symbols
                 .absolute(&Type::Named(parent.clone()), cx, &none);
             let Type::Named(mut parent) = parent else {
                 continue;
-            };
-            let read = |parent: &TypeRef, bare: bool, unread: &mut Vec<String>| {
-                let (mut members, mut names) = (Vec::new(), Vec::new());
-                let state = (&mut Vec::new(), unread, &mut names);
-                self.parent_members(parent, cx, bare, &mut members, state);
-                (members, names)
             };
             // Erased, the deref is to the parent the attribute names
             // bare: at its defaults, whatever `extends` passes it.
@@ -310,6 +336,7 @@ impl<'a> Gen<'a> {
                 given = read(&parent, false, &mut Vec::new()).0;
             }
             if bare {
+                first = Some(parent.clone());
                 parent.args.clear();
             }
             let (members, names) = read(&parent, bare, &mut unread);
@@ -339,6 +366,62 @@ impl<'a> Gen<'a> {
                 &format!("{}.{name}", c.name),
                 "an associated type of a parent",
             );
+        }
+        // A member declared here is found in place of an element access
+        // of its name the deref reaches, so the access is declared here
+        // too. A setter and another member of its name are numbered in
+        // their block, so the first parent's are declared here, where a
+        // factory names the setter it calls.
+        let own = |m: &&Member| !m.is_static && !matches!(m.kind, MemberKind::New(_));
+        let own: Vec<&Member> = c.members.iter().filter(own).collect();
+        let reached = out.first.iter().filter(|m| !redeclared(&own, m));
+        let here = out.beyond.iter().filter(|m| !redeclared(&own, m));
+        let here: Vec<&Member> = here.chain(own.iter().copied()).collect();
+        let mut found: HashMap<String, Vec<&Member>> = HashMap::new();
+        let called = |m: &&Member| m.indexing().is_none();
+        for m in reached.clone().chain(here.iter().copied()).filter(called) {
+            let of = found.entry(found_by(m)).or_default();
+            if !of.iter().any(|f| same_member(f, m)) {
+                of.push(m);
+            }
+        }
+        let sets = |m: &&Member| matches!(m.kind, MemberKind::Set(_));
+        found.retain(|_, of| of.len() > 1 && of.iter().any(sets));
+        let hidden = |m: &Member| {
+            let name = found_by(m);
+            match m.indexing() {
+                Some(_) => (here.iter()).any(|h| found_by(h) == name && !same_member(h, m)),
+                None => found.contains_key(&name),
+            }
+        };
+        if reached.clone().any(hidden) {
+            if let Some(first) = first.filter(|_| given.is_empty()) {
+                given = read(&first, false, &mut Vec::new()).0;
+            }
+            let declared = |m: &Member| out.beyond.iter().any(|b| same_member(b, m));
+            let again = |m: &Member| hidden(m) && !redeclared(&own, m) && !declared(m);
+            let again: Vec<Member> = given.into_iter().filter(|m| again(m)).collect();
+            out.beyond.splice(0..0, again);
+        }
+        // An inherited member's types are absolute, and a name tells
+        // its overloads apart by their types.
+        let overloads = |m: &Member| {
+            let of = |b: &Member| found_by(b) == found_by(m) && !same_member(b, m);
+            m.indexing().is_some() && out.beyond.iter().any(of)
+        };
+        let none = HashMap::new();
+        for m in own.into_iter().filter(|m| overloads(m)) {
+            let mcx = cx.with_tparams(&m.tparams);
+            let params = m.params.iter().map(|p| Param {
+                ty: self.symbols.absolute(&p.ty, &mcx, &none),
+                ..p.clone()
+            });
+            let read = Member {
+                params: params.collect(),
+                result: self.symbols.absolute(&m.result, &mcx, &none),
+                ..m.clone()
+            };
+            out.own.push((m as *const Member, read));
         }
         out
     }
@@ -542,14 +625,23 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             let key = Key::member(getter).filter(|_| own);
             let (scope, key) = (if own { self.scope } else { &apart }, key.as_ref());
             let base = member_base(getter, scope, key);
+            let writable = members.iter().any(|m| writes(m));
+            // A parent's field is set through a setter of this block
+            // where the type declares one.
+            let set = members[reached..].iter().find(|m| writes(m));
+            let set = set.and_then(|m| Key::member(m));
             let mut field = Field {
                 js,
                 doc: getter.meta.doc.as_deref(),
-                setter: key
-                    .and_then(|k| scope.setter(k))
-                    .unwrap_or(format!("set_{base}")),
+                // A field no setter writes has a private one, named
+                // apart from the type's members.
+                setter: match set.and_then(|k| self.scope.setter(&k)) {
+                    Some(setter) => setter,
+                    None if own || !writable => self.scope.declare(&format!("set_{base}")),
+                    None => format!("set_{base}"),
+                },
                 base,
-                writable: members.iter().any(|m| writes(m)),
+                writable,
                 setters: Vec::new(),
                 written: Vec::new(),
             };

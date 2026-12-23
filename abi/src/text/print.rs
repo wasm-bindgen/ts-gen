@@ -642,6 +642,7 @@ fn js_entry(e: &JsEntry) -> String {
         JsEntry::Object(e) if *e == Expr::object(Vec::new()) => "object".into(),
         JsEntry::Object(e) => format!("object = {}", expr(e)),
         JsEntry::Index => "index".into(),
+        JsEntry::Delete => "delete".into(),
         JsEntry::Getter => "getter".into(),
         JsEntry::Setter => "setter".into(),
         JsEntry::Symbol(s) => format!("symbol = {s}"),

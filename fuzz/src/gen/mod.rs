@@ -57,6 +57,7 @@ const SOFT: &[&str] = &[
     "name",
     "object",
     "index",
+    "delete",
     "symbol",
     "this",
     "args",

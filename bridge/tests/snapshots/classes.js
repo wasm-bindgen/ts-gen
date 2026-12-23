@@ -773,27 +773,33 @@ function $f21(w0_0, w1_0, w2_0, w2_1) {
   (w0_0[t1] = t2, undefined);
 }
 
+// ("tw:js/global", "Bag#removeAt(u32)")
+function $f22(w0_0, w1_0) {
+  const t1 = (w1_0 >>> 0);
+  (delete w0_0[t1], undefined);
+}
+
 // ("tw:js/global", "Bag#iterator()")
-function $f22(w0_0) {
+function $f23(w0_0) {
   const r = w0_0[Symbol.iterator]();
   return r;
 }
 
 // ("tw:js/global", "Bag#isBag(Any)")
-function $f23(w0_0, w1_0) {
+function $f24(w0_0, w1_0) {
   const r = w0_0.isBag(w1_0);
   const t1 = $bool(r);
   return t1;
 }
 
 // ("tw:js/global", "Bag#fill(*mut:u8[])")
-function $f24(w0_0, w1_0, w1_1) {
+function $f25(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, false);
   w0_0.fill(t1);
 }
 
 // ("tw:js/global", "Bag#sum(*f64[])")
-function $f25(w0_0, w1_0, w1_1) {
+function $f26(w0_0, w1_0, w1_1) {
   const t1 = $view(Float64Array, w1_0, w1_1, false);
   const r = w0_0.sum(t1);
   const t2 = $num(r, "f64");
@@ -801,14 +807,14 @@ function $f25(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Bag#fillUnshared(*mut:u8[])")
-function $f26(w0_0, w1_0, w1_1) {
+function $f27(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, true);
   w0_0.fillUnshared(t1);
   if ($L.shared) $writeback($L, w1_0, w1_1, t1);
 }
 
 // ("tw:js/global", "Bag#echo(str!)")
-function $f27(w0_0, w1_0, w1_1) {
+function $f28(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? null : $liftUtf8($L, w1_0, w1_1));
   const cx = $cx;
   const cxm = cx.n;
@@ -829,7 +835,7 @@ function $f27(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Bag#echoMissing(str?)")
-function $f28(w0_0, w1_0, w1_1) {
+function $f29(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? undefined : $liftUtf8($L, w1_0, w1_1));
   const cx = $cx;
   const cxm = cx.n;
@@ -850,7 +856,7 @@ function $f28(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "get:version()")
-function $f29() {
+function $f30() {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -870,55 +876,55 @@ function $f29() {
 }
 
 // ("tw:js/global", "set:version(str)")
-function $f30(w0_0, w0_1) {
+function $f31(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
   globalThis.version = t1;
   undefined;
 }
 
 // ("tw:js/global", "add(i32,i32)")
-function $f31(w0_0, w1_0) {
+function $f32(w0_0, w1_0) {
   const r = globalThis.add(w0_0, w1_0);
   const t1 = $int(r, -2147483648, 2147483647, "i32");
   return t1;
 }
 
 // ("tw:js/global", "math.biggest(f64,f64)")
-function $f32(w0_0, w1_0) {
+function $f33(w0_0, w1_0) {
   const r = globalThis.math.max(w0_0, w1_0);
   const t1 = $num(r, "f64");
   return t1;
 }
 
 // ("./host.mjs", "Point.new(f64,f64)")
-function $f33(w0_0, w1_0) {
+function $f34(w0_0, w1_0) {
   const r = new $m0.Point(w0_0, w1_0);
   return r;
 }
 
 // ("./host.mjs", "Point#get:x()")
-function $f34(w0_0) {
+function $f35(w0_0) {
   const r = w0_0.x;
   const t1 = $num(r, "f64");
   return t1;
 }
 
 // ("./host.mjs", "Point.origin()")
-function $f35() {
+function $f36() {
   const r = $m0.Point.origin();
   const t1 = $instance(r, $cls2, "\"./host.mjs\".Point");
   return t1;
 }
 
 // ("./host.mjs", "Point#norm()")
-function $f36(w0_0) {
+function $f37(w0_0) {
   const r = w0_0.norm();
   const t1 = $num(r, "f64");
   return t1;
 }
 
 // ("./host.mjs", "Hidden#get:secret()")
-function $f37(w0_0) {
+function $f38(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -938,7 +944,7 @@ function $f37(w0_0) {
 }
 
 // ("./host.mjs", "hidden()")
-function $f38() {
+function $f39() {
   const r = $m0.makeHidden();
   const t1 = $some(r, "\"./host.mjs\".Hidden");
   return t1;
@@ -950,7 +956,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls1 = $class(globalThis.Bag);
   $cls2 = $class($m0.Point);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r5: $f5, r6: $f6, r11: $f11, r13: $f13, r14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r20: $f20, r27: $f27, r28: $f28, r29: $f29, r37: $f37, throw_value: $throwValue },
+    "tw:glue": { r5: $f5, r6: $f6, r11: $f11, r13: $f13, r14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r20: $f20, r28: $f28, r29: $f29, r30: $f30, r38: $f38, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -980,25 +986,26 @@ export function instantiate(language, bridge, imports = {}) {
       "Bag#signal()": $f19,
       "Bag#at(u32)": $B.f20,
       "Bag#setAt(u32,str)": $f21,
-      "Bag#iterator()": $f22,
-      "Bag#isBag(Any)": $f23,
-      "Bag#fill(*mut:u8[])": $f24,
-      "Bag#sum(*f64[])": $f25,
-      "Bag#fillUnshared(*mut:u8[])": $f26,
-      "Bag#echo(str!)": $B.f27,
-      "Bag#echoMissing(str?)": $B.f28,
-      "get:version()": $B.f29,
-      "set:version(str)": $f30,
-      "add(i32,i32)": $f31,
-      "math.biggest(f64,f64)": $f32,
+      "Bag#removeAt(u32)": $f22,
+      "Bag#iterator()": $f23,
+      "Bag#isBag(Any)": $f24,
+      "Bag#fill(*mut:u8[])": $f25,
+      "Bag#sum(*f64[])": $f26,
+      "Bag#fillUnshared(*mut:u8[])": $f27,
+      "Bag#echo(str!)": $B.f28,
+      "Bag#echoMissing(str?)": $B.f29,
+      "get:version()": $B.f30,
+      "set:version(str)": $f31,
+      "add(i32,i32)": $f32,
+      "math.biggest(f64,f64)": $f33,
     },
     "./host.mjs": {
-      "Point.new(f64,f64)": $f33,
-      "Point#get:x()": $f34,
-      "Point.origin()": $f35,
-      "Point#norm()": $f36,
-      "Hidden#get:secret()": $B.f37,
-      "hidden()": $f38,
+      "Point.new(f64,f64)": $f34,
+      "Point#get:x()": $f35,
+      "Point.origin()": $f36,
+      "Point#norm()": $f37,
+      "Hidden#get:secret()": $B.f38,
+      "hidden()": $f39,
     },
   });
   $X = instance.exports;

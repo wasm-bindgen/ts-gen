@@ -25,6 +25,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [Function types](#function-types)
 * [Outer-type ABI fan-out](#outer-type-abi-fan-out)
 * [Property accessors](#property-accessors)
+* [Indexed access](#indexed-access)
 * [Naming conversion](#naming-conversion)
 * [JS-name collisions with `js_sys` glob imports](#js-name-collisions-with-js_sys-glob-imports)
 * [Classes](#classes)
@@ -722,6 +723,82 @@ pub fn set_class_list(this: &Element, val: &str);
 A top-level getter method is the global's `static`, as a top-level
 getter is, and a top-level setter method binds nothing.
 
+## Indexed access
+
+Element access ([IR.md §6](IR.md#member-forms)) binds as wasm-bindgen's
+indexing imports, which take the key where a method takes its
+arguments: `@js(index)` with one parameter is an `indexing_getter`
+(`o[k]`), with two an `indexing_setter` (`o[k] = v`), and `@js(delete)`
+an `indexing_deleter` (`delete o[k]`). An index signature lowers to the
+first two, `at` and, unless it is `readonly`, `setAt`, so
+`interface StringMap { [key: string]: string }` is
+
+```rust
+#[wasm_bindgen(method, indexing_getter)]
+pub fn at(this: &StringMap, key: &str) -> Option<String>;
+#[wasm_bindgen(method, indexing_setter)]
+pub fn set_at(this: &StringMap, key: &str, value: &str);
+```
+
+and a `@js(delete) removeAt(key: str);` beside them
+
+```rust
+#[wasm_bindgen(method, indexing_deleter)]
+pub fn remove_at(this: &StringMap, key: &str);
+```
+
+A missing key reads as `undefined`, which the IR states as a nullable
+result, so a read is an `Option`.
+
+Each is a member like any other: its types, its docs, its overloads
+and what it throws bind as a method's do, and a parent's are
+[inherited](#inherited-members) as its methods are.
+
+* **Names** are the IR's, in snake case (`at`, `set_at`), and never
+  web-sys's `get`, `set` and `delete`, which are names methods have. An
+  access named as a method or a property is takes `_index`, the member
+  keeping its name: beside a method `at`, the access is `at_index`. A
+  property's `set_` name counts with it, whether a setter has it or the
+  private one a [factory](#dictionary-builders) writes a `readonly`
+  field through, so beside a property `at` the access is `at_index` and
+  `set_at_index`. The members that count are the type's own, those of
+  the parents it declares, and those its deref reaches
+  ([Inherited members](#inherited-members)), which the access would
+  otherwise shadow. An access a parent has by the same key is the
+  type's own to declare again, as a method is.
+* **Inherited**: an access is one of its name and its key's type, so a
+  type's `[i: number]` beside a parent's `[key: string]` has both, as
+  the children of two such parents have. One block declares the
+  accesses of one name, as overloads, the parent's first: an access the
+  deref reaches is declared on the type again where the type declares
+  one by another key, or a member of its name, which a method call
+  would find in its place. So
+  `interface KeyedIndexed extends Keyed { [i: number]: Item }` has
+  `at(key: &str)` and `at_with_i(i: u32)`, and a child of `Keyed` with
+  a method `at` has `Keyed`'s access as `at_index` beside it.
+* **Overloads**: access by a number and by a string are one callable's
+  [variants](#variant-names), the first declared with the bare name:
+  `at(i: u32)` and `at_with_key(key: &str)`, `set_at` and
+  `set_at_with_key`, or with the string signature first `at(key: &str)`
+  and `at_with_i(i: u32)`. The setter of a value that may be
+  `null` passes it [through a wrapper](#inline-wrappers),
+  `set_at_with_null(key)`.
+* **Throws**: the IR's `throws` is the method rule
+  ([`try_<name>`](#methods--the-try_name-companion), or the one `Result`
+  under `--fallible`). An index signature lowers without one, so its
+  access doesn't catch.
+* **A rest parameter** has no element to be, and the member is skipped
+  with a warning.
+* **Statics**: `@js(index) static at(key: str): f64?;`, as of a
+  `static [key: string]: number`, reads the class's own property,
+  `C[key]`, through `static_method_of`, and is `at_static` beside an
+  instance member `at`.
+* **Outside a type** the object is the globals or a namespace
+  ([IR.md §6](IR.md#member-forms)), which an indexing import has no
+  receiver for: the member is skipped with a warning.
+* **`Record`** stays an `Object` of its values: the interface the
+  producer declares for it binds nothing.
+
 ## Naming conversion
 
 * The IR names everything in JS style: a name that binds JS is the JS
@@ -1205,6 +1282,14 @@ pub fn value(this: &Named) -> String;             // Box<T>.value with T = strin
 `Child.a()` is reached through the deref to `Base`. A dictionary's
 factory sets the fields of all its parents, first chain included:
 `Child::new(a, c)`, `Child::builder(a, c).country(..)`.
+
+Rust finds a method by its name, the child's before the one its deref
+reaches. So a setter of the first parent that shares its name with
+another member, as the setter of `a` does with a getter `setA`, is
+declared on the child again with that member, where its block numbers
+them apart (`set_a`, the getter, and `set_a_2`): the name the child's
+factory sets the field by. A factory's private setter of a parent's
+`readonly` field is numbered there too.
 
 As in TypeScript, `extends` inherits instance members only: properties,
 methods and index signatures. A class parent's constructor and statics

@@ -1171,7 +1171,7 @@ impl Lowerer<'_> {
                 let (read, _) = self.result(&i.value_type, &cx, true);
                 let write = (!i.readonly).then(|| self.inner(&i.value_type, &cx));
                 out.extend(
-                    index_members(key, read, write)
+                    index_members(key, read, write, i.is_static)
                         .into_iter()
                         .map(Overload::plain),
                 );
@@ -2630,6 +2630,7 @@ pub(crate) fn index_members(
     key: abi::Type,
     read: abi::Type,
     write: Option<abi::Type>,
+    is_static: bool,
 ) -> Vec<abi::Member> {
     let key_name = if key == abi::Type::Str { "key" } else { "i" };
     let member = |name: &str, params, result| abi::Member {
@@ -2641,7 +2642,7 @@ pub(crate) fn index_members(
             ..Default::default()
         },
         export: false,
-        is_static: false,
+        is_static,
         kind: abi::MemberKind::Method(name.into()),
         tparams: Vec::new(),
         params,
@@ -3625,7 +3626,9 @@ fn accesses(m: &abi::Member) -> bool {
 
 pub(crate) fn rename_member(m: &mut abi::Member, to: &str) {
     let original = base_name(m);
-    let access = accesses(m);
+    // A property's name is its `@js`'s, and element access has a key in
+    // place of one.
+    let access = accesses(m) || m.indexing().is_some();
     match &mut m.kind {
         abi::MemberKind::Method(n) if access => *n = names::escape_member(to),
         abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => {
@@ -3748,7 +3751,43 @@ pub(crate) fn resolve_conflicts(overloads: &mut Vec<Overload>, diagnostics: &mut
         }
     }
     *overloads = reachable;
-    let keys: Vec<String> = overloads.iter().map(|o| local_key(&o.member)).collect();
+    // Element access keyed as a method is yields the name, whichever is
+    // declared first: `at` beside the method is `atIndex` (IR.md §6).
+    let all = |overloads: &[Overload]| -> Vec<String> {
+        overloads.iter().map(|o| local_key(&o.member)).collect()
+    };
+    let called = |o: &Overload| o.member.indexing().is_none();
+    let methods: Vec<String> = all(overloads)
+        .into_iter()
+        .zip(overloads.iter())
+        .filter_map(|(key, o)| called(o).then_some(key))
+        .collect();
+    for i in 0..overloads.len() {
+        let m = &overloads[i].member;
+        if called(&overloads[i]) || !methods.contains(&local_key(m)) {
+            continue;
+        }
+        let taken = all(overloads);
+        let to = names::unique(&format!("{}Index", base_name(m)), |n| {
+            let mut probe = m.clone();
+            rename_member(&mut probe, n);
+            taken.contains(&local_key(&probe))
+        });
+        // Its other keys follow it, the variants of one callable.
+        let (from, access, is_static) = (base_name(m).to_string(), m.indexing(), m.is_static);
+        for j in 0..overloads.len() {
+            let o = &overloads[j].member;
+            if o.indexing() != access || o.is_static != is_static || base_name(o) != from {
+                continue;
+            }
+            let mut renamed = o.clone();
+            rename_member(&mut renamed, &to);
+            if j == i || !all(overloads).contains(&local_key(&renamed)) {
+                overloads[j].member = renamed;
+            }
+        }
+    }
+    let keys: Vec<String> = all(overloads);
     let mut done = vec![false; overloads.len()];
     for i in 0..overloads.len() {
         if done[i] {
@@ -3818,6 +3857,7 @@ fn same_call(a: &Overload, b: &Overload) -> bool {
         && args(&a.member) == args(&b.member)
         && tags(a) == tags(b)
         && accesses(&a.member) == accesses(&b.member)
+        && a.member.indexing() == b.member.indexing()
 }
 
 /// `t` with its type arguments at `args` left open, as `any`.

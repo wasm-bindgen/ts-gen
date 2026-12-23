@@ -470,6 +470,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Env;
+    #[wasm_bindgen(method, indexing_getter)]
+    pub fn at(this: &Env, key: &str) -> JsValue;
+    #[wasm_bindgen(method, indexing_setter)]
+    pub fn set_at(this: &Env, key: &str, value: &JsValue);
 }
 #[wasm_bindgen]
 extern "C" {

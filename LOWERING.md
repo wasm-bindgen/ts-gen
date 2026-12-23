@@ -1106,6 +1106,76 @@ interface stays the interface of what else it declares:
   side, and on a static side, with a construct signature beside it or
   without.
 
+### Index signatures
+
+An index signature is element access
+([IR.md §6](IR.md#member-forms)): an `at` that reads `o[k]` and, unless
+it is `readonly`, a `setAt` that writes `o[k] = v`. A `string` key is
+`key: str` and a `number` key `i: u32`; a signature keyed by neither is
+[not lowered](#ir-lowering-warnings). A key the object doesn't hold
+reads as `undefined`, so the read is nullable whatever the signature
+states, and the write takes the signature's type. Neither `throws`,
+which no declaration states of one.
+
+```ts
+interface ItemList {
+  readonly [i: number]: Item;
+}
+declare class Registry {
+  static [key: string]: number;
+  [key: string]: Item;
+  [i: number]: Item;
+}
+```
+
+```
+interface ItemList {
+  @js(index)
+  at(i: u32): Item?;
+}
+class Registry {
+  @js(index)
+  static at(key: str): f64?;
+  @js(index)
+  static setAt(key: str, value: f64);
+  @js(index)
+  at(key: str): Item?;
+  @js(index)
+  setAt(key: str, value: Item);
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+```
+
+* A `static` signature is of the class's own properties, and its access
+  `static`.
+* Signatures of both keys are the overloads of one `at` and one `setAt`.
+* A method named `at` or `setAt` is another overload of the name. One
+  whose parameters are the access's would share its key, so the access
+  is named apart, `atIndex` or `setAtIndex` (numbered where that is
+  taken), whichever is declared first: the method keeps the name it
+  calls. The access by the other key takes the name with it, so the two
+  stay the overloads of one.
+
+  ```ts
+  interface Lookup {
+    [key: string]: any;
+    at(key: string): number;
+  }
+  ```
+
+  ```
+  interface Lookup {
+    @js(index)
+    atIndex(key: str): Any?;
+    @js(index)
+    setAt(key: str, value: Any);
+    at(key: str): f64 throws;
+  }
+  ```
+
 ## Anonymous interface synthesis
 
 An inline `{ … }` type — or a union or intersection built from `{ … }`

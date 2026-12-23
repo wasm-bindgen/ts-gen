@@ -92,7 +92,7 @@ impl Mod {
 }
 
 /// Whether `a` and `b` are overloads of one callable: one kind and JS
-/// name.
+/// name, or one element access.
 fn same_callable(a: &Member, b: &Member) -> bool {
     // A constructor named for the constant it passes makes the call of
     // the unnamed one: one that builds an object, or that a variable
@@ -103,7 +103,8 @@ fn same_callable(a: &Member, b: &Member) -> bool {
     };
     let same = std::mem::discriminant(&a.kind) == std::mem::discriminant(&b.kind);
     let constructs = matches!(a.kind, MemberKind::New(_)) && !own(a) && !own(b);
-    same && (constructs || js_name(a) == js_name(b)) && a.is_static == b.is_static
+    let named = js_name(a) == js_name(b) && a.indexing() == b.indexing();
+    same && (constructs || named) && a.is_static == b.is_static
 }
 
 /// The name the bindings of the overload set of `primary` are named
@@ -492,7 +493,8 @@ impl<'a> Gen<'a> {
         // its members are declared here, before the type's own.
         let inherited = self.inherited(c, &cx);
         let kept = |m: &&Member| held.keeps(m) && !is_object_new(m);
-        let own: Vec<&Member> = c.members.iter().filter(kept).collect();
+        let own = c.members.iter().filter(kept).map(|m| inherited.own(m));
+        let own: Vec<&Member> = own.collect();
         let beyond = inherited.beyond.iter().filter(|m| !redeclared(&own, m));
         let declared: Vec<&Member> = beyond.chain(own.iter().copied()).collect();
         // A constructor running another JS value stands outside the type.
@@ -505,7 +507,8 @@ impl<'a> Gen<'a> {
             true => &["new"],
             false => &[],
         };
-        let scope = Scope::of_members(declared.iter().copied(), generated);
+        let reached = inherited.first.iter().filter(|m| !redeclared(&own, m));
+        let scope = Scope::of_members(declared.iter().copied(), reached, generated);
         let mut setters = Vec::new();
         let bounded = c.tparams.iter().map(|p| {
             let abi = match self.options.experimental_generic_mono {
