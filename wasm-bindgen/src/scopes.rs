@@ -109,8 +109,8 @@ impl Scope {
     /// Instance members claim before statics, each in
     /// [`naming_priority`] order, then the setters' `set_` names. A
     /// property named like a generated name takes a trailing underscore,
-    /// element access named like a member `_index`, and a static named
-    /// like an instance member `_static`.
+    /// element access named like a member or a setter `_index`, and a
+    /// static named like an instance member `_static`.
     pub(crate) fn of_members<'m>(
         members: impl Iterator<Item = &'m Member> + Clone,
         generated: &[&str],
@@ -134,6 +134,10 @@ impl Scope {
             Key::Value(..) => (false, false, 0),
         };
         keys.sort_by_key(order);
+        let written = members
+            .clone()
+            .filter(|m| matches!(m.kind, MemberKind::Set(_)));
+        let written: HashSet<Key> = written.filter_map(Key::member).collect();
         let mut instance = HashSet::new();
         let mut named = HashSet::new();
         for key in keys {
@@ -153,7 +157,13 @@ impl Scope {
             match index {
                 Some(_) if named.contains(&(*is_static, snake.clone())) => snake.push_str("_index"),
                 Some(_) => {}
-                None => drop(named.insert((*is_static, snake.clone()))),
+                None => {
+                    // A property's setter keeps its `set_` name too.
+                    if written.contains(&key) {
+                        named.insert((*is_static, format!("set_{snake}")));
+                    }
+                    named.insert((*is_static, snake.clone()));
+                }
             }
             if !is_static {
                 instance.insert(snake.clone());

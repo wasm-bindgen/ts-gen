@@ -756,9 +756,10 @@ and what it throws bind as a method's do, and a parent's are
 
 * **Names** are the IR's, in snake case (`at`, `set_at`), and never
   web-sys's `get`, `set` and `delete`, which are names methods have. An
-  access named as a method or property of the type is takes `_index`,
-  the member keeping its name: beside methods `at` and `setAt`, the
-  access is `at_index` and `set_at_index`.
+  access named as a method or property of the type is, or as a
+  property's `set_` setter, takes `_index`, the member keeping its
+  name: beside methods `at` and `setAt`, or a property `at`, the access
+  is `at_index` and `set_at_index`.
 * **Overloads**: access by a number and by a string are one callable's
   [variants](#variant-names), `at(i: u32)` and `at_with_key(key: &str)`,
   `set_at` and `set_at_with_key`. The setter of a value that may be

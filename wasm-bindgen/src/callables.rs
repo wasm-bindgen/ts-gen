@@ -806,6 +806,18 @@ mod tests {
     }
 
     #[test]
+    fn element_access_leaves_a_property_its_setter_s_name() {
+        let ir = "ir 1;\nclass C {\n  get at(): str;\n  set at(value: str);\n  @js(index) at(key: str): str?;\n  @js(index) setAt(key: str, value: str);\n}";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "#[wasm_bindgen(method, setter)] pub fn set_at(this: &C, val: &str);",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &C, key: &str) -> Option<String>;");
+        has(&out, "#[wasm_bindgen(method, indexing_setter)] pub fn set_at_index(this: &C, key: &str, value: &str);");
+    }
+
+    #[test]
     fn never_inside_a_type_is_any_value() {
         let ir = "ir 1;\nclass C { run(done: fn() -> never): (fn(f64) -> never) throws; wait(p: future<never>): arr<future<never>>; get stuck(): never; get pending(): future<never>; }\nget hang(): future<never>;";
         let out = rust(ir, &GenerateOptions::new());
