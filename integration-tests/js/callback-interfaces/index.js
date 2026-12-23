@@ -53,11 +53,19 @@ export function fold(items, reducer, initial) {
 }
 
 export function labelled() {
-  return Object.assign(() => {}, { label: "labelled" });
+  const fn = (count) => {
+    fn.label = `labelled:${count}`;
+  };
+  fn.label = "labelled";
+  return fn;
 }
 
 export function tagged(tag) {
-  return Object.assign(() => {}, { tag });
+  const fn = (time) => {
+    fn.tag = `${tag}:${time}`;
+  };
+  fn.tag = tag;
+  return fn;
 }
 
 export function counter() {

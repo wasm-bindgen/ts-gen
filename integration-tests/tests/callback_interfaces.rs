@@ -132,18 +132,22 @@ fn untyped_signatures_take_any_closure() {
     );
 }
 
-// A call signature beside another member is skipped, so the interface
-// stays one.
+// A call signature beside another member lowers as an `@js(call)` method on
+// the class-like interface, so both its properties and direct call work.
 #[wasm_bindgen_test]
 fn mixed_interface_keeps_its_members() {
-    assert_eq!(labelled().unwrap().label(), "labelled");
+    let f = labelled().unwrap();
+    assert_eq!(f.label(), "labelled");
+    f.call(42.0).unwrap();
+    assert_eq!(f.label(), "labelled:42");
 }
 
-// An interface that extends one inherits the call signature, which is
-// skipped with its parent: its own members are read off a function JS
-// returns, and build the object Rust makes.
+// An interface that extends a function type copies the call signature as an
+// `@js(call)` method alongside its own properties.
 #[wasm_bindgen_test]
 fn extending_interface_keeps_its_members() {
-    assert_eq!(tagged("js").unwrap().tag(), "js");
-    assert_eq!(Tagged::new("rust").tag(), "rust");
+    let t = tagged("js").unwrap();
+    assert_eq!(t.tag(), "js");
+    t.call(16.5).unwrap();
+    assert_eq!(t.tag(), "js:16.5");
 }
