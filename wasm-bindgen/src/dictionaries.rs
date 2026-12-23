@@ -33,10 +33,13 @@ pub(crate) fn is_object_new(m: &Member) -> bool {
     matches!(m.kind, MemberKind::New(_)) && m.meta.attrs.js.object().is_some()
 }
 
+/// Whether `a` and `b` are one member: one kind and JS name, or one
+/// element access.
 fn same_member(a: &Member, b: &Member) -> bool {
     std::mem::discriminant(&a.kind) == std::mem::discriminant(&b.kind)
         && a.is_static == b.is_static
         && js_name(a) == js_name(b)
+        && a.indexing() == b.indexing()
 }
 
 /// Whether `own` declares `inherited` again.
@@ -545,9 +548,13 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             let mut field = Field {
                 js,
                 doc: getter.meta.doc.as_deref(),
-                setter: key
-                    .and_then(|k| scope.setter(k))
-                    .unwrap_or(format!("set_{base}")),
+                // A field no setter writes has a private one, named
+                // apart from the type's members.
+                setter: match key.map(|k| scope.setter(k)) {
+                    Some(Some(setter)) => setter,
+                    Some(None) => scope.declare(&format!("set_{base}")),
+                    None => format!("set_{base}"),
+                },
                 base,
                 writable: members.iter().any(|m| writes(m)),
                 setters: Vec::new(),

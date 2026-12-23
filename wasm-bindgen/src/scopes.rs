@@ -109,10 +109,13 @@ impl Scope {
     /// Instance members claim before statics, each in
     /// [`naming_priority`] order, then the setters' `set_` names. A
     /// property named like a generated name takes a trailing underscore,
-    /// element access named like a member or a setter `_index`, and a
-    /// static named like an instance member `_static`.
+    /// and a static named like an instance member `_static`. Element
+    /// access named like a member, or like the `set_` name of a property,
+    /// takes `_index`: a member of the type's own or one of `reached`,
+    /// which its deref reaches.
     pub(crate) fn of_members<'m>(
         members: impl Iterator<Item = &'m Member> + Clone,
+        reached: impl Iterator<Item = &'m Member>,
         generated: &[&str],
     ) -> Scope {
         let mut scope = Scope::default();
@@ -134,12 +137,29 @@ impl Scope {
             Key::Value(..) => (false, false, 0),
         };
         keys.sort_by_key(order);
-        let written = members
-            .clone()
-            .filter(|m| matches!(m.kind, MemberKind::Set(_)));
-        let written: HashSet<Key> = written.filter_map(Key::member).collect();
         let mut instance = HashSet::new();
+        // A property's `set_` name is its setter's, or the private one
+        // its factory writes it through.
+        let name = |named: &mut HashSet<(bool, String)>, key: &Key| {
+            let Key::Member {
+                is_static,
+                property,
+                index: None,
+                js,
+            } = key
+            else {
+                return;
+            };
+            let snake = naming::snake_ident(js);
+            if *property {
+                named.insert((*is_static, format!("set_{snake}")));
+            }
+            named.insert((*is_static, snake));
+        };
         let mut named = HashSet::new();
+        for key in reached.filter_map(Key::member) {
+            name(&mut named, &key);
+        }
         for key in keys {
             let Key::Member {
                 is_static,
@@ -157,13 +177,7 @@ impl Scope {
             match index {
                 Some(_) if named.contains(&(*is_static, snake.clone())) => snake.push_str("_index"),
                 Some(_) => {}
-                None => {
-                    // A property's setter keeps its `set_` name too.
-                    if written.contains(&key) {
-                        named.insert((*is_static, format!("set_{snake}")));
-                    }
-                    named.insert((*is_static, snake.clone()));
-                }
+                None => name(&mut named, &key),
             }
             if !is_static {
                 instance.insert(snake.clone());

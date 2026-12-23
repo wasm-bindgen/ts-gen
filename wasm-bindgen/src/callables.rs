@@ -310,6 +310,9 @@ impl<'a> Gen<'a> {
             Some(_) if matches!(owner, Owner::Free) => {
                 return Err("element access outside a type".into())
             }
+            Some(_) if variadic.is_some() => {
+                return Err("element access by a rest parameter".into())
+            }
             Some(Indexing::Get) if params.len() == 1 => Some(quote! { indexing_getter }),
             Some(Indexing::Set) if params.len() == 2 => Some(quote! { indexing_setter }),
             Some(Indexing::Delete) if params.len() == 1 => Some(quote! { indexing_deleter }),
@@ -815,6 +818,73 @@ mod tests {
         );
         has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &C, key: &str) -> Option<String>;");
         has(&out, "#[wasm_bindgen(method, indexing_setter)] pub fn set_at_index(this: &C, key: &str, value: &str);");
+    }
+
+    #[test]
+    fn element_access_leaves_a_factory_its_private_setter_s_name() {
+        let ir = "ir 1;\ninterface D {\n  @js(object = { at = at }) new(at: str);\n  get at(): str;\n  @js(index) at(key: str): str?;\n  @js(index) setAt(key: str, value: str);\n}";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "#[wasm_bindgen(method, indexing_setter)] pub fn set_at_index(this: &D, key: &str, value: &str);");
+        has(
+            &out,
+            "#[wasm_bindgen(method, setter)] fn set_at(this: &D, val: &str);",
+        );
+        assert_eq!(out.matches("fn set_at(").count(), 1, "{out}");
+    }
+
+    #[test]
+    fn a_read_only_field_s_private_setter_is_named_apart_from_a_getter() {
+        let ir = "ir 1;\ninterface E {\n  @js(object = { at = at, setAt = setAt }) new(at: str, setAt: str);\n  get at(): str;\n  get setAt(): str;\n}";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "#[wasm_bindgen(method, getter, js_name = \"setAt\")] pub fn set_at(this: &E) -> String;");
+        assert_eq!(out.matches("fn set_at(").count(), 1, "{out}");
+        has(&out, "inner.set_at_2(at);");
+    }
+
+    #[test]
+    fn element_access_is_inherited_apart_from_a_method_of_its_name() {
+        let ir = "ir 1;\nclass Item {}\ninterface P1 { get size(): f64; }\ninterface P2 { @js(index) at(key: str): Item?; @js(index) setAt(key: str, value: Item); }\ninterface P3 { at(index: f64): Item?; }\ninterface K2 extends P1, P2 { at(index: f64): Item?; }\ninterface K3 extends P1, P3 { @js(index) at(key: str): Any?; }\ninterface K4 extends P1, P2, P3 {}\ninterface K5 extends P1, P3, P2 {}";
+        let out = rust(ir, &GenerateOptions::new());
+        for k in ["K2", "K4", "K5"] {
+            has(
+                &out,
+                &format!(
+                    "#[wasm_bindgen(method)] pub fn at(this: &{k}, index: f64) -> Option<Item>;"
+                ),
+            );
+            has(&out, &format!("#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &{k}, key: &str) -> Option<Item>;"));
+            has(&out, &format!("#[wasm_bindgen(method, indexing_setter)] pub fn set_at(this: &{k}, key: &str, value: &Item);"));
+        }
+        has(
+            &out,
+            "#[wasm_bindgen(method)] pub fn at(this: &K3, index: f64) -> Option<Item>;",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &K3, key: &str) -> JsValue;");
+    }
+
+    #[test]
+    fn element_access_named_as_a_member_its_type_derefs_to_takes_index() {
+        let ir = "ir 1;\nclass Item {}\ninterface P { at(index: f64): Item?; get name(): str; set name(value: str); @js(index) item(key: str): Item?; }\ninterface C extends P { @js(index) at(i: u32): Item?; @js(index) name(key: str): str?; @js(index) setName(key: str, value: str); @js(index) item(i: u32): Item?; }";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &C, i: u32) -> Option<Item>;");
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn name_index(this: &C, key: &str) -> Option<String>;");
+        has(&out, "#[wasm_bindgen(method, indexing_setter)] pub fn set_name_index(this: &C, key: &str, value: &str);");
+        // An access the parent has is the child's own again.
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn item(this: &C, i: u32) -> Option<Item>;");
+    }
+
+    #[test]
+    fn element_access_takes_no_rest_parameter() {
+        let ir = "ir 1;\nclass C { @js(index) at(...k: arr<str>): Any; }";
+        let ir = ts_gen_abi::text::parse(ir).unwrap();
+        let (out, said) =
+            crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
+        assert!(!out.contains("indexing_getter"), "{out}");
+        let said = said.warnings.join("\n");
+        assert!(
+            said.contains("`C.at`: no binding for element access by a rest parameter; skipped"),
+            "{said}"
+        );
     }
 
     #[test]

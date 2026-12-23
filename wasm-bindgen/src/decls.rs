@@ -506,7 +506,8 @@ impl<'a> Gen<'a> {
             true => &["new"],
             false => &[],
         };
-        let scope = Scope::of_members(declared.iter().copied(), generated);
+        let reached = inherited.first.iter().filter(|m| !redeclared(&own, m));
+        let scope = Scope::of_members(declared.iter().copied(), reached, generated);
         let mut setters = Vec::new();
         let bounded = c.tparams.iter().map(|p| {
             let abi = match self.options.experimental_generic_mono {

@@ -756,24 +756,36 @@ and what it throws bind as a method's do, and a parent's are
 
 * **Names** are the IR's, in snake case (`at`, `set_at`), and never
   web-sys's `get`, `set` and `delete`, which are names methods have. An
-  access named as a method or property of the type is, or as a
-  property's `set_` setter, takes `_index`, the member keeping its
-  name: beside methods `at` and `setAt`, or a property `at`, the access
-  is `at_index` and `set_at_index`.
+  access named as a method or a property is takes `_index`, the member
+  keeping its name: beside a method `at`, the access is `at_index`. A
+  property's `set_` name counts with it, whether a setter has it or the
+  private one a [factory](#dictionary-builders) writes a `readonly`
+  field through, so beside a property `at` the access is `at_index` and
+  `set_at_index`. The members that count are the type's own, those of
+  the parents it declares, and those its deref reaches
+  ([Inherited members](#inherited-members)), which the access would
+  otherwise shadow. An access a parent has is the type's own to declare
+  again, as a method is.
 * **Overloads**: access by a number and by a string are one callable's
-  [variants](#variant-names), `at(i: u32)` and `at_with_key(key: &str)`,
-  `set_at` and `set_at_with_key`. The setter of a value that may be
+  [variants](#variant-names), the first declared with the bare name:
+  `at(i: u32)` and `at_with_key(key: &str)`, `set_at` and
+  `set_at_with_key`, or with the string signature first `at(key: &str)`
+  and `at_with_i(i: u32)`. The setter of a value that may be
   `null` passes it [through a wrapper](#inline-wrappers),
   `set_at_with_null(key)`.
 * **Throws**: the IR's `throws` is the method rule
   ([`try_<name>`](#methods--the-try_name-companion), or the one `Result`
   under `--fallible`). An index signature lowers without one, so its
   access doesn't catch.
-* **Statics**: `@js(index) static at(key: str): f64?;` reads the class's
-  own property, `C[key]`, through `static_method_of`, and is `at_static`
-  beside an instance member `at`.
-* **Outside a type** there is no receiver to index, and the member is
-  skipped with a warning.
+* **A rest parameter** has no element to be, and the member is skipped
+  with a warning.
+* **Statics**: `@js(index) static at(key: str): f64?;`, as of a
+  `static [key: string]: number`, reads the class's own property,
+  `C[key]`, through `static_method_of`, and is `at_static` beside an
+  instance member `at`.
+* **Outside a type** the object is the globals or a namespace
+  ([IR.md §6](IR.md#member-forms)), which an indexing import has no
+  receiver for: the member is skipped with a warning.
 * **`Record`** stays an `Object` of its values: the interface the
   producer declares for it binds nothing.
 
