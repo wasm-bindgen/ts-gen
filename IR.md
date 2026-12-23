@@ -545,6 +545,8 @@ its `module` block or rooted.
     `get value(): T;`.
 * An interface **extends** classes and interfaces, an ordered list. It
   implements nothing.
+* A parent an alias names is the declaration the alias is of, for its
+  kind and for its members.
 * Upcasting along `extends` and `implements` is free.
 * `:` is only ever a type annotation or a carrier. It never means
   inheritance.

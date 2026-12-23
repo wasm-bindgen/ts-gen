@@ -242,6 +242,91 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
     walk::retain_members(&mut ir.items, &mut |m| !derived.contains(&(m as *const _)));
 }
 
+/// Leaves out of each class a parent it states that the IR has as none of
+/// a class's (IR.md §4), by the validator's rules
+/// ([`ts_gen_abi::keyed::unfit`]): an interface with a member the class
+/// has no declaration of, which the lowering gave it no copy of, as a
+/// lib's interface's. An interface among `extends` is one it implements.
+/// Each left out is warned of.
+fn settle_heritage(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
+    use ts_gen_abi::keyed::{unfit, Unfit};
+    fn classes<'a>(
+        items: &'a [abi::Decl],
+        cx: &Context<'a>,
+        each: &mut impl FnMut(&'a abi::Class, &Context<'a>),
+    ) {
+        for d in items {
+            match d {
+                abi::Decl::Namespace(n) => {
+                    let mut inner = cx.clone();
+                    inner.namespace.push(&n.name);
+                    classes(&n.items, &inner, each);
+                }
+                abi::Decl::Module(m) => {
+                    let inner = Context {
+                        module: Some(&m.spec),
+                        ..Context::default()
+                    };
+                    classes(&m.items, &inner, each);
+                }
+                abi::Decl::Class(c) => each(c, cx),
+                abi::Decl::Enum(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+            }
+        }
+    }
+    let libs: Vec<&abi::Ir> = libs.iter().collect();
+    let mut warnings = Vec::new();
+    // A parent one class loses is one its subclasses had by it.
+    for _ in 0..8 {
+        let symbols = Symbols::with_libs(ir, &libs);
+        let mut found = HashMap::new();
+        classes(&ir.items, &Context::default(), &mut |c, cx| {
+            if c.kind != abi::ClassKind::Class {
+                return;
+            }
+            let unfit = unfit(&symbols, c, &cx.with_class(c));
+            if !unfit.is_empty() {
+                found.insert(c as *const abi::Class as usize, unfit);
+            }
+        });
+        if found.is_empty() {
+            break;
+        }
+        walk::classes(&mut ir.items, &mut |c| {
+            let Some(mut unfit) = found.remove(&(c as *const abi::Class as usize)) else {
+                return;
+            };
+            unfit.sort_by_key(|(implemented, i, _)| std::cmp::Reverse((*implemented, *i)));
+            for (implemented, i, unfit) in unfit {
+                let parents = if implemented {
+                    &mut c.implements
+                } else {
+                    &mut c.extends
+                };
+                let parent = parents.remove(i);
+                let (name, path) = (&c.name, ts_gen_abi::text::print_path(&parent.path));
+                match unfit {
+                    Unfit::Interface => {
+                        if !c.implements.contains(&parent) {
+                            c.implements.push(parent);
+                        }
+                    }
+                    Unfit::Second => warnings.push(format!(
+                        "`{name}` extends `{path}` after another class: a class has one prototype chain, so it is left out"
+                    )),
+                    Unfit::NoInterface => warnings.push(format!(
+                        "`{name}` implements `{path}`, which the IR has as no interface, so it is left out"
+                    )),
+                    Unfit::Lacks(slot) => warnings.push(format!(
+                        "`{name}` implements `{path}` and has no `{slot}`, which the input gives it no declaration of, so `{path}` is left out"
+                    )),
+                }
+            }
+        });
+    }
+    warnings
+}
+
 fn addr(m: &abi::Member) -> usize {
     m as *const abi::Member as usize
 }
@@ -715,6 +800,9 @@ pub(crate) struct Lowerer<'a> {
     modules: IndexMap<String, Container>,
     /// Lib types the input references but doesn't declare.
     stubs: IndexMap<String, (abi::ClassKind, usize)>,
+    /// The values each module exports, by its specifier, as
+    /// [`Self::exports`] names them.
+    reached: std::cell::RefCell<HashMap<String, HashSet<String>>>,
     /// The stubs of names nothing declares, a lib type's or not.
     nowhere: indexmap::IndexSet<String>,
     /// The `Record` interfaces referenced, by name.
@@ -828,6 +916,7 @@ impl<'a> Lowerer<'a> {
             globals: Container::default(),
             modules: IndexMap::new(),
             stubs: IndexMap::new(),
+            reached: Default::default(),
             nowhere: indexmap::IndexSet::new(),
             records: Default::default(),
             keyed: Vec::new(),
@@ -1587,6 +1676,9 @@ impl<'a> Lowerer<'a> {
                 .collect(),
             items,
         };
+        for warning in settle_heritage(&mut ir, &self.opts.with) {
+            self.warn(warning);
+        }
         // An overload `settle_unions` leaves to derive names nothing the
         // one it derives from doesn't.
         unnamed::sweep(&mut ir, &self.opts.with, &made_up);
@@ -1944,6 +2036,7 @@ fn type_only(items: &mut Vec<abi::Decl>, exports: &[abi::ExportName]) {
         match d {
             abi::Decl::Class(c) => {
                 c.kind = abi::ClassKind::Interface;
+                c.extends.append(&mut c.implements);
                 c.members.retain(|m| {
                     !m.is_static
                         && match m.kind {

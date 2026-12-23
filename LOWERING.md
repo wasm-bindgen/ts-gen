@@ -784,13 +784,24 @@ class Button extends Widget implements Clickable, Labelled<Str> {
 }
 ```
 
+* **A parent is what the IR declares it as**: a class is a `class`, a
+  constructor `var` with its interface, or a `with` lib's class, and
+  an interface an `interface`, a lib's, or a class of a module that no
+  export reaches, which has no JS value
+  ([Module declarations](#module-declarations-and-namespaces)). An alias is what it
+  names, at its arguments: with `type Listed<T> = Labelled<T[]>`, a
+  class over `Listed<number>` implements `Labelled<Arr<f64>>`.
 * **The class it extends is the first parent that is a class**, wherever
-  TypeScript lists it: a `class`, a constructor `var` with its
-  interface, or a `with` lib's class. `interface Toggle extends
-  Clickable, Widget` is `class Toggle extends Widget implements
-  Clickable`. A class declaration's own `extends` comes before the
-  parents of an interface merged into it.
-  * With no class among them it extends nothing: `interface Surface
+  TypeScript lists it. `interface Toggle extends Clickable, Widget` is
+  `class Toggle extends Widget implements Clickable`. A class
+  declaration's own `extends` comes before the parents of an interface
+  merged into it.
+  * With no class among them, it extends **the first class an interface
+    of its extends**: an interface that extends a class is implemented
+    by that class's subclasses. With `interface ErrLike extends Error`,
+    `declare const CodeErr: { new (): ErrLike }` is `class CodeErr
+    extends Error implements ErrLike`.
+  * With no class there either it extends nothing: `interface Surface
     extends Clickable, Labelled<string>` is `class Surface implements
     Clickable, Labelled<Str>`. So is a class declaration whose parent
     the input declares as an interface alone, `declare class Response
@@ -798,38 +809,74 @@ class Button extends Widget implements Clickable, Labelled<Str> {
     instance is one ([below](#var-x--new-t--patterns)).
   * A second class is left out, with a warning: a class has one
     prototype chain. `interface FontFaceSet extends EventTarget,
-    Set<FontFace>` is `class FontFaceSet extends EventTarget`.
+    Set<FontFace>` is `class FontFaceSet extends EventTarget`. A class
+    that an interface of a class with its own class extends is no
+    parent of it: its members are copied as the interface's are, so
+    `interface Cross extends Other, Mixed` over `interface Mixed
+    extends Widget` is `class Cross extends Other implements Mixed`
+    with `Widget`'s members, by the shape TypeScript gives it and not
+    by its prototype chain.
 * **The members of each interface it implements are its own**, after
   those it declares, in the order implemented: the interface's, then
   those of each parent the interface extends, a class's included.
   Each is read in the interface's scope and written where the class is,
   so a type it names is a path from the class (`a.Item`), TypeScript's
   `this` is the class, and a union of its own is the class's enum
-  ([Declared and named](#declared-and-named)).
-  * **A name is one declaration's**, as [a utility's](#type-level-evaluation)
+  ([Declared and named](#declared-and-named)), declared once per class
+  that has the copy.
+  * **A property is one declaration's**, as [a utility's](#type-level-evaluation)
     is: the class's own where it declares it, else the first interface
     to name it, with every overload that interface gives the name and
     none of a later one's. `interface Link extends Clickable,
     Hoverable { describe(): string }` has its own `describe` whichever
     of them declares one, and `Clickable`'s `on` overloads without
-    `Hoverable`'s.
+    `Hoverable`'s. A read and a write are each one declaration's, so
+    `get split()` of one interface and `set split(value)` of another
+    are both the class's, and so are the element accesses of an index
+    signature by number and one by string. Members keyed by a symbol
+    come after the named ones, whichever interface declares them.
   * **An interface's type parameters are the arguments it is
     implemented at**: `Labelled<string>`'s `label: T` is `get label():
-    str;`, and a default stands for an argument left out.
+    str;`, and a default stands for an argument left out. A member's
+    own type parameter keeps apart from a name those arguments are
+    written with: `map<U>(f: (value: T) => U): U` of `Mapper<T>` is
+    `map<U2>(f: fn(U) -> U2): U2` on `class Box<U> implements
+    Mapper<U>`.
   * **What the class it extends has is not copied again.** The members
     of an interface that class implements, or extends through an
     interface, are the class's by its prototype chain: with `Button`
     above, `interface IconButton extends Button, Clickable, Hoverable`
     is `class IconButton extends Button implements Clickable, Hoverable`
-    with `Hoverable`'s members alone.
+    with `Hoverable`'s members alone. Nor is a property that a class it
+    extends declares itself, where the input declares that class:
+    the class's own stands, as it does on the prototype chain. A class
+    that class left out gives nothing.
   * **What is stated of a member holds on each copy**: its
     [`@throws`](#throws-jsdoc), its [`@tw-abi`](#tw-abi-jsdoc) width,
     and what an [`--annotate`](#--annotate-side-files) file or an
     [`--attr`](#--attr-annotations) states of the interface's member.
-* An interface of a `with` lib is not implemented, with a warning: its
-  members are in the lib's IR, and the class isn't given them.
-* An interface keeps the parents it extends, and a provided class
-  (`--provides`) its first alone.
+    A copy has no name of its own to annotate: `--attr
+    Button.click=…` names no member, and `Clickable.click` holds on
+    `Button`'s too.
+* **A class implements an interface whose every member it has a
+  declaration of**, which is what the IR's validator holds it to. An
+  interface with a member it lacks is left out, with a warning naming
+  the member, and the copies it could be given stay:
+  * a `with` lib's interface, whose members are in the lib's IR and
+    aren't copied, unless the class declares them itself. `interface
+    Bag extends Iterable<string> { [Symbol.iterator](): … }` implements
+    `Iterable<Str>`, and one without the method doesn't. So for an
+    interface of the input that extends a lib's;
+  * an interface with a member that has no value at the arguments it
+    is implemented at, as `readonly last: T` of `Signal<T>` at
+    `Signal<void>`.
+* TypeScript's `implements` clause is not read: `declare class Impl
+  implements Clickable { click(): void }` is `class Impl` with the
+  members it declares. Only `extends`, of the class and of an interface
+  merged into it, names a parent.
+* An interface keeps the parents it extends, as does a class of a
+  module that no export reaches, and a provided class (`--provides`)
+  its first alone.
 
 ### An interface told from what it extends
 

@@ -55,6 +55,10 @@ pub(crate) struct Tcx {
     /// A `{@slice view}` parameter, whose `buffer` is written by arm
     /// beside its view.
     pub view: bool,
+    /// A member of an interface as a class that implements it has it
+    /// (IR.md §4), whose own type parameters are apart from the names its
+    /// interface's arguments are written with.
+    pub copied: bool,
 }
 
 /// What a use is of the declaration holding it.
@@ -97,6 +101,7 @@ impl Tcx {
             mixed: false,
             arg: false,
             view: false,
+            copied: false,
         }
     }
 

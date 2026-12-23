@@ -113,7 +113,7 @@ fn type_ref(r: &mut abi::TypeRef, f: &mut impl FnMut(&mut abi::TypeRef)) {
     f(r);
 }
 
-fn ty(t: &mut abi::Type, f: &mut impl FnMut(&mut abi::TypeRef)) {
+pub(super) fn ty(t: &mut abi::Type, f: &mut impl FnMut(&mut abi::TypeRef)) {
     use abi::Type as T;
     match t {
         T::Vec(e)

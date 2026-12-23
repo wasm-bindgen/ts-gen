@@ -773,14 +773,11 @@ impl<'a> Validator<'a> {
     /// A class's parents (§4): the one class it extends, and the
     /// interfaces it implements, whose members it has.
     fn heritage(&self, c: &'a Class, cx: &Context<'a>) {
+        use crate::keyed::Unfit;
         let span = c.meta.span;
-        let kind = |r: &TypeRef| match self.symbols.head(&Type::Named(r.clone()), cx) {
-            Type::Named(r) => match self.symbols.resolve(&r.path, cx) {
-                Some(Target::Decl(_, TypeDecl::Class(p))) => Some(p.kind),
-                _ => None,
-            },
-            _ => None,
-        };
+        for i in &c.implements {
+            self.ty(&Type::Named(i.clone()), Pos::Inner, cx, span);
+        }
         if c.extends.len() > 1 {
             self.err(
                 span,
@@ -791,57 +788,27 @@ impl<'a> Validator<'a> {
                 ),
             );
         }
-        for e in &c.extends {
-            if kind(e) == Some(ClassKind::Interface) {
-                self.err(
-                    span,
-                    format!(
-                        "`class {}` extends the interface `{}`, which it implements",
-                        c.name,
-                        path(&e.path)
-                    ),
-                );
-            }
-        }
-        for i in &c.implements {
-            self.ty(&Type::Named(i.clone()), Pos::Inner, cx, span);
-            if kind(i) != Some(ClassKind::Interface) {
-                self.err(
-                    span,
-                    format!(
-                        "`class {}` implements `{}`, which is no interface",
-                        c.name,
-                        path(&i.path)
-                    ),
-                );
-            }
-        }
-        if c.implements.is_empty() {
-            return;
-        }
-        let mut has: HashSet<String> = c.members.iter().filter_map(crate::keyed::slot).collect();
-        let mut seen = HashSet::new();
-        for e in &c.extends {
-            let mut own = |m: &Member| has.extend(crate::keyed::slot(m));
-            crate::keyed::inherited(&self.symbols, &e.path, cx, false, &mut seen, &mut own);
-        }
-        for i in &c.implements {
-            let mut missing = Vec::new();
-            let mut need = |m: &Member| {
-                missing.extend(crate::keyed::slot(m).filter(|s| !has.contains(s)));
+        for (implemented, i, unfit) in crate::keyed::unfit(&self.symbols, c, cx) {
+            let parents = if implemented {
+                &c.implements
+            } else {
+                &c.extends
             };
-            let mut seen = HashSet::new();
-            crate::keyed::inherited(&self.symbols, &i.path, cx, true, &mut seen, &mut need);
-            if let Some(first) = missing.first() {
-                self.err(
-                    span,
-                    format!(
-                        "`class {}` implements `{}` and has no `{first}`: it declares each member of an interface it implements",
-                        c.name,
-                        path(&i.path),
-                    ),
-                );
-            }
+            let parent = path(&parents[i].path);
+            let name = &c.name;
+            let message = match unfit {
+                Unfit::Second => continue,
+                Unfit::Interface => {
+                    format!("`class {name}` extends the interface `{parent}`, which it implements")
+                }
+                Unfit::NoInterface => {
+                    format!("`class {name}` implements `{parent}`, which is no interface")
+                }
+                Unfit::Lacks(slot) => format!(
+                    "`class {name}` implements `{parent}` and has no `{slot}`: it declares each member of an interface it implements"
+                ),
+            };
+            self.err(span, message);
         }
     }
 

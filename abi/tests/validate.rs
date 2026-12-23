@@ -1414,6 +1414,9 @@ fn a_class_extends_one_class_and_implements_interfaces() {
     );
     ok("interface Based extends Base {}\nclass C extends Base implements Based {}");
     ok("type M<T> = Mixin;\nclass C implements M<str> { get on(): bool; go(); }");
+    // An alias is what it names, among its members too.
+    bad("type M = Mixin;\nclass C implements M {}", "has no `on`");
+    ok("type B = Base;\ninterface Based extends Base {}\nclass C extends B implements Based {}");
 }
 
 #[test]
