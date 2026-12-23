@@ -117,10 +117,13 @@ struct Cli {
     /// and returns `Result<T, E>`; `E` follows the usual rules
     /// (`@throws {T}`, else `JsValue`, or `js_sys::Error` under
     /// `--errors-as-error`). `@throws {never}` keeps a binding
-    /// infallible. Constructors, setters and getters are unchanged, and so
-    /// is an `async fn` or a returned `Promise<T, E>`, which reports a
-    /// throw as a rejection. A sync `name_promise()` form catches too,
-    /// and returns a throw as its promise's rejection.
+    /// infallible. A getter or a setter the IR states a bare `throws` on,
+    /// which no `.d.ts` lowers to, catches under this flag alone, and
+    /// returns a `Result` too. Constructors and every other getter and
+    /// setter are unchanged, and so is an `async fn` or a returned
+    /// `Promise<T, E>`, which reports a throw as a rejection. A sync
+    /// `name_promise()` form catches too, and returns a throw as its
+    /// promise's rejection.
     #[arg(long = "fallible")]
     fallible: bool,
 

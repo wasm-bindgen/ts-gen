@@ -271,13 +271,12 @@ impl<'a> Gen<'a> {
         failure
     }
 
-    /// Whether the binding of the setter `m`, written in `cx`, catches:
-    /// the classes the IR names, and under `--fallible` whatever it
-    /// states, as a getter's does.
-    pub(crate) fn setter_catches(&self, m: &Member, cx: &Context<'_>, at: &At<'_>) -> bool {
-        let failure = self.asked(|| self.fails_after_result(m, cx, at));
-        let caught = |f: Failure| f.typed || self.options.fallible;
-        failure.ok().flatten().is_some_and(caught)
+    /// Whether the binding of a getter or a setter that fails with
+    /// `failure` catches it: the classes the IR names, and under
+    /// `--fallible` whatever it states.
+    pub(crate) fn catches(&self, failure: &Option<Failure>) -> bool {
+        let caught = |f: &Failure| f.typed || self.options.fallible;
+        failure.as_ref().is_some_and(caught)
     }
 
     /// Whether `m`, written in `cx`, throws an enum with an error class of

@@ -1961,6 +1961,42 @@ builder wrapper has the writable optional fields (`note` above): an
 optional `readonly` field has no builder method, and a dictionary with
 no other optional field has no builder.
 
+### A setter that catches is written through one that doesn't
+
+A factory and a builder return no `Result`, so a write of theirs is
+never caught. Where the setter of a property
+[catches](#throws-x-on-getters), they write it through a private setter
+of the same property that doesn't, `<setter>_uncaught`, declared in the
+private `extern "C"` block. What the write throws leaves the helper as
+JS threw it, as it does for any other property of a dictionary: no
+error is made of it, so the type of
+[`--error-type`](#--error-type-path--configurable-default-error) has
+only to be `From<JsValue>` here too. For `get text(): str?; set
+text(value: str) throws;` under `--fallible`:
+
+```rust
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, catch)]
+    pub fn set_text(this: &Init, val: &str) -> Result<(), JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    fn set_text_uncaught(this: &Init, val: &str);
+}
+impl InitBuilder {
+    pub fn text(self, val: &str) -> Self { self.inner.set_text_uncaught(val); self }
+}
+```
+
+Each binding of the setter that a helper calls has its own
+(`set_text_with_null_uncaught`), and a parent's setter has one on the
+dictionary that inherits it. The name is one of the type's own block,
+so it is numbered where a member has it (`set_text_uncaught_2`). A
+setter that doesn't catch is written through as it is, and the output
+of a dictionary with none that does is unchanged.
+
 ### Union setters
 
 A setter is a callable like any other, and takes what the IR's setter
@@ -3705,18 +3741,9 @@ and for every binding of the value it takes (`set_x_with_null`,
 pub fn set_href(this: &URL, val: &str) -> Result<(), JsValue>;
 ```
 
-A [dictionary's](#dictionary-builders) factories and builder return no
-`Result`, so a write of theirs that the setter catches is thrown on, as
-it was before it was caught:
-
-```rust
-pub fn text(self, val: &str) -> Self {
-    self.inner
-        .set_text(val)
-        .unwrap_or_else(|e| ::wasm_bindgen::throw_val(e.into()));
-    self
-}
-```
+A dictionary's factories and builder return no `Result`, and write such
+a property through [a private setter that doesn't
+catch](#a-setter-that-catches-is-written-through-one-that-doesnt).
 
 ### `--error-enum [NAME]` — `@throws` types become one enum
 

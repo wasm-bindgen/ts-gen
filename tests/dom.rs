@@ -1643,17 +1643,31 @@ fn throwing_accessors(ir: &mut ts_gen_abi::ir::Ir, accessors: &Accessors) -> Res
     }
     let mut found = Accessors::default();
     walk(&mut ir.items, "", accessors, &mut found);
-    let missing = |kind: &str, listed: &BTreeSet<String>, found: &BTreeSet<String>| {
-        let missing: Vec<String> = listed.difference(found).map(|p| format!("`{p}`")).collect();
+    // Each as the list writes it: a write ends in `=`.
+    let missing = |(kind, write): (&str, &str), listed: &BTreeSet<String>, found| {
+        let missing = listed.difference(found).map(|p| format!("`{p}{write}`"));
+        let missing: Vec<String> = missing.collect();
         (!missing.is_empty()).then(|| format!("the IR has no {kind} {}", missing.join(", ")))
     };
-    let getters = missing("getter", &accessors.getters, &found.getters);
-    let setters = missing("setter", &accessors.setters, &found.setters);
+    let getters = missing(("getter", ""), &accessors.getters, &found.getters);
+    let setters = missing(("setter", "="), &accessors.setters, &found.setters);
     let missing: Vec<String> = getters.into_iter().chain(setters).collect();
     match missing.is_empty() {
         true => Ok(()),
         false => Err(missing.join("\n")),
     }
+}
+
+#[test]
+fn an_accessor_the_ir_lacks_is_named_as_it_is_listed() {
+    let mut ir = ts_gen_abi::text::parse("ir 1;\nclass URL { get href(): str; }").unwrap();
+    let mut accessors = Accessors::default();
+    accessors.getters.insert("URL.host".into());
+    accessors.setters.insert("URL.href".into());
+    assert_eq!(
+        throwing_accessors(&mut ir, &accessors).unwrap_err(),
+        "the IR has no getter `URL.host`\nthe IR has no setter `URL.href=`"
+    );
 }
 
 #[test]

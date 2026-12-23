@@ -72,8 +72,10 @@ pub struct GenerateOptions {
     /// When `true`, a sync method or function that would otherwise get a
     /// trapping primary plus a `try_<name>` companion is emitted once,
     /// under the primary name, with `catch` and a `Result` return.
-    /// `@throws {never}` still yields an infallible binding; async
-    /// callables, constructors and setters are unaffected.
+    /// `@throws {never}` still yields an infallible binding, and async
+    /// callables and constructors are unaffected. A getter or a setter
+    /// the IR states a bare `throws` on, which no `.d.ts` lowers to,
+    /// catches under it alone.
     fallible: bool,
 
     /// How promise returns are bound (see [`PromiseReturns`]).

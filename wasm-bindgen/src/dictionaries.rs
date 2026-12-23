@@ -266,12 +266,15 @@ fn literal_word(l: &Literal) -> String {
     }
 }
 
-/// The setters only the factories of a dictionary call, by name, and
-/// the wrappers of those that pass a constant.
+/// The setters only the helpers of a dictionary call, by name, and the
+/// wrappers of those that pass a constant.
 #[derive(Default)]
 struct Private {
     items: Vec<(String, TokenStream)>,
     wrappers: Vec<Wrapper>,
+    /// The setter written in place of each that catches, by the
+    /// property and the name of the one that does.
+    uncaught: Vec<((String, String), String)>,
 }
 
 impl Private {
@@ -735,19 +738,86 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         Ok(c)
     }
 
-    /// What follows a write through `setter`: a factory and a builder
-    /// return no `Result`, so what a setter caught is thrown on.
-    fn rethrown(&self, setter: &Setter<'_>) -> TokenStream {
-        match (self.gen).setter_catches(setter.variant.member, &self.cx, self.at) {
-            true => quote! { .unwrap_or_else(|e| ::wasm_bindgen::throw_val(e.into())) },
-            false => quote! {},
+    /// The type as the owner of the setters only its helpers call.
+    fn privately(&self) -> Result<Owner<'d>, Unbound> {
+        let Owner::Type {
+            ident,
+            path,
+            tparams,
+            loc,
+            js_class,
+            ..
+        } = *self.owner
+        else {
+            return Err("a dictionary of no type".into());
+        };
+        Ok(Owner::Type {
+            ident,
+            path,
+            tparams,
+            loc,
+            js_class,
+            private: true,
+        })
+    }
+
+    /// The binding a helper writes `field` by, for the public `setter`
+    /// of it: the setter itself, or for one that catches a private one
+    /// of the same write that doesn't. A factory and a builder return no
+    /// `Result`, so a write of theirs catches nothing, and no error is
+    /// made of what it throws.
+    fn write(
+        &self,
+        field: &Field<'_>,
+        setter: &Setter<'_>,
+        private: &mut Private,
+    ) -> Result<syn::Ident, Unbound> {
+        let m = setter.variant.member;
+        let failure = (self.gen).asked(|| self.gen.fails_after_result(m, &self.cx, self.at));
+        if !failure.is_ok_and(|f| self.gen.catches(&f)) {
+            return Ok(ident(&setter.name));
         }
+        let key = (field.js.to_string(), setter.name.clone());
+        if let Some((_, name)) = private.uncaught.iter().find(|(of, _)| *of == key) {
+            return Ok(ident(name));
+        }
+        let uncaught = Member {
+            meta: Meta {
+                doc: None,
+                ..m.meta.clone()
+            },
+            throws: None,
+            ..m.clone()
+        };
+        // A name of the type's own block, which holds a private setter's
+        // name but not the suffixes its variants take.
+        let name = loop {
+            let name = self.scope.declare(&format!("{}_uncaught", setter.name));
+            if !private.items.iter().any(|(n, _)| *n == name) {
+                break name;
+            }
+        };
+        let v = Variant {
+            member: &uncaught,
+            name: name.clone(),
+            args: setter.variant.args.clone(),
+            whole: setter.variant.whole,
+        };
+        let bound = self.bind(&v, &self.privately()?)?;
+        private.declare(&name, bound);
+        private.uncaught.push((key, name.clone()));
+        Ok(ident(&name))
     }
 
     /// The write of the constant `l` to `field`: through the public
     /// setter that takes its primitive or passes it, else a private one
     /// of that primitive.
-    fn constant(&self, field: &Field<'_>, l: &Literal, private: &mut Private) -> TokenStream {
+    fn constant(
+        &self,
+        field: &Field<'_>,
+        l: &Literal,
+        private: &mut Private,
+    ) -> Result<TokenStream, Unbound> {
         let slot = Slot::constant("val", l);
         let value = slot.constant.map(|c| c.value);
         let primitive = match l {
@@ -758,18 +828,16 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             }
         };
         for setter in &field.setters {
-            let id = ident(&setter.name);
             let [Arg { arm, .. }] = &setter.variant.args[..] else {
                 continue;
             };
-            let rethrown = self.rethrown(setter);
-            match (&arm.given, &primitive) {
-                (Given::Const(passed), _) if passed == l => return quote! { #id() #rethrown },
-                (Given::Param(t), Some(p)) if t.to_string() == p.to_string() => {
-                    return quote! { #id(#value) #rethrown }
-                }
-                _ => {}
-            }
+            let passed = match (&arm.given, &primitive) {
+                (Given::Const(passed), _) if passed == l => None,
+                (Given::Param(t), Some(p)) if t.to_string() == p.to_string() => value.as_ref(),
+                _ => continue,
+            };
+            let id = self.write(field, setter, private)?;
+            return Ok(quote! { #id(#passed) });
         }
         let word = match l {
             Literal::Str(_) => "str",
@@ -796,29 +864,29 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             fn #id #generics (this: &#path, val: #ty);
         };
         private.declare(&name, vec![Binding::import(item)]);
-        quote! { #id(#value) }
+        Ok(quote! { #id(#value) })
     }
 
     /// The setter that writes `arg`, an arm of the parameter `p` the
     /// constructor `index` takes, or with `whole` the parameter as one,
     /// to `field`: the public one that sets it, else a private one of
-    /// the constructor's, and what follows its call.
+    /// the constructor's.
     fn argument(
         &self,
         field: &Field<'_>,
         (p, arg): (&Param, &Arg),
         (index, whole): (usize, bool),
         private: &mut Private,
-    ) -> Result<(syn::Ident, TokenStream), Unbound> {
+    ) -> Result<syn::Ident, Unbound> {
         if let Some(setter) = field.setters.iter().find(|s| s.sets(arg)) {
-            return Ok((ident(&setter.name), self.rethrown(setter)));
+            return self.write(field, setter, private);
         }
         if field.writable && field.setters.is_empty() {
             return Err(format!("`{}`, which no setter writes", field.js));
         }
         let fills = self.fills(field, p, (index, whole), private)?;
         let name = fills.iter().find(|(a, _)| alike(a, arg));
-        let name = name.map(|(_, name)| (ident(name), quote! {}));
+        let name = name.map(|(_, name)| ident(name));
         name.ok_or_else(|| format!("private setter of `{}`", field.js))
     }
 
@@ -833,25 +901,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         (index, whole): (usize, bool),
         private: &mut Private,
     ) -> Result<Vec<(Arg, String)>, Unbound> {
-        let Owner::Type {
-            ident: id,
-            path,
-            tparams,
-            loc,
-            js_class,
-            ..
-        } = *self.owner
-        else {
-            return Err("a dictionary of no type".into());
-        };
-        let owner = Owner::Type {
-            ident: id,
-            path,
-            tparams,
-            loc,
-            js_class,
-            private: true,
-        };
+        let owner = self.privately()?;
         // A field without a setter has one private setter, an overload
         // for each type a constructor writes it as.
         let same = |w: &&Param| w.ty == p.ty;
@@ -1034,7 +1084,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         for (field, written) in &c.fills {
             let i = match written {
                 Written::Constant(l) => {
-                    let call = self.constant(field, l, private);
+                    let call = self.constant(field, l, private)?;
                     f.calls.push(quote! { inner.#call; });
                     let display = match l {
                         Literal::Str(s) => format!("\"{s}\""),
@@ -1052,11 +1102,11 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 Written::Argument(i) => *i,
             };
             let (arg, (_, p)) = (v.args.get(i).zip(c.args.get(i))).ok_or("factory arguments")?;
-            let (setter, rethrown) = self.argument(field, (p, arg), (index, v.whole), private)?;
+            let setter = self.argument(field, (p, arg), (index, v.whole), private)?;
             let Some(ty) = arg.arm.given.taken() else {
                 // An arm that passes a constant only names the factory
                 // (`new_with_null`).
-                f.calls.push(quote! { inner.#setter() #rethrown; });
+                f.calls.push(quote! { inner.#setter(); });
                 continue;
             };
             // The helpers' own local is `inner`, and a constant in scope
@@ -1067,7 +1117,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             };
             let name = (self.gen.names).param(&self.gen.rust_mod_at(self.at), name);
             let name = ident(&name);
-            f.calls.push(quote! { inner.#setter(#name) #rethrown; });
+            f.calls.push(quote! { inner.#setter(#name); });
             f.params.push((name, ty));
             f.taken.push(Param {
                 name: field.base.clone(),
@@ -1395,6 +1445,44 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             (true, true) => quote! { <#(#ids),*> },
             (true, false) => decl.clone(),
         };
+        // A builder method per binding of an optional field's setters,
+        // named as the getter is with the setter's own suffix.
+        let mut methods = Vec::new();
+        for f in &optional {
+            for setter in &f.setters {
+                // The builder has no methods of its own to avoid, so it
+                // follows the getter's name, with the setter's suffix.
+                let method = match setter.name == f.setter {
+                    true => ident(&public(&f.base)),
+                    false => fn_ident(setter.name.strip_prefix("set_").unwrap_or(&setter.name)),
+                };
+                let mut views = Vec::new();
+                let given = |a: &Arg| {
+                    let ty = a.arm.given.taken()?;
+                    let view = self.gen.typed_array_of(&a.arm.ty, &self.cx, &mut views);
+                    Some((cased(Kind::Value, &a.name), view.unwrap_or(ty)))
+                };
+                let (pats, tys): (Vec<_>, Vec<_>) =
+                    setter.variant.args.iter().filter_map(given).unzip();
+                let (views, abi) = self.gen.typed_array_generics(&views);
+                let call = match self.write(f, setter, &mut private) {
+                    Ok(call) => call,
+                    Err(why) => {
+                        self.not_bound(&method.to_string(), &why);
+                        continue;
+                    }
+                };
+                // As the setter it calls is.
+                let deprecated = self.gen.deprecated(&setter.variant.member.meta);
+                methods.push(quote! {
+                    #deprecated
+                    pub fn #method #views (self, #(#pats: #tys),*) -> Self #abi {
+                        self.inner.#call(#(#pats),*);
+                        self
+                    }
+                });
+            }
+        }
         let private = (!private.items.is_empty()).then(|| {
             let items = private.items.iter().map(|(_, item)| item);
             let block = self.gen.extern_block(self.at, quote! { #(#items)* });
@@ -1413,39 +1501,6 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             return quote! { #factories #(#open_impls)* #default #private };
         }
 
-        // A builder method per binding of an optional field's setters,
-        // named as the getter is with the setter's own suffix.
-        let mut methods = Vec::new();
-        for f in &optional {
-            for setter in &f.setters {
-                // The builder has no methods of its own to avoid, so it
-                // follows the getter's name, with the setter's suffix.
-                let method = match setter.name == f.setter {
-                    true => ident(&public(&f.base)),
-                    false => fn_ident(setter.name.strip_prefix("set_").unwrap_or(&setter.name)),
-                };
-                let call = ident(&setter.name);
-                let mut views = Vec::new();
-                let given = |a: &Arg| {
-                    let ty = a.arm.given.taken()?;
-                    let view = self.gen.typed_array_of(&a.arm.ty, &self.cx, &mut views);
-                    Some((cased(Kind::Value, &a.name), view.unwrap_or(ty)))
-                };
-                let (pats, tys): (Vec<_>, Vec<_>) =
-                    setter.variant.args.iter().filter_map(given).unzip();
-                let (views, abi) = self.gen.typed_array_generics(&views);
-                // As the setter it calls is.
-                let deprecated = self.gen.deprecated(&setter.variant.member.meta);
-                let rethrown = self.rethrown(setter);
-                methods.push(quote! {
-                    #deprecated
-                    pub fn #method #views (self, #(#pats: #tys),*) -> Self #abi {
-                        self.inner.#call(#(#pats),*) #rethrown;
-                        self
-                    }
-                });
-            }
-        }
         quote! {
             #factories
             #(#open_impls)*
@@ -1573,31 +1628,83 @@ mod tests {
     }
 
     #[test]
-    fn a_write_a_setter_catches_is_thrown_on() {
+    fn a_write_a_setter_catches_is_through_a_private_one_that_does_not() {
         let ir = "enum RangeErr { @js(instance = RangeError) RangeError(Str); @fallback Error(Str); }
              interface Base { @js(object) new(); get id(): str?; set id(value: str) throws RangeErr; }
              interface Init extends Base { @js(object = { kind = \"user\", name = name }) new(name: str);
              get kind(): str; set kind(value: str) throws RangeErr;
              get name(): str; set name(value: str) throws RangeErr;
-             get text(): str?; set text(value: str) throws; }";
-        let thrown = ".unwrap_or_else(|e| ::wasm_bindgen::throw_val(e.into()));";
+             get text(): str?; set text(value: str) throws;
+             get held(): Base?; set held(value: Base!) throws; }";
+        let private = |js: &str, ty: &str| {
+            format!("#[wasm_bindgen(method, setter, js_name = \"{js}\")] fn set_{js}_uncaught(this: &Init, val: {ty});")
+        };
         let out = erased(ir);
         has(
             &out,
             &[
                 "pub fn set_name(this: &Init, val: &str) -> Result<(), RangeError>;",
-                &format!("inner .set_kind(\"user\") {thrown} inner .set_name(name) {thrown} InitBuilder {{ inner }}"),
-                &format!("pub fn id(self, val: &str) -> Self {{ self.inner .set_id(val) {thrown} self }}"),
+                "pub fn set_id(this: &Base, val: &str) -> Result<(), RangeError>;",
+                &private("kind", "&str"),
+                &private("name", "&str"),
+                &private("id", "&str"),
+                "inner.set_kind_uncaught(\"user\"); inner.set_name_uncaught(name); InitBuilder { inner }",
+                "pub fn id(self, val: &str) -> Self { self.inner.set_id_uncaught(val); self }",
                 "pub fn text(self, val: &str) -> Self { self.inner.set_text(val); self }",
+                "pub fn held_with_null(self) -> Self { self.inner.set_held_with_null(); self }",
             ],
         );
+        assert_eq!(out.matches("fn set_name_uncaught").count(), 1, "{out}");
+        assert!(!out.contains("set_text_uncaught"), "{out}");
+        assert!(!out.contains("throw_val"), "{out}");
+        // No error is made of what a write throws: `E` is only ever
+        // `From<JsValue>`.
         let options = GenerateOptions::new().fallible(true);
-        let out = rust(&format!("ir 1;\n{ir}"), &options);
+        let out = rust(
+            &format!("ir 1;\n{ir}"),
+            &options.error_type("crate::CaughtError"),
+        );
         has(
             &out,
             &[
-                "pub fn set_text(this: &Init, val: &str) -> Result<(), JsValue>;",
-                &format!("pub fn text(self, val: &str) -> Self {{ self.inner .set_text(val) {thrown} self }}"),
+                "pub fn set_text(this: &Init, val: &str) -> Result<(), crate::CaughtError>;",
+                &private("text", "&str"),
+                "pub fn text(self, val: &str) -> Self { self.inner.set_text_uncaught(val); self }",
+                "pub fn set_held_with_null(&self) -> Result<(), crate::CaughtError> {",
+                "#[wasm_bindgen(method, setter, js_name = \"held\")] fn __set_held_with_null_uncaught(this: &Init, val: &::wasm_bindgen::JsValue);",
+                "fn set_held_with_null_uncaught(&self) { self.__set_held_with_null_uncaught(&::wasm_bindgen::JsValue::NULL) }",
+                "pub fn held_with_null(self) -> Self { self.inner.set_held_with_null_uncaught(); self }",
+            ],
+        );
+        assert!(
+            !out.contains("throw_val") && !out.contains(".into()"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_private_setter_is_named_apart_from_the_type_s_own() {
+        let options = GenerateOptions::new().fallible(true);
+        let out = rust(
+            "ir 1;\ninterface Init { @js(object = { a_uncaught = a }) new(a: f64);
+             get a_uncaught(): f64; get a(): f64?; set a(value: f64) throws;
+             get b(): f64?; set b(value: f64) throws; set_b_uncaught(): f64;
+             get c(): f64?; set c(value: f64) throws;
+             get set_c_uncaught(): f64?; set set_c_uncaught(value: f64); }",
+            &options,
+        );
+        has(
+            &out,
+            &[
+                "#[wasm_bindgen(method, setter)] fn set_a_uncaught(this: &Init, val: f64);",
+                "#[wasm_bindgen(method, setter, js_name = \"a\")] fn set_a_uncaught_2(this: &Init, val: f64);",
+                "pub fn a(self, val: f64) -> Self { self.inner.set_a_uncaught_2(val); self }",
+                "pub fn set_b_uncaught(this: &Init) -> f64;",
+                "#[wasm_bindgen(method, setter, js_name = \"b\")] fn set_b_uncaught_2(this: &Init, val: f64);",
+                "pub fn b(self, val: f64) -> Self { self.inner.set_b_uncaught_2(val); self }",
+                "pub fn set_c_uncaught(this: &Init) -> Option<f64>;",
+                "#[wasm_bindgen(method, setter, js_name = \"c\")] fn set_c_uncaught_2(this: &Init, val: f64);",
+                "pub fn c(self, val: f64) -> Self { self.inner.set_c_uncaught_2(val); self }",
             ],
         );
     }

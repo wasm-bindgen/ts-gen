@@ -96,6 +96,8 @@ mod renamed_constructor_var;
 mod sanitised_keys;
 mod setter_matches_getter;
 mod setter_matches_getter_mono;
+mod setter_throws;
+mod setter_throws_mono;
 mod shape_checks;
 mod shape_checks_mono;
 mod slice_args;
