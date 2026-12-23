@@ -51,6 +51,18 @@ const settle = (api, i = 0) => api.resolvers[i](0);
 const turn = () => new Promise((r) => setTimeout(r));
 let lost = 0;
 
+// A call starts on the statics the language was instantiated with, not
+// on the event loop's as the first call finds them.
+{
+  app.mark(9);
+  const api = new Api();
+  const call = app.seq(1, api);
+  settle(api);
+  assert.equal(await call, 7001);
+  app.mark(7);
+  idle();
+}
+
 // Calls parked at once each have an arena of their own, and resume in
 // the order their futures settle on it.
 {
@@ -122,6 +134,28 @@ let lost = 0;
   assert.equal(await call, intact(10));
   settle(outer, 1);
   assert.equal(await first, intact(11));
+  idle();
+}
+
+// A resumed call that returns leaves the event loop's statics, though
+// another call was entered and parked in it since.
+{
+  const api = new Api();
+  const inner = new Api();
+  let call;
+  api.onPoke = (n) => {
+    if (n === 1) call = app.work(23, inner, 1);
+  };
+  const first = app.work(22, api, 1);
+  app.mark(9);
+  const marked = statics();
+  settle(api);
+  assert.equal(await first, intact(22));
+  assert.deepEqual(statics(), marked);
+  settle(inner);
+  assert.equal(await call, intact(23));
+  assert.deepEqual(statics(), marked);
+  app.mark(7);
   idle();
 }
 

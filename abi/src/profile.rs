@@ -153,7 +153,7 @@ pub struct Profile {
     /// Under `stack = bridge`, the language's per-thread statics (§16):
     /// the exported global holding each one's address, and its size in
     /// bytes.
-    pub tls: BTreeMap<String, u64>,
+    pub tls: BTreeMap<String, u32>,
     pub refs: Refs,
     /// Protocol name overrides, default name → name.
     pub renames: BTreeMap<String, String>,
@@ -349,12 +349,13 @@ impl Profile {
                 continue;
             }
             if let Some(export) = key.strip_prefix("tls.") {
-                match value.parse::<u64>() {
-                    Ok(bytes) if !export.is_empty() && bytes != 0 => {
-                        p.tls.insert(export.into(), bytes);
-                    }
-                    _ => return Err(err("`tls.<export> = <bytes>`".into())),
+                if export.is_empty() {
+                    return Err(err("`tls.<export> = <bytes>`".into()));
                 }
+                match value.parse::<u32>() {
+                    Ok(bytes) if bytes != 0 => p.tls.insert(export.into(), bytes),
+                    _ => return Err(err(format!("`{value}` is not a size in bytes for `{key}`"))),
+                };
                 continue;
             }
             let bad = || err(format!("`{value}` is not a valid `{key}`"));

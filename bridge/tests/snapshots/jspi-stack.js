@@ -563,8 +563,9 @@ class $Stack {
   // statics of its own.
   enter() {
     const at = [this.call, this.get()];
-    this.call = { base: at[1], under: this.statics() };
+    const under = this.statics();
     this.put(this.fresh);
+    this.call = { base: at[1], under };
     return at;
   }
 
