@@ -266,6 +266,9 @@ fun AiObjectDetectionOutputItem.setLabel(value: String) {
     fixtures.evaluated.flat.AiObjectDetectionOutputItem_set_label_str(this, value.toJsString())
 }
 
+/**
+ * The type of the `x` argument of `omit`.
+ */
 external interface OmitOptionsFixed : JsAny
 
 var OmitOptionsFixed.name: String
@@ -288,6 +291,9 @@ fun OmitOptionsFixed.setSize(value: Double) {
     fixtures.evaluated.flat.OmitOptionsFixed_set_size_f64(this, value)
 }
 
+/**
+ * The type of the `y` argument of `pick`.
+ */
 external interface PickOptionsNameOrSize : JsAny
 
 var PickOptionsNameOrSize.name: String
@@ -310,6 +316,9 @@ fun PickOptionsNameOrSize.setSize(value: Double) {
     fixtures.evaluated.flat.PickOptionsNameOrSize_set_size_f64(this, value)
 }
 
+/**
+ * The type of the `z` argument of `pick`.
+ */
 external interface RequiredOptions : JsAny
 
 var RequiredOptions.name: String
@@ -336,6 +345,9 @@ val RequiredOptions.fixed: Boolean
         return (r0 != 0)
     }
 
+/**
+ * The type of `I.inline`.
+ */
 external interface IInline : JsAny
 
 var IInline.x: String
@@ -347,6 +359,9 @@ var IInline.x: String
         fixtures.evaluated.flat.IInline_set_x_str(this, value.toJsString())
     }
 
+/**
+ * What `early` returns.
+ */
 external interface LateInline : JsAny
 
 var LateInline.x: String
@@ -358,6 +373,9 @@ var LateInline.x: String
         fixtures.evaluated.flat.LateInline_set_x_str(this, value.toJsString())
     }
 
+/**
+ * The type of `Box.p`.
+ */
 external interface BoxP<T : JsAny?> : JsAny
 
 var <T : JsAny?> BoxP<T>.v: T
@@ -369,6 +387,9 @@ var <T : JsAny?> BoxP<T>.v: T
         fixtures.evaluated.flat.BoxP_set_v_T(this, value)
     }
 
+/**
+ * The type of `Box.q`.
+ */
 external interface BoxQ<T : JsAny?> : JsAny
 
 var <T : JsAny?> BoxQ<T>.w: T
@@ -380,6 +401,9 @@ var <T : JsAny?> BoxQ<T>.w: T
         fixtures.evaluated.flat.BoxQ_set_w_T(this, value)
     }
 
+/**
+ * What `unbox` returns.
+ */
 external interface BoxQ2 : JsAny
 
 var BoxQ2.w: String
@@ -391,6 +415,9 @@ var BoxQ2.w: String
         fixtures.evaluated.flat.BoxQ2_set_w_str(this, value.toJsString())
     }
 
+/**
+ * The type of the `s` argument of `scored`.
+ */
 external interface PartialScored : JsAny
 
 val PartialScored.score: Double?

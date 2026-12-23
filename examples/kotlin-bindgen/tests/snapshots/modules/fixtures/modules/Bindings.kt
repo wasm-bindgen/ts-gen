@@ -53,6 +53,9 @@ fun Runner.run() {
     try { fixtures.modules.flat.Runner_run(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
+/**
+ * The type of `StepConfig.retries`.
+ */
 external interface StepConfigRetries : JsAny
 
 var StepConfigRetries.limit: Double

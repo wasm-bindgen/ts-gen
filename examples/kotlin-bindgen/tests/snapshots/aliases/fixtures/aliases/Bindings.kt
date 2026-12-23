@@ -84,6 +84,9 @@ var Flag.mode: FlagModeKind
         fixtures.aliases.flat.Flag_set_mode_FlagModeKind(this, value.index)
     }
 
+/**
+ * The type of `Corner`.
+ */
 external interface Corner2 : JsAny
 
 val Corner2.origin: Point

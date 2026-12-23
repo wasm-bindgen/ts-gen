@@ -25,6 +25,9 @@ val Handlers.element: ((Element2) -> tsgen.runtime.Future<Unit>?)?
         return r0?.let { f -> { a0: Element2 -> val r1 = fixtures.optional_methods.flat.call_fn_Element2_future_unit(f, a0); r1?.let { tsgen.runtime.Future<Unit>(it, { f -> val r4 = try { fixtures.optional_methods.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r4 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) }) } } }
     }
 
+/**
+ * Called per element.
+ */
 fun Handlers.setElement(value: suspend (Element2) -> Unit) {
     fixtures.optional_methods.flat.Handlers_set_element_fn_Element2_future_unit(this, value.toJsReference())
 }
@@ -67,6 +70,9 @@ fun Stream.pipe(sink: StreamSink) {
     try { fixtures.optional_methods.flat.Stream_pipe_StreamSink(this, sink) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
+/**
+ * The type of the `sink` argument of `Stream.pipe`.
+ */
 external interface StreamSink : JsAny
 
 val StreamSink.write: ((String) -> Unit)?
@@ -132,6 +138,9 @@ fun Overloaded.get(key: Double): Double {
     return r0
 }
 
+/**
+ * The type of the `handlers` argument of `inline`.
+ */
 external interface InlineHandlers : JsAny
 
 val InlineHandlers.done: (() -> Unit)?

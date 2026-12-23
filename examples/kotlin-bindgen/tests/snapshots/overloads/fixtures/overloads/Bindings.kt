@@ -179,6 +179,9 @@ fun Store.lock(): String {
     return r0!!.unsafeCast<JsString>().toString()
 }
 
+/**
+ * The type of the `reader` argument of `Store.open`.
+ */
 external interface StoreReader : JsAny
 
 var StoreReader.mode: StoreReaderMode
@@ -201,6 +204,9 @@ fun StoreReader.setSize(value: Double) {
     fixtures.overloads.flat.StoreReader_set_size_f64(this, value)
 }
 
+/**
+ * The type of the `options` argument of `Store.write`.
+ */
 external interface StoreOptions : JsAny
 
 var StoreOptions.onlyIf: String
@@ -212,6 +218,9 @@ var StoreOptions.onlyIf: String
         fixtures.overloads.flat.StoreOptions_set_onlyIf_str(this, value.toJsString())
     }
 
+/**
+ * The type of the `options` argument of `Store.write`.
+ */
 external interface StoreWriteOptions : JsAny
 
 var StoreWriteOptions.ttl: Double
@@ -223,6 +232,9 @@ var StoreWriteOptions.ttl: Double
         fixtures.overloads.flat.StoreWriteOptions_set_ttl_f64(this, value)
     }
 
+/**
+ * The type of the `options` argument of `Store.getReader`.
+ */
 external interface StoreGetReaderOptions : JsAny
 
 var StoreGetReaderOptions.mode: StoreGetReaderOptionsMode
@@ -234,6 +246,9 @@ var StoreGetReaderOptions.mode: StoreGetReaderOptionsMode
         fixtures.overloads.flat.StoreGetReaderOptions_set_mode_StoreGetReaderOptionsMode(this, value.index)
     }
 
+/**
+ * The type of the `how` argument of `Store.lock`.
+ */
 external interface StoreHow : JsAny
 
 var StoreHow.mode: StoreHowMode
@@ -245,6 +260,9 @@ var StoreHow.mode: StoreHowMode
         fixtures.overloads.flat.StoreHow_set_mode_StoreHowMode(this, value.index)
     }
 
+/**
+ * The type of the `options` argument of `Store.read`.
+ */
 external interface PartialGetOptionsUndefined : JsAny
 
 val PartialGetOptionsUndefined.ttl: Double?

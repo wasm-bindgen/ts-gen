@@ -376,6 +376,9 @@ fun Ai.sizes(): AiSizesResult {
     return decodeAiSizesResult(r0, s1, s2)!!
 }
 
+/**
+ * The type of `TextModel.inputs`.
+ */
 external interface TextModelInputs : JsAny
 
 var TextModelInputs.prompt: String
@@ -387,6 +390,9 @@ var TextModelInputs.prompt: String
         fixtures.generics.flat.TextModelInputs_set_prompt_str(this, value.toJsString())
     }
 
+/**
+ * The type of `TextModel.postProcessedOutputs`.
+ */
 external interface TextModelPostProcessedOutputs : JsAny
 
 var TextModelPostProcessedOutputs.text: String
@@ -398,6 +404,9 @@ var TextModelPostProcessedOutputs.text: String
         fixtures.generics.flat.TextModelPostProcessedOutputs_set_text_str(this, value.toJsString())
     }
 
+/**
+ * The type of `ImageModel.inputs`.
+ */
 external interface ImageModelInputs : JsAny
 
 var ImageModelInputs.image: List<Double>
@@ -409,6 +418,9 @@ var ImageModelInputs.image: List<Double>
         fixtures.generics.flat.ImageModelInputs_set_image_arr_f64(this, value.map { it.toJsNumber() }.toJsArray())
     }
 
+/**
+ * The type of `ImageModel.postProcessedOutputs`.
+ */
 external interface ImageModelPostProcessedOutputs : JsAny
 
 var ImageModelPostProcessedOutputs.label: String
