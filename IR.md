@@ -909,6 +909,13 @@ interface Event {
     access is of the class's own properties. Access by a number and by
     a string are overloads (`at(i: u32)`, `at(key: str)`), and a method
     of the name is another overload still (`at(index: i32)`).
+  * The key stands where a JS name would and nothing is called, so
+    `name`, `symbol` and `args` are excluded, and a write has no result,
+    as a setter has none. It's an import's: an export, or an exported
+    class's member, is a validation error.
+  * Outside a class the object is the scope's: the globals, or a
+    namespace's. A module's own scope is no object, so at the top of a
+    `module` block it's a validation error.
   * `throws` is as on any method: a `Proxy`'s trap may throw, and
     `delete` throws where the property can't be deleted.
   * No TypeScript declaration states a delete, so no `.d.ts` lowers to
@@ -1351,7 +1358,8 @@ The producer writes these from a dictionary's `.d.ts`:
 * `name = "..."` renames, and only renames.
 * `object` (above), and `new = ...`, `symbol = ...`, `index`, `delete`,
   `getter` and `setter` (§6). `getter` and `setter` exclude each other,
-  `args`, `index`, `delete` and `this`, and `index` excludes `delete`.
+  `args`, `index`, `delete` and `this`. `index` and `delete` exclude each
+  other, `name`, `symbol` and `args`.
 * A literal on an enum arm ([§8](#8-enums)).
 * `instance = ...` on a class, an interface or an enum arm: the test that a
   JS value is one ([§4](#instance)).

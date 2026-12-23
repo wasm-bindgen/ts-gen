@@ -1316,12 +1316,11 @@ impl<'a> Validator<'a> {
                     "object"
                 }
                 JsEntry::Index => {
-                    if !matches!(m.kind, MemberKind::Method(_))
-                        || !(1..=2).contains(&m.params.len())
-                    {
+                    let write = m.params.len() == 2 && m.result == Type::Unit;
+                    if !matches!(m.kind, MemberKind::Method(_)) || !(m.params.len() == 1 || write) {
                         self.err(
                             span,
-                            format!("`@js(index)` applies to a method taking an index, and a value to set; not `{label}`"),
+                            format!("`@js(index)` applies to a method taking an index, or an index and a value to set with no result; not `{label}`"),
                         );
                     }
                     "index"
@@ -1444,6 +1443,33 @@ impl<'a> Validator<'a> {
                 span,
                 format!("`{label}`: `@js(index)` and `@js(delete)` exclude each other"),
             );
+        }
+        let element = ["index", "delete"]
+            .into_iter()
+            .find(|k| kinds.contains_key(k));
+        if let Some(k) = element {
+            for other in ["name", "symbol", "args"] {
+                if kinds.contains_key(other) {
+                    self.err(
+                        span,
+                        format!("`{label}`: `@js({k})` has a key in place of a JS name and makes no call, so it excludes `{other}`"),
+                    );
+                }
+            }
+            if incoming || owner.is_some_and(|c| c.export) {
+                self.err(
+                    span,
+                    format!("`@js({k})` applies to an import, not `{label}`"),
+                );
+            }
+            // A module's own scope is no object: the globals and a
+            // namespace are.
+            if owner.is_none() && cx.module.is_some() && cx.namespace.is_empty() {
+                self.err(
+                    span,
+                    format!("`{label}`: `@js({k})` at the top of a module has no object to access an element of"),
+                );
+            }
         }
         let access = ["getter", "setter"]
             .into_iter()
