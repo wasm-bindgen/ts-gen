@@ -4352,7 +4352,10 @@ Every bridge ↔ language protocol member is a (group, member) pair in the
   `rename.<default> = <name>` renames an import group by its module
   (`rename.tw:box = my:box`) and an export by its whole name, a
   protocol name or a key (`rename.tw:call:fn(u8) = cb_u8`). Two exports
-  of one name are an error. A module specifier isn't a protocol
+  of one name are an error. A profile's text ends an entry at a `,` and
+  a line at a `#`, so it renames no name that holds either
+  (`tw:call:fn(u8,u8)`, `C#f()`), which only the profile as a value
+  does (`Profile::renames`). A module specifier isn't a protocol
   name, so it's never renamed. The profile is shared (§12): the bridge
   takes only the renamed name, and the lowered JSON gives each import and
   export by it.
