@@ -735,6 +735,15 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         Ok(c)
     }
 
+    /// What follows a write through `setter`: a factory and a builder
+    /// return no `Result`, so what a setter caught is thrown on.
+    fn rethrown(&self, setter: &Setter<'_>) -> TokenStream {
+        match (self.gen).setter_catches(setter.variant.member, &self.cx, self.at) {
+            true => quote! { .unwrap_or_else(|e| ::wasm_bindgen::throw_val(e.into())) },
+            false => quote! {},
+        }
+    }
+
     /// The write of the constant `l` to `field`: through the public
     /// setter that takes its primitive or passes it, else a private one
     /// of that primitive.
@@ -753,10 +762,11 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             let [Arg { arm, .. }] = &setter.variant.args[..] else {
                 continue;
             };
+            let rethrown = self.rethrown(setter);
             match (&arm.given, &primitive) {
-                (Given::Const(passed), _) if passed == l => return quote! { #id() },
+                (Given::Const(passed), _) if passed == l => return quote! { #id() #rethrown },
                 (Given::Param(t), Some(p)) if t.to_string() == p.to_string() => {
-                    return quote! { #id(#value) }
+                    return quote! { #id(#value) #rethrown }
                 }
                 _ => {}
             }
@@ -792,23 +802,23 @@ impl<'d, 'a> Dictionary<'d, 'a> {
     /// The setter that writes `arg`, an arm of the parameter `p` the
     /// constructor `index` takes, or with `whole` the parameter as one,
     /// to `field`: the public one that sets it, else a private one of
-    /// the constructor's.
+    /// the constructor's, and what follows its call.
     fn argument(
         &self,
         field: &Field<'_>,
         (p, arg): (&Param, &Arg),
         (index, whole): (usize, bool),
         private: &mut Private,
-    ) -> Result<syn::Ident, Unbound> {
+    ) -> Result<(syn::Ident, TokenStream), Unbound> {
         if let Some(setter) = field.setters.iter().find(|s| s.sets(arg)) {
-            return Ok(ident(&setter.name));
+            return Ok((ident(&setter.name), self.rethrown(setter)));
         }
         if field.writable && field.setters.is_empty() {
             return Err(format!("`{}`, which no setter writes", field.js));
         }
         let fills = self.fills(field, p, (index, whole), private)?;
         let name = fills.iter().find(|(a, _)| alike(a, arg));
-        let name = name.map(|(_, name)| ident(name));
+        let name = name.map(|(_, name)| (ident(name), quote! {}));
         name.ok_or_else(|| format!("private setter of `{}`", field.js))
     }
 
@@ -1042,11 +1052,11 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 Written::Argument(i) => *i,
             };
             let (arg, (_, p)) = (v.args.get(i).zip(c.args.get(i))).ok_or("factory arguments")?;
-            let setter = self.argument(field, (p, arg), (index, v.whole), private)?;
+            let (setter, rethrown) = self.argument(field, (p, arg), (index, v.whole), private)?;
             let Some(ty) = arg.arm.given.taken() else {
                 // An arm that passes a constant only names the factory
                 // (`new_with_null`).
-                f.calls.push(quote! { inner.#setter(); });
+                f.calls.push(quote! { inner.#setter() #rethrown; });
                 continue;
             };
             // The helpers' own local is `inner`, and a constant in scope
@@ -1057,7 +1067,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             };
             let name = (self.gen.names).param(&self.gen.rust_mod_at(self.at), name);
             let name = ident(&name);
-            f.calls.push(quote! { inner.#setter(#name); });
+            f.calls.push(quote! { inner.#setter(#name) #rethrown; });
             f.params.push((name, ty));
             f.taken.push(Param {
                 name: field.base.clone(),
@@ -1426,10 +1436,11 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 let (views, abi) = self.gen.typed_array_generics(&views);
                 // As the setter it calls is.
                 let deprecated = self.gen.deprecated(&setter.variant.member.meta);
+                let rethrown = self.rethrown(setter);
                 methods.push(quote! {
                     #deprecated
                     pub fn #method #views (self, #(#pats: #tys),*) -> Self #abi {
-                        self.inner.#call(#(#pats),*);
+                        self.inner.#call(#(#pats),*) #rethrown;
                         self
                     }
                 });
@@ -1559,6 +1570,36 @@ mod tests {
             let rest = constants.iter().fold(out, |out, c| out.replace(c, ""));
             assert_eq!(rest, plain);
         }
+    }
+
+    #[test]
+    fn a_write_a_setter_catches_is_thrown_on() {
+        let ir = "enum RangeErr { @js(instance = RangeError) RangeError(Str); @fallback Error(Str); }
+             interface Base { @js(object) new(); get id(): str?; set id(value: str) throws RangeErr; }
+             interface Init extends Base { @js(object = { kind = \"user\", name = name }) new(name: str);
+             get kind(): str; set kind(value: str) throws RangeErr;
+             get name(): str; set name(value: str) throws RangeErr;
+             get text(): str?; set text(value: str) throws; }";
+        let thrown = ".unwrap_or_else(|e| ::wasm_bindgen::throw_val(e.into()));";
+        let out = erased(ir);
+        has(
+            &out,
+            &[
+                "pub fn set_name(this: &Init, val: &str) -> Result<(), RangeError>;",
+                &format!("inner .set_kind(\"user\") {thrown} inner .set_name(name) {thrown} InitBuilder {{ inner }}"),
+                &format!("pub fn id(self, val: &str) -> Self {{ self.inner .set_id(val) {thrown} self }}"),
+                "pub fn text(self, val: &str) -> Self { self.inner.set_text(val); self }",
+            ],
+        );
+        let options = GenerateOptions::new().fallible(true);
+        let out = rust(&format!("ir 1;\n{ir}"), &options);
+        has(
+            &out,
+            &[
+                "pub fn set_text(this: &Init, val: &str) -> Result<(), JsValue>;",
+                &format!("pub fn text(self, val: &str) -> Self {{ self.inner .set_text(val) {thrown} self }}"),
+            ],
+        );
     }
 
     #[test]

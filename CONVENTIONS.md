@@ -773,8 +773,14 @@ or caught.
 * A read is infallible unless the IR names what it throws: `get
   guarded(): f64 throws RangeErr;` is `#[wasm_bindgen(getter, catch)]
   pub fn guarded() -> Result<f64, RangeError>`, [as a getter's
-  is](#throws-x-on-getters), with or without `--fallible`. An untyped
-  `throws` catches nothing, and a setter never does.
+  is](#throws-x-on-getters), with or without `--fallible`. A variable's
+  accessors catch by the rule a property's do: a write the IR names the
+  classes of (`set guarded(value: f64) throws RangeErr;`) is `setter,
+  catch` returning `Result<(), RangeError>` under either policy, and a
+  bare `throws` on a read or a write catches under `--fallible` alone,
+  as `Result<_, JsValue>`. `set_x()` of a global JS has not defined
+  throws a `ReferenceError`, the assignment being strict mode code, which
+  is caught only where the IR states `throws` on the write.
 * A getter with no setter (`declare const`, a module's export) is the
   same function: nothing a variable's IR states says its value is
   constant in JS, so none is cached.
@@ -2528,8 +2534,9 @@ pub fn try_frobnicate(this: &Foo) -> Result<String, JsValue>;
 ```
 
 The non-`try_` form panics on JS throw; the `try_` form returns `Result`.
-Setters and constructors don't get a `try_` companion (setters never
-catch; constructors catch unless annotated `@throws {never}`).
+Setters and constructors don't get a `try_` companion: a setter catches
+[as a getter does](#throws-x-on-getters), and a constructor unless
+annotated `@throws {never}`.
 
 ### `--fallible` — single `Result` form
 
@@ -2558,8 +2565,10 @@ unchanged: `@throws {T}` → `T`, otherwise `JsValue`, or `js_sys::Error`
 under `--errors-as-error`, so the two flags compose. `@throws {never}`
 keeps a sync binding infallible (no `catch`, plain `T`) and is the only
 way to get one under the flag, constructors included. Async callables,
-other constructors (always catch), setters (never catch) and property getters are not affected
-(a getter annotated `@throws {X}` catches under either policy; see
+other constructors (always catch) and the property accessors a `.d.ts`
+lowers to are not affected: a getter annotated `@throws {X}` catches
+under either policy, and a getter or a setter the IR states a bare
+`throws` on catches under the flag alone (see
 [`@throws {X}` on getters](#throws-x-on-getters)). An async callable's
 sync `<name>_promise` form (below) catches under the flag like any
 other sync primary, and stays a `Promise<T>`, which a synchronous throw
@@ -3660,7 +3669,7 @@ getter, so an explicit annotation has only one possible lowering. A
 getter the IR states a bare `throws` on (`get plain(): f64 throws;`),
 which no `.d.ts` lowers to, catches under `--fallible` alone, as
 `Result<T, JsValue>`.
-Setters never catch. The annotation is the input's own: a side file's
+The annotation is the input's own: a side file's
 or an `--attr`'s leaves the getter's IR without a `throws`
 ([LOWERING.md](LOWERING.md#--annotate-side-files)), so it stays
 infallible.
@@ -3677,6 +3686,36 @@ emits
 ```rust
 #[wasm_bindgen(method, getter, js_name = "consumedText", catch)]
 pub fn consumed_text(this: &Body) -> Result<String, RangeError>;
+```
+
+A setter catches by the same rule, on a `throws` only the IR states: no
+`.d.ts` lowers to one ([LOWERING.md](LOWERING.md#throws-jsdoc)), and
+`dom/dom.tw` has those `dom/throws.txt` lists as `Interface.property=`.
+One that names its classes (`set href(value: str) throws UrlErr;`)
+catches under either policy, and a bare one (`set href(value: str)
+throws;`) under `--fallible` alone, a plain setter without it. It emits
+`setter, catch` returning `Result<(), E>`, `E` as a getter's is, for
+instance and static setters and a [variable](#variables)'s write alike,
+and for every binding of the value it takes (`set_x_with_null`,
+`set_x_with_slice`):
+
+```rust
+// set href(value: str) throws;  with --fallible
+#[wasm_bindgen(method, setter, catch)]
+pub fn set_href(this: &URL, val: &str) -> Result<(), JsValue>;
+```
+
+A [dictionary's](#dictionary-builders) factories and builder return no
+`Result`, so a write of theirs that the setter catches is thrown on, as
+it was before it was caught:
+
+```rust
+pub fn text(self, val: &str) -> Self {
+    self.inner
+        .set_text(val)
+        .unwrap_or_else(|e| ::wasm_bindgen::throw_val(e.into()));
+    self
+}
 ```
 
 ### `--error-enum [NAME]` — `@throws` types become one enum
@@ -3728,10 +3767,10 @@ Rules:
   almost certainly extends `Error` and the `Error` arm would otherwise
   swallow it. Declare `extends` on such a class to place it exactly.
 * The classes are variants only where a function, a method, a
-  constructor, a getter or a variable's read of the output fails with an
-  enum that has a class arm of its own, whether or not that member
-  binds. A setter catches nothing, and an untyped `throws` names no
-  class: with those alone the enum is `Other` and nothing else.
+  constructor, a getter, a setter or a variable's read or write of the
+  output fails with an enum that has a class arm of its own, whether or
+  not that member binds. An untyped `throws` names no class: with those
+  alone the enum is `Other` and nothing else.
 * Every binding with a `@throws` type returns `Result<T, JsException>`:
   unions and single types alike. A single type could keep its precise
   `Result<T, TypeError>`, but then a `?`-style caller needs a `From`

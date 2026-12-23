@@ -30,8 +30,8 @@ const ERROR_CLASSES: &[&str] = &[
 pub(crate) struct Failure {
     /// The `E` of the `Result` its catching bindings return.
     pub(crate) error: TokenStream,
-    /// Whether the IR names its classes: a getter catches only then,
-    /// `--fallible` aside.
+    /// Whether the IR names its classes: a getter or a setter catches
+    /// only then, `--fallible` aside.
     pub(crate) typed: bool,
 }
 
@@ -271,6 +271,15 @@ impl<'a> Gen<'a> {
         failure
     }
 
+    /// Whether the binding of the setter `m`, written in `cx`, catches:
+    /// the classes the IR names, and under `--fallible` whatever it
+    /// states, as a getter's does.
+    pub(crate) fn setter_catches(&self, m: &Member, cx: &Context<'_>, at: &At<'_>) -> bool {
+        let failure = self.asked(|| self.fails_after_result(m, cx, at));
+        let caught = |f: Failure| f.typed || self.options.fallible;
+        failure.ok().flatten().is_some_and(caught)
+    }
+
     /// Whether `m`, written in `cx`, throws an enum with an error class of
     /// its own, or returns a future that rejects with one.
     fn names_class(&self, m: &Member, cx: &Context<'_>) -> bool {
@@ -289,29 +298,21 @@ impl<'a> Gen<'a> {
     }
 
     /// Whether a member `items` give the output, bound or not, names an
-    /// error class in what it fails with. A setter's is no error of a
-    /// call.
+    /// error class in what it fails with.
     fn names_thrown(&self, items: &[Decl], at: &At<'_>) -> bool {
-        let function = |m: &Member| !matches!(m.kind, MemberKind::Set(_));
         items.iter().any(|d| match d {
             Decl::Member(m) => {
                 !m.export
-                    && function(m)
                     && self.surface.value(&at.loc(m.kind.name().unwrap_or("")))
                     && self.names_class(m, &at.cx())
             }
             Decl::Enum(e) => self.surface.ty(&at.loc(&e.name)).is_some_and(|held| {
-                let fails =
-                    |m: &Member| held.keeps(m) && function(m) && self.names_class(m, &at.cx());
+                let fails = |m: &Member| held.keeps(m) && self.names_class(m, &at.cx());
                 e.members.iter().any(fails)
             }),
             Decl::Class(c) => self.surface.ty(&at.loc(&c.name)).is_some_and(|held| {
                 let cx = at.cx().with_class(c);
-                let fails = |m: &Member| {
-                    held.keeps(m)
-                        && !matches!(m.kind, MemberKind::Set(_))
-                        && self.names_class(m, &cx)
-                };
+                let fails = |m: &Member| held.keeps(m) && self.names_class(m, &cx);
                 c.members.iter().any(fails)
             }),
             Decl::Namespace(n) => self.names_thrown(&n.items, &at.inside(&n.name)),
@@ -597,6 +598,54 @@ mod tests {
     }
 
     #[test]
+    fn a_setter_that_throws_catches_as_a_getter_does() {
+        let ir = "class A { set typed(value: str) throws RangeErr; set plain(value: f64) throws;
+            set safe(value: f64); static set shared(value: f64) throws;
+            set held(value: str?!) throws; set bytes(value: buffer) throws; }";
+        has(
+            ir,
+            &GenerateOptions::new(),
+            &[
+                "#[wasm_bindgen(method, setter, catch)]\n    pub fn set_typed(this: &A, val: &str) -> Result<(), RangeError>;",
+                "#[wasm_bindgen(method, setter)]\n    pub fn set_plain(this: &A, val: f64);",
+                "pub fn set_shared(val: f64);",
+            ],
+        );
+        let out = has(
+            ir,
+            &GenerateOptions::new().fallible(true),
+            &[
+                "#[wasm_bindgen(method, setter, catch)]\n    pub fn set_typed(this: &A, val: &str) -> Result<(), RangeError>;",
+                "#[wasm_bindgen(method, setter, catch)]\n    pub fn set_plain(this: &A, val: f64) -> Result<(), JsValue>;",
+                "#[wasm_bindgen(method, setter)]\n    pub fn set_safe(this: &A, val: f64);",
+                "pub fn set_shared(val: f64) -> Result<(), JsValue>;",
+                "pub fn set_held(this: &A, val: Option<&str>) -> Result<(), JsValue>;",
+                "fn __set_held_with_null(this: &A, val: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;",
+                "pub fn set_held_with_null(&self) -> Result<(), JsValue> {",
+                "#[wasm_bindgen(method, setter, catch)]\n    pub fn set_bytes(this: &A, val: &ArrayBuffer) -> Result<(), JsValue>;",
+                "#[wasm_bindgen(method, setter, catch, js_name = \"bytes\")]\n    pub fn set_bytes_with_slice(",
+            ],
+        );
+        assert!(
+            out.contains("static_method_of = A , setter , catch"),
+            "{out}"
+        );
+        has(
+            ir,
+            &GenerateOptions::new().fallible(true).errors_as_error(true),
+            &["pub fn set_plain(this: &A, val: f64) -> Result<(), ::js_sys::Error>;"],
+        );
+        has(
+            ir,
+            &GenerateOptions::new().error_enum("AppError"),
+            &[
+                "pub fn set_typed(this: &A, val: &str) -> Result<(), AppError>;",
+                "RangeError(RangeError),",
+            ],
+        );
+    }
+
+    #[test]
     fn a_catching_getter_states_a_twin_s_name_after_the_catch() {
         has(
             "class A { get bytes(): buffer throws RangeErr; get type(): f64 throws RangeErr; }",
@@ -609,15 +658,24 @@ mod tests {
     }
 
     #[test]
-    fn a_setter_catches_nothing_and_names_no_error_class() {
-        let ir =
-            "ir 1;\nenum DomErr { @js(instance = DOMException) Dom(Str); @fallback Error(Str); }\n\
-                  class A { set s(value: str) throws DomErr; }";
-        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
-        let (out, _) = crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new())
-            .expect("the IR generates");
-        assert!(out.contains("pub fn set_s(this: &A, val: &str);"), "{out}");
-        assert!(!out.contains("DomException"), "{out}");
+    fn a_setter_names_the_error_class_it_catches() {
+        let ir = |setter: &str| {
+            let ir = format!(
+                "ir 1;\nenum DomErr {{ @js(instance = DOMException) Dom(Str); @fallback Error(Str); }}\n{setter}"
+            );
+            let ir = ts_gen_abi::text::parse(&ir).expect("the IR parses");
+            let (out, _) = crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new())
+                .expect("the IR generates");
+            out
+        };
+        let out = ir("class A { set s(value: str) throws DomErr; }");
+        let caught = "pub fn set_s(this: &A, val: &str) -> Result<(), DomException>;";
+        assert!(out.contains(caught), "{out}");
+        assert!(out.contains("use ::web_sys::DomException;"), "{out}");
+        // A variable's write catches as a property's does.
+        let out = ir("get s(): str;\nset s(value: str) throws DomErr;");
+        let caught = "#[wasm_bindgen(setter, catch)]\n    pub fn set_s(val: &str) -> Result<(), DomException>;";
+        assert!(out.contains(caught), "{out}");
     }
 
     #[test]
@@ -868,8 +926,8 @@ mod tests {
         variants("f(): future<f64, SyntaxErr>;", classes);
         variants("class K { get s(): f64 throws SyntaxErr; }", classes);
         variants("get s(): f64 throws SyntaxErr;", classes);
-        variants("class K { set s(v: f64) throws SyntaxErr; }", "");
-        variants("set s(v: f64) throws SyntaxErr;", "");
+        variants("class K { set s(v: f64) throws SyntaxErr; }", classes);
+        variants("set s(v: f64) throws SyntaxErr;", classes);
     }
 
     #[test]
