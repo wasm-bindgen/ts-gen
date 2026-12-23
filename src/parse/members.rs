@@ -10,7 +10,7 @@ use oxc_ast::ast::*;
 
 use crate::ir::*;
 use crate::parse::ctx::ParseCtx;
-use crate::parse::docs::JsDocInfo;
+use crate::parse::docs::{JsDocInfo, Stated};
 use crate::parse::literal_union::{merge_member_branches, MergeMode};
 use crate::parse::scope::ScopeId;
 use crate::parse::types::{
@@ -863,9 +863,11 @@ pub fn convert_ts_signature(
         TSSignature::TSMethodSignature(method) => {
             convert_method_signature(method, parent, parent_scope, ctx)
         }
-        TSSignature::TSIndexSignature(idx) => convert_index_signature(idx, parent_scope, ctx)
-            .into_iter()
-            .collect(),
+        TSSignature::TSIndexSignature(idx) => {
+            convert_index_signature(idx, parent, parent_scope, ctx)
+                .into_iter()
+                .collect()
+        }
         // An object type with `new` is a constructor *value*; only a
         // `declare var X: ...` static side (handled in `merge.rs`) makes
         // it the constructor of a class.
@@ -911,9 +913,11 @@ pub fn convert_class_element(
         ClassElement::AccessorProperty(acc) => {
             convert_accessor_property(acc, parent, parent_scope, ctx)
         }
-        ClassElement::TSIndexSignature(idx) => convert_index_signature(idx, parent_scope, ctx)
-            .into_iter()
-            .collect(),
+        ClassElement::TSIndexSignature(idx) => {
+            convert_index_signature(idx, parent, parent_scope, ctx)
+                .into_iter()
+                .collect()
+        }
         ClassElement::StaticBlock(_) => vec![],
     }
 }
@@ -1101,9 +1105,19 @@ fn method_signature(
 
 fn convert_index_signature(
     idx: &TSIndexSignature<'_>,
+    parent: Option<&str>,
     parent_scope: ScopeId,
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Option<Member> {
+    // Its doc is not kept, so a feature it states gates nothing.
+    let doc = ctx.docs.info_for_span(idx.span.start).map(|(doc, _)| doc);
+    if !Stated::of(&doc).features.is_empty() {
+        ctx.diag.warn(format!(
+            "`@tw-feature` on an index signature of `{}` is not read, so its element access \
+             has no feature of its own",
+            parent.unwrap_or("<anonymous>")
+        ));
+    }
     let key_type = convert_ts_type_scoped(
         &idx.parameter.type_annotation.type_annotation,
         parent_scope,

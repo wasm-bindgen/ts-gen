@@ -7379,6 +7379,34 @@ fn a_feature_of_an_enum_member_is_warned_of_and_dropped() {
 }
 
 #[test]
+fn a_feature_of_an_index_signature_is_warned_of_and_dropped() {
+    let (module, gctx) = crate::parse_source(
+        "interface Mixed { /** @tw-feature mi */ [index: number]: string; n: number }
+         declare class Registry {
+           /** Held by key. @deprecated */
+           static [key: string]: number;
+           /**
+            * By key.
+            * @tw-feature rk
+            */
+           readonly [key: string]: string;
+         }",
+        None,
+    )
+    .unwrap();
+    let warnings = gctx.diagnostics.render(false);
+    for owner in ["Mixed", "Registry"] {
+        let warning = format!(
+            "`@tw-feature` on an index signature of `{owner}` is not read, so its element access has no feature of its own"
+        );
+        assert_eq!(warnings.matches(&warning).count(), 1, "{warnings}");
+    }
+    let out = printed(&lower(&module, &gctx));
+    assert!(!out.contains("feature"), "{out}");
+    assert!(out.contains("@js(index)\n  at(i: u32): str?;"), "{out}");
+}
+
+#[test]
 fn a_feature_tag_that_is_not_one_name_is_warned_of() {
     let src = "/**
  * @tw-feature queues retries

@@ -120,10 +120,17 @@ where
         fn(&mut Iterator<ArrayTuple<(JsString, T)>>, ()) -> Option<(JsString, T)>,
     >;
     fn into_iter(self) -> Self::IntoIter {
-        ::core::iter::repeat(()).scan(self.iterator(), |iter, ()| {
-            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-            (!next.done()).then(|| next.value().into_tuple())
-        })
+        let read = |iter: &mut Iterator<ArrayTuple<(JsString, T)>>, ()| {
+            let next: IteratorNext<_> = match iter.next() {
+                Ok(next) => next,
+                Err(e) => ::wasm_bindgen::throw_val(e),
+            };
+            match next.done() {
+                true => None,
+                false => Some(ArrayTuple::<(JsString, T)>::into_tuple(next.value())),
+            }
+        };
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -183,10 +190,17 @@ where
         fn(&mut Iterator<T>, ()) -> Option<T>,
     >;
     fn into_iter(self) -> Self::IntoIter {
-        ::core::iter::repeat(()).scan(self.iterator(), |iter, ()| {
-            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-            (!next.done()).then(|| next.value())
-        })
+        let read = |iter: &mut Iterator<T>, ()| {
+            let next: IteratorNext<_> = match iter.next() {
+                Ok(next) => next,
+                Err(e) => ::wasm_bindgen::throw_val(e),
+            };
+            match next.done() {
+                true => None,
+                false => Some(next.value()),
+            }
+        };
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -213,10 +227,17 @@ impl<'a> ::core::iter::IntoIterator for &'a Pairs {
         fn(&mut Iterator<ArrayTuple<(JsString, Number)>>, ()) -> Option<(JsString, Number)>,
     >;
     fn into_iter(self) -> Self::IntoIter {
-        ::core::iter::repeat(()).scan(self.iterator(), |iter, ()| {
-            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-            (!next.done()).then(|| next.value().into_tuple())
-        })
+        let read = |iter: &mut Iterator<ArrayTuple<(JsString, Number)>>, ()| {
+            let next: IteratorNext<_> = match iter.next() {
+                Ok(next) => next,
+                Err(e) => ::wasm_bindgen::throw_val(e),
+            };
+            match next.done() {
+                true => None,
+                false => Some(ArrayTuple::<(JsString, Number)>::into_tuple(next.value())),
+            }
+        };
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -244,10 +265,17 @@ where
         fn(&mut Iterator<T>, ()) -> Option<T>,
     >;
     fn into_iter(self) -> Self::IntoIter {
-        ::core::iter::repeat(()).scan(self.iterator(), |iter, ()| {
-            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-            (!next.done()).then(|| next.value())
-        })
+        let read = |iter: &mut Iterator<T>, ()| {
+            let next: IteratorNext<_> = match iter.next() {
+                Ok(next) => next,
+                Err(e) => ::wasm_bindgen::throw_val(e),
+            };
+            match next.done() {
+                true => None,
+                false => Some(next.value()),
+            }
+        };
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -268,10 +296,17 @@ impl<'a> ::core::iter::IntoIterator for &'a Lines {
         fn(&mut Iterator<JsString>, ()) -> Option<JsString>,
     >;
     fn into_iter(self) -> Self::IntoIter {
-        ::core::iter::repeat(()).scan(self.iterator(), |iter, ()| {
-            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-            (!next.done()).then(|| next.value())
-        })
+        let read = |iter: &mut Iterator<JsString>, ()| {
+            let next: IteratorNext<_> = match iter.next() {
+                Ok(next) => next,
+                Err(e) => ::wasm_bindgen::throw_val(e),
+            };
+            match next.done() {
+                true => None,
+                false => Some(next.value()),
+            }
+        };
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -331,10 +366,17 @@ impl<'a> ::core::iter::IntoIterator for &'a Table {
         fn(&mut Iterator<ArrayTuple<(JsString, Number)>>, ()) -> Option<(JsString, Number)>,
     >;
     fn into_iter(self) -> Self::IntoIter {
-        ::core::iter::repeat(()).scan(self.iterator(), |iter, ()| {
-            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
-            (!next.done()).then(|| next.value().into_tuple())
-        })
+        let read = |iter: &mut Iterator<ArrayTuple<(JsString, Number)>>, ()| {
+            let next: IteratorNext<_> = match iter.next() {
+                Ok(next) => next,
+                Err(e) => ::wasm_bindgen::throw_val(e),
+            };
+            match next.done() {
+                true => None,
+                false => Some(ArrayTuple::<(JsString, Number)>::into_tuple(next.value())),
+            }
+        };
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
     }
 }
 #[wasm_bindgen]
