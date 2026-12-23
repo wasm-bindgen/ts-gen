@@ -30,6 +30,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Discriminated unions](#discriminated-unions)
 * [`var X: { new(...): T }` patterns](#var-x--new-t--patterns)
 * [Module-scoped constructor variables](#module-scoped-constructor-variables)
+* [Variables](#variables)
 * [Overloads and parameters](#overloads-and-parameters)
 * [`Iterable<T>` returns](#iterablet-returns)
 * [Type parameters](#type-parameters)
@@ -1641,6 +1642,72 @@ module "cloudflare:workers" {
 }
 ```
 
+## Variables
+
+A `var`, `let` or `const` that is no function and constructs no class
+([above](#var-x--new-t--patterns)) is a value JS holds, which the IR
+states by its accessors ([IR.md §6](IR.md#member-forms)): a `get` that
+reads it, and a `set` where JS can assign it.
+
+```ts
+declare var innerWidth: number;
+declare const origin: string;
+/** @throws {RangeError} when out of range */
+declare var guarded: number;
+declare namespace Settings {
+  let depth: number;
+}
+declare module "counter" {
+  export let count: number;
+  export namespace config {
+    let depth: number;
+  }
+}
+```
+
+```
+get innerWidth(): f64;
+set innerWidth(value: f64);
+get origin(): str;
+/// ## Errors
+///
+/// * `RangeError` — when out of range
+get guarded(): f64 throws RangeErr;
+set guarded(value: f64);
+
+namespace Settings {
+  get depth(): f64;
+  set depth(value: f64);
+}
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+
+module "counter" {
+  get count(): f64;
+
+  namespace config {
+    get depth(): f64;
+    set depth(value: f64);
+  }
+
+  export { count, config };
+}
+```
+
+* A `const` has no setter.
+* Neither has a module's own binding, `let` or `var`: an import of
+  `count` is read-only in JS, where only the module that declares it
+  assigns it. A variable of a namespace is a property of the namespace
+  object, a module's too, and keeps its setter. A namespace the module
+  assigns as its exports (`export = ns`) is the module itself, so its
+  variables are the module's bindings and have no setter either.
+* `@throws {X}` is the read's, as [a getter's](#throws-jsdoc). Untagged,
+  or tagged with no type (`@throws when detached`), a read doesn't
+  throw, and the tag is its doc alone.
+
 ## Overloads and parameters
 
 TypeScript can describe a single callable in several ways that all mean
@@ -1995,9 +2062,10 @@ rejection apart from the throw, is gone: a line of it is dropped from
 the doc with a warning.
 
 * **A getter or setter** doesn't throw, and a getter the input annotates
-  `@throws {X}` does: `get consumedText(): str throws RangeErr;`. The
-  same tag from a [side file](#--annotate-side-files) or `--attr` adds
-  its doc alone.
+  `@throws {X}` does: `get consumedText(): str throws RangeErr;`. So
+  does the read of a [variable](#variables) annotated so. The same tag
+  from a [side file](#--annotate-side-files) or `--attr` adds its doc
+  alone.
 * **`@throws {never}`** is the explicit "this never throws" annotation:
   the member has no `throws` (`safeOp(x: f64): str;`, a constructor's
   `new();`), and its future never rejects (`loaded(): future<Loaded,

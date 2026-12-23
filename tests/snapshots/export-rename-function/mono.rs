@@ -49,9 +49,13 @@ pub mod node {
         }
         #[wasm_bindgen(module = "node:thing", experimental_generic_mono)]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            #[wasm_bindgen(thread_local_v2)]
-            pub static version: String;
+            #[wasm_bindgen(getter)]
+            pub fn version() -> String;
+        }
+        #[wasm_bindgen(module = "node:thing", experimental_generic_mono)]
+        extern "C" {
+            #[wasm_bindgen(getter, js_name = "version")]
+            pub fn version_js_string() -> JsString;
         }
         #[wasm_bindgen(module = "node:thing", experimental_generic_mono)]
         extern "C" {

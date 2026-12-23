@@ -105,4 +105,5 @@ mod type_eval;
 mod type_param_defaults;
 mod union_alias_reads;
 mod union_alias_reads_mono;
+mod variables;
 mod web_sys_casing;

@@ -146,6 +146,54 @@ declare class Kv<T> {
 }
 
 #[test]
+fn a_variable_is_set_where_js_assigns_it_and_throws_what_it_is_tagged() {
+    let text = ir(r#"
+/** @throws {RangeError} */
+declare var guarded: number;
+declare const fixed: number;
+declare namespace Settings { let depth: number; }
+declare module "m" {
+  export let count: number;
+  export var total: number;
+  export namespace config { let depth: number; }
+  export class Held {}
+  export namespace Held { let limit: number; }
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "get guarded(): f64 throws RangeErr;",
+            "set guarded(value: f64);",
+            "get fixed(): f64;",
+            "  get depth(): f64;",
+            "  set depth(value: f64);",
+            "  get count(): f64;",
+            "  get total(): f64;",
+            "    get depth(): f64;",
+            "    set depth(value: f64);",
+            "    static set limit(value: f64);",
+        ],
+    );
+    for unset in ["set fixed", "set count", "set total"] {
+        assert!(!text.contains(unset), "{unset}\n{text}");
+    }
+    // A namespace assigned as the exports is the module, and a `@throws`
+    // of no type is a doc.
+    let text = ir(r#"
+declare module "m" {
+  namespace ns {
+    /** @throws when detached */
+    let depth: number;
+  }
+  export = ns;
+}
+"#);
+    assert_lines(&text, &["  get depth(): f64;"]);
+    assert!(!text.contains("set depth"), "{text}");
+}
+
+#[test]
 fn a_leftover_tw_rejects_is_warned_of_once_and_dropped() {
     let src = r#"
 interface Kv {

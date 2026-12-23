@@ -16,9 +16,13 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "Lone")]
-    pub static lone: JsValue;
+    #[wasm_bindgen(getter, js_name = "Lone")]
+    pub fn lone() -> JsValue;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(setter, js_name = "Lone")]
+    pub fn set_lone(val: &JsValue);
 }
 #[allow(dead_code)]
 pub type Alias = M;

@@ -118,15 +118,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "ProtoOnly")]
-    pub static proto_only: ProtoOnly2;
+    #[wasm_bindgen(getter, js_name = "ProtoOnly")]
+    pub fn proto_only() -> ProtoOnly2;
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "WithStatics")]
-    pub static with_statics: Object;
+    #[wasm_bindgen(getter, js_name = "WithStatics")]
+    pub fn with_statics() -> Object;
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {

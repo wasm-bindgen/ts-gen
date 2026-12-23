@@ -289,10 +289,9 @@ impl<'a> Gen<'a> {
 
     /// Whether a member `items` give the output, bound or not, names an
     /// error class in what it fails with. A setter's is no error of a
-    /// call, and a variable is read through a static, which catches
-    /// nothing.
+    /// call.
     fn names_thrown(&self, items: &[Decl], at: &At<'_>) -> bool {
-        let function = |m: &Member| matches!(m.kind, MemberKind::Method(_));
+        let function = |m: &Member| !matches!(m.kind, MemberKind::Set(_));
         items.iter().any(|d| match d {
             Decl::Member(m) => {
                 !m.export
@@ -653,8 +652,9 @@ mod tests {
         assert!(!two.contains(import), "{two}");
         let skipped = whole(dom, "go(x: Vec<u32>): str throws DomErr;", "");
         assert!(!skipped.contains(import), "{skipped}");
-        let variable = whole(dom, "get v(): str throws DomErr;", "pub static v: String;");
-        assert!(!variable.contains(import), "{variable}");
+        let read = "pub fn v() -> Result<String, DomException>;";
+        let variable = whole(dom, "get v(): str throws DomErr;", read);
+        assert!(variable.contains(import), "{variable}");
     }
 
     #[test]
@@ -853,8 +853,9 @@ mod tests {
         variants("f(x: Vec<u32>): f64 throws SyntaxErr;", classes);
         variants("f(): future<f64, SyntaxErr>;", classes);
         variants("class K { get s(): f64 throws SyntaxErr; }", classes);
-        variants("get s(): f64 throws SyntaxErr;", "");
+        variants("get s(): f64 throws SyntaxErr;", classes);
         variants("class K { set s(v: f64) throws SyntaxErr; }", "");
+        variants("set s(v: f64) throws SyntaxErr;", "");
     }
 
     #[test]

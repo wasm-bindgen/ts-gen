@@ -718,7 +718,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         dcx: &DeclCtx<'_>,
         declarations: &mut Vec<ir::TypeDeclaration>,
     ) {
-        let doc = self.lookup_doc(dcx.export_span_start, var_decl.span.start);
+        let (doc, info) = self.lookup_callable_doc(dcx.export_span_start, var_decl.span.start);
         for declarator in &var_decl.declarations {
             if let Some(name) = var_declarator_name(declarator) {
                 let merged_with_iface = self.registry.kind(dcx.scope, &name)
@@ -801,6 +801,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                             is_const,
                             constructs,
                             type_of: queried_value(declarator),
+                            throws: info.throws(),
                         }),
                         doc.clone(),
                     ));

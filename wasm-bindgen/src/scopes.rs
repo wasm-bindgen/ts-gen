@@ -16,14 +16,6 @@ use crate::naming::{self, naming_priority, rustify, Kind, LocalScope, Suffix};
 use crate::overloads::js_name;
 use crate::Gen;
 
-/// The names wasm-bindgen's expansion of an import and the dictionary
-/// helpers bind as parameters and locals, which a static in scope makes an
-/// error at each (E0530). Renaming those can't help, so the static takes a
-/// trailing underscore instead.
-const BOUND_NAMES: &[&str] = &[
-    "abi", "e", "idx", "inner", "js", "obj", "other", "s", "slice", "val", "value",
-];
-
 /// What a name of a scope is declared for.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Key {
@@ -35,8 +27,9 @@ pub(crate) enum Key {
         index: Option<Indexing>,
         js: String,
     },
-    /// A function or static: its module, JS namespace and JS name.
-    Value(Option<String>, Vec<String>, String),
+    /// A function or variable: its module, JS namespace and JS name, and
+    /// whether it is a variable.
+    Value(Option<String>, Vec<String>, String, bool),
 }
 
 impl Key {
@@ -62,7 +55,16 @@ pub(crate) fn public(name: &str) -> String {
     fn_ident(name).to_string()
 }
 
-/// Names the function or static `m` of `at`, which the Rust module
+/// The name a setter's `set_` stands before: `base` without the
+/// underscore a keyword takes.
+fn stem(base: &str) -> &str {
+    match base.strip_suffix('_') {
+        Some(bare) if public(bare) == base => bare,
+        _ => base,
+    }
+}
+
+/// Names the function or variable `m` of `at`, which the Rust module
 /// `module` declares and JS has in `namespace`.
 fn value(
     gen: &Gen<'_>,
@@ -72,21 +74,18 @@ fn value(
     namespace: &[String],
     values: &mut Vec<Pending>,
 ) {
-    let is_fn = matches!(m.kind, MemberKind::Method(_));
+    let set = matches!(m.kind, MemberKind::Set(_));
+    let variable = set || matches!(m.kind, MemberKind::Get(_));
     for form in gen.forms(m, at) {
-        let name = naming::ident_chars(&form.rust);
-        let candidate = match is_fn {
-            true => public(&name),
-            false if BOUND_NAMES.contains(&name.as_str()) => format!("{name}_"),
-            false => name,
-        };
-        let key = Key::Value(at.module.map(Into::into), namespace.to_vec(), form.js);
-        values.push((module.to_vec(), key, candidate, is_fn));
+        let candidate = public(&naming::ident_chars(&form.rust));
+        let module_js = at.module.map(Into::into);
+        let key = Key::Value(module_js, namespace.to_vec(), form.js, variable);
+        values.push((module.to_vec(), key, candidate, set));
     }
 }
 
 /// The names of one Rust scope: a type's extern block, or a module's
-/// functions and statics. The declared names are chosen up front and held
+/// functions and variables. The declared names are chosen up front and held
 /// until their bindings are emitted, so a derived name (`try_count`,
 /// `set_data`) yields to a declared one and is numbered.
 #[derive(Default)]
@@ -97,7 +96,7 @@ pub(crate) struct Scope {
     /// The base a property named like a generated name had before it took
     /// its trailing underscore, which its setter follows.
     stems: HashMap<Key, String>,
-    emitted: RefCell<HashSet<Key>>,
+    emitted: RefCell<HashSet<(Key, bool)>>,
     /// The binding the type's `Display` reads, with its doc.
     display: RefCell<Option<(TokenStream, String)>>,
 }
@@ -237,10 +236,10 @@ impl Scope {
         Some(setter.clone())
     }
 
-    /// Whether `key` isn't emitted yet: a redeclared static is emitted
-    /// once.
-    pub(crate) fn first(&self, key: &Key) -> bool {
-        self.emitted.borrow_mut().insert(key.clone())
+    /// Whether `key`'s getter, or its setter for `set`, isn't emitted
+    /// yet: a redeclared variable is emitted once.
+    pub(crate) fn first(&self, key: &Key, set: bool) -> bool {
+        self.emitted.borrow_mut().insert((key.clone(), set))
     }
 
     /// The binding `Display` calls, where the type has a `toString()`.
@@ -306,7 +305,7 @@ impl<'n> Naming<'n> {
     }
 }
 
-/// A function or static of a module as one of the names it is bound
+/// A function or variable of a module as one of the names it is bound
 /// under.
 pub(crate) struct Form {
     /// The name it is named from in Rust, before the scope's numbering.
@@ -358,15 +357,13 @@ pub(crate) struct Names {
     /// a block `--external` maps among them, which the surface is
     /// without.
     exported: Rc<HashMap<Location, Vec<String>>>,
-    /// The functions and statics of each Rust module.
+    /// The functions and variables of each Rust module.
     values: HashMap<Vec<String>, Scope>,
-    /// The statics each Rust module declares.
-    statics: HashMap<Vec<String>, Vec<String>>,
     empty: Scope,
 }
 
 /// A value still to be named: its Rust module, key, candidate name, and
-/// whether it is a function.
+/// whether it is a variable's setter.
 type Pending = (Vec<String>, Key, String, bool);
 
 impl Names {
@@ -394,32 +391,44 @@ impl Names {
         names.container(gen, items, &At::default(), &mut values, &mut types);
         names.claim_types(types);
         let mut modules: BTreeMap<Vec<String>, Vec<(Key, String, bool)>> = BTreeMap::new();
-        for (module, key, candidate, is_fn) in values {
+        for (module, key, candidate, set) in values {
             let named = modules.entry(module).or_default();
-            if !named.iter().any(|(k, ..)| *k == key) {
-                named.push((key, candidate, is_fn));
+            match named.iter_mut().find(|(k, ..)| *k == key) {
+                Some(found) => found.2 |= set,
+                None => named.push((key, candidate, set)),
             }
         }
         for (module, mut named) in modules {
             let priority = |(key, candidate, _): &(Key, String, bool)| match key {
-                Key::Value(.., js) => naming_priority(js, candidate.trim_end_matches('_')),
+                Key::Value(_, _, js, _) => naming_priority(js, candidate.trim_end_matches('_')),
                 Key::Member { .. } => 0,
             };
             named.sort_by_key(priority);
             let mut scope = Scope::default();
-            for (key, candidate, is_fn) in named {
-                let taken = scope.taken.get_mut();
-                let name = taken.declare(&candidate, Suffix::Snake);
-                taken.reserve(name.clone());
-                if !is_fn {
-                    names
-                        .statics
-                        .entry(module.clone())
-                        .or_default()
-                        .push(name.clone());
-                }
-                scope.bases.insert(key, name);
+            let taken = scope.taken.get_mut();
+            for (key, candidate, _) in &named {
+                let name = taken.declare(candidate, Suffix::Snake);
+                scope.bases.insert(key.clone(), name);
             }
+            // As a type's do, every setter that can keep `set_<base>` does
+            // before any is numbered.
+            let written = named.iter().filter(|(.., set)| *set);
+            let setters =
+                written.map(|(key, ..)| (key, format!("set_{}", stem(&scope.bases[key]))));
+            let (kept, numbered): (Vec<_>, Vec<_>) =
+                setters.partition(|(_, setter)| taken.claim(setter.clone()));
+            let numbered = numbered
+                .into_iter()
+                .map(|(key, setter)| (key, taken.declare(&setter, Suffix::Snake)));
+            let setters: Vec<(Key, String)> = kept
+                .into_iter()
+                .chain(numbered)
+                .map(|(key, setter)| (key.clone(), setter))
+                .collect();
+            scope.setters.extend(setters);
+            let held = scope.bases.values().chain(scope.setters.values());
+            let held: Vec<String> = held.cloned().collect();
+            held.into_iter().for_each(|name| taken.reserve(name));
             names.values.insert(module, scope);
         }
         names
@@ -682,38 +691,22 @@ impl Names {
         self.mod_aliases.get(loc).map_or(&[], Vec::as_slice)
     }
 
-    /// The scope of the functions and statics of the Rust module `module`.
+    /// The scope of the functions and variables of the Rust module `module`.
     pub(crate) fn values(&self, module: &[String]) -> &Scope {
         self.values.get(module).unwrap_or(&self.empty)
     }
 
-    /// The identifiers of `params`, a parameter list of the Rust module
-    /// `module`. One named like a static in scope, which a child module
-    /// imports from its parent, takes a trailing underscore, and names
-    /// converting alike are numbered.
-    pub(crate) fn params<'p>(
-        &self,
-        module: &[String],
-        params: impl Iterator<Item = &'p str>,
-    ) -> Vec<syn::Ident> {
+    /// The identifiers of `params`, a parameter list: names converting
+    /// alike are numbered.
+    pub(crate) fn params<'p>(&self, params: impl Iterator<Item = &'p str>) -> Vec<syn::Ident> {
         let mut taken = LocalScope::default();
         params
             .map(|p| {
                 use syn::ext::IdentExt;
-                let mut name = ident(&rustify(Kind::Value, p)).unraw().to_string();
-                if self.is_static(module, &name) {
-                    name.push('_');
-                }
+                let name = ident(&rustify(Kind::Value, p)).unraw().to_string();
                 ident(&taken.declare(&name, Suffix::Param))
             })
             .collect()
-    }
-
-    /// Whether a static named `name` is in scope in the Rust module
-    /// `module`: its own, or one a parent module declares.
-    pub(crate) fn is_static(&self, module: &[String], name: &str) -> bool {
-        let mut outer = (0..=module.len()).filter_map(|n| self.statics.get(&module[..n]));
-        outer.any(|statics| statics.iter().any(|s| s == name))
     }
 }
 
@@ -734,7 +727,7 @@ impl<'a> Gen<'a> {
         !stub || self.named_by_mapping(loc)
     }
 
-    /// The names the function or static `m`, declared at `at`, is bound
+    /// The names the function or variable `m`, declared at `at`, is bound
     /// under: each its module exports it as, else its own. A default
     /// export has no name of its own, so it keeps the local one.
     pub(crate) fn forms(&self, m: &Member, at: &At<'_>) -> Vec<Form> {
@@ -844,28 +837,64 @@ mod tests {
     }
 
     #[test]
-    fn a_static_wasm_bindgen_binds_as_a_local_takes_an_underscore() {
+    fn a_variable_is_named_as_a_function_is() {
         has(
-            "get val(): f64;",
-            &["#[wasm_bindgen(thread_local_v2, js_name = \"val\")]\n    pub static val_: f64;"],
+            "get val(): f64;\nget type(): f64;\nset type(v: f64);",
+            &[
+                "#[wasm_bindgen(getter)]\n    pub fn val() -> f64;",
+                "#[wasm_bindgen(getter, js_name = \"type\")]\n    pub fn type_() -> f64;",
+                "#[wasm_bindgen(setter)]\n    pub fn set_type(val: f64);",
+            ],
         );
     }
 
     #[test]
-    fn a_redeclared_static_is_emitted_once() {
+    fn a_variable_and_a_function_of_one_name_are_numbered_as_declared() {
+        has(
+            "get name(): str;\nset name(v: str);\nname(): f64;",
+            &[
+                "pub fn name() -> String;",
+                "#[wasm_bindgen(setter)]\n    pub fn set_name(val: &str);",
+                "#[wasm_bindgen(js_name = \"name\")]\n    pub fn name_2() -> f64;",
+            ],
+        );
+        has(
+            "name(): f64;\nget name(): str;",
+            &[
+                "pub fn name() -> f64;",
+                "#[wasm_bindgen(getter, js_name = \"name\")]\n    pub fn name_2() -> String;",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_setter_s_name_yields_to_a_declared_one() {
+        has(
+            "get level(): f64;\nset level(v: f64);\nset_level(): f64;\nget setLevel(): f64;",
+            &[
+                "pub fn set_level() -> f64;",
+                "#[wasm_bindgen(getter, js_name = \"setLevel\")]\n    pub fn set_level_2() -> f64;",
+                "#[wasm_bindgen(setter, js_name = \"level\")]\n    pub fn set_level_3(val: f64);",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_redeclared_variable_is_emitted_once() {
         let options = GenerateOptions::new();
         let out = rust(
-            "ir 1;\nnamespace N { get limit(): f64; }\nnamespace N { get limit(): f64; }",
+            "ir 1;\nnamespace N { get limit(): f64; set limit(v: f64); }\nnamespace N { get limit(): f64; set limit(v: f64); }",
             &options,
         );
-        assert_eq!(out.matches("pub static limit").count(), 1, "{out}");
+        assert_eq!(out.matches("pub fn limit").count(), 1, "{out}");
+        assert_eq!(out.matches("pub fn set_limit").count(), 1, "{out}");
     }
 
     #[test]
-    fn a_parameter_shadowing_a_static_or_another_is_respelled() {
+    fn a_parameter_named_like_a_variable_keeps_its_name() {
         has(
             "get limit(): f64;\ntake(limit: f64, a_b: f64, aB: f64);",
-            &["pub fn take(limit_: f64, a_b: f64, a_b2: f64);"],
+            &["pub fn take(limit: f64, a_b: f64, a_b2: f64);"],
         );
     }
 
@@ -1018,13 +1047,13 @@ mod tests {
         );
     }
     #[test]
-    fn a_variable_is_a_static_read_only() {
+    fn a_variable_is_read_and_written_by_functions() {
         let ir = ts_gen_abi::text::parse("ir 1;\nget level(): f64;\nset level(value: f64);");
         let options = GenerateOptions::new();
         let (out, diagnostics) =
             crate::generate_from_ir(ir.unwrap(), None, |_| {}, &options).unwrap();
         assert!(
-            out.contains("pub static level: f64;") && !out.contains("set_level"),
+            out.contains("pub fn level() -> f64;") && out.contains("pub fn set_level(val: f64);"),
             "{out}"
         );
         assert!(

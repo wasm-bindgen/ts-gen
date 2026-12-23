@@ -2277,31 +2277,35 @@ mod tests {
             ir,
             &GenerateOptions::new(),
             &[
-                "pub static mode: Mode;",
-                "pub static pick: Option<Nullable<Pick>>;",
-                "pub static picks: Vec<Pick>;",
+                "pub fn mode() -> Mode;",
+                "pub fn pick() -> Option<Nullable<Pick>>;",
+                "pub fn picks() -> Vec<Pick>;",
             ],
         );
-        check(ir, &mono(), &["pub static pick: Nullable<Option<Pick>>;"]);
+        check(ir, &mono(), &["pub fn pick() -> Nullable<Option<Pick>>;"]);
         assert_eq!(warnings(ir, &GenerateOptions::new()), "");
     }
 
     #[test]
-    fn a_variable_of_a_buffer_is_any_value() {
+    fn a_variable_of_a_buffer_reads_its_bytes() {
         let ir = "ir 1;\nget b(): buffer;\nget c(): buffer?;";
         let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
         let options = GenerateOptions::new();
         let (out, diagnostics) = crate::generate_from_ir(ir, None, |_| {}, &options).unwrap();
         all(
             &out,
-            &["pub static b: JsValue;", "pub static c: Option<JsValue>;"],
+            &[
+                "pub fn b_js_buffer() -> Buffer;",
+                "pub fn b() -> Vec<u8> {",
+                "pub fn c_js_buffer() -> Option<Buffer>;",
+                "pub fn c() -> Option<Vec<u8>> {",
+            ],
         );
-        // No variable reads its bytes, or names the enum of its classes.
-        assert!(!out.contains("pub enum Buffer"), "{out}");
-        assert!(!out.contains("__ts_gen_buffer_bytes"), "{out}");
-        let erased =
-            "union `ArrayBuffer | ArrayBufferView` has no common supertype, erased to JsValue";
-        assert_eq!(diagnostics.warnings, [erased]);
+        assert!(
+            diagnostics.warnings.is_empty(),
+            "{:?}",
+            diagnostics.warnings
+        );
     }
 
     #[test]

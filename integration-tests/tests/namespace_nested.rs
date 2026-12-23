@@ -36,7 +36,7 @@ fn nested_imports_bind_to_the_full_path() {
     outer::inner::run();
     let ran = js_sys::eval("globalThis.Outer.Inner.ran").unwrap();
     assert_eq!(ran.as_bool(), Some(true));
-    assert_eq!(outer::inner::limit.with(|v| *v), 7.0);
+    assert_eq!(outer::inner::limit(), 7.0);
     let _: outer::inner::Thing = outer::inner::Thing::make();
 }
 
@@ -62,16 +62,16 @@ fn renamed_exports_bind_to_their_exported_names() {
 
     assert_eq!(renamed::shown(), "shown");
     assert_eq!(renamed::also(), "also");
-    assert_eq!(renamed::total.with(|v| *v), 3.0);
+    assert_eq!(renamed::total(), 3.0);
     // An `export` of its own keeps the declaration's name beside the list's.
     assert_eq!(renamed::kept(), "kept");
     assert_eq!(renamed::held(), "held");
-    assert_eq!(renamed::size.with(|v| *v), 5.0);
-    assert_eq!(renamed::extent.with(|v| *v), 6.0);
+    assert_eq!(renamed::size(), 5.0);
+    assert_eq!(renamed::extent(), 6.0);
     // A nested namespace's members bind through its exported name.
     assert_eq!(renamed::outer::run(), "run");
     assert_eq!(renamed::create(), "made");
-    assert_eq!(renamed::create::limit.with(|v| *v), 9.0);
+    assert_eq!(renamed::create::limit(), 9.0);
     let made: renamed::Hidden = renamed::Hidden::make();
     let _: renamed::Shown = made;
     renamed::Hidden::new().unwrap();

@@ -773,7 +773,7 @@ mod tests {
                 "pub enum E {\n    String(String),\n    Foo(Foo),\n}",
                 "pub enum Child {\n    String(String),\n    Foo(Foo),\n    Bar(Bar),\n}",
                 "pub enum Mixed {\n    A = \"a\",\n    F64(f64),\n}",
-                "pub static all: Vec<E>;",
+                "pub fn all() -> Vec<E>;",
             ],
         );
         assert!(!out.contains("enum Wide"), "{out}");

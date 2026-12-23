@@ -12,7 +12,7 @@ use ts_gen_abi::resolve::{Context, Location};
 
 use crate::buffers::Bytes;
 use crate::generics::Signature;
-use crate::names::{cased, fn_ident, ident, js_namespace_attr, needs_js_name, At};
+use crate::names::{cased, fn_ident, js_namespace_attr, needs_js_name, At};
 use crate::naming::Kind;
 use crate::overloads::{Given, Variant};
 use crate::scopes::Naming;
@@ -110,14 +110,16 @@ impl<'a> Gen<'a> {
         if let Some(e) = m.meta.attrs.js.iter().find(unbound) {
             return Err(format!("`@js({})`", js_entry(e)));
         }
-        let failure = match (&m.kind, owner) {
-            // A variable catches nothing, nor does a setter: what one
-            // throws is only a reason.
-            (MemberKind::Get(_), Owner::Free) | (MemberKind::Set(_), _) => {
-                self.asked(|| self.fails_after_result(m, cx, at))?
-            }
+        let failure = match &m.kind {
+            // A setter catches nothing: what one throws is only a reason.
+            MemberKind::Set(_) => self.asked(|| self.fails_after_result(m, cx, at))?,
             _ => self.fails_after_result(m, cx, at)?,
         };
+        // JS has no assignment to another module's binding.
+        let binding = at.module.is_some() && self.js_namespace(at).is_empty();
+        if let (MemberKind::Set(_), Owner::Free, true) = (&m.kind, owner, binding) {
+            return Err("the setter of a module's export, which only the module assigns".into());
+        }
         let cx = &crate::generics::inside(cx, m);
         // What never returns is only ever caught, as is a future that
         // never resolves.
@@ -136,7 +138,7 @@ impl<'a> Gen<'a> {
         let method = !m.is_static && !matches!(m.kind, MemberKind::New(_));
         let mut fresh = self.fresh(&scope, v, method);
         let named = v.args.iter().map(|a| a.name.as_str());
-        let named = self.names.params(&self.rust_mod_at(at), named);
+        let named = self.names.params(named);
         for (a, id) in v.args.iter().zip(named) {
             let slot = match &a.arm.given {
                 Given::Param(ty) => {
@@ -172,10 +174,9 @@ impl<'a> Gen<'a> {
             params.push(Slot { name: id, ..slot });
         }
         // A `buffer` the callable returns is read as its bytes, but for
-        // one held by the promise a binding hands back, or by a variable.
+        // one held by the promise a binding hands back.
         let held = self.options.promise_returns == PromiseReturns::Promise;
         let bytes = match (&m.kind, &m.result) {
-            (MemberKind::Get(_), _) if matches!(owner, Owner::Free) => None,
             (MemberKind::Method(_), Type::Future(..)) if held => None,
             (MemberKind::Method(_), Type::Future(awaited, _)) => self.bytes(awaited, cx)?,
             (MemberKind::Method(_) | MemberKind::Get(_), result) => self.bytes(result, cx)?,
@@ -536,10 +537,11 @@ impl<'a> Gen<'a> {
                 }
                 Ok(out)
             }
-            (MemberKind::Get(_), Owner::Type { .. }) => {
-                let mut attrs = match m.is_static {
-                    true => statics,
-                    false => {
+            (MemberKind::Get(_), _) => {
+                let mut attrs = match (owner, m.is_static) {
+                    (Owner::Free, _) => ns.into_iter().collect(),
+                    (_, true) => statics,
+                    (_, false) => {
                         params.insert(0, instance.expect("a type's member has `this`"));
                         vec![quote! { method }]
                     }
@@ -577,13 +579,14 @@ impl<'a> Gen<'a> {
                 }
                 Ok(out)
             }
-            (MemberKind::Set(_), Owner::Type { .. }) => {
+            (MemberKind::Set(_), _) => {
                 if params.len() != 1 {
                     return Err("a setter of no one value".into());
                 }
-                let mut attrs = match m.is_static {
-                    true => statics,
-                    false => {
+                let mut attrs = match (owner, m.is_static) {
+                    (Owner::Free, _) => ns.into_iter().collect(),
+                    (_, true) => statics,
+                    (_, false) => {
                         params.insert(0, instance.expect("a type's member has `this`"));
                         vec![quote! { method }]
                     }
@@ -603,21 +606,6 @@ impl<'a> Gen<'a> {
                     asyncness: false,
                 })])
             }
-            (MemberKind::Get(_), Owner::Free) => {
-                let id = ident(name);
-                let ty = self.variable(&m.result, cx, at)?;
-                let mut attrs = vec![quote! { thread_local_v2 }];
-                attrs.extend(needs_js_name(&id, js).then(|| quote! { js_name = #js }));
-                attrs.extend(ns);
-                Ok(vec![Binding::import(quote! {
-                    #doc
-                    #[allow(non_upper_case_globals)]
-                    #[wasm_bindgen(#(#attrs),*)]
-                    pub static #id: #ty;
-                })])
-            }
-            // A variable is read through its static, which has no setter.
-            (MemberKind::Set(_), Owner::Free) => Ok(Vec::new()),
         }
     }
 
@@ -952,7 +940,7 @@ mod tests {
             "#[wasm_bindgen(method, getter)] pub fn stuck(this: &C) -> JsValue;",
         );
         has(&out, "pub fn pending(this: &C) -> Promise;");
-        has(&out, "pub static hang: Promise;");
+        has(&out, "#[wasm_bindgen(getter)] pub fn hang() -> Promise;");
     }
 
     #[test]

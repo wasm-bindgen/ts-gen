@@ -82,9 +82,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "$version")]
-    pub static version: String;
+    #[wasm_bindgen(getter, js_name = "$version")]
+    pub fn version() -> String;
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
@@ -98,9 +97,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "__")]
-    pub static underscore_underscore: f64;
+    #[wasm_bindgen(getter, js_name = "__")]
+    pub fn underscore_underscore() -> f64;
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
@@ -362,22 +360,22 @@ extern "C" {
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
-    pub fn ajax(url_: &str);
+    pub fn ajax(url: &str);
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "ajax")]
-    pub fn try_ajax(url_: &str) -> Result<(), JsValue>;
+    pub fn try_ajax(url: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
     #[wasm_bindgen(js_name = "$ajax")]
-    pub fn ajax_2(url_: &str);
+    pub fn ajax_2(url: &str);
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "$ajax")]
-    pub fn try_ajax_2(url_: &str) -> Result<(), JsValue>;
+    pub fn try_ajax_2(url: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
@@ -421,13 +419,13 @@ extern "C" {
     pub fn set_build(this: &ReservedInit, val: bool);
 }
 impl ReservedInit {
-    pub fn new(new_: &str, inner__: &str) -> ReservedInit {
-        Self::builder(new_, inner__).build()
+    pub fn new(new_: &str, inner_: &str) -> ReservedInit {
+        Self::builder(new_, inner_).build()
     }
-    pub fn builder(new_: &str, inner__: &str) -> ReservedInitBuilder {
+    pub fn builder(new_: &str, inner_: &str) -> ReservedInitBuilder {
         let inner: ReservedInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_new(new_);
-        inner.set_inner(inner__);
+        inner.set_inner(inner_);
         ReservedInitBuilder { inner }
     }
 }
@@ -478,31 +476,28 @@ extern "C" {
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static url: String;
+    #[wasm_bindgen(getter)]
+    pub fn url() -> String;
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "val")]
-    pub static val_: String;
+    #[wasm_bindgen(getter)]
+    pub fn val() -> String;
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "inner")]
-    pub static inner_: f64;
+    #[wasm_bindgen(getter)]
+    pub fn inner() -> f64;
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
     #[wasm_bindgen(js_name = "fetchUrl")]
-    pub fn fetch_url(url_: &str);
+    pub fn fetch_url(url: &str);
 }
 #[wasm_bindgen(module = "sanitised-keys")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchUrl")]
-    pub fn try_fetch_url(url_: &str) -> Result<(), JsValue>;
+    pub fn try_fetch_url(url: &str) -> Result<(), JsValue>;
 }
 pub mod scoped {
     #[allow(unused_imports)]
@@ -510,12 +505,12 @@ pub mod scoped {
     #[wasm_bindgen(module = "sanitised-keys")]
     extern "C" {
         #[wasm_bindgen(js_name = "fetchUrl", js_namespace = "Scoped")]
-        pub fn fetch_url(url_: &str);
+        pub fn fetch_url(url: &str);
     }
     #[wasm_bindgen(module = "sanitised-keys")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "fetchUrl", js_namespace = "Scoped")]
-        pub fn try_fetch_url(url_: &str) -> Result<(), JsValue>;
+        pub fn try_fetch_url(url: &str) -> Result<(), JsValue>;
     }
 }
 pub mod ns {
@@ -523,14 +518,12 @@ pub mod ns {
     use super::*;
     #[wasm_bindgen(module = "sanitised-keys")]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_namespace = "Ns")]
-        pub static x: f64;
+        #[wasm_bindgen(js_namespace = "Ns", getter)]
+        pub fn x() -> f64;
     }
     #[wasm_bindgen(module = "sanitised-keys")]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "x", js_namespace = "ns")]
-        pub static x_2: String;
+        #[wasm_bindgen(js_namespace = "ns", getter, js_name = "x")]
+        pub fn x_2() -> String;
     }
 }

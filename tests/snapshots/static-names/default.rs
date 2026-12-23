@@ -6,27 +6,33 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "$")]
-    pub static dollar: JsValue;
+    #[wasm_bindgen(getter, js_name = "$")]
+    pub fn dollar() -> JsValue;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "$foo")]
-    pub static foo: String;
+    #[wasm_bindgen(getter, js_name = "$foo")]
+    pub fn foo() -> String;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "fooBar")]
-    pub static foo_bar_2: f64;
+    #[wasm_bindgen(getter, js_name = "fooBar")]
+    pub fn foo_bar_2() -> f64;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "FOO_BAR")]
-    pub static foo_bar_3: f64;
+    #[wasm_bindgen(setter, js_name = "fooBar")]
+    pub fn set_foo_bar_2(val: f64);
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(getter, js_name = "FOO_BAR")]
+    pub fn foo_bar_3() -> f64;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(setter, js_name = "FOO_BAR")]
+    pub fn set_foo_bar_3(val: f64);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -39,24 +45,26 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static déjà: String;
+    #[wasm_bindgen(getter)]
+    pub fn déjà() -> String;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static console: String;
+    #[wasm_bindgen(getter)]
+    pub fn console() -> String;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(setter)]
+    pub fn set_console(val: &str);
 }
 pub mod mod_a {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen(module = "mod-a")]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "value")]
-        pub static value_: String;
+        #[wasm_bindgen(getter)]
+        pub fn value() -> String;
     }
 }
 pub mod mod_b {
@@ -64,8 +72,7 @@ pub mod mod_b {
     use super::*;
     #[wasm_bindgen(module = "mod-b")]
     extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "value")]
-        pub static value_: String;
+        #[wasm_bindgen(getter)]
+        pub fn value() -> String;
     }
 }

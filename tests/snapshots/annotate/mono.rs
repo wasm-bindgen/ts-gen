@@ -236,9 +236,8 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static console: Console;
+    #[wasm_bindgen(getter)]
+    pub fn console() -> Console;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

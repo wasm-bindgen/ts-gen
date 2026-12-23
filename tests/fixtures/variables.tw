@@ -1,0 +1,45 @@
+// ts-gen-wasm-bindgen --lib-name variables --export variables --export .ticks .label .absent .guarded .frozen .Settings
+ir 1;
+
+get ticks(): f64;
+set ticks(value: f64);
+get label(): str;
+set label(value: str);
+get absent(): str!;
+set absent(value: str!);
+/// ## Errors
+///
+/// * `RangeError`
+get guarded(): f64 throws RangeErr;
+set guarded(value: f64);
+get frozen(): f64;
+
+namespace Settings {
+  get depth(): f64;
+  set depth(value: f64);
+
+  namespace Inner {
+    get level(): f64;
+    set level(value: f64);
+  }
+}
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+
+module "variables" {
+  get count(): f64;
+  get fixed(): f64;
+  bump() throws;
+
+  namespace config {
+    get depth(): f64;
+    set depth(value: f64);
+  }
+
+  configDepth(): f64 throws;
+
+  export { count, fixed, bump, config, configDepth };
+}

@@ -624,12 +624,6 @@ pub(crate) fn owner_unlooked(owner: &str, declared: bool) -> bool {
     !declared && matches!(owner, "Record" | "NumberRecord") && open(Gap::RustUnchecked)
 }
 
-/// #318: nor for a variable's setter. A variable is a `static`, which
-/// nothing sets.
-pub(crate) fn setter_unlooked(variable: bool) -> bool {
-    variable && open(Gap::RustUnchecked)
-}
-
 /// The layouts `gen::valid` doesn't reach, of `tests/smoke.rs`, each a
 /// kind in a position. #269: a key's literal type in an array's element. #306:
 /// a back-edge in the arm of an enum its recursive alias takes.

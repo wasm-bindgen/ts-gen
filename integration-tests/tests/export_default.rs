@@ -15,7 +15,7 @@ fn default_exports_bind_as_default() {
     assert_eq!(processor.name(), "a");
     assert_eq!(Processor::named("b").name(), "named b");
     assert_eq!(create("c"), "created c");
-    assert_eq!(version.with(Clone::clone), "2.0");
+    assert_eq!(version(), "2.0");
 }
 
 // Neither module exports `make`, so the namespace members only bind through

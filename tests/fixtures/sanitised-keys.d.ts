@@ -109,11 +109,10 @@ export declare class ReservedMethod {
   constructor();
   new(): void;
 }
-// A parameter can't shadow a static in scope (E0530), including one a
-// namespace's module imports from its parent.
+// A variable is a function, which a parameter of its name shadows, as
+// do the `val` and `inner` wasm-bindgen's expansion and the dictionary
+// helpers bind themselves.
 export declare const url: string;
-// wasm-bindgen's expansion and the dictionary helpers bind `val` and `inner`
-// themselves, so those statics take the underscore instead.
 export declare const val: string;
 export declare const inner: number;
 export declare function fetchUrl(url: string): void;

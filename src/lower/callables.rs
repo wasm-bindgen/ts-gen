@@ -1365,7 +1365,8 @@ impl Lowerer<'_> {
         out
     }
 
-    /// A global value is a live getter, and a setter unless it's `const`.
+    /// A value is a live getter, and a setter unless it's `const` or a
+    /// module's own binding, which only that module assigns.
     pub(crate) fn variable(
         &mut self,
         v: &VariableDecl,
@@ -1397,7 +1398,7 @@ impl Lowerer<'_> {
                 &v.js_name,
                 &v.type_ref,
                 false,
-                &Throws::None,
+                &v.throws,
                 doc,
                 is_static,
                 &cx,
@@ -1405,7 +1406,8 @@ impl Lowerer<'_> {
             .map(Overload::plain)
             .into_iter()
             .collect();
-        if !v.is_const {
+        let binding = place.module.is_some() && place.ns.is_empty() && !is_static;
+        if !v.is_const && !binding {
             out.extend(self.setter(&v.js_name, &v.type_ref, None, is_static, &cx));
         }
         out

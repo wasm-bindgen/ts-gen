@@ -16,7 +16,7 @@ use ts_gen_integration_tests::module_export_assignment::{
 fn export_assigned_namespace_members_are_module_exports() {
     assert!(strict_equal(&JsValue::from(1), &JsValue::from(1)));
     assert!(!strict_equal(&JsValue::from(1), &JsValue::from(2)));
-    assert_eq!(version.with(Clone::clone), "1.0");
+    assert_eq!(version(), "1.0");
     assert_eq!(nested::run(), "nested");
 }
 

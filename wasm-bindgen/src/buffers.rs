@@ -132,29 +132,6 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// The Rust type of a variable of type `t`: what a read of it is,
-    /// but for a `buffer`, whose two classes have no type in common.
-    pub(crate) fn variable(
-        &self,
-        t: &Type,
-        cx: &Context<'_>,
-        at: &At<'_>,
-    ) -> Result<TokenStream, Unbound> {
-        let (bare, undefined, null) = self.symbols.empties(t, cx);
-        if self.symbols.head(&bare, cx) != Type::Buffer {
-            return self.ty(t, cx, at, Pos::Ret);
-        }
-        let buffer = self.buffer(Pos::Inner)?;
-        Ok(match (undefined, null) {
-            (false, false) => buffer,
-            (true, true) if self.options.experimental_generic_mono => {
-                quote! { Nullable<Option<#buffer>> }
-            }
-            (true, true) => quote! { Option<Nullable<#buffer>> },
-            _ => quote! { Option<#buffer> },
-        })
-    }
-
     /// The arms of an argument of the type `t`, a `buffer`: `None` for
     /// any other type.
     pub(crate) fn buffer_arms(

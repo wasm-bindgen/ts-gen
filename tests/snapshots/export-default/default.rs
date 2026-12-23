@@ -40,9 +40,8 @@ pub mod export_default {
         use super::*;
         #[wasm_bindgen(module = "export-default/version")]
         extern "C" {
-            #[allow(non_upper_case_globals)]
-            #[wasm_bindgen(thread_local_v2, js_name = "default")]
-            pub static version: String;
+            #[wasm_bindgen(getter, js_name = "default")]
+            pub fn version() -> String;
         }
     }
     pub mod merged {

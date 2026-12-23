@@ -280,9 +280,13 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "GLOBAL_VERSION")]
-    pub static global_version: String;
+    #[wasm_bindgen(getter, js_name = "GLOBAL_VERSION")]
+    pub fn global_version() -> String;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(getter, js_name = "GLOBAL_VERSION")]
+    pub fn global_version_js_string() -> JsString;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

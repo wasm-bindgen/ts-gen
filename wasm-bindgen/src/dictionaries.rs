@@ -1035,16 +1035,12 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 f.calls.push(quote! { inner.#setter(); });
                 continue;
             };
-            // The helpers' own local is `inner`, and a static in scope
-            // can't be a parameter's name.
-            let mut name = match field.base.as_str() {
-                "inner" => "inner_".to_string(),
-                base => base.to_string(),
+            // The helpers' own local is `inner`.
+            let name = match field.base.as_str() {
+                "inner" => "inner_",
+                base => base,
             };
-            if (self.gen.names).is_static(&self.gen.rust_mod_at(self.at), &name) {
-                name.push('_');
-            }
-            let name = ident(&name);
+            let name = ident(name);
             f.calls.push(quote! { inner.#setter(#name); });
             f.params.push((name, ty));
             f.taken.push(Param {

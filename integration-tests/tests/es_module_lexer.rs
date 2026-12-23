@@ -7,7 +7,7 @@ use ts_gen_integration_tests::es_module_lexer::*;
 
 /// Helper: await the init promise before calling parse.
 async fn ensure_init() {
-    let promise = init.with(|v| v.clone());
+    let promise = init();
     JsFuture::from(promise).await.unwrap();
 }
 
