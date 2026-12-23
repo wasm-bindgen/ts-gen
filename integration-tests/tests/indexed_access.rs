@@ -34,7 +34,11 @@ fn install() {
             size: 1,
             first: new Item('first'),
             at(index) { return index === 0 ? this.first : undefined; },
-        });",
+        });
+        globalThis.makeKeyedIndexed ??= () => ({ first: new Item('first') });
+        globalThis.makeKeyedAndIndexed ??= () => ({ first: new Item('first') });
+        globalThis.makeKeyedAt ??= () => globalThis.makeSizedKeyed();
+        globalThis.makeLookupBoth ??= () => ({ key: 'held', 3: 'third', at: (key) => key.length });",
     )
     .unwrap();
 }
@@ -152,4 +156,57 @@ fn an_inherited_member_keeps_its_name() {
     assert_eq!(keyed.at_index("first").unwrap().name(), "first");
     keyed.set_at("second", &Item::new("second").unwrap());
     assert_eq!(keyed.at_index("second").unwrap().name(), "second");
+}
+
+#[wasm_bindgen_test]
+fn accesses_of_two_keys_are_inherited_as_overloads() {
+    install();
+    let own = make_keyed_indexed();
+    assert_eq!(own.at("first").unwrap().name(), "first");
+    assert!(own.at_with_i(0).is_none());
+    own.set_at_with_i(0, &Item::new("zero").unwrap());
+    assert_eq!(own.at_with_i(0).unwrap().name(), "zero");
+    own.set_at("named", &Item::new("named").unwrap());
+    assert_eq!(own.at("named").unwrap().name(), "named");
+
+    let parents = make_keyed_and_indexed();
+    assert_eq!(parents.at("first").unwrap().name(), "first");
+    parents.set_at_with_i(1, &Item::new("one").unwrap());
+    assert_eq!(parents.at_with_i(1).unwrap().name(), "one");
+}
+
+#[wasm_bindgen_test]
+fn an_access_a_method_is_found_in_place_of_is_named_apart() {
+    install();
+    let keyed = make_keyed_at();
+    assert_eq!(keyed.at(0.0).unwrap().name(), "first");
+    assert_eq!(keyed.at_index("first").unwrap().name(), "first");
+    keyed.set_at("second", &Item::new("second").unwrap());
+    assert_eq!(keyed.at_index("second").unwrap().name(), "second");
+
+    let lookup = make_lookup_both();
+    assert_eq!(lookup.at("key"), 3.0);
+    assert_eq!(lookup.at_index("key"), "held");
+    assert_eq!(lookup.at_index_with_i(3), "third");
+}
+
+#[wasm_bindgen_test]
+fn a_parent_s_field_is_set_beside_a_getter_named_as_its_setter() {
+    let label = LabelSet::new("read", "set");
+    assert_eq!(label.a(), "read");
+    assert_eq!(label.set_a(), "set");
+
+    let note = NoteSet::new("written", "set");
+    assert_eq!(note.a(), "written");
+    assert_eq!(note.set_a(), "set");
+    note.set_a_2("again");
+    assert_eq!(note.a(), "again");
+
+    let more = NoteSetMore::new("written", "set", "more");
+    assert_eq!(
+        (more.a(), more.set_a(), more.more()),
+        ("written".into(), "set".into(), "more".into())
+    );
+    more.set_a_2("again");
+    assert_eq!(more.a(), "again");
 }

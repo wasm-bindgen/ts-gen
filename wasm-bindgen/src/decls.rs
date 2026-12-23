@@ -493,7 +493,8 @@ impl<'a> Gen<'a> {
         // its members are declared here, before the type's own.
         let inherited = self.inherited(c, &cx);
         let kept = |m: &&Member| held.keeps(m) && !is_object_new(m);
-        let own: Vec<&Member> = c.members.iter().filter(kept).collect();
+        let own = c.members.iter().filter(kept).map(|m| inherited.own(m));
+        let own: Vec<&Member> = own.collect();
         let beyond = inherited.beyond.iter().filter(|m| !redeclared(&own, m));
         let declared: Vec<&Member> = beyond.chain(own.iter().copied()).collect();
         // A constructor running another JS value stands outside the type.

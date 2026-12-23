@@ -93,6 +93,60 @@ interface SizedPositioned extends Sized, Positioned {
 
 interface SizedBoth extends Sized, Keyed, Positioned {}
 
+// Accesses of two keys across a type and its parents: each key's is
+// inherited, and one block declares them, as overloads.
+interface Indexed {
+  [i: number]: Item;
+}
+
+interface KeyedIndexed extends Keyed {
+  [i: number]: Item;
+}
+
+interface SizedKeyedIndexed extends Sized, Keyed {
+  [i: number]: Item;
+}
+
+interface KeyedAndIndexed extends Keyed, Indexed {}
+
+interface SizedKeyedAndIndexed extends Sized, Keyed, Indexed {}
+
+// A method named as the access the deref reaches is: the access is
+// declared again, apart.
+interface KeyedAt extends Keyed {
+  at(index: number): Item | undefined;
+}
+
+// A method keyed as one of two keys: the access is `atIndex` by both.
+interface LookupBoth {
+  at(key: string): number;
+  [key: string]: any;
+  [i: number]: any;
+}
+
+// A parent's field beside a getter named as its setter is: a read-only
+// one is written through a private setter named apart, and a setter
+// the getter would be found in place of is declared again.
+interface Label {
+  readonly a: string;
+}
+
+interface LabelSet extends Label {
+  readonly setA: string;
+}
+
+interface Note {
+  a: string;
+}
+
+interface NoteSet extends Note {
+  readonly setA: string;
+}
+
+interface NoteSetMore extends NoteSet {
+  readonly more: string;
+}
+
 declare function makeMap(): StringMap;
 declare function makeItems(): NamedItems;
 declare function makeCollection(): Collection;
@@ -104,3 +158,8 @@ declare function makePositioned(): PositionedItems;
 declare function makeSizedKeyed(): SizedKeyed;
 declare function makeSizedPositioned(): SizedPositioned;
 declare function makeSizedBoth(): SizedBoth;
+declare function makeKeyedIndexed(): KeyedIndexed;
+declare function makeKeyedAndIndexed(): KeyedAndIndexed;
+declare function makeKeyedAt(): KeyedAt;
+declare function makeLookupBoth(): LookupBoth;
+declare function useIndexed(a: SizedKeyedIndexed, b: SizedKeyedAndIndexed): void;

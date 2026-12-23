@@ -126,6 +126,81 @@ interface SizedPositioned extends Sized, Positioned {
 
 interface SizedBoth extends Sized, Keyed, Positioned {}
 
+interface Indexed {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface KeyedIndexed extends Keyed {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface SizedKeyedIndexed extends Sized, Keyed {
+  @js(index)
+  at(i: u32): Item?;
+  @js(index)
+  setAt(i: u32, value: Item);
+}
+
+interface KeyedAndIndexed extends Keyed, Indexed {}
+
+interface SizedKeyedAndIndexed extends Sized, Keyed, Indexed {}
+
+interface KeyedAt extends Keyed {
+  at(index: f64): Item? throws;
+}
+
+interface LookupBoth {
+  at(key: str): f64 throws;
+  @js(index)
+  atIndex(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+  @js(index)
+  atIndex(i: u32): Any?;
+  @js(index)
+  setAt(i: u32, value: Any);
+}
+
+interface Label {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+}
+
+@js(instance = [setA])
+interface LabelSet extends Label {
+  @js(object = { a = a, setA = setA })
+  new(a: str, setA: str);
+  get setA(): str;
+}
+
+interface Note {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+  set a(value: str);
+}
+
+@js(instance = [setA])
+interface NoteSet extends Note {
+  @js(object = { a = a, setA = setA })
+  new(a: str, setA: str);
+  get setA(): str;
+}
+
+@js(instance = NoteSet[more])
+interface NoteSetMore extends NoteSet {
+  @js(object = { a = a, setA = setA, more = more })
+  new(a: str, setA: str, more: str);
+  get more(): str;
+}
+
 makeMap(): StringMap throws;
 makeItems(): NamedItems throws;
 makeCollection(): Collection throws;
@@ -137,3 +212,8 @@ makePositioned(): PositionedItems throws;
 makeSizedKeyed(): SizedKeyed throws;
 makeSizedPositioned(): SizedPositioned throws;
 makeSizedBoth(): SizedBoth throws;
+makeKeyedIndexed(): KeyedIndexed throws;
+makeKeyedAndIndexed(): KeyedAndIndexed throws;
+makeKeyedAt(): KeyedAt throws;
+makeLookupBoth(): LookupBoth throws;
+useIndexed(a: SizedKeyedIndexed, b: SizedKeyedAndIndexed) throws;

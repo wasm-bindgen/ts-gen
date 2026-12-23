@@ -764,8 +764,18 @@ and what it throws bind as a method's do, and a parent's are
   `set_at_index`. The members that count are the type's own, those of
   the parents it declares, and those its deref reaches
   ([Inherited members](#inherited-members)), which the access would
-  otherwise shadow. An access a parent has is the type's own to declare
-  again, as a method is.
+  otherwise shadow. An access a parent has by the same key is the
+  type's own to declare again, as a method is.
+* **Inherited**: an access is one of its name and its key's type, so a
+  type's `[i: number]` beside a parent's `[key: string]` has both, as
+  the children of two such parents have. One block declares the
+  accesses of one name, as overloads, the parent's first: an access the
+  deref reaches is declared on the type again where the type declares
+  one by another key, or a member of its name, which a method call
+  would find in its place. So
+  `interface KeyedIndexed extends Keyed { [i: number]: Item }` has
+  `at(key: &str)` and `at_with_i(i: u32)`, and a child of `Keyed` with
+  a method `at` has `Keyed`'s access as `at_index` beside it.
 * **Overloads**: access by a number and by a string are one callable's
   [variants](#variant-names), the first declared with the bare name:
   `at(i: u32)` and `at_with_key(key: &str)`, `set_at` and
@@ -1272,6 +1282,14 @@ pub fn value(this: &Named) -> String;             // Box<T>.value with T = strin
 `Child.a()` is reached through the deref to `Base`. A dictionary's
 factory sets the fields of all its parents, first chain included:
 `Child::new(a, c)`, `Child::builder(a, c).country(..)`.
+
+Rust finds a method by its name, the child's before the one its deref
+reaches. So a setter of the first parent that shares its name with
+another member, as the setter of `a` does with a getter `setA`, is
+declared on the child again with that member, where its block numbers
+them apart (`set_a`, the getter, and `set_a_2`): the name the child's
+factory sets the field by. A factory's private setter of a parent's
+`readonly` field is numbered there too.
 
 As in TypeScript, `extends` inherits instance members only: properties,
 methods and index signatures. A class parent's constructor and statics

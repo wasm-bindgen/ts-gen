@@ -869,8 +869,59 @@ mod tests {
         has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &C, i: u32) -> Option<Item>;");
         has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn name_index(this: &C, key: &str) -> Option<String>;");
         has(&out, "#[wasm_bindgen(method, indexing_setter)] pub fn set_name_index(this: &C, key: &str, value: &str);");
-        // An access the parent has is the child's own again.
-        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn item(this: &C, i: u32) -> Option<Item>;");
+        // An access the parent has by another key is declared here with it.
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn item(this: &C, key: &str) -> Option<Item>;");
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn item_with_i(this: &C, i: u32) -> Option<Item>;");
+    }
+
+    #[test]
+    fn an_inherited_field_s_setter_is_named_apart_from_a_member() {
+        let ir = "ir 1;\ninterface B1 {\n  @js(object = { a = a }) new(a: str);\n  get a(): str;\n}\ninterface B2 extends B1 {\n  @js(object = { a = a, setA = setA }) new(a: str, setA: str);\n  get setA(): str;\n}\ninterface B3 extends B1 {\n  @js(object = { a = a }) new(a: str);\n  setA(v: str);\n}\ninterface B4 {\n  @js(object = { a = a }) new(a: str);\n  get a(): str;\n  set a(value: str);\n}\ninterface B5 extends B4 {\n  @js(object = { a = a, setA = setA }) new(a: str, setA: str);\n  get setA(): str;\n}\ninterface B6 extends B5 {\n  @js(object = { a = a, setA = setA }) new(a: str, setA: str);\n}";
+        let out = rust(ir, &GenerateOptions::new());
+        // A read-only field's private setter is named in the child's scope.
+        for b in ["B2", "B3"] {
+            assert_eq!(
+                out.matches(&format!("fn set_a(this: &{b}")).count(),
+                1,
+                "{out}"
+            );
+            has(&out, &format!("fn set_a_2(this: &{b}, val: &str);"));
+        }
+        // A parent's setter the child's getter is found in place of is
+        // declared in the child, and in a child of that.
+        for b in ["B5", "B6"] {
+            has(&out, &format!("#[wasm_bindgen(method, getter, js_name = \"setA\")] pub fn set_a(this: &{b}) -> String;"));
+            has(&out, &format!("#[wasm_bindgen(method, setter, js_name = \"a\")] pub fn set_a_2(this: &{b}, val: &str);"));
+        }
+        assert_eq!(out.matches("inner.set_a_2(a);").count(), 4, "{out}");
+        assert_eq!(out.matches("inner.set_a(a);").count(), 2, "{out}");
+    }
+
+    #[test]
+    fn element_access_is_inherited_by_each_key() {
+        let ir = "ir 1;\nclass Item {}\ninterface P1 { get size(): f64; }\ninterface PS { @js(index) at(key: str): Item?; @js(index) setAt(key: str, value: Item); }\ninterface PN { @js(index) at(i: u32): Item?; @js(index) setAt(i: u32, value: Item); }\ninterface K6 extends P1, PS { @js(index) at(i: u32): Item?; @js(index) setAt(i: u32, value: Item); }\ninterface K7 extends PS { @js(index) at(i: u32): Item?; @js(index) setAt(i: u32, value: Item); }\ninterface K8 extends P1, PS, PN {}\ninterface K9 extends P1, PN, PS {}\ninterface K10 extends PS, PN {}\ninterface K11 extends K10 {}";
+        let out = rust(ir, &GenerateOptions::new());
+        for k in ["K6", "K7", "K8", "K10"] {
+            has(&out, &format!("#[wasm_bindgen(method, indexing_getter)] pub fn at(this: &{k}, key: &str) -> Option<Item>;"));
+            has(&out, &format!("#[wasm_bindgen(method, indexing_getter)] pub fn at_with_i(this: &{k}, i: u32) -> Option<Item>;"));
+            has(&out, &format!("#[wasm_bindgen(method, indexing_setter)] pub fn set_at(this: &{k}, key: &str, value: &Item);"));
+            has(&out, &format!("#[wasm_bindgen(method, indexing_setter)] pub fn set_at_with_i(this: &{k}, i: u32, value: &Item);"));
+        }
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at(this: &K9, i: u32) -> Option<Item>;");
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_with_key(this: &K9, key: &str) -> Option<Item>;");
+        // What one block declares the deref reaches.
+        assert!(!out.contains("this: &K11"), "{out}");
+    }
+
+    #[test]
+    fn element_access_a_member_is_found_in_place_of_is_declared_again() {
+        let ir = "ir 1;\nclass Item {}\ninterface IP { @js(index) at(key: str): Item?; }\ninterface C extends IP { at(index: f64): Item?; }";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "#[wasm_bindgen(method)] pub fn at(this: &C, index: f64) -> Option<Item>;",
+        );
+        has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_index(this: &C, key: &str) -> Option<Item>;");
     }
 
     #[test]
