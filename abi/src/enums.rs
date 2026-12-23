@@ -545,7 +545,12 @@ impl<'a> Flattener<'_, 'a> {
                     format!("arm name `{}` appears twice in `{this}`", a.name),
                 );
             }
-            if !a.payload.is_empty() || a.meta.attrs != Attrs::default() {
+            // A second name is deprecated on its own.
+            let stated = Attrs {
+                deprecated: None,
+                ..a.meta.attrs.clone()
+            };
+            if !a.payload.is_empty() || stated != Attrs::default() {
                 self.err(
                     a.meta.span,
                     format!("alias `{}` can't have a payload or attributes", a.name),

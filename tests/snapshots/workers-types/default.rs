@@ -29,9 +29,10 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &DomException) -> String;
     #[doc = " The **`code`** read-only property of the DOMException interface returns one of the legacy error code constants, or `0` if none match."]
-    #[doc = " @deprecated"]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMException/code)"]
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, getter)]
     pub fn code(this: &DomException) -> f64;
     # [wasm_bindgen (static_method_of = DomException , js_class = "DOMException" , getter , js_name = "INDEX_SIZE_ERR")]
@@ -6522,9 +6523,10 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "defaultPrevented")]
     pub fn default_prevented(this: &Event) -> bool;
     #[doc = " The Event property **`returnValue`** indicates whether the default action for this event has been prevented or not."]
-    #[doc = " @deprecated"]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/returnValue)"]
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, getter, js_name = "returnValue")]
     pub fn return_value(this: &Event) -> bool;
     #[doc = " The **`currentTarget`** read-only property of the Event interface identifies the element to which the event handler has been attached."]
@@ -6538,9 +6540,10 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn target(this: &Event) -> Option<EventTarget>;
     #[doc = " The deprecated **`Event.srcElement`** is an alias for the Event.target property."]
-    #[doc = " @deprecated"]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/srcElement)"]
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, getter, js_name = "srcElement")]
     pub fn src_element(this: &Event) -> Option<EventTarget>;
     #[doc = " The **`timeStamp`** read-only property of the Event interface returns the time (in milliseconds) at which the event was created."]
@@ -6554,15 +6557,17 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "isTrusted")]
     pub fn is_trusted(this: &Event) -> bool;
     #[doc = " The **`cancelBubble`** property of the Event interface is deprecated."]
-    #[doc = " @deprecated"]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/cancelBubble)"]
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, getter, js_name = "cancelBubble")]
     pub fn cancel_bubble(this: &Event) -> bool;
     #[doc = " The **`cancelBubble`** property of the Event interface is deprecated."]
-    #[doc = " @deprecated"]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/cancelBubble)"]
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, setter, js_name = "cancelBubble")]
     pub fn set_cancel_bubble(this: &Event, val: bool);
     #[doc = " The **`stopImmediatePropagation()`** method of the If several listeners are attached to the same element for the same event type, they are called in the order in which they were added."]
@@ -43600,9 +43605,6 @@ extern "C" {
     pub fn try_ai_search<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
     ) -> Result<AiSearchAccountService, JsValue>;
-    #[doc = " @deprecated AutoRAG has been replaced by AI Search."]
-    #[doc = " Use `env.AI.aiSearch` instead for better API design and new features."]
-    #[doc = ""]
     #[doc = " Migration guide:"]
     #[doc = " - `env.AI.autorag().list()` â†’ `env.AI.aiSearch.list()`"]
     #[doc = " - `env.AI.autorag('id').search({ query: '...' })` â†’ `env.AI.aiSearch.get('id').search({ messages: [{ role: 'user', content: '...' }] })`"]
@@ -43613,14 +43615,15 @@ extern "C" {
     #[doc = " @see AiSearchAccountService"]
     #[doc = ""]
     #[doc = " * `autoragId` - Optional instance ID (omit for account-level operations)"]
+    #[allow(deprecated)]
+    #[deprecated(
+        note = "AutoRAG has been replaced by AI Search. Use `env.AI.aiSearch` instead for better API design and new features."
+    )]
     #[wasm_bindgen(method)]
     pub fn autorag<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         autorag_id: &str,
     ) -> AutoRag;
-    #[doc = " @deprecated AutoRAG has been replaced by AI Search."]
-    #[doc = " Use `env.AI.aiSearch` instead for better API design and new features."]
-    #[doc = ""]
     #[doc = " Migration guide:"]
     #[doc = " - `env.AI.autorag().list()` â†’ `env.AI.aiSearch.list()`"]
     #[doc = " - `env.AI.autorag('id').search({ query: '...' })` â†’ `env.AI.aiSearch.get('id').search({ messages: [{ role: 'user', content: '...' }] })`"]
@@ -43631,6 +43634,10 @@ extern "C" {
     #[doc = " @see AiSearchAccountService"]
     #[doc = ""]
     #[doc = " * `autoragId` - Optional instance ID (omit for account-level operations)"]
+    #[allow(deprecated)]
+    #[deprecated(
+        note = "AutoRAG has been replaced by AI Search. Use `env.AI.aiSearch` instead for better API design and new features."
+    )]
     #[wasm_bindgen(method, catch, js_name = "autorag")]
     pub fn try_autorag<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
@@ -44716,24 +44723,28 @@ impl From<AiGatewayOptions> for AiGatewayOptionsBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use AiSearchInternalError instead."]
     # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagInternalError;
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use AiSearchNotFoundError instead."]
     # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagNotFoundError;
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** This error type is no longer used in the AI Search API."]
     # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagUnauthorizedError;
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use AiSearchNameNotSetError instead."]
     # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagNameNotSetError;
@@ -44820,6 +44831,7 @@ impl CompoundFilter {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use AiSearchSearchRequest with the new API instead."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagSearchRequest;
@@ -44910,6 +44922,7 @@ impl From<AutoRagSearchRequest> for AutoRagSearchRequestBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use AiSearchChatCompletionsRequest with the new API instead."]
     # [wasm_bindgen (extends = AutoRagSearchRequest , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagAiSearchRequest;
@@ -44983,6 +44996,7 @@ impl From<AutoRagAiSearchRequest> for AutoRagAiSearchRequestBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use AiSearchChatCompletionsRequest with stream: true instead."]
     # [wasm_bindgen (extends = Object , is_type_of = { stream : true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagAiSearchRequestStreaming;
@@ -45111,6 +45125,7 @@ impl From<AutoRagAiSearchRequestStreaming> for AutoRagAiSearchRequestStreamingBu
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use AiSearchSearchResponse with the new API instead."]
     # [wasm_bindgen (extends = Object , is_type_of = { object : "vector_store.search_results.page" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagSearchResponse;
@@ -45182,6 +45197,7 @@ impl AutoRagSearchResponse {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. The new API returns different response formats for chat completions."]
     # [wasm_bindgen (extends = AutoRagSearchResponse , extends = Object , is_type_of = { object : "vector_store.search_results.page" , response })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagAiSearchResponse;
@@ -45227,56 +45243,67 @@ impl AutoRagAiSearchResponse {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " **Deprecated:** AutoRAG has been replaced by AI Search. Use the new AI Search API instead: `env.AI.aiSearch`"]
     # [wasm_bindgen (extends = Object , js_name = "AutoRAG")]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRag;
-    #[doc = " @deprecated Use `env.AI.aiSearch.list()` instead."]
     #[doc = " @see AiSearchAccountService.list"]
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `env.AI.aiSearch.list()` instead.")]
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &AutoRag) -> Result<Vec<AutoRagListResponseItem>, JsValue>;
-    #[doc = " @deprecated Use `env.AI.aiSearch.list()` instead."]
     #[doc = " @see AiSearchAccountService.list"]
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `env.AI.aiSearch.list()` instead.")]
     #[wasm_bindgen(method, js_name = "list")]
     pub fn list_promise(this: &AutoRag) -> Promise<Array<AutoRagListResponseItem>>;
-    #[doc = " @deprecated Use `env.AI.aiSearch.get(id).search(...)` instead."]
-    #[doc = " Note: The new API uses a messages array instead of a query string."]
     #[doc = " @see AiSearchInstanceService.search"]
+    #[allow(deprecated)]
+    #[deprecated(
+        note = "Use `env.AI.aiSearch.get(id).search(...)` instead. Note: The new API uses a messages array instead of a query string."
+    )]
     #[wasm_bindgen(method, catch)]
     pub async fn search(
         this: &AutoRag,
         params: &AutoRagSearchRequest,
     ) -> Result<AutoRagSearchResponse, JsValue>;
-    #[doc = " @deprecated Use `env.AI.aiSearch.get(id).search(...)` instead."]
-    #[doc = " Note: The new API uses a messages array instead of a query string."]
     #[doc = " @see AiSearchInstanceService.search"]
+    #[allow(deprecated)]
+    #[deprecated(
+        note = "Use `env.AI.aiSearch.get(id).search(...)` instead. Note: The new API uses a messages array instead of a query string."
+    )]
     #[wasm_bindgen(method, js_name = "search")]
     pub fn search_promise(
         this: &AutoRag,
         params: &AutoRagSearchRequest,
     ) -> Promise<AutoRagSearchResponse>;
-    #[doc = " @deprecated Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead."]
     #[doc = " @see AiSearchInstanceService.chatCompletions"]
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")]
     #[wasm_bindgen(method, catch, js_name = "aiSearch")]
     pub async fn ai_search(
         this: &AutoRag,
         params: &AutoRagAiSearchRequestStreaming,
     ) -> Result<Response, JsValue>;
-    #[doc = " @deprecated Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead."]
     #[doc = " @see AiSearchInstanceService.chatCompletions"]
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")]
     #[wasm_bindgen(method, js_name = "aiSearch")]
     pub fn ai_search_promise(
         this: &AutoRag,
         params: &AutoRagAiSearchRequestStreaming,
     ) -> Promise<Response>;
-    #[doc = " @deprecated Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead."]
     #[doc = " @see AiSearchInstanceService.chatCompletions"]
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")]
     #[wasm_bindgen(method, catch, js_name = "aiSearch")]
     pub async fn ai_search_with_auto_rag_ai_search_request(
         this: &AutoRag,
         params: &AutoRagAiSearchRequest,
     ) -> Result<AutoRagAiSearchResponse, JsValue>;
-    #[doc = " @deprecated Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead."]
     #[doc = " @see AiSearchInstanceService.chatCompletions"]
+    #[allow(deprecated)]
+    #[deprecated(note = "Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")]
     #[wasm_bindgen(method, js_name = "aiSearch")]
     pub fn ai_search_with_auto_rag_ai_search_request_promise(
         this: &AutoRag,
@@ -46491,12 +46518,14 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type IncomingRequestCfProperties<HostMetadata: ::wasm_bindgen::JsGeneric = JsValue>;
     #[doc = " Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, getter, js_name = "clientTrustScore")]
     pub fn client_trust_score<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
     ) -> f64;
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, setter, js_name = "clientTrustScore")]
     pub fn set_client_trust_score<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
@@ -46741,8 +46770,6 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -46809,8 +46836,6 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -46877,8 +46902,6 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -46892,6 +46915,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
+    #[allow(deprecated)]
     pub fn builder_typed(
         colo: &str,
         edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
@@ -46947,8 +46971,6 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -46962,6 +46984,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
+    #[allow(deprecated)]
     pub fn builder_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
         colo: &str,
         edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
@@ -47019,8 +47042,6 @@ impl IncomingRequestCfProperties<JsValue> {
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -47086,8 +47107,6 @@ impl IncomingRequestCfProperties<JsValue> {
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -47153,8 +47172,6 @@ impl IncomingRequestCfProperties<JsValue> {
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -47220,8 +47237,6 @@ impl IncomingRequestCfProperties<JsValue> {
     #[doc = ""]
     #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
     #[doc = ""]
@@ -47667,18 +47682,19 @@ extern "C" {
         val: &IncomingRequestCfPropertiesBotManagementBase,
     );
     #[doc = " Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, getter, js_name = "clientTrustScore")]
     pub fn client_trust_score(this: &IncomingRequestCfPropertiesBotManagement) -> f64;
+    #[allow(deprecated)]
+    #[deprecated]
     #[wasm_bindgen(method, setter, js_name = "clientTrustScore")]
     pub fn set_client_trust_score(this: &IncomingRequestCfPropertiesBotManagement, val: f64);
 }
 impl IncomingRequestCfPropertiesBotManagement {
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
+    #[allow(deprecated)]
     pub fn new(
         bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         client_trust_score: f64,
@@ -47708,9 +47724,8 @@ extern "C" {
 }
 impl IncomingRequestCfPropertiesBotManagementEnterprise {
     #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
+    #[allow(deprecated)]
     pub fn new(
         client_trust_score: f64,
         bot_management: &IncomingRequestCfPropertiesBotManagementBase,
@@ -49304,10 +49319,16 @@ extern "C" {
         this: &D1Database,
         constraint_or_bookmark: &str,
     ) -> Result<D1DatabaseSession, JsValue>;
-    #[doc = " @deprecated dump() will be removed soon, only applies to deprecated alpha v1 databases."]
+    #[allow(deprecated)]
+    #[deprecated(
+        note = "dump() will be removed soon, only applies to deprecated alpha v1 databases."
+    )]
     #[wasm_bindgen(method, catch)]
     pub async fn dump(this: &D1Database) -> Result<ArrayBuffer, JsValue>;
-    #[doc = " @deprecated dump() will be removed soon, only applies to deprecated alpha v1 databases."]
+    #[allow(deprecated)]
+    #[deprecated(
+        note = "dump() will be removed soon, only applies to deprecated alpha v1 databases."
+    )]
     #[wasm_bindgen(method, js_name = "dump")]
     pub fn dump_promise(this: &D1Database) -> Promise<ArrayBuffer>;
 }
@@ -70274,6 +70295,9 @@ pub type AiCfDeepgramAura2EnOutput = JsString;
 pub type AiCfDeepgramAura2EsOutput = JsString;
 #[allow(dead_code)]
 pub type AiModelListType = Object;
+#[deprecated(
+    note = "AutoRAG has been replaced by AI Search. Use AiSearchListResponse with the new API instead."
+)]
 #[allow(dead_code)]
 pub type AutoRagListResponse = Array<AutoRagListResponseItem>;
 #[allow(dead_code)]

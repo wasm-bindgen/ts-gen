@@ -387,6 +387,19 @@ fn errors_are_positioned() {
         ("ir 1;\nf(a: \"\\u{zz}\");", "2:7: bad `\\u{...}` escape"),
         ("ir 1;\n  f(a: u8) ~", "2:12: unexpected character `~`"),
         ("ir 1;\n@foo f();", "2:1: unknown attribute `@foo`"),
+        ("ir 1;\n@feature() f();", "2:1: empty `@feature()`"),
+        (
+            "ir 1;\n@feature(d1) f();",
+            "2:10: expected a feature name, found `d1`",
+        ),
+        (
+            "ir 1;\n@deprecated @deprecated(\"x\") f();",
+            "2:13: `@deprecated` is stated twice",
+        ),
+        (
+            "ir 1;\n@deprecated(1) f();",
+            "2:13: expected a deprecation note, found `1`",
+        ),
         (
             "ir 1;\nf(@fallback a: u8);",
             "2:3: `@fallback` is not allowed on a parameter",
@@ -1308,4 +1321,27 @@ module "m" {
     let names: Vec<Vec<&str>> = m.items.iter().map(|d| m.exported_as(d).collect()).collect();
     let expected: [&[&str]; 6] = [&["Item"], &["Item"], &["make"], &["make"], &[], &["H"]];
     assert_eq!(names, expected);
+}
+
+#[test]
+fn a_feature_and_a_deprecation_print_as_they_parse() {
+    let src = "ir 1;\n\n@feature(\"d1\")\nclass D1Database {\n  prepare(query: str);\n  \
+               /// Runs it.\n  @js(name = \"exec\")\n  @feature(\"exec\", \"a b\")\n  \
+               @deprecated(\"Use `prepare` and \\\"run\\\".\")\n  exec_(query: str);\n}\n\n\
+               @deprecated\nnamespace Old {\n  @deprecated\n  f();\n}\n\n\
+               enum Mode {\n  @js(\"a\") @deprecated(\"Use `B`.\") A;\n  @js(\"b\") @deprecated B;\n}\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let c = class(&ir, "D1Database");
+    assert_eq!(c.meta.attrs.feature, ["d1"]);
+    let exec = &c.members[1].meta.attrs;
+    assert_eq!(exec.feature, ["exec", "a b"]);
+    let note = exec.deprecated.as_ref().and_then(|d| d.note.as_deref());
+    assert_eq!(note, Some("Use `prepare` and \"run\"."));
+    // Several attributes are one list.
+    let twice = parse("ir 1;\n@feature(\"a\") @feature(\"b\",) f();");
+    assert_eq!(
+        text::print(&twice),
+        "ir 1;\n\n@feature(\"a\", \"b\")\nf();\n"
+    );
 }

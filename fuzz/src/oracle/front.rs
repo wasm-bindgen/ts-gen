@@ -34,7 +34,7 @@ pub const SIBLINGS: Oracle = Oracle {
 
 /// `FUZZ_DUMP=<dir>` keeps each text a case lowers, to read or to check
 /// with `tsc`.
-fn dump(text: &str) {
+pub(crate) fn dump(text: &str) {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     if let Some(dir) = std::env::var_os("FUZZ_DUMP") {
@@ -655,6 +655,57 @@ impl<'a> Sib<'a> {
         Ok(())
     }
 
+    /// LOWERING.md, "Deprecation" and "Features": a tag is stated on
+    /// what it is written on, a property's on its getter and its setter
+    /// and one overload's on that overload, and leaves the doc.
+    fn stated(&self) -> Result<(), Failure> {
+        let relation = "a member states the `@deprecated` and the `@tw-feature`s written on it, and no other does";
+        let deprecated = |note: Option<&str>| {
+            Some(Deprecated {
+                note: note.map(String::from),
+            })
+        };
+        // How many members each name lowers to.
+        let mut found: HashMap<&str, usize> = HashMap::new();
+        for k in &self.members {
+            let (m, name) = (k.member, js_name(k.member));
+            let text = matches!(m.params.first(), Some(p) if p.ty == Type::Str);
+            let (wants, features): (_, &[&str]) = match name {
+                "dep" | "dep_p" => (deprecated(None), &[]),
+                "dep_n" => (deprecated(Some("Use `dep`: it stays.")), &[]),
+                "dep_o" if text => (deprecated(None), &[]),
+                "feat" => (None, &["f1"]),
+                "feat_two" => (None, &["f1", "f2"]),
+                "feat_p" => (None, &["f2"]),
+                _ => (None, &[]),
+            };
+            let attrs = &m.meta.attrs;
+            let doc = m.meta.doc.as_deref().unwrap_or_default();
+            let tagged = doc.contains("@deprecated") || doc.contains("@tw-feature");
+            if attrs.deprecated != wants || attrs.feature != features || tagged {
+                let detail = format!("`{name}` is\n{}", self.reading(k));
+                return Err(self.fail(relation, detail));
+            }
+            *found.entry(name).or_default() += 1;
+        }
+        let rows = [
+            ("dep", 1),
+            ("dep_n", 1),
+            ("dep_p", 2),
+            ("dep_o", 2),
+            ("feat", 1),
+            ("feat_two", 1),
+            ("feat_p", 2),
+        ];
+        for (name, members) in rows {
+            if found.get(name) != Some(&members) {
+                let detail = format!("`{name}` isn't {members} of the members");
+                return Err(self.fail(relation, detail));
+            }
+        }
+        Ok(())
+    }
+
     /// What the future `name` returns rejects with.
     fn rejection(&self, name: &str) -> Option<Path> {
         match self.result(name)? {
@@ -738,12 +789,13 @@ const RELATIONS: &[Relation] = &[
     |s| s.nested(),
     |s| s.nullish(),
     |s| s.rejects(),
+    |s| s.stated(),
 ];
 
 /// LOWERING.md, "`--annotate` side files": "the tags are applied to
 /// the input's declarations by declaration name and member name", so a
-/// member reads under a side file's `@throws` as it does with it written
-/// on it.
+/// member reads under a side file's `@throws` and `@tw-feature` as it
+/// does with them written on it.
 fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
     let relation = "a member reads the same under a side file's tags as with them written on it";
     let strict = inline.strict;
@@ -838,34 +890,59 @@ pub const RUST_SIBLINGS: Oracle = Oracle {
 };
 
 /// How the generator ran: its output and its warnings.
-struct Generated {
-    rust: String,
+pub(crate) struct Generated {
+    pub(crate) rust: String,
     warnings: Vec<String>,
+    /// The `[features]` table of a run with `--cargo-features`.
+    pub(crate) features: Option<String>,
+}
+
+fn fails(e: impl std::fmt::Display, dts: &str) -> Failure {
+    Failure::new(format!("the generator fails\n{e}"), dts)
+}
+
+/// The IR of `dts`, as `ts-gen` hands it to `ts-gen-wasm-bindgen`.
+pub(crate) fn handed(dts: &str) -> Result<Ir, Failure> {
+    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
+    let std = STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
+    let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e, dts))?;
+    let opts = Options {
+        with: vec![std.clone()],
+        ..Default::default()
+    };
+    Ok(lower_with(&module, &gctx, &opts).ir)
+}
+
+/// The Rust of `ir`, which `dts` lowers to, by default or with
+/// `--experimental-generic-mono --fallible`, and with `--cargo-features`
+/// if `gates`.
+pub(crate) fn generate_from(
+    ir: Ir,
+    dts: &str,
+    mono: bool,
+    gates: bool,
+) -> Result<Generated, Failure> {
+    let options = ts_gen_wasm_bindgen::GenerateOptions::new()
+        .experimental_generic_mono(mono)
+        .fallible(mono)
+        .features(gates);
+    let made = ts_gen_wasm_bindgen::generate(ir, None, |_| {}, &options);
+    let made = made.map_err(|e| fails(e, dts))?;
+    Ok(Generated {
+        rust: made.rust,
+        warnings: made.diagnostics.warnings,
+        features: made.features,
+    })
 }
 
 /// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it from the IR
 /// `ts-gen` hands it, by default or with `--experimental-generic-mono
 /// --fallible`.
 fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
-    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
-    let std = STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
-    let fails = |e: String| Failure::new(format!("the generator fails\n{e}"), dts);
-    let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e.to_string()))?;
-    let opts = Options {
-        with: vec![std.clone()],
-        ..Default::default()
-    };
-    let ir = lower_with(&module, &gctx, &opts).ir;
-    let options = ts_gen_wasm_bindgen::GenerateOptions::new()
-        .experimental_generic_mono(mono)
-        .fallible(mono);
-    let (rust, diagnostics) = ts_gen_wasm_bindgen::generate_from_ir(ir, None, |_| {}, &options)
-        .map_err(|e| fails(e.to_string()))?;
-    let warnings = diagnostics.warnings;
-    Ok(Generated { rust, warnings })
+    generate_from(handed(dts)?, dts, mono, false)
 }
 
-fn config(mono: bool) -> &'static str {
+pub(crate) fn config(mono: bool) -> &'static str {
     match mono {
         true => "--experimental-generic-mono --fallible",
         false => "by default",

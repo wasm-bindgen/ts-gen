@@ -62,7 +62,9 @@ wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust so
 │   ├── overloads.rs           # the variants of a callable and their `_with_` names
 │   ├── calls.rs, wrappers.rs  # `@js` entries; a binding's import and its `pub fn` wrapper
 │   ├── dictionaries.rs        # factories and builders from object constructors
-│   └── errors.rs              # what a binding fails with; `--error-enum`
+│   ├── errors.rs              # what a binding fails with; `--error-enum`
+│   └── gates.rs               # `--cargo-features`: a pass over the output that gates each item
+│                              #   on what it names, and lets it name what is deprecated
 └── tests/
     ├── snapshot.rs            # the generator's snapshots: `tests/fixtures/*.tw` → Rust
     ├── cli.rs                 # the generator's binary on an IR file
@@ -137,6 +139,7 @@ just test                # unit + snapshot tests
 just test-overwrite      # bless snapshots after intentional output changes
 just fuzz                # fuzz the IR (fuzz/README.md)
 just test-integration    # wasm-bindgen integration tests (needs wasm32 target)
+just test-features       # gated bindings compile under each of their features (needs wasm32 target)
 just test-corpus         # real declaration files generate Rust that compiles (needs wasm32 target)
 just clippy              # workspace clippy with -D warnings
 just fmt                 # apply rustfmt
@@ -186,6 +189,12 @@ Four layers:
    every other's. A test with no fixture of its name reads the IR of
    that name in `integration-tests/ir/`, written by hand: only for what
    no `.d.ts` lowers to, as nothing holds it to a declaration file.
+   `just test-features` compiles the snapshots of the `features`
+   fixture, whose bindings are gated on cargo features, with no feature,
+   with each alone, with each two and with all of them, and those of
+   `deprecated`, all with `-D warnings`: a gate missed on any item is a
+   compile error under one of them, and a private item left with no
+   caller a warning.
 4. **Corpus check** (`just test-corpus`) — the whole pipeline on real
    declaration files, at the versions `integration-tests/package.json`
    pins: `@cloudflare/workers-types` (default and mono) and TypeScript's
@@ -214,7 +223,7 @@ the patch no longer applies, and a refreshed fixture has it applied.
                                 │  ts-gen-<L> --input <ir.tw> --with <lib.tw>... <flags after -->
                                 ▼
                           Codegen (`Gen`: `Symbols` + `Surface`, then one walk over `Decl`s)
-                                └─> tokens → rustfmt → .rs
+                                └─> tokens → gates (`gates.rs`) → rustfmt → .rs
 ```
 
 The two-phase parse is essential: phase 1 establishes name → kind

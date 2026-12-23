@@ -465,62 +465,81 @@ class Date {
 class RegExp {
   new(pattern: RegExpPattern) throws;
   new(pattern: RegExpPattern, flags: str) throws;
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $1(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $1(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $2(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $2(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $3(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $3(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $4(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $4(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $5(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $5(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $6(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $6(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $7(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $7(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $8(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $8(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $9(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $9(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get input(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set input(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get $_(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set $_(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get lastMatch(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set lastMatch(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get "$&"(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set "$&"(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get lastParen(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set lastParen(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get "$+"(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set "$+"(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get leftContext(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set leftContext(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get "$`"(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set "$`"(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get rightContext(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set rightContext(value: str);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   static get "$'"(): str;
+  @deprecated("A legacy feature for browser compatibility")
   static set "$'"(value: str);
   /// Executes a search on a string using a regular expression pattern, and returns an array containing the results of that search.
   ///
@@ -540,9 +559,9 @@ class RegExp {
   get multiline(): bool;
   get lastIndex(): u32;
   set lastIndex(value: u32);
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   compile(pattern: str): RegExp throws;
-  /// @deprecated A legacy feature for browser compatibility
+  @deprecated("A legacy feature for browser compatibility")
   compile(pattern: str, flags: str): RegExp throws;
   /// Returns a string indicating the flags of the regular expression in question. This field is read-only.
   /// The characters in this string are sequenced and concatenated in the following order:

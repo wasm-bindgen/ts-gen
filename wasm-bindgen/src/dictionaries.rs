@@ -175,6 +175,8 @@ enum Written<'f> {
 /// An object constructor: the fields it fills, in the fill's order, and
 /// the parameters its factory takes, each with its field.
 struct Constructor<'f> {
+    /// The member it is, for what it states of itself.
+    member: &'f Member,
     name: Option<&'f str>,
     fills: Vec<(&'f Field<'f>, Written<'f>)>,
     args: Vec<(&'f Field<'f>, &'f Param)>,
@@ -206,6 +208,8 @@ struct Factory {
     inlined_bullets: Vec<String>,
     inlined_documented: bool,
     argument_bullets: Vec<String>,
+    /// The features and the deprecation its constructor states.
+    stated: TokenStream,
 }
 
 impl Factory {
@@ -225,10 +229,12 @@ impl Factory {
                 false => format!("## Arguments\n\n{bullets}"),
             });
         }
-        match sections.is_empty() {
+        let doc = match sections.is_empty() {
             true => quote! {},
             false => doc(&Some(sections.join("\n\n"))),
-        }
+        };
+        let stated = &self.stated;
+        quote! { #doc #stated }
     }
 }
 
@@ -700,6 +706,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             return Err("an object constructor without a fill".into());
         };
         let mut c = Constructor {
+            member: m,
             name: m.kind.name(),
             fills: Vec::new(),
             args: Vec::new(),
@@ -1002,6 +1009,11 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             inlined_bullets: Vec::new(),
             inlined_documented: false,
             argument_bullets: Vec::new(),
+            stated: {
+                let features = crate::gates::feature_attr(&c.member.meta.attrs.feature);
+                let deprecated = self.gen.deprecated(&c.member.meta);
+                quote! { #features #deprecated }
+            },
         };
         let bullet = |head: &str, doc: Option<&str>| match doc {
             Some(doc) => format!("* {head} - {}", doc.trim()),
@@ -1408,7 +1420,10 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 let (pats, tys): (Vec<_>, Vec<_>) =
                     setter.variant.args.iter().filter_map(given).unzip();
                 let (views, abi) = self.gen.typed_array_generics(&views);
+                // As the setter it calls is.
+                let deprecated = self.gen.deprecated(&setter.variant.member.meta);
                 methods.push(quote! {
+                    #deprecated
                     pub fn #method #views (self, #(#pats: #tys),*) -> Self #abi {
                         self.inner.#call(#(#pats),*);
                         self

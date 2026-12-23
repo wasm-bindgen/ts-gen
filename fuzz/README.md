@@ -22,9 +22,10 @@ change for what its build leaves of five minutes.
 | oracle | checks |
 |---|---|
 | `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal |
-| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; and a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file |
+| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file; and a `@deprecated` or a `@tw-feature` is stated on the member it is written on and on no other |
 | `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono --fallible`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR |
 | `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
+| `rust-gates` | a `.d.ts` that states features generates Rust, by default and with `--experimental-generic-mono --fallible`, whose gates add only themselves and the doc lines that say them, and under every set of its features, with what each enables in the `[features]` table: every type, module and function an item names is there, every private item is used by another, and a public item is there where the features its doc requires are enabled; the table has the features the IR states and is TOML `cargo` reads |
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
 | `text-reparse` | edited text parses or is an error, and what parses prints to text that parses back equal |
 | `validate-total` | validating any IR the grammar writes gives a verdict |
@@ -36,6 +37,7 @@ change for what its build leaves of five minutes.
 | `order-invariant` | declarations in another order have the same keys and signatures |
 | `alias-transparent` | an IR with its aliases written out has the same keys and signatures |
 | `lib-scoped` | a lib's members have the same keys and signatures under an IR that declares the lib's names |
+| `features-inert` | an IR without its `@feature`s and `@deprecated`s has the same keys and signatures, and lowers to the same JSON but for its `"features"` and `"deprecated"`, which it has where the IR states one |
 | `mono-refines` | a mono variant has the signature of its member written out with its type arguments (§9), refines the erased one, and is the one the bridge takes |
 | `spelling-reads-back` | a type's canonical spelling parses, to a type spelled the same |
 | `runtime-echo` | a value sent through the language comes back as it went, under every profile, and leaves no allocation |
@@ -70,7 +72,12 @@ property (§13), and a template may read a property through a parameter
 instance or of the class's value: a read, a write or a delete, by a
 string, an index, or each as two overloads, with no other `@js` entry.
 Module specifiers and property names are of what the text quotes
-and the protocol's names nest: commas, brackets, quotes and spaces. It
+and the protocol's names nest: commas, brackets, quotes and spaces. A
+declaration and a member name a feature, alone or in a namespace, a
+module or a class that names one, and each of them, one overload of two
+and an arm is deprecated, with a note or none (§4): by a source of
+their own, the bytes of how many names the IR has, so an IR is the one
+its bytes wrote before, with these on it. It
 writes one IR and no lib (§5), since each oracle validates, lays out and
 bridges one IR alone, but for `lib-scoped`: that one reads the IR as a
 lib, under an IR that is `with` it and declares another type at each of
@@ -81,7 +88,8 @@ access.
 
 `gen::mutate` is a list of edits that each break one rule, with the error
 the rule earns. A type edit picks its site among every type nested in the
-IR, so a rule is checked wherever a type can stand.
+IR, so a rule is checked wherever a type can stand, and an edit of a
+feature or a deprecation among every declaration, member and arm.
 
 `gen::profile` writes a profile (§12): a preset, or one with any of its
 settings moved, and with up to three of the protocol's names renamed
@@ -133,7 +141,8 @@ other's test passes (§8), so a value has one arm, and the import is
 called with the enum, never a variant of it. A unit arm's literal is a
 string, `true`, `0` or `-1`, and none is beside a boolean or a number
 arm, whose test takes it. A carrier enum is a
-value, and a payload, as its number. The type is echoed as it is, behind
+value, and a payload, as its number. An arm in three is deprecated and
+the exports name a feature, which no value shows (§4). The type is echoed as it is, behind
 an alias `type A = T`, behind a generic one `type G<X> = X`, or under an
 empty of the alias, which composes with the alias's own (§9). `lang`
 writes the
@@ -198,6 +207,33 @@ same in both. A text is for one stage (`For`), and steps around that
 stage's gaps alone. `rust-total` reads the generator's warnings, and allows a
 skip only by the messages in its `SKIPS`.
 `FUZZ_DUMP=<dir>` keeps each text, to check with `tsc`.
+
+`featured` writes a text of `file`'s shapes that states features
+(LOWERING.md, "Features"), which `rust-gates` generates with
+`--cargo-features`: a `@tw-feature` or two on a declaration, on `A` and
+the base declarations, and on a member, as often as the text's first
+draw says, of nine names `cargo` takes, a `.`, a `+` and a letter past
+ASCII among them; a class or an interface that extends `A` or one
+declared before it, whose features its own enables in the table; and a
+method or a function that returns bytes, which Rust reads through one
+private helper. It draws for each, so `file`'s texts are as they were.
+
+`oracle::gates` reads the gated Rust with `syn`, and with nothing of
+the generator's pass. A `#[cfg]` is `feature = ".."`, `all(..)` or
+`any(..)`, on a module, a block of imports, an `impl` or an item of
+one, and leaves out what it is on; one anywhere else is a failure. A
+path is resolved from the module it is written in, through that
+module's `use`s, so a name the file doesn't declare there is another
+crate's, and a type parameter, a variant, a field and a local are no
+type. `extends`, `static_method_of` and `is_type_of` are read from
+`#[wasm_bindgen(..)]`. A method called on `self`, on a field of `self`
+or on a local of a stated type is one of that type. On anything else it
+is read by its name alone, as a macro's arguments are, which says what
+may use a private item and never that a name is left out. A private item
+that nothing uses with every feature enabled isn't the gates' to use.
+Every set of features is checked up to ten of them, which is more than
+a text states. It doesn't hold that a feature enables no more than it
+has to, as that compiles.
 
 ## Names under growth
 

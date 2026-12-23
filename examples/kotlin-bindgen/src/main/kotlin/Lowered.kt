@@ -90,6 +90,14 @@ class TArg(
     }
 }
 
+/** `@deprecated`, with its note. */
+class DeprecatedL(val note: String?) {
+    companion object {
+        /** What `m` states of itself: a declaration, a member or an enum's arm. */
+        fun of(m: Map<String, Any?>) = (m["deprecated"] as Map<*, *>?)?.obj("deprecated")?.let { DeprecatedL(it.strOrNull("note")) }
+    }
+}
+
 class LibL(val name: String, val decls: List<DeclL>)
 
 class DeclL(
@@ -118,6 +126,10 @@ class DeclL(
 ) {
     /** An enum's layout as `tw:box` takes it, a function arm the language's: `boxed`, else `layout`. */
     val boxed get() = raw.given("boxed") ?: raw.obj("layout")
+    val deprecated get() = DeprecatedL.of(raw)
+    /** An enum's own arms that are deprecated, by name. */
+    val deprecatedArms get() = (raw["arms"] as List<*>?).orEmpty().map { it.obj("arm") }
+        .mapNotNull { a -> DeprecatedL.of(a)?.let { a.str("name") to it } }.toMap()
 
     companion object {
         fun from(m: Map<String, Any?>) = DeclL(
@@ -196,6 +208,7 @@ class MemberL(
     val tparams: List<TParam>,
     val params: List<ParamL>,
     val doc: String?,
+    val deprecated: DeprecatedL?,
     val sig: Sig?,
     val error: String?,
     /** The constructor of an exported class with an imported base, read as its `tw:new` import. */
@@ -218,6 +231,7 @@ class MemberL(
             m.list("tparams").map { TParam.from(it.obj("tparam")) },
             m.list("params").map { it.obj("param").let { p -> ParamL(p.str("name"), p.bool("once"), p.bool("rest")) } },
             m.strOrNull("doc"),
+            DeprecatedL.of(m),
             (m["sig"] as Map<*, *>?)?.let { Sig.from(it.obj("sig")) },
             m.strOrNull("error"),
             (m["construct"] as Map<*, *>?)?.let { Sig.from(it.obj("construct")) },

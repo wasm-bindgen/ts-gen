@@ -36,7 +36,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use ts_gen_abi::ir::{FnType, Ir, Type};
+use ts_gen_abi::ir::{Decl, FnType, Ir, Meta, Type};
 use ts_gen_abi::key::{Keyed, Role};
 use ts_gen_abi::layout::{Def, FuncType, Heap, Layouts, RefType, Storage, ValType};
 use ts_gen_abi::resolve::Context;
@@ -233,6 +233,97 @@ fn type_arguments_are_typed() {
     ] {
         assert!(out.zena.contains(member), "no `{}`", member.trim());
     }
+}
+
+/// Takes `@feature` and `@deprecated` off every declaration, member and arm.
+fn unstate(items: &mut [Decl]) {
+    fn meta(m: &mut Meta) {
+        m.attrs.feature.clear();
+        m.attrs.deprecated = None;
+    }
+    for d in items {
+        match d {
+            Decl::Namespace(n) => {
+                meta(&mut n.meta);
+                unstate(&mut n.items);
+            }
+            Decl::Module(m) => {
+                meta(&mut m.meta);
+                unstate(&mut m.items);
+            }
+            Decl::Class(c) => {
+                meta(&mut c.meta);
+                c.members.iter_mut().for_each(|m| meta(&mut m.meta));
+            }
+            Decl::Enum(e) => {
+                meta(&mut e.meta);
+                e.arms.iter_mut().for_each(|a| meta(&mut a.meta));
+                e.members.iter_mut().for_each(|m| meta(&mut m.meta));
+            }
+            Decl::Member(m) => meta(&mut m.meta),
+            Decl::Alias(a) => meta(&mut a.meta),
+        }
+    }
+}
+
+/// `@feature` and `@deprecated` state no ABI. With them on every
+/// declaration, member and arm, the bindings are those of the IR without
+/// them, and the doc comment of each deprecated declaration that has one
+/// in Zena ends in its `@deprecated` tag: no feature is read.
+#[test]
+fn deprecated_is_a_doc_tag() {
+    let mut ir = read_ir(&crate_root().join("tests/fixtures/deprecated.tw"));
+    let stated = generate(&ir, &[], &zena_bindgen::Options::default());
+    assert_eq!(stated.skipped, [], "deprecated skips members");
+    unstate(&mut ir.items);
+    let printed = ts_gen_abi::text::print(&ir);
+    assert!(!printed.contains("@feature") && !printed.contains("@deprecated"));
+    let bare = generate(&ir, &[], &zena_bindgen::Options::default());
+    assert!(!bare.zena.contains("@deprecated"));
+    let diff = similar::TextDiff::from_lines(bare.zena.as_str(), stated.zena.as_str());
+    for c in diff.iter_all_changes() {
+        let line = c.value().trim();
+        match c.tag() {
+            similar::ChangeTag::Equal => {}
+            similar::ChangeTag::Delete => panic!("`{line}` is only in the bindings without"),
+            // A note of several lines is as many of the comment's.
+            similar::ChangeTag::Insert => assert!(
+                ["/**", "*", "*/"].contains(&line) || line.starts_with("* "),
+                "`{line}` is no doc comment's"
+            ),
+        }
+    }
+    for tagged in [
+        "/**\n * A database.\n *\n * @deprecated Use `Store`.\n */\nexport extension class Database ",
+        "/**\n * @deprecated\n */\nexport extension class Statement ",
+        "  /**\n   * @deprecated\n   */\n  new(name: String)",
+        "  /**\n   * Runs a query.\n   *\n   * @deprecated Use `prepare` and `run`.\n   */\n  exec(",
+        "  /**\n   * @deprecated Pass the queries as one list.\n   */\n  batch(first: String, ",
+        "  /**\n   * @deprecated Use `label`.\n   */\n  name: String {",
+        "  /**\n   * @deprecated Use the constructor.\n   */\n  static open(",
+        "/**\n * @deprecated Use `Level`.\n */\nexport enum Mode {",
+        "  /**\n   * @deprecated Use `Write`.\n   */\n  Read = 1,",
+        "  /**\n   * @deprecated Use `High`.\n   */\n  Low = 1,",
+        "/**\n * @deprecated Use `str`.\n */\nexport sealed class Value {",
+        "  /**\n   * @deprecated Use `Text`.\n   */\n  case ValueNumber(",
+        "/**\n * @deprecated Use `new Database`.\n */\nexport function open(",
+        "/**\n * @deprecated\n */\nexport function version(",
+        "/**\n * @deprecated Use `write`:\n * \tit takes a \"$value\" too.\n */\nexport function flush(",
+    ] {
+        assert!(stated.zena.contains(tagged), "no `{tagged}`");
+    }
+    // A setter has no doc comment, and the batch that isn't deprecated no tag.
+    assert!(!stated.zena.contains("A label is fixed."));
+    assert!(stated.zena.contains("  }\n  batch(queries: "));
+
+    // A doc that has the tag keeps its own.
+    let ir =
+        "ir 1;\n/// Old.\n/// @deprecated Use `g`.\n@deprecated(\"Use `g`, not this.\")\nf();\n";
+    let ir = ts_gen_abi::text::parse(ir).unwrap();
+    let out = generate(&ir, &[], &zena_bindgen::Options::default());
+    assert!(out
+        .zena
+        .contains("/**\n * Old.\n * @deprecated Use `g`.\n */\nexport function f("));
 }
 
 /// A lib's bindings carry the `err` tag class and the tw loop, and the

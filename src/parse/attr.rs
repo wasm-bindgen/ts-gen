@@ -8,7 +8,7 @@ use indexmap::IndexMap;
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{AbiScalar, Member, Module, Param, SliceModeHint, TypeKind};
-use crate::parse::annotate;
+use crate::parse::annotate::{self, Space};
 
 /// One `path=attr` pair.
 #[derive(Clone, Debug, PartialEq)]
@@ -34,9 +34,13 @@ pub enum AttrKind {
     Slice(String),
     /// `retype(<type>)`: `@retype`, with the type the side member declares.
     Retype(String),
+    /// `feature(<names>)`: `@tw-feature`, one of these for each name of
+    /// the list.
+    Feature(String),
 }
 
-const NAMES: &str = "once, readonly, abi(<scalar>), throws(<types>), slice(<mode>), retype(<type>)";
+const NAMES: &str =
+    "once, readonly, abi(<scalar>), throws(<types>), slice(<mode>), retype(<type>), feature(<names>)";
 
 impl AttrKind {
     fn name(&self) -> &'static str {
@@ -47,6 +51,7 @@ impl AttrKind {
             AttrKind::Throws(_) => "throws",
             AttrKind::Slice(_) => "slice",
             AttrKind::Retype(_) => "retype",
+            AttrKind::Feature(_) => "feature",
         }
     }
 }
@@ -65,7 +70,7 @@ pub fn parse(spec: &str) -> Result<Vec<Attr>, String> {
                     .ok_or_else(|| format!("`{spec}`: unbalanced `)`"))?;
             }
             ',' if depth == 0 => {
-                out.push(pair(&spec[start..i])?);
+                out.extend(pair(&spec[start..i])?);
                 start = i + 1;
             }
             _ => {}
@@ -74,11 +79,12 @@ pub fn parse(spec: &str) -> Result<Vec<Attr>, String> {
     if depth != 0 {
         return Err(format!("`{spec}`: unclosed `(`"));
     }
-    out.push(pair(&spec[start..])?);
+    out.extend(pair(&spec[start..])?);
     Ok(out)
 }
 
-fn pair(s: &str) -> Result<Attr, String> {
+/// The attributes of one pair: one, or one per name of a `feature` list.
+fn pair(s: &str) -> Result<Vec<Attr>, String> {
     let s = s.trim();
     let (path, attr) = s
         .split_once('=')
@@ -119,13 +125,29 @@ fn pair(s: &str) -> Result<Attr, String> {
             AttrKind::Slice(v.to_string())
         }
         ("retype", Some(v)) => AttrKind::Retype(v.to_string()),
+        ("feature", Some(v)) => {
+            let mut features = Vec::new();
+            for name in v.split(',').map(str::trim) {
+                if name.is_empty() {
+                    return Err(format!("`{s}`: `feature({v})` is missing a name"));
+                }
+                if name.contains(char::is_whitespace) {
+                    return Err(format!("`{s}`: `{name}` is not a feature name, one word"));
+                }
+                features.push(Attr {
+                    path: path.clone(),
+                    kind: AttrKind::Feature(name.to_string()),
+                });
+            }
+            return Ok(features);
+        }
         ("once" | "readonly", Some(_)) => return Err(format!("`{s}`: `{name}` takes no value")),
-        ("abi" | "throws" | "slice" | "retype", None) => {
+        ("abi" | "throws" | "slice" | "retype" | "feature", None) => {
             return Err(format!("`{s}`: `{name}` takes a value, `{name}(…)`"))
         }
         _ => return Err(format!("`{s}`: unknown attribute `{name}` (one of {NAMES})")),
     };
-    Ok(Attr { path, kind })
+    Ok(vec![Attr { path, kind }])
 }
 
 /// Every `--attr` value's pairs, in order.
@@ -203,9 +225,30 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
     let mut errors = Vec::new();
     let mut functions: IndexMap<&str, Site> = IndexMap::new();
     let mut owners: IndexMap<&str, IndexMap<(Kind, &str), Site>> = IndexMap::new();
+    // The features of each declaration that isn't a function: `functions`
+    // has those.
+    let mut features: IndexMap<(Space, &str), Vec<&str>> = IndexMap::new();
     for a in attrs {
         let spec = format!("{}={}", a.path.join("."), a.kind.name());
         let mut err = |e: String| errors.push(format!("`{spec}`: {e}"));
+        // A feature is every declaration's of the name: a class and the
+        // namespace merged with it.
+        if let (AttrKind::Feature(feature), [name]) = (&a.kind, a.path.as_slice()) {
+            match annotate::find_named(gctx, module, name) {
+                Ok(ids) => {
+                    for id in ids {
+                        match annotate::space(&gctx.get_type(id).kind) {
+                            Space::Function => {
+                                functions.entry(name).or_default().own.push(a.kind.clone())
+                            }
+                            space => features.entry((space, name)).or_default().push(feature),
+                        }
+                    }
+                }
+                Err(e) => err(e),
+            }
+            continue;
+        }
         let id = match annotate::find_decl(gctx, module, &a.path[0]) {
             Ok(id) => id,
             Err(e) => {
@@ -312,6 +355,19 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
         }
     }
     let mut src = String::new();
+    for ((space, name), features) in &features {
+        let tags: Vec<String> = features
+            .iter()
+            .map(|f| format!("@tw-feature {f}"))
+            .collect();
+        let decl = match space {
+            Space::Variable => format!("declare const {name}: any;"),
+            Space::Namespace => format!("declare namespace {name} {{}}"),
+            // An interface names a type of any kind.
+            _ => format!("interface {name} {{}}"),
+        };
+        src.push_str(&format!("/**\n * {}\n */\n{decl}\n", tags.join("\n * ")));
+    }
     for (name, site) in &functions {
         if site.own.is_empty() && site.params.is_empty() {
             continue;
@@ -424,6 +480,7 @@ fn doc(site: &Site, indent: &str) -> String {
             AttrKind::Abi(s) => tags.push(format!("@tw-abi {}", s.as_str())),
             AttrKind::Throws(t) => tags.push(format!("@throws {{{t}}}")),
             AttrKind::Retype(_) => tags.push("@retype".into()),
+            AttrKind::Feature(f) => tags.push(format!("@tw-feature {f}")),
             _ => {}
         }
     }
@@ -635,6 +692,110 @@ mod tests {
             errs.len() == 1 && errs[0].contains("both a method and a static method"),
             "{errs:?}"
         );
+    }
+
+    #[test]
+    fn a_feature_is_a_declarations_or_a_members() {
+        let input = "
+            interface Thing { size: number; get(key: string): number; }
+            declare var Thing: { new (n: number): Thing; make(): Thing };
+            declare function later(callback: () => void): void;
+            declare function later(): void;
+            type Alias = string;
+            declare enum Level { Low = 1 }
+            declare const version: string;
+            declare class Db {}
+            declare namespace Db { function open(): Db; }
+        ";
+        let (module, mut gctx) = crate::parse_source(input, None).unwrap();
+        let specs = [
+            "Thing=feature(things),Thing=feature(more),Thing=feature(things)",
+            "Thing.size=feature(sized),Thing.get=feature(read)",
+            "Thing.constructor=feature(made),Thing.make=feature(made)",
+            "later=feature(timers),Alias=feature(names),Level=feature(levels)",
+            "version=feature(meta),Db=feature(d1)",
+        ];
+        let attrs: Vec<Attr> = specs.iter().flat_map(|s| parse(s).unwrap()).collect();
+        assert_eq!(apply(&mut gctx, &module, &attrs, None), [""; 0]);
+        let out = ts_gen_abi::text::print(&crate::lower::lower(&module, &gctx).ir);
+        for stated in [
+            "@feature(\"things\", \"more\")\nclass Thing {",
+            "  @feature(\"made\")\n  new(n: f64) throws;",
+            "  @feature(\"made\")\n  static make(): Thing throws;",
+            "  @feature(\"sized\")\n  get size(): f64;\n  @feature(\"sized\")\n  set size(value: f64);",
+            "  @feature(\"read\")\n  get(key: str): f64 throws;",
+            "@feature(\"timers\")\nlater(callback: fn()) throws;\n@feature(\"timers\")\nlater() throws;",
+            "@feature(\"names\")\ntype Alias = str;",
+            "@feature(\"levels\")\nenum Level: i32 {",
+            "@feature(\"meta\")\nget version(): str;",
+            "@feature(\"d1\")\nclass Db {\n  @feature(\"d1\")\n  static open(): Db throws;",
+        ] {
+            assert!(out.contains(stated), "no\n{stated}\nin\n{out}");
+        }
+
+        for (spec, want) in [
+            ("Nope=feature(a)", "no declaration named `Nope`"),
+            ("Thing.nope=feature(a)", "`Thing` has no member `nope`"),
+            (
+                "Thing.get.key=feature(a)",
+                "`feature` doesn't apply to a parameter",
+            ),
+            (
+                "later.callback=feature(a)",
+                "`feature` doesn't apply to a parameter",
+            ),
+        ] {
+            let errs = errors(input, &[spec]);
+            assert!(
+                errs.len() == 1 && errs[0].contains(want),
+                "{spec}: {errs:?}"
+            );
+        }
+        for (spec, want) in [
+            ("Thing=feature", "takes a value"),
+            ("Thing=feature()", "missing its value"),
+            ("Thing=feature(a b)", "`a b` is not a feature name"),
+            ("Thing=feature(a,)", "`feature(a,)` is missing a name"),
+            ("Thing=feature(,a)", "`feature(,a)` is missing a name"),
+            ("Thing=feature(a,,b)", "`feature(a,,b)` is missing a name"),
+            ("Thing=feature(a, b c)", "`b c` is not a feature name"),
+        ] {
+            let e = parse(spec).unwrap_err();
+            assert!(e.contains(want), "{spec}: {e}");
+        }
+    }
+
+    #[test]
+    fn a_feature_list_is_a_feature_of_each_name() {
+        let feature = |path: &str, name: &str| Attr {
+            path: vec![path.into()],
+            kind: AttrKind::Feature(name.into()),
+        };
+        assert_eq!(
+            parse("Thing=feature(a,b), later=feature( c , d ),Thing=feature(e)").unwrap(),
+            [
+                feature("Thing", "a"),
+                feature("Thing", "b"),
+                feature("later", "c"),
+                feature("later", "d"),
+                feature("Thing", "e"),
+            ]
+        );
+        let input = "
+            interface Thing { size: number; }
+            declare function later(): void;
+        ";
+        let (module, mut gctx) = crate::parse_source(input, None).unwrap();
+        let attrs = parse("Thing=feature(a,b),Thing.size=feature(b, c),later=feature(a,a,d)");
+        assert_eq!(apply(&mut gctx, &module, &attrs.unwrap(), None), [""; 0]);
+        let out = ts_gen_abi::text::print(&crate::lower::lower(&module, &gctx).ir);
+        for stated in [
+            "@feature(\"a\", \"b\")\ninterface Thing {",
+            "  @feature(\"b\", \"c\")\n  get size(): f64;",
+            "@feature(\"a\", \"d\")\nlater() throws;",
+        ] {
+            assert!(out.contains(stated), "no\n{stated}\nin\n{out}");
+        }
     }
 
     #[test]

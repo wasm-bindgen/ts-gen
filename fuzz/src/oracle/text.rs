@@ -167,6 +167,8 @@ const WORDS: &[&str] = &[
     "js",
     "fallback",
     "once",
+    "feature",
+    "deprecated",
     "name",
     "object",
     "index",

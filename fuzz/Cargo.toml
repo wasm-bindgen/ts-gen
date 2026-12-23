@@ -12,8 +12,9 @@ ts-gen-abi = { path = "../abi", version = "0.1.0" }
 ts-gen-bridge = { path = "../bridge", version = "0.1.0" }
 ts-gen = { workspace = true }
 ts-gen-wasm-bindgen = { workspace = true }
-syn = { version = "2", features = ["full"] }
+syn = { version = "2", features = ["full", "visit"] }
 quote = "1"
+proc-macro2 = "1"
 oxc_allocator = "0.154"
 oxc_parser = "0.154"
 oxc_span = "0.154"

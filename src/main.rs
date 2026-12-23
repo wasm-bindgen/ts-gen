@@ -87,16 +87,17 @@ struct Cli {
     #[arg(long)]
     lib_name: Option<String>,
 
-    /// Side `.d.ts` files whose `@tw-abi` and `@throws` JSDoc tags are
-    /// layered onto the input declarations, matched by declaration and
-    /// member name.
+    /// Side `.d.ts` files whose `@tw-abi`, `@throws` and `@tw-feature`
+    /// JSDoc tags are layered onto the input declarations, matched by
+    /// declaration and member name.
     ///
     /// Upstream declaration files carry no such tags and editing a
     /// vendored copy does not survive an upgrade. A side file re-declares
     /// only the members it annotates (`interface Response { /** @tw-abi u16
-    /// */ readonly status: number; }`); the tags are applied to the input's
-    /// declarations and the side file itself is not emitted. A name that
-    /// matches nothing is an error.
+    /// */ readonly status: number; }`), or a declaration alone for its
+    /// feature (`/** @tw-feature d1 */ interface D1Database {}`); the tags
+    /// are applied to the input's declarations and the side file itself is
+    /// not emitted. A name that matches nothing is an error.
     #[arg(long = "annotate", num_args = 1..)]
     annotate: Vec<PathBuf>,
 
@@ -119,7 +120,8 @@ struct Cli {
     /// Response.status=abi(u16)`). A path is `Owner.member`,
     /// `Owner.member.param`, `function` or `function.param`; an attribute
     /// is `once`, `readonly`, `abi(<scalar>)`, `throws(<types>)`,
-    /// `slice(<mode>)` or `retype(<type>)`.
+    /// `slice(<mode>)`, `retype(<type>)` or `feature(<names>)`, which a
+    /// declaration's name alone takes too (`D1Database=feature(d1, sql)`).
     #[arg(long = "attr", num_args = 1..)]
     attr: Vec<String>,
 

@@ -79,6 +79,55 @@ pub fn each_enum(ir: &mut Ir, f: &mut dyn FnMut(&mut Enum)) {
     items(&mut ir.items, f)
 }
 
+/// What states an attribute.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Stated {
+    /// A declaration that isn't a member: a container, a type or an alias.
+    Decl,
+    Member,
+    Arm,
+    /// An arm that names another. The validator takes no attribute on
+    /// one, and says so in place of any arm's rule, so no edit is of one.
+    Alias,
+}
+
+/// What every declaration, member and enum arm states of itself.
+pub fn each_meta(ir: &mut Ir, f: &mut dyn FnMut(&mut Meta, Stated)) {
+    fn items(list: &mut [Decl], f: &mut dyn FnMut(&mut Meta, Stated)) {
+        for d in list {
+            match d {
+                Decl::Namespace(n) => {
+                    f(&mut n.meta, Stated::Decl);
+                    items(&mut n.items, f);
+                }
+                Decl::Module(m) => {
+                    f(&mut m.meta, Stated::Decl);
+                    items(&mut m.items, f);
+                }
+                Decl::Class(c) => {
+                    f(&mut c.meta, Stated::Decl);
+                    for m in &mut c.members {
+                        f(&mut m.meta, Stated::Member);
+                    }
+                }
+                Decl::Enum(e) => {
+                    f(&mut e.meta, Stated::Decl);
+                    for a in &mut e.arms {
+                        let alias = matches!(a.value, Some(ArmValue::Alias(_)));
+                        f(&mut a.meta, if alias { Stated::Alias } else { Stated::Arm });
+                    }
+                    for m in &mut e.members {
+                        f(&mut m.meta, Stated::Member);
+                    }
+                }
+                Decl::Alias(a) => f(&mut a.meta, Stated::Decl),
+                Decl::Member(m) => f(&mut m.meta, Stated::Member),
+            }
+        }
+    }
+    items(&mut ir.items, f)
+}
+
 /// `t` and every type nested in it, outermost first. The element of a
 /// `T[]`, a `Vec<T>` or a view is a scalar's place, not a type's, so the
 /// walk stops there. What a `?` applies to isn't a site either: the rules
@@ -169,6 +218,49 @@ fn members(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, (Owner, bool))) {
 
 fn enums(ir: &mut Ir, f: &mut dyn FnMut(&mut Enum, ())) {
     each_enum(ir, &mut |e| f(e, ()))
+}
+
+fn classes(ir: &mut Ir, f: &mut dyn FnMut(&mut Class, ())) {
+    fn items(list: &mut [Decl], f: &mut dyn FnMut(&mut Class, ())) {
+        for d in list {
+            match d {
+                Decl::Namespace(n) => items(&mut n.items, f),
+                Decl::Module(m) => items(&mut m.items, f),
+                Decl::Class(c) => f(c, ()),
+                _ => {}
+            }
+        }
+    }
+    items(&mut ir.items, f)
+}
+
+/// Edits what a declaration or a member states, wherever a feature goes.
+fn featured(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Meta)) -> bool {
+    let want = |_: &Meta, on| matches!(on, Stated::Decl | Stated::Member);
+    one(ir, src, each_meta, &want, edit)
+}
+
+/// Gives a class an associated type (§13) that states what `edit` adds:
+/// a row per element of a parameter's bound, so it breaks no other rule.
+fn associated(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Meta)) -> bool {
+    let bound = |c: &Class| {
+        c.tparams.iter().find_map(|p| match &p.bound {
+            Some(Bound::In(set)) => Some((p.name.clone(), set.clone())),
+            _ => None,
+        })
+    };
+    let want = |c: &Class, _| bound(c).is_some();
+    one(ir, src, classes, &want, &mut |c| {
+        let (param, set) = bound(c).unwrap();
+        let mut meta = Meta::default();
+        edit(&mut meta);
+        c.assoc.push(Assoc {
+            meta,
+            name: "Of".into(),
+            param,
+            rows: set.into_iter().map(|key| (key, Type::Str)).collect(),
+        });
+    })
 }
 
 /// Puts `bad` in place of a type, anywhere one stands.
@@ -535,6 +627,56 @@ pub const MUTATIONS: &[Mutation] = &[
         name: "once-on-a-member",
         rule: "`@once` goes inline on a callback parameter",
         apply: |ir, src| plain(ir, src, &mut |m| m.meta.attrs.once = true),
+    },
+    Mutation {
+        name: "feature-of-no-name",
+        rule: "`@feature(\"\")` names no feature",
+        apply: |ir, src| featured(ir, src, &mut |m| m.attrs.feature.push(String::new())),
+    },
+    Mutation {
+        name: "feature-twice",
+        rule: "`@feature(\"again\")` is stated twice",
+        apply: |ir, src| {
+            // Around the features it has: a name is stated once in the list.
+            featured(ir, src, &mut |m| {
+                m.attrs.feature.insert(0, "again".into());
+                m.attrs.feature.push("again".into());
+            })
+        },
+    },
+    Mutation {
+        name: "feature-on-an-arm",
+        rule: "`@feature` goes on a declaration or a member",
+        apply: |ir, src| {
+            let want = |_: &Meta, on| on == Stated::Arm;
+            one(ir, src, each_meta, &want, &mut |m| {
+                m.attrs.feature.push("f".into())
+            })
+        },
+    },
+    Mutation {
+        name: "feature-on-an-associated-type",
+        rule: "go on the class of an associated type",
+        apply: |ir, src| associated(ir, src, &mut |m| m.attrs.feature.push("f".into())),
+    },
+    Mutation {
+        name: "deprecated-on-an-associated-type",
+        rule: "go on the class of an associated type",
+        apply: |ir, src| {
+            associated(ir, src, &mut |m| {
+                m.attrs.deprecated = Some(Deprecated::default())
+            })
+        },
+    },
+    Mutation {
+        name: "deprecated-with-an-empty-note",
+        rule: "`@deprecated(\"\")` says nothing",
+        apply: |ir, src| {
+            let note = Some(String::new());
+            one(ir, src, each_meta, &|_, _| true, &mut |m| {
+                m.attrs.deprecated = Some(Deprecated { note: note.clone() })
+            })
+        },
     },
     Mutation {
         name: "literal-on-a-member",

@@ -224,6 +224,8 @@ fn arm(at: usize, literal: Option<Literal>, payload: Vec<Type>, fallback: bool) 
             attrs: Attrs {
                 js: literal.map(JsEntry::Literal).into_iter().collect(),
                 fallback,
+                // Stated of no ABI (§4): the arm's values echo as they did.
+                deprecated: (at % 3 == 1).then(Deprecated::default),
                 ..Attrs::default()
             },
             ..Meta::default()
@@ -469,8 +471,13 @@ fn param(name: &str, ty: &Type) -> Param {
 }
 
 fn member(name: &str, export: bool, params: Vec<Param>, result: Type) -> Member {
+    // A feature is of no ABI (§4): the exports are called as they were.
+    let mut meta = Meta::default();
+    meta.attrs
+        .feature
+        .extend(export.then(|| "echo".to_string()));
     Member {
-        meta: Meta::default(),
+        meta,
         export,
         is_static: false,
         kind: MemberKind::Method(name.into()),

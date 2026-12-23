@@ -200,9 +200,9 @@ class DOMException extends Error {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMException/name)
   get name(): str;
   /// The **`code`** read-only property of the DOMException interface returns one of the legacy error code constants, or `0` if none match.
-  /// @deprecated
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMException/code)
+  @deprecated
   get code(): f64;
   static get INDEX_SIZE_ERR(): f64;
   static get DOMSTRING_SIZE_ERR(): f64;
@@ -1499,9 +1499,9 @@ class Event {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/defaultPrevented)
   get defaultPrevented(): bool;
   /// The Event property **`returnValue`** indicates whether the default action for this event has been prevented or not.
-  /// @deprecated
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/returnValue)
+  @deprecated
   get returnValue(): bool;
   /// The **`currentTarget`** read-only property of the Event interface identifies the element to which the event handler has been attached.
   ///
@@ -1512,9 +1512,9 @@ class Event {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/target)
   get target(): EventTarget<Record<Event>>?;
   /// The deprecated **`Event.srcElement`** is an alias for the Event.target property.
-  /// @deprecated
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/srcElement)
+  @deprecated
   get srcElement(): EventTarget<Record<Event>>?;
   /// The **`timeStamp`** read-only property of the Event interface returns the time (in milliseconds) at which the event was created.
   ///
@@ -1525,14 +1525,14 @@ class Event {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/isTrusted)
   get isTrusted(): bool;
   /// The **`cancelBubble`** property of the Event interface is deprecated.
-  /// @deprecated
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/cancelBubble)
+  @deprecated
   get cancelBubble(): bool;
   /// The **`cancelBubble`** property of the Event interface is deprecated.
-  /// @deprecated
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/cancelBubble)
+  @deprecated
   set cancelBubble(value: bool);
   /// The **`stopImmediatePropagation()`** method of the If several listeners are attached to the same element for the same event type, they are called in the order in which they were added.
   ///
@@ -8647,9 +8647,6 @@ class Ai<AiModelList: Record<Any> = AiModels> {
   /// ```
   /// ```
   aiSearch(): AiSearchAccountService throws;
-  /// @deprecated AutoRAG has been replaced by AI Search.
-  /// Use `env.AI.aiSearch` instead for better API design and new features.
-  ///
   /// Migration guide:
   /// - `env.AI.autorag().list()` â†’ `env.AI.aiSearch.list()`
   /// - `env.AI.autorag('id').search({ query: '...' })` â†’ `env.AI.aiSearch.get('id').search({ messages: [{ role: 'user', content: '...' }] })`
@@ -8660,6 +8657,7 @@ class Ai<AiModelList: Record<Any> = AiModels> {
   /// @see AiSearchAccountService
   ///
   /// * `autoragId` - Optional instance ID (omit for account-level operations)
+  @deprecated("AutoRAG has been replaced by AI Search. Use `env.AI.aiSearch` instead for better API design and new features.")
   autorag(autoragId: str): AutoRAG throws;
   run<Options: AiOptions, InputOptions>(model: str, inputs: InputOptions): future<Any>;
   run<Options: AiOptions, InputOptions>(model: str, inputs: InputOptions, options: Options): future<Any>;
@@ -8889,19 +8887,19 @@ interface AiGatewayOptions {
   set extraHeaders(value: Object);
 }
 
-/// @deprecated AutoRAG has been replaced by AI Search. Use AiSearchInternalError instead.
 /// @see AiSearchInternalError
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchInternalError instead.")
 interface AutoRAGInternalError extends Error {}
 
-/// @deprecated AutoRAG has been replaced by AI Search. Use AiSearchNotFoundError instead.
 /// @see AiSearchNotFoundError
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchNotFoundError instead.")
 interface AutoRAGNotFoundError extends Error {}
 
-/// @deprecated This error type is no longer used in the AI Search API.
+@deprecated("This error type is no longer used in the AI Search API.")
 interface AutoRAGUnauthorizedError extends Error {}
 
-/// @deprecated AutoRAG has been replaced by AI Search. Use AiSearchNameNotSetError instead.
 /// @see AiSearchNameNotSetError
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchNameNotSetError instead.")
 interface AutoRAGNameNotSetError extends Error {}
 
 interface ComparisonFilter {
@@ -8925,9 +8923,8 @@ interface CompoundFilter {
   set filters(value: arr<ComparisonFilter>);
 }
 
-/// @deprecated AutoRAG has been replaced by AI Search.
-/// Use AiSearchSearchRequest with the new API instead.
 /// @see AiSearchSearchRequest
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchSearchRequest with the new API instead.")
 interface AutoRagSearchRequest {
   @js(object = { query = query })
   new(query: str);
@@ -8945,9 +8942,8 @@ interface AutoRagSearchRequest {
   set rewrite_query(value: bool);
 }
 
-/// @deprecated AutoRAG has been replaced by AI Search.
-/// Use AiSearchChatCompletionsRequest with the new API instead.
 /// @see AiSearchChatCompletionsRequest
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchChatCompletionsRequest with the new API instead.")
 interface AutoRagAiSearchRequest extends AutoRagSearchRequest {
   @js(object = { query = query })
   new(query: str);
@@ -8957,10 +8953,9 @@ interface AutoRagAiSearchRequest extends AutoRagSearchRequest {
   set system_prompt(value: str);
 }
 
-/// @deprecated AutoRAG has been replaced by AI Search.
-/// Use AiSearchChatCompletionsRequest with stream: true instead.
 /// @see AiSearchChatCompletionsRequest
 @js(instance = [stream = true])
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchChatCompletionsRequest with stream: true instead.")
 interface AutoRagAiSearchRequestStreaming {
   @js(object = { stream = true, query = query })
   new(query: str);
@@ -8982,10 +8977,9 @@ interface AutoRagAiSearchRequestStreaming {
   set rewrite_query(value: bool);
 }
 
-/// @deprecated AutoRAG has been replaced by AI Search.
-/// Use AiSearchSearchResponse with the new API instead.
 /// @see AiSearchSearchResponse
 @js(instance = [object = "vector_store.search_results.page"])
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchSearchResponse with the new API instead.")
 interface AutoRagSearchResponse {
   @js(object = { object = "vector_store.search_results.page", search_query = search_query, data = data, has_more = has_more, next_page = next_page })
   new(search_query: str, data: arr<AutoRagSearchResponseData>, has_more: bool, next_page: str!);
@@ -9001,9 +8995,8 @@ interface AutoRagSearchResponse {
   set next_page(value: str!);
 }
 
-/// @deprecated AutoRAG has been replaced by AI Search.
-/// The new API returns different response formats for chat completions.
 @js(instance = AutoRagSearchResponse[response])
+@deprecated("AutoRAG has been replaced by AI Search. The new API returns different response formats for chat completions.")
 interface AutoRagAiSearchResponse extends AutoRagSearchResponse {
   @js(object = { object = "vector_store.search_results.page", search_query = search_query, data = data, has_more = has_more, next_page = next_page, response = response })
   new(search_query: str, data: arr<AutoRagSearchResponseData>, has_more: bool, next_page: str!, response: str);
@@ -9011,9 +9004,6 @@ interface AutoRagAiSearchResponse extends AutoRagSearchResponse {
   set response(value: str);
 }
 
-/// @deprecated AutoRAG has been replaced by AI Search.
-/// Use the new AI Search API instead: `env.AI.aiSearch`
-///
 /// Migration guide:
 /// - `env.AI.autorag().list()` â†’ `env.AI.aiSearch.list()`
 /// - `env.AI.autorag('id').search(...)` â†’ `env.AI.aiSearch.get('id').search(...)`
@@ -9021,19 +9011,19 @@ interface AutoRagAiSearchResponse extends AutoRagSearchResponse {
 ///
 /// @see AiSearchAccountService
 /// @see AiSearchInstanceService
+@deprecated("AutoRAG has been replaced by AI Search. Use the new AI Search API instead: `env.AI.aiSearch`")
 class AutoRAG {
-  /// @deprecated Use `env.AI.aiSearch.list()` instead.
   /// @see AiSearchAccountService.list
+  @deprecated("Use `env.AI.aiSearch.list()` instead.")
   list(): future<arr<AutoRagListResponseItem>>;
-  /// @deprecated Use `env.AI.aiSearch.get(id).search(...)` instead.
-  /// Note: The new API uses a messages array instead of a query string.
   /// @see AiSearchInstanceService.search
+  @deprecated("Use `env.AI.aiSearch.get(id).search(...)` instead. Note: The new API uses a messages array instead of a query string.")
   search(params: AutoRagSearchRequest): future<AutoRagSearchResponse>;
-  /// @deprecated Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.
   /// @see AiSearchInstanceService.chatCompletions
+  @deprecated("Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")
   aiSearch(params: AutoRagAiSearchRequestStreaming): future<Response>;
-  /// @deprecated Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.
   /// @see AiSearchInstanceService.chatCompletions
+  @deprecated("Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")
   aiSearch(params: AutoRagAiSearchRequest): future<AutoRagAiSearchResponse>;
 }
 
@@ -9458,9 +9448,9 @@ interface IncomingRequestCfPropertiesBotManagement {
   get botManagement(): IncomingRequestCfPropertiesBotManagementBase;
   set botManagement(value: IncomingRequestCfPropertiesBotManagementBase);
   /// Duplicate of `botManagement.score`.
-  ///
-  /// @deprecated
+  @deprecated
   get clientTrustScore(): f64;
+  @deprecated
   set clientTrustScore(value: f64);
 }
 
@@ -10082,7 +10072,7 @@ class D1Database {
   ///
   /// * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session.
   withSession(constraintOrBookmark: D1DatabaseConstraintOrBookmark): D1DatabaseSession throws;
-  /// @deprecated dump() will be removed soon, only applies to deprecated alpha v1 databases.
+  @deprecated("dump() will be removed soon, only applies to deprecated alpha v1 databases.")
   dump(): future<ArrayBuffer>;
 }
 
@@ -14723,9 +14713,8 @@ type Ai_Cf_Deepgram_Aura_2_Es_Output = str;
 
 type AiModelListType = Record<Any>;
 
-/// @deprecated AutoRAG has been replaced by AI Search.
-/// Use AiSearchListResponse with the new API instead.
 /// @see AiSearchListResponse
+@deprecated("AutoRAG has been replaced by AI Search. Use AiSearchListResponse with the new API instead.")
 type AutoRagListResponse = arr<AutoRagListResponseItem>;
 
 type D1SessionBookmark = str;

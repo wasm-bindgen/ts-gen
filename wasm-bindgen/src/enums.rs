@@ -216,8 +216,12 @@ impl<'a> Gen<'a> {
         let numbers = values.is_some();
         let signed = values.as_deref().is_some_and(signed);
         // A string enum's arms are only their values, and state no doc.
-        let doc = |doc: &Option<String>| match numbers {
-            true => crate::callables::doc(doc),
+        let doc = |meta: &ts_gen_abi::ir::Meta| match numbers {
+            true => {
+                let doc = crate::callables::doc(&meta.doc);
+                let deprecated = crate::callables::deprecated_doc(meta);
+                quote! { #doc #deprecated }
+            }
             false => quote! {},
         };
         let mut attrs = vec![quote! { private }];
@@ -227,7 +231,7 @@ impl<'a> Gen<'a> {
         let (names, aliases) = variant_names(&flat);
         let arms = flat.arms.iter().enumerate().filter_map(|(i, a)| {
             let name = &names[i];
-            let doc = doc(&a.arm.meta.doc);
+            let doc = doc(&a.arm.meta);
             let value = values.as_ref().map(|v| v[i]);
             let value = match (value, signed) {
                 (Some(n), true) => proc_macro2::Literal::i32_suffixed(n as i32).into_token_stream(),
@@ -245,9 +249,12 @@ impl<'a> Gen<'a> {
             .zip(&aliases)
             .map(|((alias, of), name)| {
                 let of = &names[*of];
-                let doc = doc(&alias.meta.doc);
+                // A constant is no variant of the macro's.
+                let doc = numbers.then(|| crate::callables::doc(&alias.meta.doc));
+                let deprecated = self.deprecated(&alias.meta);
                 quote! {
                     #doc
+                    #deprecated
                     #[allow(non_upper_case_globals)]
                     pub const #name: #id = #id::#of;
                 }
@@ -259,7 +266,12 @@ impl<'a> Gen<'a> {
             (true, true) => quote! { #[repr(i32)] },
             (true, false) => quote! { #[repr(u32)] },
         };
+        // A lib's deprecation is its crate's to state.
+        let deprecated = lib
+            .is_none()
+            .then(|| crate::callables::deprecated_doc(&e.meta));
         quote! {
+            #deprecated
             #[wasm_bindgen(#(#attrs),*)]
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             #repr
@@ -292,11 +304,17 @@ impl<'a> Gen<'a> {
             payload: Some(one), ..
         }] = &variants.variants[..]
         {
-            return quote! { pub type #id = #one; };
+            // A lib's deprecation is its crate's to state.
+            let deprecated = self.deprecated(&e.meta).filter(|_| lib.is_none());
+            return quote! { #deprecated pub type #id = #one; };
         }
+        // The macro converts the enum, so it says so in its doc.
+        let deprecated = lib
+            .is_none()
+            .then(|| crate::callables::deprecated_doc(&e.meta));
         let item = self.enum_item(id, &variants);
         let conversions = conversions(id, &variants);
-        quote! { #item #conversions }
+        quote! { #deprecated #item #conversions }
     }
 
     /// The variants of the enum of payloads `e` at `loc`, each payload

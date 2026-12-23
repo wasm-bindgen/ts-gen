@@ -109,6 +109,7 @@ const CONSTRUCTS: &[&str] = &[
     "Ref",
     "Bool",
     "Null",
+    "Deprecated",
 ];
 
 /// The constructs of `CONSTRUCTS` that `generate` never writes.
@@ -590,6 +591,7 @@ mod reach {
 mod front {
     use ts_gen_fuzz::gen::dts::{self, For};
     use ts_gen_fuzz::oracle::front::{compared, looked_for};
+    use ts_gen_fuzz::oracle::gates::gated;
     use ts_gen_fuzz::{seed_bytes, Source};
 
     /// What marks each shape `gen::dts` writes, in a text.
@@ -723,5 +725,59 @@ mod front {
         }
         assert!(looked > 200, "`rust-total` looked for {looked} members");
         assert!(pairs > 100, "`rust-siblings` compared {pairs} members");
+    }
+
+    /// Where `dts::featured` states a feature, what it has a declaration
+    /// extend, and the bytes it has a member return.
+    const FEATURED: &[&str] = &[
+        "*/ declare class A ",
+        "*/ declare class B ",
+        "*/ interface D ",
+        "*/ declare class C",
+        "*/ interface I",
+        "*/ declare namespace N",
+        "*/ type T",
+        "*/ class C",
+        " * @tw-feature kv\n * @tw-feature ",
+        " * @throws {TypeError}\n * @tw-feature ",
+        "@tw-feature r2 */ declare function f",
+        "@tw-feature r2 */ declare var v",
+        "@tw-feature r2 */ m",
+        "@tw-feature r2 */ static m",
+        "@tw-feature r2 */ readonly p",
+        "@tw-feature r2 */ constructor(",
+        "@tw-feature r2 */ get p",
+        "@tw-feature web-socket",
+        "@tw-feature v1.2",
+        "@tw-feature x+y",
+        "@tw-feature _z",
+        "@tw-feature 9p",
+        "@tw-feature été",
+        "): ArrayBuffer | ArrayBufferView;",
+        " extends A {",
+        " extends C",
+        " extends I",
+        " extends N",
+    ];
+
+    /// `rust-gates` has gates to read: `dts::featured` states a feature
+    /// in each place it can, most of its texts state one, and their Rust
+    /// is gated.
+    #[test]
+    fn gates_are_read() {
+        let texts = texts(For::Rust, dts::featured);
+        let written = |shape: &&&str| !texts.iter().any(|t| t.contains(**shape));
+        let unwritten: Vec<&str> = FEATURED.iter().filter(written).copied().collect();
+        assert_eq!(unwritten, [""; 0]);
+        let (mut gates, mut stating, mut features) = (0, 0, 0);
+        for text in &texts[..40] {
+            let (gated, stated) = gated(text);
+            gates += gated;
+            stating += usize::from(stated > 0);
+            features += stated;
+        }
+        assert!(stating > 25, "{stating} texts of 40 state a feature");
+        assert!(features > 50, "the texts state {features} features");
+        assert!(gates > 150, "the texts have {gates} gates");
     }
 }

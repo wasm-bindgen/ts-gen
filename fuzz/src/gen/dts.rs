@@ -308,6 +308,44 @@ const ERRORS: &[&str] = &[
     "A | TypeError",
 ];
 
+/// The members of `siblings` that are deprecated, each by its own doc
+/// (LOWERING.md, "Deprecation"): with no note and with one of two lines,
+/// a property, and one overload of two.
+const DEPRECATED: &[&str] = &[
+    "/** @deprecated */ dep(): void;",
+    "/**\n * @deprecated Use `dep`:\n *   it stays.\n */\ndep_n(): void;",
+    "/** @deprecated */ dep_p: number;",
+    "/** @deprecated */ dep_o(x: string): void;",
+    "dep_o(x: number): void;",
+];
+
+/// The members of `siblings` with a feature, under their tags' lines
+/// (LOWERING.md, "Features"): one, two with one stated again, and a
+/// property's.
+const FEATURED: &[(&[&str], &str)] = &[
+    (&["@tw-feature f1"], "feat(): void;"),
+    (
+        &["@tw-feature f1", "@tw-feature f2", "@tw-feature f1"],
+        "feat_two(): void;",
+    ),
+    (&["@tw-feature f2"], "feat_p: number;"),
+];
+
+/// The features `featured` states, each a name `cargo` takes
+/// (CONVENTIONS.md, "Features"), the first ones more often than the last.
+const FEATURES: &[&str] = &[
+    "kv",
+    "r2",
+    "d1",
+    "web-socket",
+    "v1.2",
+    "x+y",
+    "_z",
+    "9p",
+    "été",
+];
+const FEATURE_DRAWS: [usize; 17] = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6, 7, 8];
+
 /// A doc comment of `lines`: on the member's line, or with a line for
 /// each, as a block tag starts its line.
 fn doc_comment(lines: &[String]) -> String {
@@ -354,6 +392,15 @@ pub struct Dts<'s, 'a> {
     /// The top-level classes and interfaces, which a later interface of
     /// the same name adds members to.
     owners: Vec<Owner>,
+    /// How often of 256 a declaration or a member states a feature. With
+    /// none `featured`'s shapes aren't written, and no text draws for
+    /// them.
+    features: u8,
+    /// The doc comments of `A` and of each of `BASE`.
+    base_docs: [String; BASE.len() + 1],
+    /// The declarations that take no argument, and whether each is a
+    /// class, which a later one extends.
+    parents: Vec<(String, bool)>,
 }
 
 struct Owner {
@@ -366,6 +413,26 @@ struct Owner {
 /// A whole `.d.ts`.
 pub fn file(src: &mut Source, target: For) -> String {
     let mut g = Dts::new(src, target);
+    for _ in 0..1 + g.src.count(4) {
+        let d = g.decl();
+        g.push(d);
+    }
+    g.finish()
+}
+
+/// A whole `.d.ts` that states features (LOWERING.md, "Features"): a
+/// `@tw-feature` or two on a declaration, `A` and the base ones too, and
+/// on a member, a class or an interface that extends one declared
+/// before it, whose features its own then enables, and a result of
+/// bytes, which several members read through one private helper. It
+/// draws for these, so it is not the text `file` writes of the same
+/// bytes.
+pub fn featured(src: &mut Source, target: For) -> String {
+    let mut g = Dts::new(src, target);
+    g.features = *g.src.pick(&[64, 32, 128, 224]);
+    for i in 0..g.base_docs.len() {
+        g.base_docs[i] = g.comment(Vec::new());
+    }
     for _ in 0..1 + g.src.count(4) {
         let d = g.decl();
         g.push(d);
@@ -413,6 +480,9 @@ impl<'s, 'a> Dts<'s, 'a> {
             depth: 0,
             next: 0,
             owners: Vec::new(),
+            features: 0,
+            base_docs: Default::default(),
+            parents: Vec::new(),
         }
     }
 
@@ -430,10 +500,11 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     /// The text of the first `upto` declarations.
     fn text(&self, upto: usize) -> String {
-        let mut out = String::from("declare class A {}\n");
-        for (used, (_, decl)) in self.base.iter().zip(BASE) {
+        let [a, docs @ ..] = &self.base_docs;
+        let mut out = format!("{a}declare class A {{}}\n");
+        for ((used, (_, decl)), doc) in self.base.iter().zip(BASE).zip(docs) {
             if *used {
-                let _ = writeln!(out, "{decl}");
+                let _ = writeln!(out, "{doc}{decl}");
             }
         }
         for item in &self.items[..upto] {
@@ -723,7 +794,9 @@ impl<'s, 'a> Dts<'s, 'a> {
         let generic = gaps::keeps_param(generic, &body);
         let name = self.fresh("T");
         let tparams = if generic { "<X>" } else { "" };
-        self.items.push(format!("type {name}{tparams} = {body};"));
+        let doc = self.comment(Vec::new());
+        self.items
+            .push(format!("{doc}type {name}{tparams} = {body};"));
         self.aliases.push(Alias {
             name,
             generic,
@@ -805,7 +878,7 @@ impl<'s, 'a> Dts<'s, 'a> {
         // The tags are of half the draws `@tw-nullish` leaves.
         const NULLISH: usize = 256 - 16;
         match self.src.byte() as usize {
-            draw if draw >= NULLISH => "/** @tw-nullish */ ".into(),
+            draw if draw >= NULLISH => self.comment(vec!["@tw-nullish".into()]),
             draw => self.fails(draw.saturating_sub(NULLISH / 2)),
         }
     }
@@ -825,7 +898,33 @@ impl<'s, 'a> Dts<'s, 'a> {
             };
             lines.push(format!("@throws {line}"));
         }
+        self.comment(lines)
+    }
+
+    /// The doc comment of `lines` and, under `featured`, of the features
+    /// its declaration or member states: none, one or two.
+    fn comment(&mut self, mut lines: Vec<String>) -> String {
+        if self.features > 0 && self.src.chance(self.features) {
+            for _ in 0..1 + usize::from(self.src.chance(48)) {
+                let name = FEATURES[*self.src.pick(&FEATURE_DRAWS)];
+                lines.push(format!("@tw-feature {name}"));
+            }
+        }
         doc_comment(&lines)
+    }
+
+    /// ` extends P`, at times under `featured`: of `A`, or of a
+    /// declaration before this one, a class's of a class.
+    fn parent(&mut self, class: bool) -> String {
+        if self.features == 0 || !self.src.chance(96) {
+            return String::new();
+        }
+        let known = self.parents.iter().filter(|(_, c)| *c || !class);
+        let known: Vec<&String> = known.map(|(name, _)| name).collect();
+        match self.src.below(known.len() + 1) {
+            0 => " extends A".into(),
+            i => format!(" extends {}", known[i - 1]),
+        }
     }
 
     /// A value in `0..n`, as `Source::below` gives it, and what its draw
@@ -898,6 +997,10 @@ impl<'s, 'a> Dts<'s, 'a> {
                 self.depth -= 1;
                 Ty::apply("Promise", value)
             }
+            // Bytes, which Rust reads through a private helper.
+            false if self.features > 0 && !self.function && self.src.chance(40) => {
+                Ty::named("ArrayBuffer").or(&[Ty::named("ArrayBufferView")])
+            }
             false => self.ty(Pos::Result),
         };
         format!("({}): {result}", list(&params))
@@ -912,8 +1015,9 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     fn namespace_decl(&mut self) -> String {
         let name = self.fresh("N");
+        let doc = self.comment(Vec::new());
         self.namespace = Some(name.clone());
-        let mut out = format!("declare namespace {name} {{\n");
+        let mut out = format!("{doc}declare namespace {name} {{\n");
         for _ in 0..1 + self.src.count(3) {
             for line in self.decl().lines() {
                 let _ = writeln!(out, "  {line}");
@@ -927,9 +1031,11 @@ impl<'s, 'a> Dts<'s, 'a> {
     fn class_decl(&mut self) -> String {
         let name = self.fresh("C");
         let generic = self.src.chance(64);
+        let (doc, parent) = (self.comment(Vec::new()), self.parent(true));
         self.classes.push((self.qualified(&name), generic));
         let tparams = if generic { "<T>" } else { "" };
-        let mut out = format!("{}class {name}{tparams} {{\n", self.declare());
+        let declare = self.declare();
+        let mut out = format!("{doc}{declare}class {name}{tparams}{parent} {{\n");
         for _ in 0..self.src.count(5) {
             let (kind, spare) = self.below_and(8);
             // A static member is outside the class's type parameter.
@@ -951,6 +1057,9 @@ impl<'s, 'a> Dts<'s, 'a> {
         }
         out.push('}');
         self.own(&name, generic, false, &out);
+        if !generic {
+            self.parents.push((self.qualified(&name), true));
+        }
         out
     }
 
@@ -959,9 +1068,10 @@ impl<'s, 'a> Dts<'s, 'a> {
         let name = self.fresh("I");
         let dictionary = !self.src.chance(96);
         let generic = !dictionary && self.src.chance(64);
+        let (doc, parent) = (self.comment(Vec::new()), self.parent(false));
         self.classes.push((self.qualified(&name), generic));
         let tparams = if generic { "<T>" } else { "" };
-        let mut out = format!("interface {name}{tparams} {{\n");
+        let mut out = format!("{doc}interface {name}{tparams}{parent} {{\n");
         let mut props = Vec::new();
         // A method makes it class-like; an optional one is a property.
         let mut called = false;
@@ -987,6 +1097,9 @@ impl<'s, 'a> Dts<'s, 'a> {
         }
         out.push('}');
         self.own(&name, generic, !called, &out);
+        if !generic {
+            self.parents.push((self.qualified(&name), false));
+        }
         if dictionary && !props.is_empty() {
             let name = self.qualified(&name);
             self.dicts.push(Dict { name, props });
@@ -1083,8 +1196,10 @@ pub fn siblings(src: &mut Source, target: For) -> String {
     sided(src, target).inline
 }
 
-/// The text of [`siblings`], and the same with its `@throws` in a side
-/// file (LOWERING.md, "`--annotate` side files").
+/// The text of [`siblings`], and the same with its `@throws` and its
+/// `@tw-feature`s in a side file (LOWERING.md, "`--annotate` side
+/// files"). The producer's has members that state a deprecation and a
+/// feature, which draw nothing.
 pub struct Sided {
     /// Each tag on its member.
     pub inline: String,
@@ -1095,6 +1210,7 @@ pub struct Sided {
 }
 
 pub fn sided(src: &mut Source, target: For) -> Sided {
+    let stating = matches!(target, For::Ir { .. });
     let mut g = Dts::new(src, target);
     let t = g.ty(Pos::Value);
     g.base("Holder");
@@ -1211,6 +1327,13 @@ pub fn sided(src: &mut Source, target: For) -> Sided {
     for (suffix, lines) in &forms {
         let later = format!("later{suffix}(): Promise<{t}>;");
         tag(written.later, lines, later);
+    }
+    if stating {
+        members.extend(DEPRECATED.iter().map(|m| m.to_string()));
+        for (lines, member) in FEATURED {
+            let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+            tag(true, &lines, member.to_string());
+        }
     }
     g.push(format!(
         "type S = {t};\ntype SN = {n};\ntype G<X> = X;\ntype SP = Promise<{t}>;"

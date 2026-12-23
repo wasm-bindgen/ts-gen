@@ -8,6 +8,108 @@
 use oxc_ast::ast::Comment;
 use oxc_span::Span;
 
+const DEPRECATED_TAG: &str = "@deprecated";
+const FEATURE_TAG: &str = "@tw-feature";
+
+/// What a doc states of its declaration for the IR (IR.md §4): `@deprecated`
+/// and each `@tw-feature`.
+///
+/// A rendered doc keeps each as a line of its own, `@deprecated <note>` and
+/// `@tw-feature <name>`, so every pass that carries a declaration's doc
+/// carries what it states. The lowering takes the lines out as attributes.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Stated {
+    /// `@deprecated`, with its note when it has one.
+    pub deprecated: Option<Option<String>>,
+    /// In source order, each once.
+    pub features: Vec<String>,
+}
+
+impl Stated {
+    /// What `doc` states, and the doc without it.
+    pub(crate) fn split(doc: Option<&str>) -> (Option<String>, Stated) {
+        let mut stated = Stated::default();
+        let mut kept: Vec<&str> = Vec::new();
+        // A tag between two blank lines leaves one.
+        let mut gap = false;
+        for line in doc.unwrap_or_default().lines() {
+            if let Some(note) = tag_rest(line, DEPRECATED_TAG) {
+                let note = Some(note.trim().to_string()).filter(|n| !n.is_empty());
+                stated.deprecated.get_or_insert(note);
+                gap = true;
+            } else if let Some(name) = tag_rest(line, FEATURE_TAG) {
+                stated.feature(name.trim());
+                gap = true;
+            } else if line.trim().is_empty() {
+                if !gap || kept.last().is_some_and(|l| !l.trim().is_empty()) {
+                    kept.push(line);
+                }
+            } else {
+                gap = false;
+                kept.push(line);
+            }
+        }
+        while kept.last().is_some_and(|l| l.trim().is_empty()) {
+            kept.pop();
+        }
+        let text = kept.join("\n");
+        ((!text.trim().is_empty()).then_some(text), stated)
+    }
+
+    /// What `doc` states.
+    pub(crate) fn of(doc: &Option<String>) -> Stated {
+        Stated::split(doc.as_deref()).1
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.deprecated.is_none() && self.features.is_empty()
+    }
+
+    /// State the feature `name`, unless it's empty or stated.
+    pub(crate) fn feature(&mut self, name: &str) {
+        if !name.is_empty() && !self.features.iter().any(|f| f == name) {
+            self.features.push(name.to_string());
+        }
+    }
+
+    /// What a declaration states that this and a later block of it declare:
+    /// it is deprecated when both are, as a TypeScript symbol is when each
+    /// of its declarations is, and has the features of either.
+    pub(crate) fn merge(&mut self, later: &Stated) {
+        self.deprecated = match (self.deprecated.take(), &later.deprecated) {
+            (Some(note), Some(other)) => Some(note.or_else(|| other.clone())),
+            _ => None,
+        };
+        for f in &later.features {
+            self.feature(f);
+        }
+    }
+
+    /// `doc`, stating this in place of what it states.
+    pub(crate) fn onto(&self, doc: &Option<String>) -> Option<String> {
+        let (text, _) = Stated::split(doc.as_deref());
+        let mut lines: Vec<String> = text.into_iter().collect();
+        match &self.deprecated {
+            Some(Some(note)) => lines.push(format!("{DEPRECATED_TAG} {note}")),
+            Some(None) => lines.push(DEPRECATED_TAG.to_string()),
+            None => {}
+        }
+        lines.extend(self.features.iter().map(|f| format!("{FEATURE_TAG} {f}")));
+        (!lines.is_empty()).then(|| lines.join("\n"))
+    }
+}
+
+/// The doc of a declaration merged with a later block of it, whose doc is
+/// `later`: its own, stating what the two state together.
+pub(crate) fn merge_stated(doc: &mut Option<String>, later: &Option<String>) {
+    let mut stated = Stated::of(doc);
+    let other = Stated::of(later);
+    if stated != other {
+        stated.merge(&other);
+        *doc = stated.onto(doc);
+    }
+}
+
 /// Structured JSDoc data extracted alongside the rendered doc comment.
 ///
 /// Currently carries `@throws` types for callable members; `for_span` keeps
@@ -142,21 +244,53 @@ impl<'a> DocComments<'a> {
     /// Each `@tw-rejects` tag a JSDoc comment has, attached or not, by
     /// its span. The tag is gone, and its line with it.
     pub fn removed_tags(&self) -> Vec<Span> {
-        let mut tags = Vec::new();
-        for comment in self.comments.iter().filter(|c| c.is_jsdoc()) {
-            let content = comment.content_span();
-            let mut at = content.start;
-            let raw = &self.source[content.start as usize..content.end as usize];
-            for line in raw.split_inclusive('\n') {
-                let text = clean_line(line);
-                if is_removed_tag(text) {
-                    let start = at + (text.as_ptr() as usize - line.as_ptr() as usize) as u32;
-                    tags.push(Span::new(start, start + REMOVED_TAG.len() as u32));
-                }
-                at += line.len() as u32;
+        self.lines()
+            .filter(|(_, text)| is_removed_tag(text))
+            .map(|(at, _)| Span::new(at, at + REMOVED_TAG.len() as u32))
+            .collect()
+    }
+
+    /// Each `@tw-feature` tag that isn't one name alone, by the span of
+    /// what isn't read, with what to say of it: the tag that names no
+    /// feature, and what follows the name of one that does.
+    pub fn unread_features(&self) -> Vec<(Span, String)> {
+        let mut unread = Vec::new();
+        for (at, text) in self.lines() {
+            let Some(rest) = tag_rest(text, FEATURE_TAG) else {
+                continue;
+            };
+            let Some(name) = rest.split_whitespace().next() else {
+                let message = format!("`{FEATURE_TAG}` names no feature, so it states none");
+                unread.push((Span::new(at, at + FEATURE_TAG.len() as u32), message));
+                continue;
+            };
+            let after = rest.trim_start()[name.len()..].trim();
+            if !after.is_empty() {
+                let start = at + (after.as_ptr() as usize - text.as_ptr() as usize) as u32;
+                let message = format!(
+                    "`{FEATURE_TAG}` names one feature, `{name}`: `{after}` isn't read, \
+                     and another feature takes a tag of its own"
+                );
+                unread.push((Span::new(start, start + after.len() as u32), message));
             }
         }
-        tags
+        unread
+    }
+
+    /// Each line of a JSDoc comment, attached or not, without its leading
+    /// `*`, at its offset in the source.
+    fn lines(&self) -> impl Iterator<Item = (u32, &'a str)> + '_ {
+        let source = self.source;
+        let comments = self.comments.iter().filter(|c| c.is_jsdoc());
+        comments.flat_map(move |comment| {
+            let content = comment.content_span();
+            let raw = &source[content.start as usize..content.end as usize];
+            raw.split_inclusive('\n').map(move |line| {
+                let text = clean_line(line);
+                let at = content.start + (text.as_ptr() as usize - raw.as_ptr() as usize) as u32;
+                (at, text)
+            })
+        })
     }
 }
 
@@ -278,6 +412,25 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             }
         } else if is_removed_tag(line) {
             // Warned of by `DocComments::removed_tags`.
+        } else if let Some(rest) = tag_rest(line, DEPRECATED_TAG) {
+            // Its note runs to the next tag or the paragraph's end, and is
+            // kept as one line: see [`Stated`].
+            let mut note = vec![DEPRECATED_TAG, rest.trim()];
+            while lines
+                .get(i + 1)
+                .is_some_and(|l| !l.is_empty() && !l.starts_with('@'))
+            {
+                i += 1;
+                note.push(lines[i].trim());
+            }
+            note.retain(|part| !part.is_empty());
+            description.push(note.join(" "));
+        } else if let Some(rest) = tag_rest(line, FEATURE_TAG) {
+            // The name is the tag's first word: `unread_features` warns
+            // of the rest, and of a tag with none.
+            if let Some(name) = rest.split_whitespace().next() {
+                description.push(format!("{FEATURE_TAG} {name}"));
+            }
         } else if line == "@example" {
             // Collect all lines until the next tag or end
             let mut code_lines = Vec::new();
@@ -839,6 +992,151 @@ mod tests {
         let (doc, info) = parse("\n * @throws {A} @tw-abi u16\n ");
         assert_eq!(info.abi_type, None);
         assert_eq!(doc, "## Errors\n\n* `A` — @tw-abi u16");
+    }
+
+    fn stated(raw: &str) -> (Option<String>, Stated) {
+        Stated::split(Some(&clean_jsdoc(raw)))
+    }
+
+    fn deprecated(note: Option<&str>) -> Option<Option<String>> {
+        Some(note.map(str::to_string))
+    }
+
+    #[test]
+    fn deprecated_is_stated_with_its_note_and_leaves_the_doc() {
+        let (doc, s) = stated("\n * Reads it.\n * @deprecated\n ");
+        assert_eq!(doc.as_deref(), Some("Reads it."));
+        assert_eq!(s.deprecated, deprecated(None));
+
+        let (doc, s) = stated(" @deprecated Use `read` instead. ");
+        assert_eq!(doc, None);
+        assert_eq!(s.deprecated, deprecated(Some("Use `read` instead.")));
+
+        // A note runs to the end of its paragraph, or to the next tag.
+        let raw = "
+            * Reads it.
+            * @deprecated Use `read`
+            *   instead.
+            *
+            * [MDN Reference](https://example.com)
+            * @param key - the key
+            ";
+        let (doc, s) = stated(raw);
+        assert_eq!(s.deprecated, deprecated(Some("Use `read` instead.")));
+        assert_eq!(
+            doc.as_deref(),
+            Some("Reads it.\n\n[MDN Reference](https://example.com)\n\n* `key` - the key")
+        );
+        let (doc, s) = stated("\n * @deprecated\n * Gone in 2.\n * @returns nothing\n ");
+        assert_eq!(s.deprecated, deprecated(Some("Gone in 2.")));
+        assert_eq!(doc.as_deref(), Some("Returns: nothing"));
+
+        // A tag between two paragraphs leaves one break.
+        let (doc, s) = stated("\n * One.\n *\n * @deprecated\n *\n * Two.\n ");
+        assert_eq!(s.deprecated, deprecated(None));
+        assert_eq!(doc.as_deref(), Some("One.\n\nTwo."));
+
+        // The first of two is the one, and a longer tag is another.
+        let (_, s) = stated("\n * @deprecated first\n * @deprecated second\n ");
+        assert_eq!(s.deprecated, deprecated(Some("first")));
+        let (doc, s) = stated(" @deprecatedSince 2 ");
+        assert_eq!(doc.as_deref(), Some("@deprecatedSince 2"));
+        assert_eq!(s, Stated::default());
+        // Within a line it is prose, as every tag is.
+        let (doc, s) = stated(" Old. @deprecated ");
+        assert_eq!(doc.as_deref(), Some("Old. @deprecated"));
+        assert_eq!(s, Stated::default());
+        // An inline tag is as written, in the note as in the doc.
+        let raw = "\n * See {@link Other}.\n * @deprecated Use {@link Other | the other} or {@linkcode Third}.\n ";
+        let (doc, s) = stated(raw);
+        assert_eq!(doc.as_deref(), Some("See {@link Other}."));
+        let note = "Use {@link Other | the other} or {@linkcode Third}.";
+        assert_eq!(s.deprecated, deprecated(Some(note)));
+    }
+
+    #[test]
+    fn each_feature_is_stated_once_by_its_first_word() {
+        let raw = "
+            * A queue.
+            * @tw-feature queues
+            * @tw-feature retries Redelivery of a message.
+            * @tw-feature queues
+            * @tw-feature
+            * @tw-abi u16
+            ";
+        let (doc, s) = stated(raw);
+        assert_eq!(doc.as_deref(), Some("A queue."));
+        assert_eq!(s.features, ["queues", "retries"]);
+        assert_eq!(s.deprecated, None);
+
+        let (doc, s) = stated(" @tw-featured d1 ");
+        assert_eq!(doc.as_deref(), Some("@tw-featured d1"));
+        assert!(s.is_empty());
+    }
+
+    #[test]
+    fn a_feature_tag_that_is_not_one_name_is_found_by_what_is_not_read() {
+        let source = "/**
+ * A queue.
+ * @tw-feature queues
+ * @tw-feature retries dead-letter
+ * @tw-feature
+ */
+declare class Queue {}
+/** @tw-feature r2 The object store. */ interface R2 {}
+/** A `@tw-feature a b` in prose is prose. @tw-featured c d */
+declare function f(/** @tw-feature */ a: string): void;
+";
+        let allocator = oxc_allocator::Allocator::default();
+        let parsed =
+            oxc_parser::Parser::new(&allocator, source, oxc_span::SourceType::d_ts()).parse();
+        let docs = DocComments::new(&parsed.program.comments, source);
+        let unread: Vec<(&str, String)> = docs
+            .unread_features()
+            .into_iter()
+            .map(|(span, message)| (&source[span.start as usize..span.end as usize], message))
+            .collect();
+        let rest = |name: &str, rest: &str| {
+            format!(
+                "`@tw-feature` names one feature, `{name}`: `{rest}` isn't read, \
+                 and another feature takes a tag of its own"
+            )
+        };
+        let none = "`@tw-feature` names no feature, so it states none".to_string();
+        assert_eq!(
+            unread,
+            [
+                ("dead-letter", rest("retries", "dead-letter")),
+                ("@tw-feature", none.clone()),
+                ("The object store.", rest("r2", "The object store.")),
+                ("@tw-feature", none),
+            ]
+        );
+    }
+
+    #[test]
+    fn merged_blocks_are_deprecated_together_and_have_the_features_of_each() {
+        let of = |raw: &str| Stated::of(&Some(clean_jsdoc(raw)));
+        let mut both = of("\n * @deprecated\n * @tw-feature a\n * @tw-feature b\n ");
+        both.merge(&of(
+            "\n * @deprecated later\n * @tw-feature c\n * @tw-feature a\n ",
+        ));
+        assert_eq!(both.deprecated, deprecated(Some("later")));
+        assert_eq!(both.features, ["a", "b", "c"]);
+
+        let mut one = of(" @deprecated ");
+        one.merge(&Stated::default());
+        assert!(one.is_empty());
+
+        let mut doc = Some("Text.\n@deprecated\n@tw-feature a".to_string());
+        merge_stated(&mut doc, &Some("Other.\n@tw-feature b".to_string()));
+        assert_eq!(doc.as_deref(), Some("Text.\n@tw-feature a\n@tw-feature b"));
+        assert_eq!(Stated::default().onto(&doc).as_deref(), Some("Text."));
+        assert_eq!(
+            Stated::of(&doc).onto(&None).as_deref(),
+            Some("@tw-feature a\n@tw-feature b")
+        );
+        assert_eq!(Stated::default().onto(&None), None);
     }
 
     #[test]

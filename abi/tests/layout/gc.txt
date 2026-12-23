@@ -26,6 +26,12 @@ import tw:js/global Listed#get:role(): (externref) -> ((ref (array (mut i16))))
 import tw:js/global Listed#get:content(): (externref) -> ((ref (array (mut (ref null (array (mut i16)))))))
   elem arr<str>: gc (ref null (array (mut i16)))
 
+## Features and deprecation
+import tw:js/global D1Database#prepare(str): (externref, (ref (array (mut i16)))) -> (externref)
+import tw:js/global D1Database#exec(str): (externref, (ref (array (mut i16)))) -> (externref)
+  enum err: slots (externref); TypeError=1[0] Error=-1[0]
+  future future<D1ExecResult>: take (externref) error (i32, externref)
+
 ## 5. Modules and import modules
 import cloudflare:workers DurableObject.new(DurableObjectState,Env): (externref, externref) -> (externref)
 import cloudflare:workers DurableObject#get:ctx(): (externref) -> (externref)

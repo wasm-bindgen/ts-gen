@@ -29,6 +29,7 @@ use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
     EnumSource, Module, ModuleContext, NamespaceDecl, TypeKind, TypeRef, VariableDecl,
 };
+use crate::parse::docs::Stated;
 use crate::parse::scope::ScopeId;
 use crate::provides::Provides;
 
@@ -636,6 +637,8 @@ struct Container {
     /// What a use declares here, emitted after the declarations: an alias,
     /// an error enum.
     synth: Vec<abi::Decl>,
+    /// What the docs of a namespace's blocks state of it.
+    stated: Option<Stated>,
 }
 
 enum Entry {
@@ -1092,14 +1095,18 @@ impl<'a> Lowerer<'a> {
             TypeKind::Namespace(ns) => {
                 let inner = place.child(&self.namespace_name(place, id, ns));
                 let fold = self.folds_into_class(place, &ns.name);
+                let stated = Stated::of(&decl.doc);
                 // Make the namespace's container now, so it keeps its place
                 // among its siblings.
-                self.container(&inner);
+                match &mut self.container(&inner).stated {
+                    Some(all) => all.merge(&stated),
+                    all => *all = Some(stated.clone()),
+                }
                 for &child in &ns.declarations {
                     let Some(names) = self.exported_as(ns, child) else {
                         continue;
                     };
-                    if fold && self.fold(child, place, &ns.name, &names) {
+                    if fold && self.fold(child, place, &ns.name, &names, &stated.features) {
                         continue;
                     }
                     if !self.in_lib(child, &inner) {
@@ -1258,8 +1265,16 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Fold a namespace member into the statics of the class it merges
-    /// with. Returns whether `id` was folded.
-    fn fold(&mut self, id: TypeId, place: &Place, class: &str, names: &[String]) -> bool {
+    /// with, where it keeps the namespace's `features`. Returns whether
+    /// `id` was folded.
+    fn fold(
+        &mut self,
+        id: TypeId,
+        place: &Place,
+        class: &str,
+        names: &[String],
+        features: &[String],
+    ) -> bool {
         let decl = self.gctx.get_type(id);
         let said = self.unlowered.len();
         let doc = names::doc(&decl.doc);
@@ -1277,6 +1292,7 @@ impl<'a> Lowerer<'a> {
             .into_iter()
             .map(|mut o| {
                 o.member.is_static = true;
+                o.member.meta.attrs.feature = features.to_vec();
                 o
             })
             .collect::<Vec<_>>();
@@ -1479,8 +1495,16 @@ impl<'a> Lowerer<'a> {
                 (!es.is_empty()).then_some(es)
             });
             type_only(&mut inner, exports.as_deref().unwrap_or_default());
+            let blocks = self.gctx.scopes.module_docs(&spec).iter().map(Stated::of);
+            let stated = blocks.reduce(|mut all, later| {
+                all.merge(&later);
+                all
+            });
             items.push(abi::Decl::Module(abi::Module {
-                meta: abi::Meta::default(),
+                meta: abi::Meta {
+                    doc: stated.unwrap_or_default().onto(&None),
+                    ..Default::default()
+                },
                 spec,
                 items: inner,
                 exports,
@@ -1598,6 +1622,7 @@ impl<'a> Lowerer<'a> {
         for warning in indistinct_reads(&ir, &self.opts.with, true, &HashMap::new()) {
             self.warn(warning);
         }
+        walk::metas(&mut ir.items, &mut state);
         Lowered {
             ir,
             diagnostics: self.diagnostics,
@@ -1613,6 +1638,7 @@ impl<'a> Lowerer<'a> {
             entries,
             mut namespaces,
             synth,
+            stated: _,
         } = c;
         for entry in entries {
             match entry {
@@ -1650,16 +1676,20 @@ impl<'a> Lowerer<'a> {
                     out.push(d);
                 }
                 Entry::Namespace(name) => {
-                    let Some(child) = namespaces.shift_remove(&name) else {
+                    let Some(mut child) = namespaces.shift_remove(&name) else {
                         continue;
                     };
+                    let stated = child.stated.take().unwrap_or_default();
                     let mut items = Vec::new();
                     let inner = place.child(&name);
                     self.assemble(child, &inner, &mut items);
                     if !items.is_empty() {
                         let ir = names::escape_type(&name);
                         let js = self.namespaces.get(&inner).unwrap_or(&name);
-                        let mut meta = abi::Meta::default();
+                        let mut meta = abi::Meta {
+                            doc: stated.onto(&None),
+                            ..Default::default()
+                        };
                         meta.attrs.js.extend(names::rename(&ir, js));
                         out.push(abi::Decl::Namespace(abi::Namespace {
                             meta,
@@ -1785,6 +1815,25 @@ impl<'a> Lowerer<'a> {
                 Some(names::escape_type(name.unwrap_or(&n.name)))
             }
             _ => None,
+        }
+    }
+}
+
+/// What `meta`'s doc states ([`Stated`]) as its attributes, out of the
+/// doc. An arm has no feature of its own (IR.md §4).
+fn state(meta: &mut abi::Meta, arm: bool) {
+    let (doc, stated) = Stated::split(meta.doc.as_deref());
+    if stated.is_empty() {
+        return;
+    }
+    meta.doc = doc;
+    let attrs = &mut meta.attrs;
+    if attrs.deprecated.is_none() {
+        attrs.deprecated = stated.deprecated.map(|note| abi::Deprecated { note });
+    }
+    for f in stated.features {
+        if !arm && !attrs.feature.contains(&f) {
+            attrs.feature.push(f);
         }
     }
 }

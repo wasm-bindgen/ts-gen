@@ -69,6 +69,12 @@
 //! `(ptr, len)` into the linear memory, and `gc` or `host` the `vec`
 //! carrier's `T[]` where there's no memory (§11).
 //!
+//! A declaration, a member and an enum's arm carry what they state of no
+//! ABI beside their `"doc"`, each only where it is stated: `"features"`,
+//! the names of its own `@feature`s (those of what encloses it are the
+//! enclosing declaration's), and `"deprecated"`, with its `"note"` or
+//! `null`.
+//!
 //! A host class reference and an enum's layout say which IR declares what
 //! their `"path"` names, under `"lib"`: a lib by its name, and the IR
 //! itself as `null`. An IR and a lib can each declare a type at one path
@@ -258,6 +264,23 @@ impl Obj {
         Json::Obj(self.0)
     }
 
+    /// What a declaration, a member or an arm states of itself, and of no
+    /// ABI: its doc, and where it has them its features and deprecation.
+    fn meta(self, m: &Meta) -> Obj {
+        let features = match m.attrs.feature.is_empty() {
+            true => Json::Null,
+            false => Json::Arr(m.attrs.feature.iter().map(Json::str).collect()),
+        };
+        let deprecated = m.attrs.deprecated.as_ref().map_or(Json::Null, |d| {
+            Json::obj()
+                .set("note", Json::opt_str(d.note.clone()))
+                .done()
+        });
+        self.set("doc", Json::opt_str(m.doc.clone()))
+            .some("features", features)
+            .some("deprecated", deprecated)
+    }
+
     /// `k` only when `v` isn't `null`.
     fn some(self, k: &str, v: Json) -> Obj {
         match v {
@@ -423,10 +446,6 @@ fn given(
     }
 }
 
-fn doc(m: &Meta) -> Json {
-    Json::opt_str(m.doc.clone())
-}
-
 /// The lowered form of `ir` under `profile`.
 pub fn lower(ir: &Ir, profile: &Profile) -> Json {
     lower_with(ir, &[], profile)
@@ -543,7 +562,7 @@ fn walk_decls<'a>(
                         .set("module", Json::opt_str(cx.module))
                         .set("name", Json::str(&n.name))
                         .set("export", Json::Bool(exported || n.export))
-                        .set("doc", doc(&n.meta))
+                        .meta(&n.meta)
                         .done(),
                 );
                 let mut inner = cx.clone();
@@ -585,7 +604,7 @@ fn walk_decls<'a>(
                         .set("kind", Json::str("module"))
                         .set("spec", Json::str(&m.spec))
                         .set("exports", exports)
-                        .set("doc", doc(&m.meta))
+                        .meta(&m.meta)
                         .done(),
                 );
                 let inner = Context {
@@ -620,7 +639,7 @@ fn walk_decls<'a>(
                             .set("name", Json::str(&a.name))
                             .set("param", Json::str(&a.param))
                             .set("rows", Json::Arr(rows))
-                            .set("doc", doc(&a.meta))
+                            .meta(&a.meta)
                             .done()
                     })
                     .collect();
@@ -646,7 +665,7 @@ fn walk_decls<'a>(
                         .set("tparams", Json::Arr(tparams))
                         .set("assoc", Json::Arr(assoc))
                         .set("extends", extends)
-                        .set("doc", doc(&c.meta))
+                        .meta(&c.meta)
                         .some("box", box_)
                         .some("unbox", unbox)
                         .done(),
@@ -687,7 +706,7 @@ fn walk_decls<'a>(
                         Json::obj()
                             .set("name", Json::str(&a.name))
                             .set("alias", Json::opt_str(alias))
-                            .set("doc", doc(&a.meta))
+                            .meta(&a.meta)
                             .done()
                     })
                     .collect();
@@ -699,7 +718,7 @@ fn walk_decls<'a>(
                         .set("name", Json::str(&e.name))
                         .set("extends", Json::Arr(extends))
                         .set("arms", Json::Arr(arms))
-                        .set("doc", doc(&e.meta))
+                        .meta(&e.meta)
                         .set(layout.0, layout.1)
                         .some("boxed", boxed)
                         .some("box", box_)
@@ -738,7 +757,7 @@ fn walk_decls<'a>(
                                 false => Json::Null,
                             },
                         )
-                        .set("doc", doc(&a.meta))
+                        .meta(&a.meta)
                         .done(),
                 );
             }
@@ -852,7 +871,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
         .set("static", Json::Bool(m.is_static))
         .set("tparams", Json::Arr(tparams))
         .set("params", Json::Arr(params))
-        .set("doc", doc(&m.meta))
+        .meta(&m.meta)
         .set(sig.0, sig.1)
         .set("construct", construct);
     // The member's approximations, such as a box `T?!` under

@@ -186,6 +186,10 @@ fn parse_single_file(
         gctx.diagnostics
             .warn_span(message, tag.start, tag.end, None, None);
     }
+    for (span, message) in doc_comments.unread_features() {
+        gctx.diagnostics
+            .warn_span(message, span.start, span.end, None, None);
+    }
 
     // Phase 1: Collect type names and populate file scope
     // Swap out diagnostics temporarily to avoid double-borrowing gctx.
@@ -810,14 +814,20 @@ fn resolve_imports(
 fn merge_namespaces(
     declarations: Vec<crate::ir::TypeDeclaration>,
 ) -> Vec<crate::ir::TypeDeclaration> {
-    let mut seen = std::collections::HashSet::new();
-    declarations
-        .into_iter()
-        .filter(|decl| match &decl.kind {
-            crate::ir::TypeKind::Namespace(ns) => seen.insert(ns.child_scope),
-            _ => true,
-        })
-        .collect()
+    let mut first = std::collections::HashMap::new();
+    let mut result: Vec<crate::ir::TypeDeclaration> = Vec::new();
+    for decl in declarations {
+        if let crate::ir::TypeKind::Namespace(ns) = &decl.kind {
+            if let Some(&i) = first.get(&ns.child_scope) {
+                let kept: &mut crate::ir::TypeDeclaration = &mut result[i];
+                docs::merge_stated(&mut kept.doc, &decl.doc);
+                continue;
+            }
+            first.insert(ns.child_scope, result.len());
+        }
+        result.push(decl);
+    }
+    result
 }
 
 /// The scope a declaration is bound in (see `GlobalContext::binding_scope`).
@@ -940,8 +950,12 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
         class.members = members;
         let target = gctx.get_type_mut(class_id);
         target.kind = TypeKind::Class(class);
-        if target.doc.is_none() {
-            target.doc = decl.doc.clone();
+        if class_id != var {
+            // The instance's doc, or else the var's, stating what the two
+            // declarations of the class do.
+            let (text, mut stated) = docs::Stated::split(target.doc.as_deref());
+            stated.merge(&docs::Stated::of(&decl.doc));
+            target.doc = stated.onto(if text.is_some() { &text } else { &decl.doc });
         }
         consumed.insert(ctor);
     }
@@ -1345,6 +1359,7 @@ fn merge_class_pairs(
                             Declared::Later,
                         );
                     }
+                    docs::merge_stated(&mut result[existing_idx].doc, &decl.doc);
                     continue;
                 }
 
@@ -1367,10 +1382,12 @@ fn merge_class_pairs(
                             new_class.body_scope = iface.body_scope;
                         }
                     }
+                    let mut stated = docs::Stated::of(&result[iface_idx].doc);
+                    stated.merge(&docs::Stated::of(&decl.doc));
                     result[iface_idx] = TypeDeclaration {
                         kind: TypeKind::Class(new_class),
                         module_context: decl.module_context.clone(),
-                        doc: decl.doc.clone(),
+                        doc: stated.onto(&decl.doc),
                         scope_id: decl.scope_id,
                     };
                     class_map.insert(key.clone(), iface_idx);
@@ -1406,6 +1423,7 @@ fn merge_class_pairs(
                             class.body_scope = iface_decl.body_scope;
                         }
                     }
+                    docs::merge_stated(&mut result[class_idx].doc, &decl.doc);
                     continue;
                 }
 
@@ -1433,6 +1451,7 @@ fn merge_class_pairs(
                             }
                         }
                     }
+                    docs::merge_stated(&mut result[existing_idx].doc, &decl.doc);
                     continue;
                 }
 

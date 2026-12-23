@@ -44,8 +44,18 @@ fun q(s: String) = if (s in kotlinKeywords) "`$s`" else s
 
 fun upperFirst(s: String) = s.replaceFirstChar(Char::uppercase)
 
-/** A Kotlin string literal: escapes `"`, `\` and `$`. */
-fun lit(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\$", "\\\$") + "\""
+/** A Kotlin string literal: escapes `"`, `\`, `$` and the control characters, a line break among them. */
+fun lit(s: String) = s.asIterable().joinToString("", "\"", "\"") { c ->
+    when (c) {
+        '\\' -> "\\\\"
+        '"' -> "\\\""
+        '$' -> "\\\$"
+        '\n' -> "\\n"
+        '\r' -> "\\r"
+        '\t' -> "\\t"
+        else -> if (c < ' ') "\\u" + c.code.toString(16).padStart(4, '0') else c.toString()
+    }
+}
 
 fun kdoc(indent: String, doc: String?): String {
     val lines = doc?.lines() ?: return ""

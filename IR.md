@@ -54,6 +54,8 @@ ABI. `@js` never changes an import name or a wire type. Semantic attributes
 (`@fallback`, `@once`) stay, because they change bridge ABI behaviour.
 Generators may read `@js` as facts about JS (Kotlin properties, Rust
 nullable carriers), but they never need it to produce a correct call.
+`@feature` and `@deprecated` ([§4](#features-and-deprecation)) state
+neither ABI: a binding with them and one without make the same calls.
 
 The bridge ABI is meant to stand on its own: a host without JS could
 implement the same imports.
@@ -129,7 +131,9 @@ copies the string into the language's carrier.
   list:
   * `@js(...)` (see [§7](#7-overloads-and-the-js-call-dsl));
   * `@fallback` ([§8](#8-enums));
-  * `@once` ([§14](#14-handles)).
+  * `@once` ([§14](#14-handles));
+  * `@feature("...")` and `@deprecated`
+    ([§4](#features-and-deprecation)).
 
 ## 3. Types
 
@@ -659,6 +663,54 @@ The producer writes a kind in no interface's test. It writes one on the
 arm of an enum, where the arm's interface is told by it from a later
 arm's ([§8](#8-enums)): what a property holds tells two types apart in
 the union that reads them both, and says nothing of either alone.
+
+### Features and deprecation
+
+Two facts of a declaration that no generator can derive are stated on
+it, on any declaration or member:
+
+```ts
+@feature("d1")
+class D1Database {
+  prepare(query: str): D1PreparedStatement;
+  @deprecated("Use `prepare` and `run` instead.")
+  exec(query: str): future<D1ExecResult>;
+}
+
+interface Env {}                 // no feature: part of every binding
+```
+
+* **`@feature("name")`** names a group of API the declaration is part
+  of, which a binding can be built without: a set of bindings too large
+  to compile whole is compiled as the features its user asks for.
+  * A feature on a declaration covers everything in it: a class's
+    members, a namespace's or a `module` block's declarations. One
+    inside it adds to it, so `exec` under `@feature("exec")` above is
+    part of `d1` and of `exec`, and is there when both are.
+  * Several names are one list, as several `@js(...)` are:
+    `@feature("a", "b")` is `@feature("a") @feature("b")`. A name is
+    any string but the empty one, stated once on a declaration. What
+    names a language takes for a feature is its generator's to say.
+  * A declaration with no feature, in nothing that has one, is part of
+    every binding.
+  * The IR relates no two features, and doesn't require a declaration
+    to have the features of what it names: a parent, an alias's target,
+    a parameter's type. A generator that leaves a feature out leaves
+    out what can't be stated without it, and says how
+    (CONVENTIONS.md, "Features").
+  * It goes on a declaration or a member: an enum's arm and an
+    associated type are there with their enum and their class.
+* **`@deprecated`**, or `@deprecated("note")`, says the declaration is
+  one to stop using, with what to use instead. It goes on a declaration,
+  a member or an enum's arm, once, and on one overload alone where the
+  others aren't deprecated. A note is not empty. It covers nothing but
+  what it is on: a deprecated class's members aren't deprecated, though
+  a use of one names the class.
+
+Neither changes a key, an import or a layout, and a generator may
+ignore both. A feature of a lib IR's declaration is the lib's: the
+bindings of an IR `with` it name the lib's own, which are built as
+their crate, package or module is.
 
 ## 5. Modules and import modules
 
@@ -4247,6 +4299,8 @@ Arm indices for `FetchError`: `TypeError = 1`, `Aborted = 2`, `Error = -1`.
 file        = "ir" "1" ";" ("lib" ident ";")? ("with" ident ";")* item*
 item        = doc* attr* decl
 attr        = "@js" "(" jsentry ("," jsentry)* ","? ")" | "@fallback" | "@once"
+            | "@feature" "(" string ("," string)* ","? ")"
+            | "@deprecated" ("(" string ")")?
 decl        = namespace | class | interface | enum | alias | module | member
 alias       = "type" name tparams? "=" type ";"
 namespace   = "export"? "namespace" name "{" item* "}"

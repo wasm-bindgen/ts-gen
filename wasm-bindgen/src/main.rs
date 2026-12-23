@@ -138,6 +138,21 @@ struct Cli {
     /// generic imports instead of erasing their type parameters to JsValue.
     #[arg(long = "experimental-generic-mono")]
     experimental_generic_mono: bool,
+
+    /// Gate each item on the cargo features its declarations state with
+    /// `@feature`, and write the `[features]` table of them to FILE.
+    ///
+    /// An item is under `#[cfg(feature = "...")]` for its own features
+    /// and for those of every item it names, so the output compiles
+    /// under any set of them. The table is the `[features]` section of
+    /// the crate's `Cargo.toml`: every feature by name, each enabling the
+    /// features of the types its own extend. The gates are written
+    /// against it, so a crate states it as it is written.
+    ///
+    /// Without this flag a feature gates nothing: a crate that declares
+    /// no features of its own compiles every binding.
+    #[arg(long = "cargo-features", value_name = "FILE")]
+    cargo_features: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -171,6 +186,7 @@ fn main() -> Result<()> {
         .fallible(cli.fallible)
         .promise_returns(cli.promise_returns.into())
         .experimental_generic_mono(cli.experimental_generic_mono)
+        .features(cli.cargo_features.is_some())
         .roots(roots.collect());
     if let Some(path) = &cli.error_type {
         options = options.error_type(path);
@@ -178,7 +194,7 @@ fn main() -> Result<()> {
     if let Some(name) = &cli.error_enum {
         options = options.error_enum(name);
     }
-    let (rust_source, diagnostics) = ts_gen_wasm_bindgen::generate_from_ir(
+    let made = ts_gen_wasm_bindgen::generate(
         ir,
         cli.lib_name.as_deref(),
         |externals| {
@@ -191,14 +207,23 @@ fn main() -> Result<()> {
         },
         &options,
     )?;
-    diagnostics.emit();
-    if let Some(parent) = cli.output.parent().filter(|p| !p.as_os_str().is_empty()) {
-        std::fs::create_dir_all(parent)
-            .with_context(|| format!("Failed to create directory: {}", parent.display()))?;
+    made.diagnostics.emit();
+    let written = [
+        (Some(&cli.output), Some(&made.rust)),
+        (cli.cargo_features.as_ref(), made.features.as_ref()),
+    ];
+    for (path, text) in written {
+        let (Some(path), Some(text)) = (path, text) else {
+            continue;
+        };
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent)
+                .with_context(|| format!("Failed to create directory: {}", parent.display()))?;
+        }
+        std::fs::write(path, text)
+            .with_context(|| format!("Failed to write {}", path.display()))?;
+        eprintln!("[ts-gen] Wrote {}", path.display());
     }
-    std::fs::write(&cli.output, &rust_source)
-        .with_context(|| format!("Failed to write {}", cli.output.display()))?;
-    eprintln!("[ts-gen] Wrote {}", cli.output.display());
     eprintln!("[ts-gen] Done");
     Ok(())
 }

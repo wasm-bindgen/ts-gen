@@ -16,6 +16,22 @@ test = false
 name = "integration"
 path = "tests/main.rs"
 
+# The features `tests/fixtures/features.tw` gates its bindings on, as
+# `tests/snapshots/features/default.toml` has them: `just test-features`
+# holds the two to each other.
+[features]
+batch = []
+cache = []
+d1 = []
+flush = []
+kv = []
+queues = []
+r2 = ["streams"]
+retries = []
+sized = []
+streams = []
+tail = []
+
 [build-dependencies]
 ts-gen-abi = { path = "../abi", version = "0.1.0" }
 ts-gen-wasm-bindgen = { workspace = true }

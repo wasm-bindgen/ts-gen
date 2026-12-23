@@ -36,6 +36,8 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Type parameters](#type-parameters)
 * [`@throws` JSDoc](#throws-jsdoc)
 * [`@tw-abi` JSDoc](#tw-abi-jsdoc)
+* [Deprecation](#deprecation)
+* [Features](#features)
 * [`--annotate` side files](#--annotate-side-files)
 * [`--attr` annotations](#--attr-annotations)
 * [Module declarations and namespaces](#module-declarations-and-namespaces)
@@ -2126,10 +2128,197 @@ layered on — and a tag reads as what it is, an ABI refinement,
 while a `u16` alias in `.d.ts` suggests a TS-level distinction that
 does not exist.
 
+## Deprecation
+
+A JSDoc `@deprecated` tag is `@deprecated` in the IR
+([IR.md §4](IR.md#features-and-deprecation)), with the tag's text as its
+note:
+
+```ts
+/**
+ * A connection to a socket.
+ * @deprecated Use `Channel` instead.
+ */
+declare class Socket {
+  /** @deprecated */
+  close(): void;
+  /**
+   * Sends text.
+   * @deprecated Send bytes: text is encoded
+   *   as UTF-8 either way.
+   */
+  send(data: string): void;
+  send(data: Uint8Array): void;
+  /** @deprecated It is negotiated. */
+  protocol: string;
+}
+declare enum ReadyState { Open = 1, /** @deprecated */ Closing = 2 }
+declare function connect(url: string): Socket;
+```
+
+```
+/// A connection to a socket.
+@deprecated("Use `Channel` instead.")
+class Socket {
+  @deprecated
+  close() throws;
+  /// Sends text.
+  @deprecated("Send bytes: text is encoded as UTF-8 either way.")
+  send(data: str) throws;
+  send(data: Uint8Array) throws;
+  @deprecated("It is negotiated.")
+  get protocol(): str;
+  @deprecated("It is negotiated.")
+  set protocol(value: str);
+}
+enum ReadyState: i32 {
+  Open = 1;
+  @deprecated Closing = 2;
+}
+connect(url: str): Socket throws;
+```
+
+* **Where.** On what the tag is written on, and nothing else: a class,
+  an interface, an enum, a namespace, a `declare module` block, a type
+  alias, a function or a variable; a method, a constructor, a static or
+  a property; an enum member, which is its arm. A deprecated class's
+  members aren't deprecated, nor is a function that names it or a class
+  that extends it.
+* **A property**'s tag is on its getter and on its setter, and a
+  writable variable's likewise. An accessor's (`get x()`) is its own,
+  and a `set x(v)` with no doc states what its getter does: `/**
+  @deprecated */ get x()` beside a bare `set x(v)` deprecates both. A
+  setter with a doc of its own, tagged or not, states that doc's alone.
+* **An overload** is a member of its own, so the tag on one signature
+  deprecates that one alone, in each of the members its optional
+  parameters expand it to.
+* **The note** is the tag's text, up to the next tag or the end of its
+  paragraph, its lines joined by a space. A tag with no text has no
+  note. Only the first `@deprecated` of a doc is read: a later one is
+  dropped with its text, and adds nothing to the note. An inline tag in
+  the text (`{@link Channel}`, `{@link Channel | the channel}`,
+  `{@linkcode Channel}`) stays as written, as it does in a doc.
+* **The doc** loses the tag and its note, and is otherwise as it was. A
+  tag starts a line, as every JSDoc tag does: `@deprecated` within one
+  is prose.
+* **A declaration of several blocks** is deprecated when each of its
+  blocks is, as a TypeScript symbol is when every declaration of it is,
+  with the first note there is: the blocks of an interface, a namespace,
+  an enum or a module, a class and the interface merged with it, and an
+  interface and the `var` that constructs it. A class and the namespace
+  of its name are two declarations in the IR, each deprecated by its own
+  blocks, and a namespace [merged into its
+  class](#a-namespace-merged-with-a-declaration) deprecates none of the
+  statics it leaves there.
+* **An evaluated type** (`Pick<T, K>`, `Partial<T>`) has each property
+  with the tag of the one it reads.
+* **No place.** A parameter, a type parameter and an index signature
+  have no doc the producer reads, so a tag on one is left out, as it is
+  with a declaration the IR leaves out: an index signature's `@js(index)`
+  members are never deprecated. Nor is the doc of an inline object
+  type's member read, tag and text, but in the three positions that
+  [name the type for its declaration](#anonymous-interface-synthesis):
+  `/** @deprecated */ a` is deprecated in `m(o: { a: string })` of a
+  class or an interface, in a method's `{ a: string }` return and in
+  `type T = { a: string }`, and not in a function's parameter or return,
+  a property's or a variable's type, or an array's element. A
+  [side file](#--annotate-side-files) states no deprecation.
+
+## Features
+
+A feature is a group of API a binding can be built without,
+`@feature("name")` in the IR
+([IR.md §4](IR.md#features-and-deprecation)). The producer infers none,
+from a module's name or a name's prefix: a declaration has the features
+its `@tw-feature <name>` tags state, in the input, in a
+[side file](#--annotate-side-files) or as
+[`--attr Name=feature(name)`](#--attr-annotations).
+
+```ts
+/** @tw-feature r2 */
+interface R2Object { key: string; }
+
+/**
+ * A queued message.
+ * @tw-feature queues
+ */
+declare class Message {
+  body(): R2Object;
+  /** @tw-feature retries */
+  retry(delay: number): void;
+}
+
+/** @tw-feature d1 */
+declare namespace D1 {
+  interface Db { run(sql: string): void; }
+  function open(): Db;
+}
+interface Env { message: Message; }
+```
+
+```
+@feature("r2")
+interface R2Object {
+  @js(object = { key = key })
+  new(key: str);
+  get key(): str;
+  set key(value: str);
+}
+/// A queued message.
+@feature("queues")
+class Message {
+  body(): R2Object throws;
+  @feature("retries")
+  retry(delay: f64) throws;
+}
+@feature("d1")
+namespace D1 {
+  interface Db {
+    run(sql: str) throws;
+  }
+  open(): Db throws;
+}
+interface Env {
+  @js(object = { message = message })
+  new(message: Message);
+  get message(): Message;
+  set message(value: Message);
+}
+```
+
+* **The tag** names one feature, its first word, and is repeated for
+  several. It starts a line and leaves the doc, as `@tw-abi` does. A
+  name stated twice is stated once. What follows the name isn't read,
+  and a tag with no name states none: each is warned of where it is
+  written, in the input or a side file, so `@tw-feature kv cache` states
+  `kv` and warns of `cache`.
+* **Where.** On the declaration or member the tag is written on, as
+  [`@deprecated`](#deprecation) is: a property's on its getter and its
+  setter, one overload's on that overload. The tag of a namespace or a
+  `declare module` block is on that declaration alone, which covers what
+  it declares.
+* **Nothing follows a name.** `Message.body` above names a type of
+  `r2` and `Env` one of `queues`, and neither has a feature for it; nor
+  has a class for its parent's, an alias for its target's, or the enum
+  the IR declares for a union of featured types. A generator says what
+  it leaves out with a feature (CONVENTIONS.md, "Features").
+* **A declaration of several blocks** has the features of each, in
+  source order and each once: `/** @tw-feature kv */ interface N {}`
+  with `/** @tw-feature cache */ interface N {}` is `@feature("kv",
+  "cache") interface N`. The functions and variables of a namespace
+  [merged into its class](#a-namespace-merged-with-a-declaration) keep
+  the namespace's features as that class's statics.
+* **An enum member** has no feature of its own in the IR, so a tag on
+  one is warned of and dropped: its enum has the feature. A tag on a
+  parameter, a type parameter, an index signature or a member of an
+  inline object type outside the three positions is left out, as
+  [`@deprecated`](#deprecation) is.
+
 ## `--annotate` side files
 
 Upstream declaration files (`@cloudflare/workers-types`,
-`lib.dom.d.ts`) carry no `@tw-abi`, `@throws` or `{@slice}` tags, and editing a
+`lib.dom.d.ts`) carry no `@tw-abi`, `@throws`, `{@slice}` or
+`@tw-feature` tags, and editing a
 vendored copy does not survive an upgrade. `--annotate` takes side
 `.d.ts` files that re-declare **only the members they tag**; the tags
 are applied to the input's declarations by declaration name and member
@@ -2180,17 +2369,28 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   type (`delete(key): Promise<boolean>`, `delete(keys: string[]):
   Promise<number>`), so a return `@tw-abi` applies to the overloads that
   can carry it.
+* `@tw-feature` adds its [feature](#features) to those of what the side
+  declaration or member names. On a declaration it needs no member, and
+  an `interface` names a type of any kind, so `/** @tw-feature kv */
+  interface Consistency {}` tags the enum or the alias `Consistency`. A
+  side `declare namespace D1 {}`, `declare const version: unknown;` and
+  `declare module "cloudflare:email" {}` tag the namespace, the variable
+  and the module block of that name, and a function's tag every
+  overload of it.
 * A declaration, member or parameter named in the side file that does
   not exist in the input fails the run, so a typo cannot silently miss
   a binding; so does an invalid `@tw-abi` tag, or one whose scalar the
   input's type cannot carry. Side members without tags are ignored,
   whatever their description.
-* Only classes, interfaces and functions can be annotated: a
-  `declare namespace`, `declare module`, variable, or alias that sets no
-  type-parameter default (see below) in the side file fails the run
-  rather than being skipped, as does a bare name
+* Only classes, interfaces and functions can be annotated beyond a
+  `@tw-feature` of their own: a `declare namespace` that declares
+  anything, and a namespace, variable, enum or alias with neither that
+  tag nor a type-parameter default (see below) in the side file fails
+  the run rather than being skipped, as does a bare name
   that the input declares more than once (globally and inside a
-  module), since names are matched without scope.
+  module), since names are matched without scope. What a namespace
+  declares is no match for a name: a side file annotates no class
+  inside one, and tags the namespace for a feature that covers it.
 * A side declaration's type-parameter defaults replace the input's, by
   parameter name; a default for a parameter the input lacks fails the
   run. The IR changes wherever a default is read: a class or
@@ -2239,10 +2439,19 @@ above hold: the same matching, overloads and errors.
 | `Owner.member.param=slice(view)` | `/** @param param {@slice view} */` |
 | `Owner.member=retype(ReadableStream<Uint8Array>)` | `/** @retype */` with that type |
 | `Owner.member.param=once` | — (`@once` in the IR) |
+| `Name=feature(d1)`, `Owner.member=feature(d1)` | `/** @tw-feature d1 */` on the declaration, or the member |
+| `Name=feature(d1, sql)` | `/** @tw-feature d1 */` and `/** @tw-feature sql */` |
 
 * A path is `Owner.member`, `Owner.member.param`, `function` or
   `function.param`, in JS names; `Owner.constructor` names the
-  constructor. `Owner` alone takes none of these.
+  constructor. `Owner` alone takes `feature` alone, where it is any
+  declaration's name but a module's: a class, an interface, an enum, an
+  alias, a variable or a namespace, and each of them where one name
+  declares several (a class and its namespace). No path names what a
+  namespace declares (`NS.Class`), as no side file does.
+* `feature` takes a list of names, each one word, separated by commas:
+  `Name=feature(d1, sql)` is `Name=feature(d1),Name=feature(sql)`, the
+  IR's `@feature("d1", "sql")`.
 * A name that is both an instance and a static member (an interface's
   `json()` and its `declare var`'s static `json()`) is an error, since the
   path can't say which: a side file's `static` can.
@@ -2252,8 +2461,9 @@ above hold: the same matching, overloads and errors.
 * `once` marks a callback parameter called at most once, `@once` in the
   IR ([IR.md §14](IR.md#14-handles)).
 * An unknown target, an attribute its target can't take (`readonly` on a
-  method, `slice` on a member, `throws` on a parameter), an unknown
-  attribute name or a malformed value fails the run.
+  method, `slice` on a member, `throws` or `feature` on a parameter), an
+  unknown attribute name or a malformed value (`abi(u33)`, a `feature`
+  list with an empty name, `feature(d1,)`) fails the run.
 
 ## Module declarations and namespaces
 

@@ -48,6 +48,24 @@ fn meta(out: &mut String, indent: &str, m: &Meta) {
     if m.attrs.once {
         let _ = writeln!(out, "{indent}@once");
     }
+    for attr in stated(&m.attrs) {
+        let _ = writeln!(out, "{indent}{attr}");
+    }
+}
+
+/// `@feature(...)` and `@deprecated`, which state no ABI.
+fn stated(a: &Attrs) -> Vec<String> {
+    let mut out = Vec::new();
+    if !a.feature.is_empty() {
+        let names: Vec<String> = a.feature.iter().map(|f| quote(f)).collect();
+        out.push(format!("@feature({})", names.join(", ")));
+    }
+    match &a.deprecated {
+        Some(Deprecated { note: Some(note) }) => out.push(format!("@deprecated({})", quote(note))),
+        Some(Deprecated { note: None }) => out.push("@deprecated".into()),
+        None => {}
+    }
+    out
 }
 
 fn js_attr(entries: &[JsEntry]) -> String {
@@ -216,6 +234,10 @@ fn arm(out: &mut String, indent: &str, a: &Arm) {
     }
     if a.meta.attrs.once {
         out.push_str("@once ");
+    }
+    for attr in stated(&a.meta.attrs) {
+        out.push_str(&attr);
+        out.push(' ');
     }
     // A `static` arm would read back as a static member.
     if let Some(n) = &number {

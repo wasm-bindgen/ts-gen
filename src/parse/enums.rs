@@ -14,6 +14,7 @@ use crate::ir::{
     EnumInit, EnumSource, ModuleContext, NumericEnumDecl, NumericEnumVariant, StringEnumDecl,
     StringEnumVariant, TsEnumDecl, TypeAliasDecl, TypeKind, TypeRef,
 };
+use crate::parse::docs::Stated;
 use crate::parse::scope::ScopeId;
 use crate::util::diagnostics::{DiagnosticCollector, FileId, Span};
 
@@ -300,7 +301,13 @@ pub(crate) fn evaluate_ts_enums(gctx: &mut GlobalContext, roots: &mut Vec<TypeId
                     &mut diag,
                 );
                 let decls = &groups[&key];
-                let doc = decls.iter().find_map(|&id| gctx.get_type(id).doc.clone());
+                let docs = decls.iter().map(|&id| &gctx.get_type(id).doc);
+                let text = docs.clone().find_map(|d| Stated::split(d.as_deref()).0);
+                let stated = docs.map(Stated::of).reduce(|mut all, later| {
+                    all.merge(&later);
+                    all
+                });
+                let doc = stated.unwrap_or_default().onto(&text);
                 (decls.clone(), kind, doc)
             })
             .collect()
@@ -405,13 +412,14 @@ fn finish(
         let variants = kept
             .into_iter()
             .zip(rust_names)
-            .map(|((_, value), rust_name)| {
+            .map(|((member, value), rust_name)| {
                 let EnumValue::Str(js_value) = value else {
                     unreachable!("kept by kind");
                 };
                 StringEnumVariant {
                     rust_name,
                     js_value: js_value.clone(),
+                    doc: Stated::of(member.doc).onto(&None),
                 }
             })
             .collect();

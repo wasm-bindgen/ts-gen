@@ -239,6 +239,26 @@ impl<'a> Parser<'a> {
                 }
                 "fallback" => attrs.fallback = true,
                 "once" => attrs.once = true,
+                "feature" => {
+                    self.expect("(")?;
+                    let names = self.list(")", true, |p| p.string("a feature name"))?;
+                    if names.is_empty() {
+                        return self.err_at(at, "empty `@feature()`");
+                    }
+                    attrs.feature.extend(names);
+                    self.expect(")")?;
+                }
+                "deprecated" => {
+                    if attrs.deprecated.is_some() {
+                        return self.err_at(at, "`@deprecated` is stated twice");
+                    }
+                    let mut note = None;
+                    if self.eat("(") {
+                        note = Some(self.string("a deprecation note")?);
+                        self.expect(")")?;
+                    }
+                    attrs.deprecated = Some(Deprecated { note });
+                }
                 other => return self.err_at(at, format!("unknown attribute `@{other}`")),
             }
         }

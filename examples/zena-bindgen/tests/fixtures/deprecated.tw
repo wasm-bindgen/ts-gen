@@ -1,0 +1,125 @@
+ir 1;
+
+/// A database.
+@feature("db")
+@deprecated("Use `Store`.")
+class Database {
+  @feature("open")
+  @deprecated
+  new(name: str);
+  prepare(query: str): Statement;
+  /// Runs a query.
+  @feature("exec", "sql")
+  @deprecated("Use `prepare` and `run`.")
+  exec(query: str): f64;
+  batch(queries: arr<str>): f64;
+  @feature("batch")
+  @deprecated("Pass the queries as one list.")
+  batch(first: str, second: str): f64;
+  @feature("name")
+  @deprecated("Use `label`.")
+  get name(): str;
+  @feature("name")
+  @deprecated
+  set name(value: str);
+  get label(): str;
+  @feature("label")
+  @deprecated("A label is fixed.")
+  set label(value: str);
+  get size(): f64;
+  @feature("open")
+  @deprecated("Use the constructor.")
+  static open(name: str): Database;
+}
+
+@feature("db")
+@deprecated
+interface Statement {
+  @feature("run")
+  @deprecated("Use `all`.")
+  run(): f64;
+  all(): arr<str>;
+}
+
+@feature("tools")
+@deprecated("Use the `tools` module.")
+namespace Tools {
+  @feature("format")
+  @deprecated
+  format(query: str): str;
+  check(query: str): bool;
+
+  @feature("format")
+  @deprecated("Use `Mode`.")
+  enum Style {
+    @js("upper") @deprecated Upper;
+    @js("lower") Lower;
+  }
+
+  style(): Style;
+}
+
+@feature("tools")
+@deprecated("Use `Tools`.")
+module "tools" {
+  @feature("format")
+  @deprecated("Use `Formatter`.")
+  format(query: str): str;
+
+  @feature("format")
+  @deprecated
+  class Formatter {
+    new();
+    @deprecated("Use `Tools.format`.")
+    format(query: str): str;
+  }
+
+  export { format, Formatter };
+}
+
+@feature("db")
+@deprecated("Use `f64`.")
+type RowId = f64;
+
+@feature("mode")
+@deprecated("Use `Level`.")
+enum Mode {
+  @js("read") @deprecated("Use `Write`.") Read;
+  @js("write") Write;
+}
+
+@feature("level")
+@deprecated
+enum Level: i32 {
+  @deprecated("Use `High`.") Low = 1;
+  High = 2;
+}
+
+@feature("value")
+@deprecated("Use `str`.")
+enum Value {
+  @deprecated("Use `Text`.") Number(f64);
+  Text(str);
+  @js("none") @deprecated None;
+}
+
+@feature("open")
+@deprecated("Use `new Database`.")
+open(name: str): Database;
+@feature("version")
+@deprecated
+get version(): str;
+@feature("version")
+@deprecated("The version is fixed.")
+set version(value: str);
+last(): RowId;
+mode(): Mode;
+setMode(mode: Mode);
+level(): Level;
+value(): Value;
+write(value: Value);
+@feature("flush")
+@deprecated("A write flushes.")
+write(value: Value, flush: bool);
+@deprecated("Use `write`:\n\tit takes a \"$value\" too.")
+flush();

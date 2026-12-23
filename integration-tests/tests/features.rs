@@ -1,0 +1,74 @@
+// The fixture's bindings are gated on cargo features, which
+// `just test-integration` enables: a gated binding is the binding it is
+// with no gate. `just test-features` compiles them under the others.
+#![cfg(all(target_arch = "wasm32", feature = "queues", feature = "r2"))]
+#![cfg(all(feature = "retries", feature = "batch", feature = "d1"))]
+
+use wasm_bindgen_test::*;
+
+use ts_gen_integration_tests::features::*;
+
+// The fixture has no backing module, so the globals are installed before
+// the bindings first read them.
+fn install() {
+    js_sys::eval(
+        "globalThis.Message = class Message {
+            constructor(id) { this.id = id; this.delay = 0; }
+            body() { return { key: this.id, size: 1, read: () => `read ${this.id}` }; }
+            attach(to) { globalThis.attached.push(typeof to === 'string' ? to : to.key); }
+            retry(delay) { this.delay = delay; }
+            ack(all) { globalThis.acked += all ? 2 : 1; }
+            static of(ids) { return ids.map((id) => new Message(id)); }
+        };
+        globalThis.query = (sql) => `ran ${sql}`;
+        globalThis.version = '1';
+        globalThis.attached = [];
+        globalThis.acked = 0;
+        globalThis.D1 = { open: () => ({ run(sql) { globalThis.ran = sql; } }) };",
+    )
+    .unwrap();
+}
+
+#[wasm_bindgen_test]
+fn a_member_gated_on_two_features_calls_through() {
+    install();
+    let message = Message::new("a").unwrap();
+    assert_eq!(message.id(), "a");
+    // `queues` of its class and `r2` of its result.
+    let body: R2Object = message.body();
+    assert_eq!(body.key(), "a");
+    // `r2` enables `streams`, of the interface it extends.
+    let stream: &Stream = body.as_ref();
+    assert_eq!(stream.read(), "read a");
+    // Each arm of a union is gated on what it takes.
+    message.attach(&body);
+    message.attach_with_str("b");
+    let attached = js_sys::eval("globalThis.attached.join()").unwrap();
+    assert_eq!(attached.as_string().as_deref(), Some("a,b"));
+}
+
+#[wasm_bindgen_test]
+fn a_member_gated_on_a_feature_of_its_own_calls_through() {
+    install();
+    let message = Message::new("a").unwrap();
+    message.retry(2.0);
+    assert_eq!(message.delay(), 2.0);
+    message.set_delay(3.0);
+    assert_eq!(message.delay(), 3.0);
+    message.ack();
+    message.ack_with_all(true);
+    let acked = js_sys::eval("globalThis.acked").unwrap();
+    assert_eq!(acked.as_f64(), Some(3.0));
+    let ids = ["a".to_string(), "b".to_string()];
+    assert_eq!(Message::of(&ids).len(), 2);
+}
+
+#[wasm_bindgen_test]
+fn a_gated_function_variable_and_namespace_call_through() {
+    install();
+    assert_eq!(query("x"), "ran x");
+    assert_eq!(version(), "1");
+    d1::open().run("select 1");
+    let ran = js_sys::eval("globalThis.ran").unwrap();
+    assert_eq!(ran.as_string().as_deref(), Some("select 1"));
+}

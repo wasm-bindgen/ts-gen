@@ -103,6 +103,8 @@ impl<'a> Gen<'a> {
         cfg: &TokenStream,
     ) -> Result<Vec<Binding>, Unbound> {
         let (m, name) = (v.member, v.name.as_str());
+        let features = crate::gates::feature_attr(&m.meta.attrs.feature);
+        let cfg = &quote! { #cfg #features };
         if let Some(bound) = crate::calls::form(m) {
             return bound.map(|()| Vec::new());
         }
@@ -196,7 +198,7 @@ impl<'a> Gen<'a> {
         let fails = failure.is_some();
         let error = failure.map_or_else(|| self.error_type(), |f| f.error);
         let ns = js_namespace_attr(&self.js_namespace(at));
-        let doc = doc(&m.meta.doc);
+        let doc = self.documented(&m.meta);
         let declared = crate::calls::js_name(m);
         let js = naming.js.unwrap_or(&declared);
         let sig = Signature {
@@ -711,6 +713,40 @@ fn js_entry(e: &JsEntry) -> &'static str {
         JsEntry::Getter => "getter",
         JsEntry::Setter => "setter",
     }
+}
+
+impl Gen<'_> {
+    /// The doc of `meta`, and its deprecation, as the attributes of an
+    /// item the macro passes them on to.
+    pub(crate) fn documented(&self, meta: &ts_gen_abi::ir::Meta) -> TokenStream {
+        let doc = doc(&meta.doc);
+        let deprecated = self.deprecated(meta);
+        quote! { #doc #deprecated }
+    }
+
+    /// `#[deprecated]` for a deprecated `meta`, with its note.
+    pub(crate) fn deprecated(&self, meta: &ts_gen_abi::ir::Meta) -> Option<TokenStream> {
+        let deprecated = meta.attrs.deprecated.as_ref()?;
+        self.deprecates.set(true);
+        Some(match &deprecated.note {
+            Some(note) => quote! { #[deprecated(note = #note)] },
+            None => quote! { #[deprecated] },
+        })
+    }
+}
+
+/// The deprecation of `meta` as a line of doc: what a type and a variant
+/// the macro expands say. Its expansion names them where no `allow` of
+/// the output reaches, so the attribute would warn of the bindings
+/// themselves.
+pub(crate) fn deprecated_doc(meta: &ts_gen_abi::ir::Meta) -> TokenStream {
+    let line = match meta.attrs.deprecated.as_ref().map(|d| &d.note) {
+        Some(Some(note)) => format!(" **Deprecated:** {note}"),
+        Some(None) => " **Deprecated.**".to_string(),
+        None => return quote! {},
+    };
+    let lines = line.lines();
+    quote! { #(#[doc = #lines])* }
 }
 
 /// A doc string as `#[doc]` attributes, one per line.

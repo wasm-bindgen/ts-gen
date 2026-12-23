@@ -31,6 +31,14 @@ private val reserved = setOf(
  * the functions it can type (`@WasmImport` takes no references, and its
  * modules become ESM imports of the glue), so every import is a `@JsFun`
  * listed in [links], to be renamed to its key in the compiled module.
+ *
+ * What the IR states `@deprecated` is `@Deprecated` in the typed API, with
+ * its note or `"Deprecated"` where it has none: an interface, an enum and
+ * its arms, a `typealias`, a namespace's object and a member, a `var`'s
+ * accessors each by their own (`@get:`, `@set:`). The bindings suppress
+ * the warnings of their own uses. A module block has no Kotlin declaration,
+ * what the app provides is the app's to deprecate, and `@feature` is not
+ * read: every declaration is written, whatever its features.
  */
 class Gen(
     private val low: Lowered,
@@ -980,10 +988,25 @@ class Gen(
 
     private fun nsText(path: List<String>) = path.fold(namespaces) { n, seg -> n.children.getOrPut(seg) { Ns() } }.members
 
-    private fun nsRender(name: String, n: Ns): String {
+    /** The namespaces that are deprecated, by their path in their module. */
+    private val deprecatedNs by lazy {
+        low.decls.filter { it.kind == "namespace" }.mapNotNull { d -> d.deprecated?.let { d.path.substringAfterLast("\".") to it } }.toMap()
+    }
+
+    private fun nsRender(name: String, n: Ns, path: String = name): String {
         val inner = StringBuilder(n.members)
-        for ((c, child) in n.children) inner.append(nsRender(c, child).prependIndent("    ")).append("\n\n")
-        return "object ${q(sanitize(name))} {\n${inner.toString().trimEnd()}\n}"
+        for ((c, child) in n.children) inner.append(nsRender(c, child, "$path.$c").prependIndent("    ")).append("\n\n")
+        return deprecated("", deprecatedNs[path]) + "object ${q(sanitize(name))} {\n${inner.toString().trimEnd()}\n}"
+    }
+
+    /** Whether a declaration is written as deprecated: the files that name it then say nothing of their own uses. */
+    private var deprecates = false
+
+    /** `@Deprecated` for what states `d`, on `target` of a property: Kotlin wants a message, so one with no note has a fixed one. */
+    private fun deprecated(pad: String, d: DeprecatedL?, target: String = ""): String {
+        d ?: return ""
+        deprecates = true
+        return "$pad@${target}Deprecated(${lit(d.note ?: "Deprecated")})\n"
     }
 
     private fun ind(lines: List<String>, n: Int) = lines.joinToString("") { " ".repeat(n) + it + "\n" }
@@ -1050,7 +1073,13 @@ class Gen(
             }
         }
         fun body(receiver: String) = importBody(m, sig, fname, args, receiver, ctorType)
-        fun doc(n: Int) = kdoc(" ".repeat(n), m.doc)
+        // A `var`'s accessors are each deprecated as their own member is.
+        fun doc(n: Int, setter: MemberL? = null) = " ".repeat(n).let { pad ->
+            kdoc(pad, m.doc) + when (setter) {
+                null -> deprecated(pad, m.deprecated)
+                else -> deprecated(pad, m.deprecated, "get:") + deprecated(pad, setter.deprecated, "set:")
+            }
+        }
         // A payload enum parameter also takes each single-payload arm's value
         // directly, and a future parameter a suspend block to run.
         fun overloads(head: String, callee: String, targs: List<String>, n: Int): String {
@@ -1066,7 +1095,7 @@ class Gen(
                     if (closed && declared.add(sigKey(name, ts))) {
                         val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
                         val args = names.mapIndexed { j, pn -> if (j == i) "${futureFactory(r)}($pn)" else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
-                        out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
+                        out.append(deprecated(" ".repeat(n), m.deprecated)).append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
                     }
                 }
                 fun payloadEnum(r: Repr) = r.kind == "enum" && r.enum.shape == "payload" && r.enum.origin == "decl"
@@ -1083,7 +1112,7 @@ class Gen(
                         if (t != "JsAny?" && declared.add(sigKey(name, ts))) {
                             val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
                             val args = names.mapIndexed { j, pn -> if (j == i) wrapped(pn) else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
-                            out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
+                            out.append(deprecated(" ".repeat(n), m.deprecated)).append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
                         }
                         if (payloadEnum(p) && depth < 4) arms(p, t, wrapped, depth + 1)
                     }
@@ -1113,10 +1142,10 @@ class Gen(
                     out.append(overloads(setName, setName, emptyList(), n))
                 } else {
                     val getBody = body("")
-                    val setBody = if (clash) null else foldedSetter(scope to m.name, res, "")
+                    val set = if (clash) null else foldedSetter(scope to m.name, res, "")
                     when {
                         clash -> out.append(doc(n)).append(block("fun get${upperFirst(sanitize(m.name))}()$resKt", getBody, n))
-                        setBody != null -> out.append(doc(n)).append(property("var $name$resKt", getBody, setBody, n))
+                        set != null -> out.append(doc(n, set.first)).append(property("var $name$resKt", getBody, set.second, n))
                         else -> out.append(doc(n)).append(property("val $name$resKt", getBody, null, n))
                     }
                     out.append('\n')
@@ -1152,9 +1181,9 @@ class Gen(
                 when (m.kind) {
                     "get" -> {
                         val getBody = body("this")
-                        val setBody = foldedSetter(owner.path to m.name, res, "this")
-                        val head = (if (setBody != null) "var " else "val ") + "$all$recv.$name$resKt"
-                        g.methods.append(doc(0)).append(property(head, getBody, setBody, 0)).append('\n')
+                        val set = foldedSetter(owner.path to m.name, res, "this")
+                        val head = (if (set != null) "var " else "val ") + "$all$recv.$name$resKt"
+                        g.methods.append(doc(0, set?.first)).append(property(head, getBody, set?.second, 0)).append('\n')
                     }
                     "set" -> {
                         val setName = "set${upperFirst(sanitize(m.name!!))}"
@@ -1170,11 +1199,11 @@ class Gen(
     }
 
     /**
-     * The body of the setter that folds into a getter's `var`: the first
+     * The setter that folds into a getter's `var`, and its body: the first
      * one in `scope` taking the getter's type `res`. Its member is then
      * passed over.
      */
-    private fun foldedSetter(scope: Pair<String, String?>, res: Repr?, receiver: String): List<String>? {
+    private fun foldedSetter(scope: Pair<String, String?>, res: Repr?, receiver: String): Pair<MemberL, List<String>>? {
         val setter = pendingSetters[scope]?.takeIf { s ->
             s.sig?.params?.firstOrNull { it.role == "param" }?.repr?.let { kt(it) } == res?.let { kt(it) }
         } ?: return null
@@ -1184,7 +1213,7 @@ class Gen(
         val body = importBody(setter, sig, fname, mapOf(0 to "value"), receiver)
         usedSetters += setter.key
         flatOut.append(flat).append('\n')
-        return body
+        return setter to body
     }
 
     private val pendingSetters = HashMap<Pair<String, String?>, MemberL>()
@@ -1313,7 +1342,8 @@ class Gen(
 
     private fun aliasText(): String {
         val out = StringBuilder()
-        for ((path, t) in typeAliases) out.append("typealias ${typeName(path)} = $t\n\n")
+        val decls = low.decls.filter { it.kind == "alias" }.associateBy { it.path }
+        for ((path, t) in typeAliases) out.append(deprecated("", decls[path]?.deprecated)).append("typealias ${typeName(path)} = $t\n\n")
         var i = 0
         while (i < funInterfaces.size) {
             val rec = funInterfaces.values.elementAt(i++)
@@ -1458,6 +1488,9 @@ class Gen(
         val out = StringBuilder()
         val slots = l.slots
         val wireClass = "${sanitize(enumIdent(l))}Wire"
+        // An arm of a base is the base's, and deprecated there.
+        val own = declOf(l)
+        val arms = own?.deprecatedArms.orEmpty()
         fun wireDecls() = (listOf("val arm: Int") + slots.mapIndexed { i, t -> "val s$i: ${wireKt(t)}" }).joinToString()
         fun zeros() = slots.map { zero(it) }
         // Lazy, as a `boxed` with no layout is [Unsupported]: each arm's encoder says so.
@@ -1497,23 +1530,24 @@ class Gen(
                 }
             }
             l.shape == "index" -> {
-                out.append("enum class $name(val index: Int) {\n")
-                out.append(l.arms.joinToString(",\n") { "    ${armKt(l, it)}(${it.index})" }).append(";\n\n")
+                out.append(deprecated("", own?.deprecated)).append("enum class $name(val index: Int) {\n")
+                out.append(l.arms.joinToString(",\n") { deprecated("    ", arms[it.name]) + "    ${armKt(l, it)}(${it.index})" }).append(";\n\n")
                 out.append("    companion object {\n        fun fromIndex(index: Int): $name = entries.first { it.index == index }\n    }\n}\n\n")
             }
             l.shape == "carrier" -> {
                 val c = l.carrierScalar!!
-                out.append("value class $name(val value: ${scalarKt(c)}) {\n    companion object {\n")
-                for (a in l.arms) out.append("        val ${armKt(l, a)} = $name(${sLit(c, a.index)})\n")
+                out.append(deprecated("", own?.deprecated)).append("value class $name(val value: ${scalarKt(c)}) {\n    companion object {\n")
+                for (a in l.arms) out.append(deprecated("        ", arms[a.name])).append("        val ${armKt(l, a)} = $name(${sLit(c, a.index)})\n")
                 out.append("    }\n}\n\n")
             }
             else -> {
-                out.append("sealed interface $name {\n")
+                out.append(deprecated("", own?.deprecated)).append("sealed interface $name {\n")
                 if (l.path in staticEnums) out.append("    companion object\n")
                 // An arm of the type's own name hides it in its body.
                 val base = if (l.arms.any { armKt(l, it) == name }) "$pkg.$name" else name
                 for (a in l.arms) {
                     val an = armKt(l, a)
+                    out.append(deprecated("    ", arms[a.name]))
                     if (a.payload.isEmpty()) out.append("    data object $an : $base\n")
                     else {
                         qual = "$pkg."
@@ -1721,7 +1755,9 @@ class Gen(
             flatOut
         val errorOut = errorTypes.values.joinToString("") { it.text.toString() }
         val aliases = aliasText()
-        files["$pdir/Bindings.kt"] = header + "@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)\n\npackage $pkg\n\n" + aliases + typedText() + futureOut + enumOut + errorOut
+        val typed = aliases + typedText() + futureOut + enumOut + errorOut
+        val quiet = if (deprecates) "@file:Suppress(\"DEPRECATION\")\n" else ""
+        files["$pdir/Bindings.kt"] = header + quiet + "@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)\n\npackage $pkg\n\n" + typed
         if (tuples.isNotEmpty()) {
             files["$pdir/Tuples.kt"] = header + "package $pkg\n" + tuples.joinToString("") { n ->
                 val ps = (0 until n).map { "T$it" }
@@ -1730,7 +1766,7 @@ class Gen(
             }
         }
         if (exportOut.isNotEmpty() || tramp.isNotEmpty()) {
-            files["$pdir/Exports.kt"] = header +
+            files["$pdir/Exports.kt"] = header + quiet +
                 "@file:OptIn(kotlin.wasm.ExperimentalWasmInterop::class, kotlin.js.ExperimentalJsExport::class)\n\npackage $pkg\n\n" +
                 "import kotlin.wasm.WasmExport\n\n" + exportOut + tramp
         }
@@ -1745,11 +1781,11 @@ class Gen(
                 val pd = classes[base.path]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapNotNull null
                 hostType(pd.path, base.args)
             }.ifEmpty { listOf("JsAny") }
-            out.append(kdoc("", assocDoc(d)))
+            out.append(kdoc("", assocDoc(d))).append(deprecated("", d.deprecated))
             out.append("external interface ${typeName(d.path)}${if (d.tparams.isEmpty()) "" else "<${d.tparams.joinToString { "${sanitize(it.name)} : JsAny?" }}>"} : ${parents.joinToString()}\n\n")
             groups[d.path]?.let { g ->
                 out.append(g.methods)
-                if (g.statics.isNotEmpty()) out.append("object ${typeName(d.path)}Static {\n").append(g.statics.toString().trimEnd()).append("\n}\n\n")
+                if (g.statics.isNotEmpty()) out.append(deprecated("", d.deprecated)).append("object ${typeName(d.path)}Static {\n").append(g.statics.toString().trimEnd()).append("\n}\n\n")
             }
         }
         out.append(topLevel)

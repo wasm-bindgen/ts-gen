@@ -27,6 +27,7 @@ use crate::ir::{
     SharedMemory, SliceModeHint, StringEnumDecl, Throws, TypeKind, TypeParam, TypeRef,
     VariableDecl,
 };
+use crate::parse::docs::Stated;
 use crate::parse::scope::{Binding, ScopeId};
 
 /// One arm of a parameter.
@@ -174,10 +175,10 @@ impl Lowerer<'_> {
             .collect::<Vec<_>>();
         let mut out = Vec::new();
         for m in members {
-            self.member(m, &cx, &mut out);
+            self.member(m, &c.members, &cx, &mut out);
         }
         for m in self.symbol_members(id, &c.js_name) {
-            self.member(&m, &cx, &mut out);
+            self.member(&m, &[], &cx, &mut out);
         }
         symbol_keys(&mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
@@ -219,7 +220,7 @@ impl Lowerer<'_> {
             .collect();
         let mut out = Vec::new();
         for m in &c.members {
-            self.member(m, &cx, &mut out);
+            self.member(m, &c.members, &cx, &mut out);
         }
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let members: Vec<abi::Member> = out.into_iter().map(|o| o.member).collect();
@@ -291,10 +292,10 @@ impl Lowerer<'_> {
         let extends = parents.into_iter().map(|(_, r)| r).collect();
         let mut out = Vec::new();
         for m in &i.members {
-            self.member(m, &cx, &mut out);
+            self.member(m, &i.members, &cx, &mut out);
         }
         for m in self.symbol_members(id, &i.js_name) {
-            self.member(&m, &cx, &mut out);
+            self.member(&m, &[], &cx, &mut out);
         }
         if self.is_dictionary(id, 0) {
             let built = self.properties(id, &cx, 0).map(|fields| vec![fields]);
@@ -771,7 +772,7 @@ impl Lowerer<'_> {
         cx.this = self.this_type(id, &tparams, &place);
         let mut out = Vec::new();
         for m in &d.members {
-            self.member(m, &cx, &mut out);
+            self.member(m, &d.members, &cx, &mut out);
         }
         let by = match d.discriminators.as_slice() {
             [by] => Ok(by.as_str()),
@@ -820,6 +821,7 @@ impl Lowerer<'_> {
             };
             arms.push(abi::Arm {
                 meta: abi::Meta {
+                    doc: names::doc(&v.doc),
                     attrs: abi::Attrs {
                         js,
                         ..Default::default()
@@ -1036,7 +1038,18 @@ impl Lowerer<'_> {
         }
     }
 
-    fn member(&mut self, m: &Member, cx: &Tcx, out: &mut Vec<Overload>) {
+    /// Lower `m`, one of `siblings`. A setter with no doc of its own
+    /// states what its property's getter does: a property's tags are on
+    /// both.
+    fn member(&mut self, m: &Member, siblings: &[Member], cx: &Tcx, out: &mut Vec<Overload>) {
+        let stated = |name: &str, is_static: bool| {
+            let getter = siblings.iter().find_map(|m| match m {
+                Member::Getter(g) if !is_static && g.js_name == name => Some(&g.doc),
+                Member::StaticGetter(g) if is_static && g.js_name == name => Some(&g.doc),
+                _ => None,
+            });
+            getter.and_then(|doc| Stated::of(doc).onto(&None))
+        };
         match m {
             Member::Getter(g) => out.extend(
                 self.getter(
@@ -1065,14 +1078,14 @@ impl Lowerer<'_> {
             Member::Setter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
-                names::doc(&s.doc),
+                names::doc(&s.doc).or_else(|| stated(&s.js_name, false)),
                 false,
                 &cx.at(s.scope),
             )),
             Member::StaticSetter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
-                names::doc(&s.doc),
+                names::doc(&s.doc).or_else(|| stated(&s.js_name, true)),
                 true,
                 &cx.at(s.scope),
             )),
@@ -1393,6 +1406,8 @@ impl Lowerer<'_> {
                 }
             }
         }
+        // A setter states what the variable does, without its doc.
+        let stated = Stated::of(&doc).onto(&None);
         let mut out: Vec<Overload> = self
             .getter(
                 &v.js_name,
@@ -1408,7 +1423,7 @@ impl Lowerer<'_> {
             .collect();
         let binding = place.module.is_some() && place.ns.is_empty() && !is_static;
         if !v.is_const && !binding {
-            out.extend(self.setter(&v.js_name, &v.type_ref, None, is_static, &cx));
+            out.extend(self.setter(&v.js_name, &v.type_ref, stated, is_static, &cx));
         }
         out
     }
