@@ -18,6 +18,13 @@
 //! whose `@export` name is templated the same way (`tw:call:fn({T})->{U}`),
 //! so it exports at each instantiation it is passed at.
 //!
+//! An extension class has one superclass, which is the class a class
+//! extends: its prototype chain. An interface it implements (IR.md §4) is
+//! a method instead, `asI()`, which views the value as an `I` at no cost.
+//! The class declares the interface's members, so the view is for a value
+//! that goes where an `I` is taken. An interface's superclass is the first
+//! it extends.
+//!
 //! A parameter of a payload enum is an overload per arm (IR.md §7), each
 //! importing the arm's variant, which crosses as itself: no case object
 //! is made and none is encoded. A caller knows the arm it writes, so the
@@ -893,6 +900,23 @@ struct GenericTrampoline {
     keep: String,
 }
 
+/// A class as an interface it implements.
+struct Upcast {
+    /// The interface, as a Zena type.
+    to: String,
+    via: Via,
+}
+
+#[derive(PartialEq)]
+enum Via {
+    /// `this as I`.
+    Cast,
+    /// `new I<T>.__wrap(this)`.
+    Wrap,
+    /// Neither: no method is written.
+    Unbound,
+}
+
 /// A class instantiated at one element of its type parameter's bound.
 struct Spec {
     name: String,
@@ -1752,19 +1776,22 @@ impl<'a> Gen<'a> {
         self.specs = specs;
         let mut parents = Vec::new();
         for i in 0..self.decls.len() {
-            let parent = match self.decls[i].decl {
+            let (parent, upcasts) = match self.decls[i].decl {
                 TypeDecl::Class(c) if !c.export => {
                     let loc = self.decls[i].loc.clone();
                     let cx = class_cx(&loc).with_tparams(&c.tparams);
-                    c.extends.first().and_then(|p| self.host_ref(p, &cx).ok())
+                    let parent = c.extends.first().and_then(|p| self.host_ref(p, &cx).ok());
+                    let upcasts = self.upcasts(c, &cx, parent.is_some());
+                    (parent, upcasts)
                 }
-                _ => None,
+                _ => (None, Vec::new()),
             };
-            if let Some(p) = &parent {
+            let wrapped = upcasts.iter().filter(|u| u.via == Via::Wrap);
+            for p in parent.iter().chain(wrapped.map(|u| &u.to)) {
                 let bare = p.split('<').next().unwrap().to_string();
                 self.parents.insert(bare);
             }
-            parents.push(parent);
+            parents.push((parent, upcasts));
         }
         for c in self.specs.keys() {
             self.parents.insert(self.names[c].clone());
@@ -1774,7 +1801,7 @@ impl<'a> Gen<'a> {
             self.parents.insert(result.0.clone());
             self.iter_result = Some(result);
         }
-        for (i, parent) in parents.into_iter().enumerate() {
+        for (i, (parent, upcasts)) in parents.into_iter().enumerate() {
             let TypeDecl::Class(c) = self.decls[i].decl else {
                 continue;
             };
@@ -1793,16 +1820,67 @@ impl<'a> Gen<'a> {
                 continue;
             }
             self.owner = Some(location(&self.decls[i].loc));
-            self.class(i, c, parent, members, None)?;
+            self.class(i, c, parent, &upcasts, members, None)?;
             let canonical = location(&self.decls[i].loc);
             let specs = self.specs.remove(&canonical).unwrap_or_default();
             for s in &specs {
-                self.class(i, c, None, members, Some(s))?;
+                self.class(i, c, None, &[], members, Some(s))?;
             }
             self.specs.insert(canonical, specs);
             self.owner = None;
         }
         Ok(())
+    }
+
+    /// The interfaces `c`, written in `cx`, implements, each as the method
+    /// that views it as one: Zena's one superclass is the class it
+    /// extends. `inherits` is whether it has that superclass, whose own
+    /// views it then has and doesn't declare again.
+    fn upcasts(&mut self, c: &Class, cx: &Context<'_>, inherits: bool) -> Vec<Upcast> {
+        let symbols = &self.layouts.keys.symbols;
+        let id = |r: &TypeRef, cx: &Context<'_>| {
+            let (loc, _) = symbols.resolve_decl(&r.path, cx)?;
+            Some((symbols.lib_of(&r.path, cx), loc))
+        };
+        let mut seen = HashSet::new();
+        let mut at = c
+            .extends
+            .first()
+            .filter(|_| inherits)
+            .map(|p| (p, cx.clone()));
+        // A valid IR's classes reach a root.
+        for _ in 0..64 {
+            let Some((p, cx)) = at else { break };
+            let (Some((_, TypeDecl::Class(parent))), Some(inside)) = (
+                symbols.resolve_decl(&p.path, &cx),
+                symbols.inside(&p.path, &cx),
+            ) else {
+                break;
+            };
+            let inside = inside.with_class(parent);
+            seen.extend(parent.implements.iter().filter_map(|i| id(i, &inside)));
+            at = parent.extends.first().map(|p| (p, inside));
+        }
+        let mut out = Vec::new();
+        for i in &c.implements {
+            if id(i, cx).is_some_and(|id| !seen.insert(id)) {
+                continue;
+            }
+            let Ok(to) = self.host_ref(i, cx) else {
+                continue;
+            };
+            // Zena takes no cast to a class at type parameters the value
+            // doesn't have, so that goes through the interface's `__wrap`,
+            // which a lib's bindings don't give it.
+            let open = !i.args.is_empty() && !c.tparams.is_empty();
+            let via = match symbols.lib_of(&i.path, cx) {
+                _ if !open => Via::Cast,
+                None => Via::Wrap,
+                Some(_) => Via::Unbound,
+            };
+            out.push(Upcast { to, via });
+        }
+        out
     }
 
     /// The JS iterator protocol as std declares it: a global
@@ -1895,6 +1973,7 @@ impl<'a> Gen<'a> {
         i: usize,
         c: &'a Class,
         parent: Option<String>,
+        upcasts: &[Upcast],
         members: &[Keyed<'a>],
         spec: Option<&Spec>,
     ) -> anyhow::Result<()> {
@@ -2179,6 +2258,35 @@ impl<'a> Gen<'a> {
             }
         }
         self.arm = None;
+        let mut taken = reserved.clone();
+        taken.extend(accessors.keys().map(|(_, n)| ident(n)));
+        for u in upcasts {
+            let bare = u.to.split('<').next().unwrap();
+            let value = match u.via {
+                Via::Cast => format!("this as {}", u.to),
+                Via::Wrap => format!("new {}.__wrap(this as externref)", u.to),
+                Via::Unbound => {
+                    let _ = writeln!(
+                        methods,
+                        "  // no as{}(): a cast can't name the type arguments of {}, and a lib's class has no __wrap",
+                        upper_first(bare),
+                        u.to
+                    );
+                    continue;
+                }
+            };
+            let mname = unique(&mut taken, format!("as{}", upper_first(bare)));
+            push_doc(
+                &mut methods,
+                "  ",
+                &format!("This value as the `{bare}` it implements."),
+            );
+            let _ = writeln!(
+                methods,
+                "  {mname}(): {} {{\n    return {value};\n  }}",
+                u.to
+            );
+        }
         // Names that are one identifier in Zena (`$_`, `$+`) take numbered ones.
         let mut accessor_names: [HashSet<String>; 2] = Default::default();
         for ((_, n), a) in accessors {
@@ -2317,7 +2425,7 @@ impl<'a> Gen<'a> {
             };
             let cx = class_cx(&d.loc).with_tparams(&c.tparams);
             tparams(&c.tparams, &cx);
-            for p in &c.extends {
+            for p in c.extends.iter().chain(&c.implements) {
                 walk(&Type::Named(p.clone()), &cx);
             }
             for (_, t) in c.assoc.iter().flat_map(|a| &a.rows) {

@@ -79,11 +79,17 @@ pub mod node_js {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = node_js :: EventEmitter , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = node_js :: EventEmitter)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Stream;
     #[wasm_bindgen(method, catch)]
     pub fn pipe(this: &Stream, destination: &Stream) -> Result<Stream, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(
+        this: &Stream,
+        event: impl ::wasm_bindgen::JsStringLike,
+        listener: &Function,
+    ) -> Result<Stream, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

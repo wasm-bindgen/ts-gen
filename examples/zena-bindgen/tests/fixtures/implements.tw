@@ -1,0 +1,44 @@
+ir 1;
+
+/// lib.dom's `Window`, less all but these: the class it extends and two of
+/// the mixins it implements, whose members it declares.
+class EventTarget {
+  new();
+  dispatchEvent(type: str): bool;
+}
+
+interface AnimationFrameProvider {
+  requestAnimationFrame(callback: fn(f64)): f64;
+  cancelAnimationFrame(handle: f64);
+}
+
+interface GlobalEventHandlers {
+  get onclick(): str?;
+  set onclick(value: str?);
+}
+
+interface Source<T> {
+  read(): T;
+}
+
+class Window extends EventTarget implements AnimationFrameProvider, GlobalEventHandlers {
+  new();
+  requestAnimationFrame(callback: fn(f64)): f64;
+  cancelAnimationFrame(handle: f64);
+  get onclick(): str?;
+  set onclick(value: str?);
+}
+
+/// Implements what its superclass does, and an interface at a type argument.
+class Frame extends Window implements GlobalEventHandlers, Source<Str> {
+  read(): str;
+}
+
+/// Implements an interface at its own type parameter.
+class Reader<T> implements Source<T> {
+  read(): T;
+}
+
+animate(provider: AnimationFrameProvider): f64;
+listen(handlers: GlobalEventHandlers);
+drain(source: Source<Str>): str;

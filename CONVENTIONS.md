@@ -1097,6 +1097,92 @@ pub fn new_with_calendar(/* … */) -> Result<PlainDate, JsValue>;
 A class the IR states no `new` for, an `abstract` one, has no
 constructor.
 
+A class extends one class and implements interfaces
+([IR.md §4](IR.md#classes-and-interfaces)). Each type a value of it is
+in the IR is a wasm-bindgen `extends =`, an upcast in one step (`AsRef`,
+`From`, `Upcast::upcast` and `upcast_into`), listed once:
+
+1. the classes of its chain, nearest first: the class it extends, the
+   class that extends, and so on;
+2. the interfaces it and each class of its chain implement, and what
+   each of those extends;
+3. `Object`.
+
+The first is the type's `Deref`, which is the class it extends alone:
+with none it is `Object`, written ahead of the interfaces.
+
+```
+class Widget { … }
+class Button extends Widget implements Clickable, Titled { … }
+class IconButton extends Button implements Hoverable { … }
+class Surface implements Clickable { … }
+interface Titled extends Labelled<Str> { … }
+```
+
+```rust
+#[wasm_bindgen(extends = Widget, extends = Clickable, extends = Titled,
+               extends = Labelled<JsString>, extends = Object)]
+pub type Button;
+pub fn click(this: &Button);          // the IR's own member of `Button`
+
+#[wasm_bindgen(extends = Button, extends = Widget, extends = Hoverable,
+               extends = Clickable, extends = Titled,
+               extends = Labelled<JsString>, extends = Object)]
+pub type IconButton;
+
+#[wasm_bindgen(extends = Object, extends = Clickable)]
+pub type Surface;
+```
+
+```rust
+let widget: Widget = icon_button.clone().into();
+let widget: &Widget = icon_button.as_ref();
+fn attach(widget: impl AsRef<Widget>) {}
+attach(icon_button);
+```
+
+The members of an interface are the class's own in the IR
+([LOWERING.md](LOWERING.md#a-classs-parents)), so `button.click()` is a
+binding of `Button` and no deref reaches for it, and an interface is
+implemented for what takes one: `clicks(button.as_ref())`.
+
+* **The `Deref` names its type bare**, which wasm-bindgen reads at the
+  type's defaults (`extends = Map` is `Map<JsValue, JsValue>`). **Each
+  after it is at its arguments**, a parent's type parameters the
+  arguments its child extends it at: with `class Params extends
+  Map<Str, Param>` and `class Named extends Params`, `Named` lists
+  `extends = Params, extends = Map<JsString, Param>`.
+* **An ancestor a lib IR declares, or `--external` maps, is listed by
+  the path it resolves to**: `class Fault extends Error` and `class
+  Denied extends Fault` are `extends = Fault, extends = Error` on
+  `Denied`, `js_sys`'s `Error`.
+* **The chain ends at a type whose parents the IR doesn't state.** The
+  generator reads no crate: `class ClickError extends RangeError`, where
+  no IR says what `RangeError` extends, is `extends = RangeError,
+  extends = Object`, and `Error` is reached by `js_sys`'s own deref
+  alone. So is a type `--external` maps that the input doesn't declare:
+  with `--external Foreign=::js_sys::Date`, `interface Ext extends
+  Foreign` is `extends = Foreign, extends = Object`.
+* **The `Deref` is one of its own parents, or `Object`.** Where none of
+  them is bound, an interface over std's `IteratorObject<T>`, the first
+  is `Object` and the ancestors follow it: `extends = Object, extends =
+  Iterator<T>`.
+* **An ancestor beyond its own parents that no crate declares is left
+  out**, without the error a parent of its own gets: std's
+  `IteratorObject` extends `Disposable`, which `js_sys` lacks, and that
+  is nothing the input names for `--external` to map.
+* **An upcast is by the shape the IR states, not a test of the value.**
+  A class that implements an interface that extends a class lists that
+  class too, whether or not it is on its prototype chain: `class Cross
+  extends Other implements Mixed` over `interface Mixed extends Widget`
+  lists `extends = Other, extends = Mixed, extends = Widget`, and has
+  `Widget`'s members as its own. `dyn_into::<Widget>()` is the test.
+* An interface lists what it extends the same way, parents first and
+  theirs after: `interface Named extends Tagged` over `interface Tagged
+  extends Base` is `extends = Tagged, extends = Base`. A type is no
+  ancestor of itself, by an interface that extends the class
+  implementing it.
+
 ## Interfaces (class-like vs dictionary)
 
 An interface is class-like or a dictionary by what the IR states for it
@@ -1325,9 +1411,12 @@ pub type Square;
 
 ### Inherited members
 
-Every `extends` parent becomes a wasm-bindgen `extends =`, but
+Every `extends` parent of an interface becomes a wasm-bindgen `extends
+=`, as does each of its ancestors ([Classes](#classes)), but
 wasm-bindgen derefs to the *first* one only; the others are reachable
-through `AsRef` alone. So the members of every parent beyond the first
+through `AsRef` alone. A [class](#classes) has one, and the
+members of what it implements are its own in the IR. So the members of
+every parent of an interface beyond the first
 (and of their ancestors) are declared on the child itself, with the
 parent's type parameters substituted by the arguments the `extends`
 clause passes. A member the child redeclares wins; between siblings
@@ -3134,8 +3223,10 @@ parameters thread through every site that mentions `Foo`:
   ```
   A factory whose arguments mention every parameter stays one generic
   function (`EvaluationDetails::new(flag_key, &value)`).
-* `extends Foo<X>` lowers to `extends = Foo` — the attribute cannot
-  carry generic arguments, and the defaults make the bare head valid.
+* `extends Foo<X>` lowers to `extends = Foo` where it is the first, the
+  `Deref`: wasm-bindgen builds that one at its defaults, which make the
+  bare head valid. An ancestor after the first is listed at its
+  arguments ([Classes](#classes)).
 * A generic type derives `PartialEq, Eq` like any other imported type.
   wasm-bindgen emits both as handle identity with no bound on the type
   parameters (wasm-bindgen#5383), so `Foo<JsValue>`, a subclass of

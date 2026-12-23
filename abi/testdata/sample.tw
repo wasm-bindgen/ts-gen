@@ -3,7 +3,7 @@ ir 1;
 /// An HTTP request.
 ///
 ///   Indented, and "quoted" \ text.
-class Request extends Body, "content-source" {
+class Request extends Body implements "content-source" {
   new(input: str, init: RequestInit?);
   new withRequest(input: Request);
   get url(): str;

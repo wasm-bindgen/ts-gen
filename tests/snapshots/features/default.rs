@@ -218,7 +218,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate feature `r2`.*"]
-    # [wasm_bindgen (extends = R2Object , extends = Object , is_type_of = { key , size , extra })]
+    # [wasm_bindgen (extends = R2Object , extends = Stream , extends = Object , is_type_of = { key , size , extra })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Unfeatured;
     #[doc = " *This API requires the crate feature `r2`.*"]
@@ -455,6 +455,59 @@ extern "C" {
     #[doc = " *This API requires the crate feature `cache`.*"]
     # [wasm_bindgen (static_method_of = Cache , catch , js_name = "open")]
     pub fn try_open(name: &str) -> Result<Cache, JsValue>;
+}
+#[cfg(feature = "streams")]
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " *This API requires the crate feature `streams`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Closable;
+    #[doc = " *This API requires the crate feature `streams`.*"]
+    #[wasm_bindgen(method)]
+    pub fn close(this: &Closable);
+    #[doc = " *This API requires the crate feature `streams`.*"]
+    #[wasm_bindgen(method, catch, js_name = "close")]
+    pub fn try_close(this: &Closable) -> Result<(), JsValue>;
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `retries` and `streams`.*"]
+    #[wasm_bindgen(method)]
+    pub fn reopen(this: &Closable);
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `retries` and `streams`.*"]
+    #[wasm_bindgen(method, catch, js_name = "reopen")]
+    pub fn try_reopen(this: &Closable) -> Result<(), JsValue>;
+}
+#[cfg(feature = "r2")]
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    # [wasm_bindgen (extends = Object , extends = Closable)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type R2Upload;
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<R2Upload, JsValue>;
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method)]
+    pub fn part(this: &R2Upload, n: f64);
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method, catch, js_name = "part")]
+    pub fn try_part(this: &R2Upload, n: f64) -> Result<(), JsValue>;
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method)]
+    pub fn close(this: &R2Upload);
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method, catch, js_name = "close")]
+    pub fn try_close(this: &R2Upload) -> Result<(), JsValue>;
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `r2` and `retries`.*"]
+    #[wasm_bindgen(method)]
+    pub fn reopen(this: &R2Upload);
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `r2` and `retries`.*"]
+    #[wasm_bindgen(method, catch, js_name = "reopen")]
+    pub fn try_reopen(this: &R2Upload) -> Result<(), JsValue>;
 }
 #[cfg(feature = "tail")]
 #[wasm_bindgen]

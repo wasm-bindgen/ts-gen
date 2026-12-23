@@ -505,7 +505,7 @@ pub mod polish {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , extends = Stepped :: < Minute > , no_deref , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , extends = Stepped :: < Minute > , extends = Rounding < Minute > , no_deref , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type MinuteStepping;
     }
@@ -1187,7 +1187,7 @@ pub mod polish {
         }
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (extends = Object , extends = super :: spans :: Mid :: < Unit > , no_deref , is_type_of = JsValue :: is_object)]
+            # [wasm_bindgen (extends = Object , extends = super :: spans :: Mid :: < Unit > , extends = super :: spans :: Span < Unit > , no_deref , is_type_of = JsValue :: is_object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type DaySpan2;
         }

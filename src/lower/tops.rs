@@ -136,7 +136,8 @@ impl<'a> Tops<'a> {
                 (D::Class(c), D::Class(out)) => {
                     let inner = cx.with_class(c);
                     self.tparams(&mut out.tparams, &inner);
-                    let args = out.extends.iter_mut().flat_map(|r| &mut r.args);
+                    let args = out.extends.iter_mut().chain(&mut out.implements);
+                    let args = args.flat_map(|r| &mut r.args);
                     args.for_each(|t| self.ty(t, &inner));
                     for (element, t) in out.assoc.iter_mut().flat_map(|a| &mut a.rows) {
                         self.ty(element, &inner);

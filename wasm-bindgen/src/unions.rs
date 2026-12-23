@@ -869,7 +869,7 @@ impl<'a> Gen<'a> {
                 Decl::Class(c) => {
                     let cx = at.cx().with_class(c);
                     walk.tparams(&c.tparams, &cx);
-                    for r in &c.extends {
+                    for r in c.extends.iter().chain(&c.implements) {
                         walk.ty(&Type::Named(r.clone()), &cx);
                     }
                     for (_, t) in c.assoc.iter().flat_map(|a| &a.rows) {

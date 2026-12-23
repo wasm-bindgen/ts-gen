@@ -50,13 +50,15 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Socket , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = Socket)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TcpSocket;
     #[wasm_bindgen(constructor, catch)]
     pub fn new(address: impl ::wasm_bindgen::JsStringLike) -> Result<TcpSocket, JsValue>;
     # [wasm_bindgen (static_method_of = TcpSocket , getter , js_name = "defaultPort")]
     pub fn default_port() -> f64;
+    #[wasm_bindgen(method, getter)]
+    pub fn readable(this: &TcpSocket) -> bool;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

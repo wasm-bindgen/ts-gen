@@ -12,7 +12,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "error-enum-node", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Fault , extends = Object)]
+    # [wasm_bindgen (extends = Fault , extends = Error , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SubFault;
 }

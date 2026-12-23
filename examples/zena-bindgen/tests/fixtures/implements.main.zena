@@ -1,0 +1,12 @@
+import { Window, Frame, Reader, Source, animate, listen, drain } from './implements.zena';
+
+export function run(frame: Frame, reader: Reader<String>): String {
+  let window = new Window();
+  window.dispatchEvent('load');
+  window.cancelAnimationFrame(window.requestAnimationFrame((time: f64) => {}));
+  animate(window.asAnimationFrameProvider());
+  listen(frame.asGlobalEventHandlers());
+  frame.onclick = null;
+  let source: Source<String> = reader.asSource();
+  return drain(frame.asSource()) + source.read() + frame.read();
+}

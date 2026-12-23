@@ -160,6 +160,7 @@ impl<'a, 'j> Walk<'a, 'j> {
                         name,
                         tparams: ps,
                         extends,
+                        implements,
                         assoc,
                         members,
                     } = c;
@@ -172,6 +173,7 @@ impl<'a, 'j> Walk<'a, 'j> {
                     eq(j, "export", Json::Bool(exported || *export));
                     tparams(ps, j);
                     assert_eq!(arr(get(j, "extends")).len(), extends.len());
+                    assert_eq!(arr(get(j, "implements")).len(), implements.len());
                     let js = arr(get(j, "assoc"));
                     assert_eq!(assoc.len(), js.len());
                     for (a, j) in assoc.iter().zip(js) {

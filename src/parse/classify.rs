@@ -74,7 +74,7 @@ pub(crate) fn function_interfaces(gctx: &mut GlobalContext, roots: &[TypeId]) {
         let mut inherited = inherited.into_iter();
         match &mut gctx.get_type_mut(id).kind {
             TypeKind::Interface(i) => i.extends.retain(|_| !inherited.next().unwrap()),
-            TypeKind::Class(c) => c.extends = None,
+            TypeKind::Class(c) => c.extends.retain(|_| !inherited.next().unwrap()),
             _ => unreachable!(),
         }
         crate::parse::members::skip_call_signature(&name, &mut gctx.diagnostics);

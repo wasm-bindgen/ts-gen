@@ -392,6 +392,7 @@ fn generics(src: &mut Source) -> (Ir, BTreeMap<String, Type>) {
                 })
                 .collect(),
             extends: Vec::new(),
+            implements: Vec::new(),
             assoc: Vec::new(),
             members,
         })

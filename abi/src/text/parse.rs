@@ -384,6 +384,15 @@ impl<'a> Parser<'a> {
                 }
             }
         }
+        let mut implements = Vec::new();
+        if kind == ClassKind::Class && self.eat_kw("implements") {
+            loop {
+                implements.push(self.typeref()?);
+                if !self.eat(",") {
+                    break;
+                }
+            }
+        }
         self.expect("{")?;
         let mut assoc = Vec::new();
         let mut members = Vec::new();
@@ -403,6 +412,7 @@ impl<'a> Parser<'a> {
             name,
             tparams,
             extends,
+            implements,
             assoc,
             members,
         })

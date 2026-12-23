@@ -215,7 +215,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ParcelError , extends = Object , is_type_of = ParcelError & { reason : "denied" })]
+    # [wasm_bindgen (extends = ParcelError , extends = Error , extends = Object , is_type_of = ParcelError & { reason : "denied" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelDenied;
     #[wasm_bindgen(method, getter)]
@@ -223,7 +223,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ParcelNote , extends = Object , is_type_of = { kind : "signed" })]
+    # [wasm_bindgen (extends = ParcelNote , extends = Parcel , extends = Object , is_type_of = { kind : "signed" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelSigned;
     #[wasm_bindgen(method, getter)]
@@ -241,7 +241,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ParcelSent , extends = Object , is_type_of = { status : "sent" , stamp })]
+    # [wasm_bindgen (extends = ParcelSent , extends = Parcel , extends = Sent , extends = Object , is_type_of = { status : "sent" , stamp })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelStamped;
     #[wasm_bindgen(method, getter)]

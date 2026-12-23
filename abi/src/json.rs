@@ -91,7 +91,8 @@
 //!
 //! A class's `"extends"` are its bases in that form, each a `class` or an
 //! `interface`: an alias followed to the class it names, with the IR that
-//! declares it and its own arguments.
+//! declares it and its own arguments. Its `"implements"` are the
+//! interfaces a class conforms to, in the same form.
 //!
 //! An exported class, an enum and a function type the language provides
 //! carry `"box"` and `"unbox"`: the `tw:box` and `tw:unbox` imports of the
@@ -616,11 +617,14 @@ fn walk_decls<'a>(
             Decl::Class(c) => {
                 let ccx = cx.with_class(c);
                 let tparams = c.tparams.iter().map(|p| tparam(l, p, &ccx)).collect();
-                let bases: Vec<Type> = c.extends.iter().cloned().map(Type::Named).collect();
-                let extends = match type_args(l, &l.type_args(&bases, &ccx)) {
-                    Json::Null => Json::Arr(Vec::new()),
-                    refs => refs,
+                let bases = |of: &[TypeRef]| {
+                    let bases: Vec<Type> = of.iter().cloned().map(Type::Named).collect();
+                    match type_args(l, &l.type_args(&bases, &ccx)) {
+                        Json::Null => Json::Arr(Vec::new()),
+                        refs => refs,
+                    }
                 };
+                let (extends, implements) = (bases(&c.extends), bases(&c.implements));
                 let assoc = c
                     .assoc
                     .iter()
@@ -665,6 +669,7 @@ fn walk_decls<'a>(
                         .set("tparams", Json::Arr(tparams))
                         .set("assoc", Json::Arr(assoc))
                         .set("extends", extends)
+                        .set("implements", implements)
                         .meta(&c.meta)
                         .some("box", box_)
                         .some("unbox", unbox)

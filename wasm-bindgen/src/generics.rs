@@ -137,7 +137,8 @@ pub(crate) fn apart(items: &mut [Decl]) {
                 let mut taken = read(&c.tparams, &c.members, class_types(c));
                 let scope = declared(&mut c.tparams, Some(&c.name), &[], &mut taken);
                 for (from, to) in &scope.renames {
-                    let parents = c.extends.iter_mut().flat_map(|r| &mut r.args);
+                    let parents = c.extends.iter_mut().chain(&mut c.implements);
+                    let parents = parents.flat_map(|r| &mut r.args);
                     parents.for_each(|t| rename(t, from, to));
                     for a in &mut c.assoc {
                         if a.param == *from {
@@ -266,7 +267,8 @@ fn member(m: &mut Member, from: &str, to: &str) {
 /// The types a class names outside its members: its parents' arguments
 /// and the rows of its associated types.
 fn class_types(c: &Class) -> Vec<&Type> {
-    let parents = c.extends.iter().flat_map(|r| &r.args);
+    let parents = c.extends.iter().chain(&c.implements);
+    let parents = parents.flat_map(|r| &r.args);
     let rows = c.assoc.iter().flat_map(|a| &a.rows);
     parents
         .chain(rows.flat_map(|(element, t)| [element, t]))

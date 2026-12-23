@@ -326,6 +326,33 @@ fn deprecated_is_a_doc_tag() {
         .contains("/**\n * Old.\n * @deprecated Use `g`.\n */\nexport function f("));
 }
 
+/// A class's superclass is the class it extends, and each interface it
+/// implements is a method that views it as one: a cast, or the
+/// interface's `__wrap` where it is at the class's type parameter. A
+/// subclass has its superclass's, and the interfaces' members are the
+/// class's own.
+#[test]
+fn implemented_interfaces_are_views() {
+    let ir = read_ir(&crate_root().join("tests/fixtures/implements.tw"));
+    let out = generate(&ir, &[], &zena_bindgen::Options::default());
+    assert_eq!(out.skipped, [], "implements skips members");
+    for text in [
+        "export extension class Window extends EventTarget {",
+        "  asAnimationFrameProvider(): AnimationFrameProvider {\n    return this as AnimationFrameProvider;\n  }",
+        "  asGlobalEventHandlers(): GlobalEventHandlers {\n    return this as GlobalEventHandlers;\n  }",
+        "    return __Window_requestAnimationFrame((this as externref), (callback as anyref));",
+        "export extension class Frame extends Window {",
+        "  asSource(): Source<String> {\n    return this as Source<String>;\n  }",
+        "export extension class Reader<T> on externref {",
+        "  asSource(): Source<T> {\n    return new Source<T>.__wrap(this as externref);\n  }",
+        "export extension class Source<T> on externref {\n  new __wrap(value: externref) : super(value);",
+    ] {
+        assert!(out.zena.contains(text), "no `{text}` in:\n{}", out.zena);
+    }
+    let views = out.zena.matches("  asGlobalEventHandlers()").count();
+    assert_eq!(views, 1, "`Frame` declares the view it inherits");
+}
+
 /// A lib's bindings carry the `err` tag class and the tw loop, and the
 /// bindings over it import them: a module has one of each.
 #[test]

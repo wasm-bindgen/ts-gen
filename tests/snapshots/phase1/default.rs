@@ -86,13 +86,17 @@ pub mod node_js {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = node_js :: EventEmitter , extends = Object)]
+    # [wasm_bindgen (extends = Object , extends = node_js :: EventEmitter)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Stream;
     #[wasm_bindgen(method)]
     pub fn pipe(this: &Stream, destination: &Stream) -> Stream;
     #[wasm_bindgen(method, catch, js_name = "pipe")]
     pub fn try_pipe(this: &Stream, destination: &Stream) -> Result<Stream, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn on(this: &Stream, event: &str, listener: &Function) -> Stream;
+    #[wasm_bindgen(method, catch, js_name = "on")]
+    pub fn try_on(this: &Stream, event: &str, listener: &Function) -> Result<Stream, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {

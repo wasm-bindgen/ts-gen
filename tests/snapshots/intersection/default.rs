@@ -304,7 +304,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
-    # [wasm_bindgen (extends = Derived , extends = Unrelated , extends = Object , is_type_of = { extra })]
+    # [wasm_bindgen (extends = Derived , extends = Unrelated , extends = Base , extends = Object , is_type_of = { extra })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Both;
     #[wasm_bindgen(method, getter)]

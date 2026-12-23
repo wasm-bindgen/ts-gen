@@ -5165,7 +5165,7 @@ namespace Intl {
   /// * `options` - An [object](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale/Locale#Parameters) with some or all of options of the locale.
   ///
   /// Returns: [Intl.Locale](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale) object.
-  class Locale extends .LocaleOptions {
+  class Locale implements .LocaleOptions {
     new(tag: LocaleTag) throws;
     new(tag: LocaleTag, options: .LocaleOptions) throws;
     /// A string containing the language, and the script and region if available.
@@ -5180,6 +5180,30 @@ namespace Intl {
     minimize(): Locale throws;
     /// Returns the locale's full locale identifier string.
     toString(): str throws;
+    /// The part of the Locale that indicates the locale's calendar era.
+    get calendar(): str?;
+    set calendar(value: str);
+    /// Flag that defines whether case is taken into account for the locale's collation rules.
+    get caseFirst(): LocaleCollationCaseFirst?;
+    set caseFirst(value: LocaleCollationCaseFirst);
+    /// The collation type used for sorting
+    get collation(): str?;
+    set collation(value: str);
+    /// The time keeping format convention used by the locale.
+    get hourCycle(): LocaleHourCycleKey?;
+    set hourCycle(value: LocaleHourCycleKey);
+    /// The numeral system used by the locale.
+    get numberingSystem(): str?;
+    set numberingSystem(value: str);
+    /// Flag that defines whether the locale has special collation handling for numeric characters.
+    get numeric(): bool?;
+    set numeric(value: bool);
+    /// The region of the world (usually a country) associated with the locale. Possible values are region codes as defined by ISO 3166-1.
+    get region(): str?;
+    set region(value: str);
+    /// The script used for writing the particular language used in the locale. Possible values are script codes as defined by ISO 15924.
+    get script(): str?;
+    set script(value: str);
   }
 
   /// An object with some or all properties of the `Intl.DurationFormat` constructor `options` parameter.
@@ -5257,6 +5281,19 @@ namespace Intl {
     @js("never") Never;
     @js("always") Always;
     @js("exceptZero") ExceptZero;
+  }
+
+  enum LocaleCollationCaseFirst {
+    @js("upper") Upper;
+    @js("lower") Lower;
+    @js("false") False;
+  }
+
+  enum LocaleHourCycleKey {
+    @js("h12") H12;
+    @js("h23") H23;
+    @js("h11") H11;
+    @js("h24") H24;
   }
 
   /// The locale matching algorithm to use.

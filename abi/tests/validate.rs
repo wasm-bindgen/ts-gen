@@ -1367,6 +1367,59 @@ fn modules() {
 }
 
 #[test]
+fn a_class_extends_one_class_and_implements_interfaces() {
+    let prelude = "class Base { base(); }\ninterface Mixin { get on(): bool; set on(value: bool); go(n: f64); }\n";
+    let ok = |src: &str| ok(&format!("{prelude}{src}"));
+    let bad = |src: &str, needle: &str| bad(&format!("{prelude}{src}"), needle);
+    ok("class C extends Base implements Mixin { get on(): bool; go(); }");
+    ok("interface I extends Base, Mixin {}");
+    bad(
+        "class Other {}\nclass C extends Base, Other {}",
+        "it extends one, and implements interfaces",
+    );
+    bad("class C extends Mixin {}", "which it implements");
+    bad(
+        "type M = Mixin;\nclass C extends M {}",
+        "which it implements",
+    );
+    bad("class C implements Base {}", "which is no interface");
+    bad(
+        "enum E { A(str); }\nclass C implements E {}",
+        "which is no interface",
+    );
+    bad(
+        "class C implements Mixin { get on(): bool; }",
+        "has no `go`: it declares each member of an interface it implements",
+    );
+    // A member is the property it is in JS, whatever it is named and
+    // however it is read.
+    ok("class C implements Mixin { @js(name = \"on\") isOn(): bool; @js(name = \"go\") go2(); }");
+    ok("interface Keyed { @js(symbol = iterator) iterator(): Any; }\nclass C implements Keyed { @js(symbol = iterator) iterator(): Any; }");
+    bad(
+        "interface Keyed { @js(symbol = iterator) iterator(): Any; }\nclass C implements Keyed { iterator(): Any; }",
+        "has no `@@iterator`",
+    );
+    // A static, or a constructor, is the interface's own.
+    ok("interface Made { @js(object) new(); static make(): Made; }\nclass C implements Made {}");
+    // What an interface extends is the class's too, and what the class
+    // extends has is the class's.
+    bad(
+        "interface More extends Mixin { more(); }\nclass C implements More { more(); }",
+        "has no `on`",
+    );
+    ok("interface More extends Mixin { more(); }\nclass P implements Mixin { get on(): bool; go(); }\nclass C extends P implements More { more(); }");
+    bad(
+        "interface Based extends Base {}\nclass C implements Based {}",
+        "has no `base`",
+    );
+    ok("interface Based extends Base {}\nclass C extends Base implements Based {}");
+    ok("type M<T> = Mixin;\nclass C implements M<str> { get on(): bool; go(); }");
+    // An alias is what it names, among its members too.
+    bad("type M = Mixin;\nclass C implements M {}", "has no `on`");
+    ok("type B = Base;\ninterface Based extends Base {}\nclass C extends B implements Based {}");
+}
+
+#[test]
 fn export_classes() {
     let prelude = "class DurableObjectState {}\nclass DurableObject { new(); }\n";
     ok(&format!(
@@ -1374,7 +1427,7 @@ fn export_classes() {
     ));
     bad(
         "class A {}\nclass B {}\nexport class C extends A, B {}",
-        "may extend one imported class",
+        "it extends one, and implements interfaces",
     );
     bad(
         "interface I {}\nexport class C extends I {}",
@@ -1727,5 +1780,38 @@ fn an_arms_literal_is_not_null() {
     assert!(
         es.iter().any(|e| e.message.contains("`null` is an empty")),
         "{es:?}"
+    );
+}
+
+#[test]
+fn an_interface_implements_nothing() {
+    use ts_gen_abi::ir::Decl;
+    let mut ir =
+        ts_gen_abi::text::parse("ir 1;\ninterface A {}\ninterface I extends A {}\n").unwrap();
+    let Decl::Class(i) = &mut ir.items[1] else {
+        panic!()
+    };
+    i.implements = std::mem::take(&mut i.extends);
+    let errors = ts_gen_abi::validate::validate(&ir).unwrap_err();
+    assert!(
+        errors[0]
+            .to_string()
+            .contains("`interface I` implements: a class does, and an interface extends"),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn an_exported_class_implements_what_it_can_export() {
+    ok("interface Named { name(): str; }\nexport class C implements Named { name(): str; }");
+    // Its copy of the interface's member is an export, which element
+    // access is not.
+    bad(
+        "interface Slots { @js(index) at(key: str): str; }\nexport class C implements Slots { @js(index) at(key: str): str; }",
+        "`@js(index)` applies to an import",
+    );
+    bad(
+        "interface Slots { @js(index) at(key: str): str; }\nexport class C implements Slots {}",
+        "has no `at`: it declares each member of an interface it implements",
     );
 }

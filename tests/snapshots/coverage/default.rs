@@ -216,7 +216,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Person , extends = Serializable , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Person , extends = Serializable , extends = HasName , extends = HasAge , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SerializablePerson;
     #[wasm_bindgen(method)]

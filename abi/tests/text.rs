@@ -64,7 +64,8 @@ fn sample_reads_as_written() {
         request.meta.doc.as_deref(),
         Some("An HTTP request.\n\n  Indented, and \"quoted\" \\ text.")
     );
-    assert_eq!(request.extends[1].path, Path::new(["content-source"]));
+    assert_eq!(request.extends.len(), 1);
+    assert_eq!(request.implements[0].path, Path::new(["content-source"]));
     assert_eq!(
         request.members[1].kind,
         MemberKind::New(Some("withRequest".into()))
@@ -346,6 +347,20 @@ fn one_expression_prints() {
 fn defaults_and_undefined_print() {
     let src = "ir 1;\n\nclass P<A, B: Q<A> = Q<A>, C in (u8, str) = str> {\n  all<T = unit>(v: Unit): (unit, T);\n}\n";
     assert_eq!(text::print(&parse(src)), src);
+}
+
+#[test]
+fn a_class_implements_after_it_extends() {
+    let src = "ir 1;\n\ninterface A<T> {}\n\ninterface implements {}\n\nclass B {}\n\nclass C extends B implements A<str>, implements {\n  implements();\n}\n\nclass D implements A<f64> {}\n";
+    let ir = parse(src);
+    let c = class(&ir, "C");
+    assert_eq!(c.extends.len(), 1);
+    assert_eq!(c.implements.len(), 2);
+    assert_eq!(c.implements[0].args, [Type::Str]);
+    assert_eq!(c.members[0].kind, MemberKind::Method("implements".into()));
+    assert_eq!(text::print(&ir), src);
+    // An interface extends alone.
+    assert!(text::parse("ir 1;\ninterface A {}\ninterface I implements A {}\n").is_err());
 }
 
 #[test]

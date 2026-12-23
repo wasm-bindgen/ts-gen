@@ -14,13 +14,14 @@ interface MessageEventInit<T = Any> {
   set data(value: T);
 }
 
-class MessageEvent<T = Any> extends Event {
+class MessageEvent<T = Any> implements Event {
   new(type: str) throws;
   new(type: str, eventInitDict: MessageEventInit<T>) throws;
   get data(): T;
   get origin(): str;
   initMessageEvent(type: str) throws;
   initMessageEvent(type: str, bubbles: bool) throws;
+  get type(): str;
 }
 
 @js(instance = [type = "bytes"])
@@ -48,37 +49,42 @@ class ReadableStream<R = Any> {
   values(): ReadableStream<R> throws;
 }
 
-class Leading<T = Any> extends Event {
+class Leading<T = Any> implements Event {
   new(value: T) throws;
   static of<T>(value: T): Leading<T> throws;
   get value(): T;
   reset() throws;
   close() throws;
+  get type(): str;
 }
 
-class Renamed<T = Any> extends Event {
+class Renamed<T = Any> implements Event {
   new(data: T) throws;
   get data(): T;
   more() throws;
+  get type(): str;
 }
 
-class Plain extends Event {
+class Plain implements Event {
   new(id: f64) throws;
   get id(): f64;
   more() throws;
+  get type(): str;
 }
 
-class Named<T = Any> extends Event {
+class Named<T = Any> implements Event {
   new(data: T) throws;
   get data(): T;
   more() throws;
+  get type(): str;
 }
 
 namespace Streams {
-  class Chunk<T = Any> extends Event {
+  class Chunk<T = Any> implements Event {
     new(data: T) throws;
     get data(): T;
     more() throws;
+    get type(): str;
   }
 }
 

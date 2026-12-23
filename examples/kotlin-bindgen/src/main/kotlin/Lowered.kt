@@ -112,6 +112,8 @@ class DeclL(
     val assoc: List<AssocL>,
     /** Each base: a `class` or an `interface` with its type arguments, or an enum's `enum` or `err`. */
     val extends: List<TArg>,
+    /** The interfaces a class conforms to, each as a base is: it declares their members. */
+    val implements: List<TArg>,
     val doc: String?,
     /** An enum's layout, as JS gives it. */
     val enum: EnumL?,
@@ -141,6 +143,7 @@ class DeclL(
             (m["tparams"] as List<*>?).orEmpty().map { TParam.from(it.obj("tparam")) },
             (m["assoc"] as List<*>?).orEmpty().map { AssocL.from(it.obj("assoc")) },
             TArg.list(m["extends"]),
+            TArg.list(m["implements"]),
             m.strOrNull("doc"),
             (m["layout"] as Map<*, *>?)?.let { EnumL.from(it.obj("layout")) },
             (m["repr"] as Map<*, *>?)?.let { Repr.from(it.obj("repr")) },

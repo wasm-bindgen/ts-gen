@@ -909,6 +909,7 @@ pub const MUTATIONS: &[Mutation] = &[
                 Decl::Class(c) => Some(Decl::Class(Class {
                     members: Vec::new(),
                     extends: Vec::new(),
+                    implements: Vec::new(),
                     export: false,
                     ..c.clone()
                 })),
@@ -930,10 +931,69 @@ pub const MUTATIONS: &[Mutation] = &[
                 name: name.into(),
                 tparams: Vec::new(),
                 extends: Vec::new(),
+                implements: Vec::new(),
                 assoc: Vec::new(),
                 members: Vec::new(),
             }));
             true
+        },
+    },
+    Mutation {
+        name: "class-extends-two",
+        rule: "it extends one, and implements interfaces",
+        apply: |ir, src| {
+            let want = |c: &Class, _| c.kind == ClassKind::Class && c.extends.len() == 1;
+            one(ir, src, classes, &want, &mut |c| {
+                c.extends.push(c.extends[0].clone())
+            })
+        },
+    },
+    Mutation {
+        name: "class-extends-an-interface",
+        rule: "which it implements",
+        apply: |ir, src| {
+            let want = |c: &Class, _| {
+                c.kind == ClassKind::Class && c.extends.is_empty() && !c.implements.is_empty()
+            };
+            one(ir, src, classes, &want, &mut |c| {
+                c.extends.push(c.implements.remove(0))
+            })
+        },
+    },
+    Mutation {
+        name: "class-implements-a-class",
+        rule: "which is no interface",
+        apply: |ir, src| {
+            let want = |c: &Class, _| c.kind == ClassKind::Class && !c.extends.is_empty();
+            one(ir, src, classes, &want, &mut |c| {
+                c.implements.push(c.extends[0].clone())
+            })
+        },
+    },
+    Mutation {
+        name: "implemented-member-missing",
+        rule: "it declares each member of an interface it implements",
+        apply: |ir, src| {
+            // The generator's declarations each have a name of their own.
+            let mut implemented = Vec::new();
+            classes(ir, &mut |c, _| {
+                let names = c.implements.iter().filter_map(|i| i.path.segments.last());
+                implemented.extend(names.cloned());
+            });
+            let want =
+                |c: &Class, _| c.kind == ClassKind::Interface && implemented.contains(&c.name);
+            one(ir, src, classes, &want, &mut |c| {
+                c.members.push(Member {
+                    meta: Meta::default(),
+                    export: false,
+                    is_static: false,
+                    kind: MemberKind::Get("lacked".into()),
+                    tparams: Vec::new(),
+                    params: Vec::new(),
+                    result: Type::Str,
+                    throws: None,
+                })
+            })
         },
     },
     Mutation {

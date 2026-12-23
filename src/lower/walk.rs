@@ -64,7 +64,7 @@ pub(super) fn decls(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::TypeRe
             abi::Decl::Module(m) => decls(&mut m.items, f),
             abi::Decl::Class(c) => {
                 tparams(&mut c.tparams, f);
-                for r in &mut c.extends {
+                for r in c.extends.iter_mut().chain(&mut c.implements) {
                     type_ref(r, f);
                 }
                 for m in &mut c.members {
@@ -113,7 +113,7 @@ fn type_ref(r: &mut abi::TypeRef, f: &mut impl FnMut(&mut abi::TypeRef)) {
     f(r);
 }
 
-fn ty(t: &mut abi::Type, f: &mut impl FnMut(&mut abi::TypeRef)) {
+pub(super) fn ty(t: &mut abi::Type, f: &mut impl FnMut(&mut abi::TypeRef)) {
     use abi::Type as T;
     match t {
         T::Vec(e)

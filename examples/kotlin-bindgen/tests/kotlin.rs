@@ -126,7 +126,7 @@ fn fixtures() -> Vec<Fixture> {
         },
     ];
     let libs = [std];
-    for name in ["unions", "deprecated"] {
+    for name in ["unions", "deprecated", "implements"] {
         let path = format!("examples/zena-bindgen/tests/fixtures/{name}.tw");
         out.push(Fixture {
             name: name.into(),
@@ -598,6 +598,52 @@ fn kotlin() {
         check_surface(name, surface, out, &libs, &wasm, &mut failures);
     }
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+/// An external interface's supertypes are the class its class extends and
+/// the interfaces it implements, so a value of the class is one of each.
+/// The members it declares for them are extensions of the class, which a
+/// call on it resolves to over the interface's.
+#[test]
+fn implemented_interfaces_are_supertypes() {
+    if skipped(false) {
+        return;
+    }
+    let dir = work().join("implements");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let ir = parse(
+        &root().join("examples/zena-bindgen/tests/fixtures/implements.tw"),
+        &[],
+    );
+    let lowered = dir.join("lowered.json");
+    std::fs::write(&lowered, json::lower(&ir, &kotlin_profile()).pretty()).unwrap();
+    let out = Command::new(generator())
+        .arg(&lowered)
+        .arg(dir.join("out"))
+        .args(["--package", "implements"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let bindings = std::fs::read_to_string(dir.join("out/implements/Bindings.kt")).unwrap();
+    for line in [
+        "external interface Window : EventTarget, AnimationFrameProvider, GlobalEventHandlers\n",
+        "external interface Frame : Window, GlobalEventHandlers, Source<JsString>\n",
+        "external interface Reader<T : JsAny?> : Source<T>\n",
+        "fun AnimationFrameProvider.requestAnimationFrame(callback: (Double) -> Unit): Double {\n",
+        "fun Window.requestAnimationFrame(callback: (Double) -> Unit): Double {\n",
+        "var Window.onclick: String?\n",
+    ] {
+        assert!(
+            bindings.contains(line),
+            "no `{}` in:\n{bindings}",
+            line.trim()
+        );
+    }
 }
 
 fn module_name(fixture: &str) -> String {

@@ -470,7 +470,7 @@ interface Picked<U in (TimeUnit, Minute)> {
         has(
             &mono(),
             &[
-                "extends = Stepped :: < TimeUnit > , no_deref",
+                "extends = Stepped :: < TimeUnit > , extends = Rounding < TimeUnit > , no_deref",
                 "impl ::core::ops::Deref for Both { type Target = Stepped<TimeUnit>;",
                 "impl BothBuilder { pub fn unit(self, val: HoursOrMinutes) -> Self {",
                 "pub fn step(self, val: TimeUnit) -> Self {",

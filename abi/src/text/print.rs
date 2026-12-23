@@ -103,6 +103,10 @@ fn decl(out: &mut String, indent: &str, d: &Decl) {
                 let parents: Vec<String> = c.extends.iter().map(typeref).collect();
                 let _ = write!(out, " extends {}", parents.join(", "));
             }
+            if !c.implements.is_empty() {
+                let parents: Vec<String> = c.implements.iter().map(typeref).collect();
+                let _ = write!(out, " implements {}", parents.join(", "));
+            }
             out.push_str(" {");
             block(
                 out,

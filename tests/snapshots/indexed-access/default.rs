@@ -442,7 +442,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = NoteSet , extends = Object , is_type_of = { setA , more })]
+    # [wasm_bindgen (extends = NoteSet , extends = Note , extends = Object , is_type_of = { setA , more })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NoteSetMore;
     #[wasm_bindgen(method, setter, js_name = "a")]

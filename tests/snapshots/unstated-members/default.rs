@@ -38,7 +38,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Named , extends = Boxed , extends = Object , is_type_of = { id })]
+    # [wasm_bindgen (extends = Named , extends = Boxed < Array < T > > , extends = Object , is_type_of = { id })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Wide<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]

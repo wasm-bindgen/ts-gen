@@ -735,6 +735,17 @@ impl<'a> Validator<'a> {
                 );
             }
         }
+        if c.kind == ClassKind::Class {
+            self.heritage(c, &ccx);
+        } else if !c.implements.is_empty() {
+            self.err(
+                span,
+                format!(
+                    "`interface {}` implements: a class does, and an interface extends",
+                    c.name
+                ),
+            );
+        }
         if let Some(preds) = c.meta.attrs.js.instance() {
             let what = format!("`{}`", c.name);
             if c.export {
@@ -757,6 +768,48 @@ impl<'a> Validator<'a> {
             self.member(m, Some(c), role, &ccx, false);
         }
         self.properties(&c.members, &ccx);
+    }
+
+    /// A class's parents (§4): the one class it extends, and the
+    /// interfaces it implements, whose members it has.
+    fn heritage(&self, c: &'a Class, cx: &Context<'a>) {
+        use crate::keyed::Unfit;
+        let span = c.meta.span;
+        for i in &c.implements {
+            self.ty(&Type::Named(i.clone()), Pos::Inner, cx, span);
+        }
+        if c.extends.len() > 1 {
+            self.err(
+                span,
+                format!(
+                    "`class {}` extends {} classes: it extends one, and implements interfaces",
+                    c.name,
+                    c.extends.len()
+                ),
+            );
+        }
+        for (implemented, i, unfit) in crate::keyed::unfit(&self.symbols, c, cx) {
+            let parents = if implemented {
+                &c.implements
+            } else {
+                &c.extends
+            };
+            let parent = path(&parents[i].path);
+            let name = &c.name;
+            let message = match unfit {
+                Unfit::Second => continue,
+                Unfit::Interface => {
+                    format!("`class {name}` extends the interface `{parent}`, which it implements")
+                }
+                Unfit::NoInterface => {
+                    format!("`class {name}` implements `{parent}`, which is no interface")
+                }
+                Unfit::Lacks(slot) => format!(
+                    "`class {name}` implements `{parent}` and has no `{slot}`: it declares each member of an interface it implements"
+                ),
+            };
+            self.err(span, message);
+        }
     }
 
     /// A getter and a setter of one JS name are one field (§6): at most
@@ -895,12 +948,6 @@ impl<'a> Validator<'a> {
         let span = c.meta.span;
         if cx.module.is_some() {
             self.err(span, "a `module` block describes imports; it can't export");
-        }
-        if c.extends.len() > 1 {
-            self.err(
-                span,
-                format!("`export class {}` may extend one imported class", c.name),
-            );
         }
         let Some(parent) = c.extends.first() else {
             return;

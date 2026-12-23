@@ -27,6 +27,7 @@ const KEYWORDS: &[&str] = &[
     "interface",
     "enum",
     "extends",
+    "implements",
     "static",
     "get",
     "set",

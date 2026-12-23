@@ -700,6 +700,7 @@ fn shapes(src: &mut Source) -> Ir {
         name: FOO.into(),
         tparams: Vec::new(),
         extends: Vec::new(),
+        implements: Vec::new(),
         assoc: Vec::new(),
         members: Vec::new(),
     })];

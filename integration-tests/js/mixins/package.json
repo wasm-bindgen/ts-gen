@@ -1,0 +1,6 @@
+{
+  "name": "mixins",
+  "private": true,
+  "type": "module",
+  "main": "index.js"
+}

@@ -1777,7 +1777,8 @@ class Gen(
         val out = StringBuilder()
         for (d in classes.values) {
             if (d.kind == "class" && d.export || d.path in libNames) continue
-            val parents = d.extends.mapNotNull { base ->
+            // An external interface has any number of supertypes, so what a class implements is one as what it extends is.
+            val parents = (d.extends + d.implements).mapNotNull { base ->
                 val pd = classes[base.path]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapNotNull null
                 hostType(pd.path, base.args)
             }.ifEmpty { listOf("JsAny") }

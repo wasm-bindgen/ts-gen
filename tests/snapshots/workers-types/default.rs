@@ -981,7 +981,7 @@ pub mod web_assembly {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = WorkerGlobalScope , extends = Object , is_type_of = { self , crypto , caches , scheduler })]
+    # [wasm_bindgen (extends = WorkerGlobalScope , extends = EventTarget < WorkerGlobalScopeEventMap > , extends = Object , is_type_of = { self , crypto , caches , scheduler })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
     #[wasm_bindgen(method, getter, js_name = "DOMException")]
@@ -12844,7 +12844,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = ExtendableEvent , extends = Object)]
+    # [wasm_bindgen (extends = ExtendableEvent , extends = Event , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FetchEvent;
     #[doc = " The **`request`** read-only property of the the event handler."]
@@ -13916,7 +13916,7 @@ pub mod rpc {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Provider , extends = StubBase , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Provider , extends = StubBase < T > , extends = super :: Disposable , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Stub<T: ::wasm_bindgen::JsGeneric = JsValue>;
         #[wasm_bindgen(method)]
@@ -18575,7 +18575,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = ExtendableEvent , extends = Object , is_type_of = { messages , queue })]
+    # [wasm_bindgen (extends = ExtendableEvent , extends = Event , extends = Object , is_type_of = { messages , queue })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QueueEvent<Body: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -20592,7 +20592,7 @@ impl From<R2UploadPartOptions> for R2UploadPartOptionsBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = ExtendableEvent , extends = Object)]
+    # [wasm_bindgen (extends = ExtendableEvent , extends = Event , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ScheduledEvent;
     #[wasm_bindgen(method, getter, js_name = "scheduledTime")]
@@ -22423,7 +22423,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = IdentityTransformStream , extends = Object)]
+    # [wasm_bindgen (extends = IdentityTransformStream , extends = TransformStream < JsValue , Uint8Array > , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FixedLengthStream;
     #[wasm_bindgen(constructor, catch)]
@@ -22774,7 +22774,7 @@ impl From<ScriptVersion> for ScriptVersionBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = ExtendableEvent , extends = Object)]
+    # [wasm_bindgen (extends = ExtendableEvent , extends = Event , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TailEvent;
     #[wasm_bindgen(method, getter)]
@@ -46514,7 +46514,7 @@ impl From<RequestInitCfPropertiesR2> for RequestInitCfPropertiesR2Builder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = IncomingRequestCfPropertiesBase , extends = IncomingRequestCfPropertiesBotManagementEnterprise , extends = IncomingRequestCfPropertiesCloudflareForSaaSEnterprise , extends = IncomingRequestCfPropertiesGeographicInformation , extends = IncomingRequestCfPropertiesCloudflareAccessOrApiShield , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = IncomingRequestCfPropertiesBase , extends = IncomingRequestCfPropertiesBotManagementEnterprise , extends = IncomingRequestCfPropertiesCloudflareForSaaSEnterprise < HostMetadata > , extends = IncomingRequestCfPropertiesGeographicInformation , extends = IncomingRequestCfPropertiesCloudflareAccessOrApiShield , extends = Object , extends = IncomingRequestCfPropertiesBotManagement , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type IncomingRequestCfProperties<HostMetadata: ::wasm_bindgen::JsGeneric = JsValue>;
     #[doc = " Duplicate of `botManagement.score`."]
@@ -50319,7 +50319,7 @@ impl From<SendEmailBuilder> for SendEmailBuilderBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = ExtendableEvent , extends = Object)]
+    # [wasm_bindgen (extends = ExtendableEvent , extends = Event , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EmailEvent;
     #[wasm_bindgen(method, getter)]
@@ -55511,7 +55511,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "InternalError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "InternalError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InternalError;
     #[wasm_bindgen(method, getter)]
@@ -55548,7 +55548,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "BadRequestError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "BadRequestError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type BadRequestError;
     #[wasm_bindgen(method, getter)]
@@ -55585,7 +55585,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "NotFoundError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "NotFoundError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NotFoundError;
     #[wasm_bindgen(method, getter)]
@@ -55622,7 +55622,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "ForbiddenError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "ForbiddenError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ForbiddenError;
     #[wasm_bindgen(method, getter)]
@@ -55659,7 +55659,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "RateLimitedError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "RateLimitedError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RateLimitedError;
     #[wasm_bindgen(method, getter)]
@@ -55696,7 +55696,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "QuotaReachedError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "QuotaReachedError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QuotaReachedError;
     #[wasm_bindgen(method, getter)]
@@ -55733,7 +55733,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "MaxFileSizeError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "MaxFileSizeError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MaxFileSizeError;
     #[wasm_bindgen(method, getter)]
@@ -55770,7 +55770,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "InvalidURLError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "InvalidURLError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InvalidUrlError;
     #[wasm_bindgen(method, getter)]
@@ -55807,7 +55807,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "AlreadyUploadedError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "AlreadyUploadedError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AlreadyUploadedError;
     #[wasm_bindgen(method, getter)]
@@ -55844,7 +55844,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "TooManyWatermarksError" })]
+    # [wasm_bindgen (extends = StreamError , extends = Error , extends = Object , is_type_of = { code , statusCode , name : "TooManyWatermarksError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TooManyWatermarksError;
     #[wasm_bindgen(method, getter)]

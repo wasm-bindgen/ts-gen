@@ -4,7 +4,10 @@
 
 use proc_macro2::TokenStream;
 use quote::quote;
-use ts_gen_abi::ir::{Class, ClassKind, Decl, JsEntry, Member, MemberKind};
+use std::collections::{HashMap, VecDeque};
+
+use ts_gen_abi::ir::{Class, ClassKind, Decl, JsEntry, Member, MemberKind, Type, TypeRef};
+use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::surface::Held;
 
 use crate::callables::Owner;
@@ -34,6 +37,18 @@ enum Entry {
     /// Another name of a module beside it. A module rather than a
     /// `pub use`, which would import a function of the name too.
     Alias(String, String),
+}
+
+/// The types a class or interface is upcast to ([`Gen::ancestors`]).
+#[derive(Default)]
+struct Ancestors {
+    /// What it extends, and what each of those extends, nearest first.
+    chain: Vec<TypeRef>,
+    /// How many of `chain` are its own parents.
+    direct: usize,
+    /// What it, or a class of its chain, implements, and what each of
+    /// those extends.
+    implemented: Vec<TypeRef>,
 }
 
 impl Mod {
@@ -466,6 +481,84 @@ impl<'a> Gen<'a> {
         out
     }
 
+    /// What a value of `c`, written in `cx`, is besides a `c`: every type
+    /// an upcast reaches, each once and as `cx` reads it, its type
+    /// parameters the arguments it is extended at.
+    fn ancestors(&self, c: &Class, loc: &Location, cx: &Context<'_>) -> Ancestors {
+        let symbols = &self.symbols;
+        let named = |r: &TypeRef, cx: &Context<'_>, subst: &HashMap<&str, Type>| match symbols
+            .absolute(&Type::Named(r.clone()), cx, subst)
+        {
+            Type::Named(r) => Some(r),
+            _ => None,
+        };
+        let none = HashMap::new();
+        let own = |parents: &[TypeRef]| -> VecDeque<TypeRef> {
+            parents.iter().filter_map(|r| named(r, cx, &none)).collect()
+        };
+        let mut out = Ancestors::default();
+        // It is no ancestor of its own, by an interface that extends it.
+        let mut seen = vec![(None, Some(loc.clone()), None)];
+        let mut implemented = own(&c.implements);
+        // What it extends, nearest first: a class's chain. Then what it
+        // and each of them implement, and what those extend in turn.
+        for chain in [true, false] {
+            let mut queue = match chain {
+                true => own(&c.extends),
+                false => std::mem::take(&mut implemented),
+            };
+            let mut own = queue.len();
+            while let Some(r) = queue.pop_front() {
+                // An alias of what names no declaration is listed as it
+                // is written, and extends nothing.
+                let head = match symbols.head(&Type::Named(r.clone()), cx) {
+                    Type::Named(head) => head,
+                    _ => r.clone(),
+                };
+                let found = symbols.resolve_decl(&head.path, cx);
+                let key = match &found {
+                    Some((loc, _)) => (symbols.lib_of(&head.path, cx), Some(loc.clone()), None),
+                    None => (None, None, Some(r.path.clone())),
+                };
+                let listed = !seen.contains(&key);
+                if chain && own > 0 {
+                    own -= 1;
+                    out.direct += usize::from(listed);
+                }
+                if !listed {
+                    continue;
+                }
+                seen.push(key);
+                match chain {
+                    true => out.chain.push(r),
+                    false => out.implemented.push(r),
+                }
+                let (Some((_, TypeDecl::Class(p))), Some(inside)) =
+                    (found, symbols.inside(&head.path, cx))
+                else {
+                    continue;
+                };
+                let pcx = inside.with_class(p);
+                let mut subst: HashMap<&str, Type> = HashMap::new();
+                for (i, tp) in p.tparams.iter().enumerate() {
+                    let t = match (head.args.get(i), &tp.default) {
+                        (Some(t), _) => t.clone(),
+                        (None, Some(d)) => symbols.absolute(d, &pcx, &subst),
+                        (None, None) => Type::Any,
+                    };
+                    subst.insert(tp.name.as_str(), t);
+                }
+                queue.extend(p.extends.iter().filter_map(|r| named(r, &pcx, &subst)));
+                let implements = p.implements.iter().filter_map(|r| named(r, &pcx, &subst));
+                match chain {
+                    true => implemented.extend(implements),
+                    false => queue.extend(implements),
+                }
+            }
+        }
+        out
+    }
+
     /// A class or interface: its type and the members held with it.
     fn class(&self, c: &'a Class, at: &At<'a>, held: Held) -> TokenStream {
         let loc = at.loc(&c.name);
@@ -481,32 +574,66 @@ impl<'a> Gen<'a> {
         let (instance, deref) = self.family_parent(c, &path, &cx, at).unzip();
         // A parent is extended once, however many of them it is.
         let mut attrs: Vec<TokenStream> = Vec::new();
-        let mut extend = |p: TokenStream| {
+        let extend = |attrs: &mut Vec<TokenStream>, p: TokenStream| {
             let attr = quote! { extends = #p };
             if !attrs.iter().any(|a| a.to_string() == attr.to_string()) {
                 attrs.push(attr);
             }
         };
         if let Some(instance) = &instance {
-            extend(quote! { Object });
-            extend(instance.clone());
+            extend(&mut attrs, quote! { Object });
+            extend(&mut attrs, instance.clone());
         }
-        for parent in c.extends.iter().skip(instance.iter().len()) {
-            // The attribute takes a bare path, which names a generic
-            // parent at its defaults.
-            let t = ts_gen_abi::ir::Type::Named(ts_gen_abi::ir::TypeRef {
-                path: parent.path.clone(),
-                args: Vec::new(),
-            });
-            match self.ty(&t, &cx, at, Pos::Ret) {
+        // The first is the type's `Deref`, which wasm-bindgen builds at
+        // the parent's defaults, so it is named bare. Each after it is
+        // an upcast, at its arguments.
+        let parent = |attrs: &mut Vec<TokenStream>, parent: &TypeRef, stated: bool| {
+            let bare = attrs.is_empty();
+            let named = |args: &[Type]| {
+                let t = Type::Named(TypeRef {
+                    path: parent.path.clone(),
+                    args: args.to_vec(),
+                });
+                // One no crate declares that the type doesn't name itself
+                // is nothing to map: it is left out without a word.
+                self.bound(|| match self.ty(&t, &cx, at, Pos::Ret)? {
+                    p if !stated && self.is_unresolved(&p) => Err(crate::types::Unbound::new()),
+                    p => Ok(p),
+                })
+            };
+            let args = Some(&parent.args[..]).filter(|args| !bare && !args.is_empty());
+            match args
+                .and_then(|args| named(args).ok())
+                .map_or_else(|| named(&[]), Ok)
+            {
                 // A parent no crate declares is the `JsValue` every type
                 // is already.
                 Ok(p) if self.is_unresolved(&p) => {}
-                Ok(p) => extend(p),
+                Ok(p) => extend(attrs, p),
+                Err(why) if why.is_empty() => {}
                 Err(why) => self.not_bound(&format!("{} extends", c.name), &why),
             }
+        };
+        let ancestors = self.ancestors(c, &loc, &cx);
+        for (i, p) in ancestors.chain.iter().enumerate() {
+            // With no parent of its own to extend the `Deref` is
+            // `Object`: an ancestor beyond them, as an interface a class
+            // implements, is an upcast alone.
+            if i == ancestors.direct && attrs.is_empty() {
+                extend(&mut attrs, quote! { Object });
+            }
+            match (i, &instance) {
+                (0, Some(_)) => {}
+                _ => parent(&mut attrs, p, i < ancestors.direct),
+            }
         }
-        extend(quote! { Object });
+        if attrs.is_empty() && !ancestors.implemented.is_empty() {
+            extend(&mut attrs, quote! { Object });
+        }
+        for p in &ancestors.implemented {
+            parent(&mut attrs, p, false);
+        }
+        extend(&mut attrs, quote! { Object });
         attrs.extend(instance.map(|_| quote! { no_deref }));
         // An interface names no JS class: a value is one by the test its
         // `instance` states, and any object is one that has none.
@@ -644,6 +771,112 @@ mod tests {
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
+    }
+
+    /// The `extends` of the type `name` in `out`, in order.
+    fn extends(out: &str, name: &str) -> Vec<String> {
+        let named = [";", "<"].map(|end| out.find(&format!("pub type {name}{end}")));
+        let at = named.into_iter().flatten().min().expect(name);
+        let attr = out[..at].rfind("wasm_bindgen").unwrap();
+        let attr: String = out[attr..at].split_whitespace().collect();
+        let listed = attr.split("extends=").skip(1);
+        listed
+            .map(|p| p.trim_end_matches([',', ')', ']']).to_string())
+            .map(|p| p.split(",is_type_of").next().unwrap().to_string())
+            .map(|p| p.split(")]#[").next().unwrap().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn a_class_lists_each_ancestor_nearest_first_then_what_they_implement() {
+        let ir = "ir 1;
+            interface Base { get b(): str; }
+            interface Mixin extends Base { get m(): str; }
+            interface Other { get o(): str; }
+            class A implements Other { get o(): str; }
+            class B extends A implements Mixin { get m(): str; get b(): str; }
+            class C extends B implements Other {}
+            class D implements Mixin { get m(): str; get b(): str; }";
+        let out = rust(ir, &GenerateOptions::new());
+        assert_eq!(
+            extends(&out, "B"),
+            ["A", "Mixin", "Other", "Base", "Object"]
+        );
+        assert_eq!(
+            extends(&out, "C"),
+            ["B", "A", "Other", "Mixin", "Base", "Object"]
+        );
+        // With no class the deref is `Object`.
+        assert_eq!(extends(&out, "D"), ["Object", "Mixin", "Base"]);
+        assert_eq!(extends(&out, "Mixin"), ["Base", "Object"]);
+        assert_eq!(warnings(ir, &GenerateOptions::new()), "");
+    }
+
+    #[test]
+    fn an_ancestor_after_the_first_is_at_its_arguments() {
+        let ir = "ir 1;
+            class Item {}
+            class Bag<K, V> { get(key: K): V; }
+            class Items<V> extends Bag<Str, V> {}
+            class Named extends Items<Item> {}
+            interface Pair<A, B = A> { get a(): A; get b(): B; }
+            interface Twin extends Pair<F64> {}
+            interface Both extends Item, Twin {}";
+        let out = rust(ir, &GenerateOptions::new());
+        // The first is the `Deref`, bare.
+        assert_eq!(extends(&out, "Items"), ["Bag", "Object"]);
+        assert_eq!(
+            extends(&out, "Named"),
+            ["Items", "Bag<JsString,Item>", "Object"]
+        );
+        assert_eq!(
+            extends(&out, "Both"),
+            ["Item", "Twin", "Pair<Number>", "Object"]
+        );
+    }
+
+    #[test]
+    fn a_libs_ancestors_are_listed_and_a_chain_ends_where_the_ir_states_no_parent() {
+        let ir = "ir 1;\nwith std;
+            class Fault extends Error {}
+            class Denied extends Fault {}
+            class Foreign {}
+            class Mine extends Foreign {}
+            class Sub extends Mine {}";
+        let ir = ts_gen_abi::text::parse(ir).unwrap();
+        let external = |map: &mut crate::ExternalMap| map.add_mapping("Foreign=::other::Foreign");
+        let (out, _) =
+            crate::generate_from_ir(ir, None, external, &GenerateOptions::new()).unwrap();
+        assert_eq!(extends(&out, "Denied"), ["Fault", "Error", "Object"]);
+        assert_eq!(extends(&out, "Sub"), ["Mine", "Foreign", "Object"]);
+        assert!(out.contains("use ::other::Foreign"), "{out}");
+    }
+
+    #[test]
+    fn a_type_is_no_ancestor_of_itself() {
+        let ir = "ir 1;
+            interface Mix extends A { mix(); }
+            class A implements Mix { mix(); }";
+        let out = rust(ir, &GenerateOptions::new());
+        assert_eq!(extends(&out, "A"), ["Object", "Mix"]);
+        assert_eq!(extends(&out, "Mix"), ["A", "Object"]);
+    }
+
+    #[test]
+    fn an_ancestor_no_crate_declares_is_no_error() {
+        // `IteratorObject` extends `Disposable`, which `js_sys` lacks:
+        // nothing the input names.
+        let ir = "ir 1;\nwith std;
+            interface Entries extends IteratorObject<str> {}";
+        let ir = ts_gen_abi::text::parse(ir).unwrap();
+        let (out, diagnostics) =
+            crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
+        assert_eq!(extends(&out, "Entries"), ["Object", "Iterator<JsString>"]);
+        assert_eq!(
+            diagnostics.errors,
+            ["Unresolved type `IteratorObject`. Use --external to map this type."]
+        );
+        assert!(!out.contains("Disposable"), "{out}");
     }
 
     #[test]
