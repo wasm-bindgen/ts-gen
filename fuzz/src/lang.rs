@@ -6,6 +6,11 @@
 //! it, and each export forwards to `("test:impl", key)`, so JS on both
 //! sides sees what crosses. The exports are the IR's own and those the bridge
 //! asks for by name: a callback's trampoline, a handle's drop.
+//!
+//! Under `mangle` (§19) what the bridge provides is a symbol, and so is
+//! what it reads, but an export a `rename` names, which is as written.
+//! `test:impl` is the embedder's and a `call:<key>` or a `test:` export the
+//! module's own, each under its name.
 
 use std::fmt::Write;
 
@@ -224,19 +229,38 @@ fn functions(
     });
 }
 
-/// The runtime's exports under the profile's names (§12).
+/// `(import "module" "name"`, of what the bridge provides, as `profile`
+/// has the language declare it. Both are the profile's names already.
+fn imported(profile: &Profile, module: &str, name: &str) -> String {
+    let i = profile.import(module, name);
+    format!("(import {} {}", wat_str(&i.module), wat_str(&i.name))
+}
+
+/// The runtime under the profile's names (§12, §19): the exports the bridge
+/// reads, each by its default, its memory, which is never a symbol, and its
+/// imports of the table.
 fn renamed(mut runtime: String, profile: &Profile) -> String {
-    for (from, to) in &profile.renames {
-        let export = |name: &str| format!("(export {})", wat_str(name));
-        runtime = runtime.replace(&export(from), &export(to));
+    let export = |name: &str| format!("(export {})", wat_str(name));
+    let memory = profile.name(protocol::MEMORY);
+    runtime = runtime.replace(&export(protocol::MEMORY), &export(memory));
+    for name in [protocol::REALLOC, protocol::FREE, protocol::TERMINATED] {
+        runtime = runtime.replace(&export(name), &export(&profile.export(name)));
     }
-    runtime
+    let table = format!("(import {} \"", wat_str(protocol::TABLE));
+    let mut parts = runtime.split(&table);
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let (name, rest) = part.split_once('"').expect("an import's name");
+        out.push_str(&imported(profile, protocol::TABLE, name));
+        out.push_str(rest);
+    }
+    out
 }
 
 /// The pass-through language module of `ir` under `profile`, as WAT,
-/// exporting `asked` too, with a keyed member as its mono variants when
-/// `mono`. A protocol name is the profile's (§12). An error is a layout
-/// that can't be computed.
+/// exporting `asked` too, each a protocol export's default name, with a
+/// keyed member as its mono variants when `mono`. A protocol name is the
+/// profile's (§12). An error is a layout that can't be computed.
 pub fn passthrough(
     ir: &Ir,
     profile: &Profile,
@@ -249,14 +273,16 @@ pub fn passthrough(
     let (mut imports, mut funcs) = (String::new(), String::new());
     let index = profile.refs == Refs::Index;
     if profile.results == Results::Single {
-        let ret = wat_str(profile.name(protocol::RET));
+        let ret = profile.name(protocol::RET);
         for vt in protocol::SPILL_TYPES {
             if index && vt == "externref" {
                 continue;
             }
             let _ = writeln!(
                 imports,
-                "  (import {ret} \"{vt}\" (func $ret_{vt} (result {vt})))\n  (import {ret} \"push:{vt}\" (func $push_{vt} (param {vt})))"
+                "  {} (func $ret_{vt} (result {vt})))\n  {} (func $push_{vt} (param {vt})))",
+                imported(profile, ret, vt),
+                imported(profile, ret, &format!("{}{vt}", protocol::RET_PUSH))
             );
         }
     }
@@ -266,9 +292,8 @@ pub fn passthrough(
         let (isig, sig) = (types.sig(&l.lang_ty(&lc.ty)), types.sig(f));
         let _ = writeln!(
             imports,
-            "  (import {} {} (func $i{n}{isig}))",
-            wat_str(profile.name(module)),
-            wat_str(key)
+            "  {} (func $i{n}{isig}))",
+            imported(profile, profile.module(module), key)
         );
         // Under `refs = index` (§13) a reference argument goes in a slot for
         // the call, freed on the way out, and a reference result comes out
@@ -374,11 +399,7 @@ pub fn passthrough(
             exports.push((key, l.member(k, &targs)?.core()));
         }
     }
-    for asked in asked {
-        // The bridge asks by the profile's name, for what the default
-        // names.
-        let renamed = profile.renames.iter().find(|(_, to)| *to == asked);
-        let name = renamed.map_or(asked, |(from, _)| from);
+    for name in asked {
         let f = if let Some(f) = l.fixed_op(None, name) {
             f
         } else if let Some(spelling) = name.strip_prefix("tw:call:") {
@@ -396,7 +417,7 @@ pub fn passthrough(
         } else {
             l.handle_op()?
         };
-        exports.push((asked.clone(), f));
+        exports.push((name.clone(), f));
     }
     for (x, (key, f)) in exports.iter().enumerate() {
         let lc = l.lang_core(f)?;
@@ -443,7 +464,11 @@ pub fn passthrough(
             }
             body = format!("{locals}{body}");
         }
-        let _ = writeln!(funcs, "  (func (export {}){esig}{body})", wat_str(key));
+        let _ = writeln!(
+            funcs,
+            "  (func (export {}){esig}{body})",
+            wat_str(&profile.export(key))
+        );
     }
     let (p, mem) = match profile.memory {
         Some(MemoryWidth::M64) => ("i64", "i64"),
@@ -503,8 +528,8 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
         return Ok(None);
     }
     let mut types = Types::default();
-    let module = |k: &Keyed<'_>| match &k.role {
-        Role::Import(m) => wat_str(profile.name(m)),
+    let import = |k: &Keyed<'_>| match &k.role {
+        Role::Import(m) => imported(profile, profile.module(m), &k.key),
         Role::Export => unreachable!("an echo IR's import"),
     };
     let mut imports = String::new();
@@ -530,16 +555,16 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     for (name, k, f) in &called {
         let _ = writeln!(
             imports,
-            "  (import {} {} (func ${name}{}))",
-            module(k),
-            wat_str(&k.key),
+            "  {} (func ${name}{}))",
+            import(k),
             types.sig(&l.lang_ty(&l.status(f)))
         );
     }
     if status {
         let _ = writeln!(
             imports,
-            "  (import \"tw:err\" \"set:\" (func $rethrow (param {exn})))"
+            "  {} (func $rethrow (param {exn})))",
+            imported(profile, profile.name(protocol::ERR), protocol::ERR_SET)
         );
     }
     let args: String = (0..e.params.len())
@@ -594,9 +619,9 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     }
     let funcs = format!(
         "  (func (export {}){}{at}{args} (call $observe){check}{args})\n  (func (export {}){}{make_body})\n",
-        wat_str(&echo.key),
+        wat_str(&profile.export(&echo.key)),
         types.sig(&l.lang_ty(&e)),
-        wat_str(&make.key),
+        wat_str(&profile.export(&make.key)),
         types.sig(&l.lang_ty(&m)),
     );
     let (width, mem) = match profile.memory {

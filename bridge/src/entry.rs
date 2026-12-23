@@ -387,15 +387,11 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// The drop export a class's wrappers call when collected, if any.
     fn class_drop(&mut self, class: &str) -> String {
         if self.l.profile.handles == Carrier::Linear && self.l.profile.finalizers {
-            let name = self
-                .l
-                .profile
-                .name(&protocol::drop_export(class))
-                .to_string();
+            let name = protocol::drop_export(class);
             if !self.drops.contains(&name) {
                 self.drops.push(name.clone());
             }
-            js_str(&name)
+            js_str(&self.l.profile.export(&name))
         } else {
             "null".into()
         }
@@ -410,11 +406,11 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         let linear = self.l.profile.handles == Carrier::Linear;
         let drop = if linear {
-            let name = self.l.profile.name(&protocol::drop_export(f)).to_string();
+            let name = protocol::drop_export(f);
             if !self.drops.contains(&name) {
                 self.drops.push(name.clone());
             }
-            js_str(&name)
+            js_str(&self.l.profile.export(&name))
         } else {
             "null".into()
         };
@@ -651,7 +647,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         let sig = sig.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
-            let export = g.l.profile.name(&protocol::call_export(&f)).to_string();
+            let export = protocol::call_export(&f);
             let last = sig.params.len().saturating_sub(2);
             let args: Vec<Arg> = sig
                 .params

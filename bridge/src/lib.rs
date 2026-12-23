@@ -140,14 +140,15 @@ pub fn generate_opts(
     let libs = ts_gen_abi::resolve::libs_for(ir, libs).map_err(|m| Error::Ir(m.join(", ")))?;
     let l = Layouts::with_libs(ir, &libs, profile);
     let f = Forms::new(profile);
-    let m = module::Module::read(language)?;
+    let m = module::Module::read(language, profile)?;
     let plan = Plan::new(&l, &m)?;
     let mut warnings = warnings(&l, &plan);
     // Whether the language receives table slots it owns (§11).
     let mut owned = false;
 
     let mut g = Glue::new(&l, &f, ir, libs);
-    g.lang_exports = m.export_funcs.iter().map(|(n, _)| n.clone()).collect();
+    let keys = m.export_funcs.iter();
+    g.lang_exports = keys.filter_map(|(n, _)| profile.export_of(n)).collect();
     g.sides(&plan);
     let mut w = wat::Wat::new(&l, &f);
     let mut funcs = Vec::new();
@@ -425,7 +426,7 @@ pub fn generate_opts(
         .into_iter()
         .map(|d| {
             let ft = l.fixed_op(None, d).expect("a fixed export");
-            (profile.name(d).to_string(), ft)
+            (d.to_string(), ft)
         })
         .collect();
     check_entries(&l, &g, &driving, &m)?;
@@ -571,7 +572,7 @@ pub fn generate_opts(
         );
     }
     if listens {
-        let wake = prop("$X", profile.name(protocol::FUTURE_WAKE));
+        let wake = prop("$X", &profile.export(protocol::FUTURE_WAKE));
         let _ = writeln!(
             js,
             "function $wake(w) {{\n  if (!$live()) return;\n{}\n}}",
@@ -590,8 +591,8 @@ pub fn generate_opts(
         let _ = writeln!(
             js,
             "const $loops = new $Loops((l, n) => {}(l, n), (l) => {}(l), $live);",
-            prop("$X", profile.name(protocol::LOOP_TICK)),
-            prop("$X", profile.name(protocol::LOOP_NEXT_SLEEP)),
+            prop("$X", &profile.export(protocol::LOOP_TICK)),
+            prop("$X", &profile.export(protocol::LOOP_NEXT_SLEEP)),
         );
     }
     if !g.drops.is_empty() {
@@ -730,6 +731,18 @@ fn warnings(l: &Layouts<'_>, plan: &Plan<'_>) -> Vec<String> {
     out
 }
 
+/// The export `default` as an error names it: by the name the language
+/// declares, after its default where that is a symbol (§19).
+fn exported(p: &Profile, default: &str) -> String {
+    let name = p.export(default);
+    match p.export_of(&name) {
+        Some(of) if of == default && name != default && p.name(default) == default => {
+            format!("`{default}` (`{name}`)")
+        }
+        _ => format!("`{name}`"),
+    }
+}
+
 fn js_comment(module: &str, name: &str) -> String {
     format!("(\"{module}\", \"{name}\")").replace('\n', " ")
 }
@@ -753,21 +766,21 @@ fn check_exports(
     }
     let mut need = Vec::new();
     if memory {
-        need.push((p.name(protocol::MEMORY), K::Memory));
-        need.push((p.name(protocol::REALLOC), K::Func));
-        need.push((p.name(protocol::FREE), K::Func));
+        let memory = p.name(protocol::MEMORY);
+        need.push((memory.to_string(), K::Memory, format!("`{memory}`")));
+        for name in [protocol::REALLOC, protocol::FREE] {
+            need.push((p.export(name), K::Func, exported(p, name)));
+        }
     }
-    for (name, kind) in need {
-        if !m.exports(name, kind) {
-            return Err(Error::Module(format!("it must export `{name}` ({kind:?})")));
+    for (name, kind, what) in need {
+        if !m.exports(&name, kind) {
+            return Err(Error::Module(format!("it must export {what} ({kind:?})")));
         }
     }
     // The table and its allocator were once the language's.
-    if let Some((name, _, _)) = m
-        .exports
-        .iter()
-        .find(|(n, _, _)| n == protocol::TABLE || n.starts_with(protocol::TABLE_GROUP))
-    {
+    let table = |n: &str| n == protocol::TABLE || n.starts_with(protocol::TABLE_GROUP);
+    let named = m.exports.iter().filter_map(|(n, _, _)| p.export_of(n));
+    if let Some(name) = named.into_iter().find(|n| table(n)) {
         return Err(Error::Module(format!(
             "it exports `{name}`, but the bridge defines `tw:table`, its bases and its allocator, which the language imports from `tw:table` (IR.md §14)"
         )));
@@ -801,17 +814,18 @@ fn check_exports(
     }
     if p.termination_flag {
         // §15: the address of a state byte with a memory, else the state.
-        let name = p.name(protocol::TERMINATED);
+        let name = p.export(protocol::TERMINATED);
         let want = match p.memory {
             Some(MemoryWidth::M64) => (wasmparser::ValType::I64, false),
             Some(MemoryWidth::M32) => (wasmparser::ValType::I32, false),
             None => (wasmparser::ValType::I32, true),
         };
-        if m.global(name) != Some(want) {
+        if m.global(&name) != Some(want) {
             let (ty, mutable) = want;
             let mutable = if mutable { "mutable" } else { "immutable" };
             return Err(Error::Module(format!(
-                "the termination flag needs an exported {mutable} `{ty}` global `{name}`"
+                "the termination flag needs an exported {mutable} `{ty}` global {}",
+                exported(p, protocol::TERMINATED)
             )));
         }
     }
@@ -886,9 +900,34 @@ fn check_entries(
     for d in &g.drops {
         want.push((d, l.handle_op()?));
     }
+    // A `rename` writes any name, another export's too.
+    let p = l.profile;
+    let fixed = [
+        protocol::MEMORY,
+        protocol::STACK_POINTER,
+        protocol::REALLOC,
+        protocol::FREE,
+        protocol::TERMINATED,
+    ];
+    let mut names: std::collections::BTreeMap<String, &str> =
+        p.tls.keys().map(|n| (n.clone(), &**n)).collect();
+    for default in fixed.into_iter().chain(want.iter().map(|(n, _)| *n)) {
+        match names.insert(p.export(default), default) {
+            Some(other) if other != default => {
+                return Err(Error::Profile(format!(
+                    "`{other}` and `{default}` are both the export `{}`",
+                    p.export(default)
+                )));
+            }
+            _ => {}
+        }
+    }
     for (name, ft) in want {
-        let Some(got) = m.export_func(name) else {
-            return Err(Error::Module(format!("it must export `{name}`")));
+        let Some(got) = m.export_func(&l.profile.export(name)) else {
+            return Err(Error::Module(format!(
+                "it must export {}",
+                exported(l.profile, name)
+            )));
         };
         let got = got?;
         let what = format!("the export `{name}`");
@@ -969,8 +1008,8 @@ fn instantiate(
     let names = format!(
         "{{ memory: {}, realloc: {}, free: {} }}",
         js_str(p.name(protocol::MEMORY)),
-        js_str(p.name(protocol::REALLOC)),
-        js_str(p.name(protocol::FREE)),
+        js_str(&p.export(protocol::REALLOC)),
+        js_str(&p.export(protocol::FREE)),
     );
     let mut s = String::new();
     let mut modules: Vec<&str> = Vec::new();
@@ -1013,40 +1052,55 @@ fn instantiate(
         s,
         "  const instance = new WebAssembly.Instance(language, {{\n    ...imports,"
     );
-    let alloc = if table_alloc {
-        format!(
-            ", {}: $B.talloc, {}: $B.tfree, {}: $B.tdup, {}: $B.tisnull, {}: $B.tcopy",
-            protocol::TABLE_ALLOC,
-            protocol::TABLE_FREE,
-            protocol::TABLE_DUP,
-            protocol::TABLE_IS_NULL,
-            protocol::TABLE_COPY
-        )
-    } else {
-        String::new()
-    };
-    let _ = writeln!(
-        s,
-        "    {}: {{ {}: $B.ttable, {}: $B.stack_base, {}: $B.const_base, {}: $B.heap_base{alloc} }},",
-        js_str(protocol::TABLE),
-        protocol::TABLE_TABLE,
-        protocol::TABLE_STACK_BASE,
-        protocol::TABLE_CONST_BASE,
-        protocol::TABLE_HEAP_BASE,
-    );
-    for m in modules {
-        let _ = writeln!(s, "    {}: {{", js_str(m));
-        for (mm, n, v) in imports {
-            if mm == m {
-                let _ = writeln!(s, "      {}: {v},", js_str(n));
-            }
+    let mut table = vec![
+        (protocol::TABLE_TABLE, "ttable"),
+        (protocol::TABLE_STACK_BASE, "stack_base"),
+        (protocol::TABLE_CONST_BASE, "const_base"),
+        (protocol::TABLE_HEAP_BASE, "heap_base"),
+    ];
+    if table_alloc {
+        table.extend([
+            (protocol::TABLE_ALLOC, "talloc"),
+            (protocol::TABLE_FREE, "tfree"),
+            (protocol::TABLE_DUP, "tdup"),
+            (protocol::TABLE_IS_NULL, "tisnull"),
+            (protocol::TABLE_COPY, "tcopy"),
+        ]);
+    }
+    if let Some(module) = &p.mangle {
+        // The one module (§19), with the embedder's own imports of it.
+        let module = js_str(module);
+        let _ = writeln!(s, "    {module}: {{\n      ...imports?.[{module}],");
+        let table = table
+            .iter()
+            .map(|(n, v)| (protocol::TABLE, *n, format!("$B.{v}")));
+        let imports = imports.iter().map(|(m, n, v)| (&**m, &**n, v.clone()));
+        for (m, n, v) in table.chain(imports) {
+            let _ = writeln!(s, "      {}: {v},", p.import(m, n).name);
         }
         let _ = writeln!(s, "    }},");
+    } else {
+        let table: Vec<String> = table.iter().map(|(n, v)| format!("{n}: $B.{v}")).collect();
+        let _ = writeln!(
+            s,
+            "    {}: {{ {} }},",
+            js_str(protocol::TABLE),
+            table.join(", ")
+        );
+        for m in modules {
+            let _ = writeln!(s, "    {}: {{", js_str(m));
+            for (mm, n, v) in imports {
+                if mm == m {
+                    let _ = writeln!(s, "      {}: {v},", js_str(n));
+                }
+            }
+            let _ = writeln!(s, "    }},");
+        }
     }
     let _ = writeln!(s, "  }});");
     let _ = writeln!(s, "  $X = instance.exports;");
     for (i, e) in entries.iter().enumerate() {
-        let f = prop("$X", &e.key);
+        let f = prop("$X", &p.export(&e.key));
         if let Some(n) = e.slot {
             let _ = writeln!(s, "  $B.entries.set({n}, {f});");
         }
@@ -1085,7 +1139,7 @@ fn instantiate(
         );
     }
     if p.termination_flag {
-        let g = prop("instance.exports", p.name(protocol::TERMINATED));
+        let g = prop("instance.exports", &p.export(protocol::TERMINATED));
         let state = if p.memory.is_some() {
             format!("$L.u8()[Number({g}.value)]")
         } else {

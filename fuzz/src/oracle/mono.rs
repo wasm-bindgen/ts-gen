@@ -277,7 +277,7 @@ fn mono(src: &mut Source) -> Result<(), Failure> {
     let (l, wl) = (Layouts::new(&ir, &profile), Layouts::new(&out, &profile));
     let (members, wmembers) = (keys.members(), wkeys.members());
     assert_eq!(members.len(), wmembers.len());
-    let mut variants = Named::default();
+    let mut variants = Named::of(&profile);
     variants.imports_only = true;
     for (k, wk) in members.iter().zip(&wmembers) {
         let tparams = k.class().into_iter().flat_map(|c| &c.tparams);
@@ -339,7 +339,7 @@ fn mono(src: &mut Source) -> Result<(), Failure> {
         let owner: Vec<&str> = k.owner.into_iter().map(|o| o.name()).collect();
         let key = keys.member(&owner, k.owner.is_some(), k.member, &given, &k.cx);
         if let (Role::Import(module), Ok(core), Some(key)) = (&k.role, core, key) {
-            variants.typed(profile.name(module), &key, &wl.lang_ty(&core.ty));
+            variants.typed(&profile, module, &key, &wl.lang_ty(&core.ty));
         }
         match l.member(k, &[]) {
             Ok(erased) if refined(&erased, &mono) => {}

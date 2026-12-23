@@ -13,3 +13,4 @@ wat = "1.263"
 
 [dev-dependencies]
 similar = "2"
+wasm-encoder = { version = "0.263", features = ["wasmparser"] }

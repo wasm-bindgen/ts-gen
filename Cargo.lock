@@ -1166,6 +1166,7 @@ version = "0.1.0"
 dependencies = [
  "similar",
  "ts-gen-abi",
+ "wasm-encoder",
  "wasmparser",
  "wat",
 ]

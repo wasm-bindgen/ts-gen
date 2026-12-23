@@ -10,6 +10,7 @@
 //! memory = 32
 //! str = host
 //! rename.tw:terminated = __instance_terminated
+//! mangle = env
 //! ```
 //!
 //! `tls.<export> = <bytes>` is keyed as a rename is, by a global the
@@ -157,6 +158,10 @@ pub struct Profile {
     pub refs: Refs,
     /// Protocol name overrides, default name → name.
     pub renames: BTreeMap<String, String>,
+    /// `mangle = <module>` (§19): the language imports what the bridge
+    /// provides from this one module, and it and the exports this spec
+    /// names are under [`crate::mangle`]d names.
+    pub mangle: Option<String>,
 }
 
 impl Default for Profile {
@@ -203,6 +208,7 @@ impl Profile {
             tls: BTreeMap::new(),
             refs: Refs::Externref,
             renames: BTreeMap::new(),
+            mangle: None,
         }
     }
 
@@ -255,6 +261,54 @@ impl Profile {
             true => self.name(module),
             false => module,
         }
+    }
+
+    /// The import `(module, name)` as the language module declares it, both
+    /// already the profile's ([`Profile::name`], [`Profile::module`]).
+    pub fn import(&self, module: &str, name: &str) -> crate::protocol::Import {
+        match &self.mangle {
+            Some(m) => crate::protocol::Import::new(m, crate::mangle::import(module, name)),
+            None => crate::protocol::Import::new(module, name),
+        }
+    }
+
+    /// The export `default`, a key or a protocol export's default name, as
+    /// the language module declares it: the name a `rename` gives it, as
+    /// written, and otherwise under `mangle` its symbol. The memory and
+    /// the stack pointer are the toolchain's to name, so never a symbol,
+    /// as a `tls` export is, which the profile names itself.
+    pub fn export(&self, default: &str) -> String {
+        let toolchains =
+            [crate::protocol::MEMORY, crate::protocol::STACK_POINTER].contains(&default);
+        match (self.renames.get(default), &self.mangle) {
+            (Some(to), _) => to.clone(),
+            (None, Some(_)) if !toolchains => crate::mangle::export(default),
+            (None, _) => default.into(),
+        }
+    }
+
+    /// The default name of the export the language module declares as
+    /// `name`, `None` for one that is the toolchain's own under `mangle`.
+    pub fn export_of(&self, name: &str) -> Option<String> {
+        if let Some((default, _)) = self.renames.iter().find(|(_, to)| *to == name) {
+            return Some(default.clone());
+        }
+        match &self.mangle {
+            Some(_) if self.written(name) => Some(name.into()),
+            Some(_) => crate::mangle::export_of(name),
+            None => Some(name.into()),
+        }
+    }
+
+    /// Whether the export `name` is one the profile gives as written,
+    /// which `mangle` leaves: a `rename`'s, the memory, the stack pointer
+    /// or a `tls` export.
+    pub fn written(&self, name: &str) -> bool {
+        self.renames.values().any(|to| to == name)
+            || self.tls.contains_key(name)
+            || [crate::protocol::MEMORY, crate::protocol::STACK_POINTER]
+                .iter()
+                .any(|d| self.name(d) == name)
     }
 
     /// Whether any category is carried in linear memory.
@@ -360,6 +414,9 @@ impl Profile {
             }
             let bad = || err(format!("`{value}` is not a valid `{key}`"));
             match key {
+                "mangle" if value.is_empty() => return Err(err("`mangle = <module>`".into())),
+                "mangle" if value == "off" => p.mangle = None,
+                "mangle" => p.mangle = Some(value.into()),
                 "vec" => p.vec = carrier(value).ok_or_else(bad)?,
                 "array" => p.array = carrier(value).ok_or_else(bad)?,
                 "handles" => p.handles = carrier(value).ok_or_else(bad)?,
@@ -505,6 +562,9 @@ impl fmt::Display for Profile {
         }
         for (from, to) in &self.renames {
             writeln!(f, "rename.{from} = {to}")?;
+        }
+        if let Some(module) = &self.mangle {
+            writeln!(f, "mangle = {module}")?;
         }
         Ok(())
     }
