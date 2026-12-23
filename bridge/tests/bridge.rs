@@ -975,6 +975,7 @@ fixtures! {
     jspi_stack_language => "jspi-stack-language",
     jspi_stack_js => "jspi-stack-js",
     jspi_stack64 => "jspi-stack64",
+    jspi_stack_high => "jspi-stack-high",
     jspi_tls => "jspi-tls",
     jspi_tls_shared => "jspi-tls-shared",
     jspi_tls64 => "jspi-tls64",

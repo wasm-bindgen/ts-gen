@@ -3827,11 +3827,11 @@ resumes first unwinds over the other's frames.
 
 Under `stack = bridge`:
 
-* **The top** is the pointer once the language is instantiated, with no
-  Wasm on the stack, and the bridge puts it back there whenever a call
-  that suspended leaves the stack. A frame the language keeps under it
-  from then on, by lowering the pointer once instantiated, is written
-  over.
+* **The top** is the pointer once the language is instantiated, before
+  any of its exports is called, with no Wasm on the stack, and the bridge
+  puts it back there whenever a call that suspended leaves the stack. A
+  frame the language keeps under it from then on, by lowering the pointer
+  in an initializer the host calls, is written over.
 * **A promising call's base** is the pointer where the call is entered,
   before the language's export runs: the export's own frame is the call's.
 * **A suspension moves the call's frames out of the memory**, the bytes
@@ -3882,7 +3882,10 @@ data symbol), and `<bytes>` is its size. A promising call is then a thread
 of its own:
 
 * **The fresh statics** are what the statics hold once the language is
-  instantiated: what a new thread starts on.
+  instantiated, before any of its exports is called: what a new thread
+  starts on. An initializer the host calls afterwards writes the event
+  loop's, and no call's. They're copied as bytes, so what a fresh static
+  points to is every call's.
 * **A promising call starts on the fresh statics**, before the language's
   export runs, and those it was entered over are set aside: its caller's,
   or the event loop's. It doesn't go on in its caller's. A call entered
@@ -3913,6 +3916,10 @@ What the language must not do:
   JS, which is lent memory for one synchronous call only (§11), another
   call, or a structure another call reads (a wait queue's node on the
   stack).
+* **Nothing walks a parked call's frames or statics.** They're out of the
+  memory while it's parked. A collector that scans the stack for roots,
+  or an unwinder that follows a scope list from its head in a static,
+  finds none of a parked call's from another entry.
 * **A call's statics end with it.** What they come to own, an arena made
   on first use, is the call's to release before it returns, and is lost
   with a call that's unwound or left parked.

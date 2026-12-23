@@ -127,6 +127,30 @@ const settle = (api, i = 0) => api.resolvers[i](0);
   assert.equal(sp.value, top);
 }
 
+// A resumed call that returns leaves the stack empty, though it was
+// entered under a caller and another call was entered and parked in it
+// since.
+{
+  const outer = new Api();
+  const api = new Api();
+  const inner = new Api();
+  let first;
+  let call;
+  outer.onPoke = () => {
+    first = app.work(17, api, 1);
+  };
+  api.onPoke = (n) => {
+    if (n === 1) call = app.work(18, inner, 1);
+  };
+  assert.equal(app.outer(outer), 0x11 * 1024);
+  settle(api);
+  assert.equal(await first, intact(17));
+  assert.equal(sp.value, top);
+  settle(inner);
+  assert.equal(await call, intact(18));
+  assert.equal(sp.value, top);
+}
+
 // A rejected future resumes its suspension as a fulfilled one does.
 {
   const api = new Api();
