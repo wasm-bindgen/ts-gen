@@ -659,22 +659,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn peek_bytes_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn peek_bytes_with_slice_js_string(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch)]
     pub fn scramble(

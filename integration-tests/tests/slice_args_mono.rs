@@ -102,12 +102,8 @@ fn buffer_bytes_are_a_copy_unless_viewed() {
     assert!(owned(&[1u8, 2][..]).unwrap());
     assert!(!owned_view(&[1u8, 2][..]).unwrap());
     assert_eq!(peek(&[5u8, 6][..]).unwrap(), "Uint8Array(5,6)");
-    // The `Uint8Array`'s copy is the slice, as without mono.
+    // The view is the slice: the `Uint8Array` beside it has no copy.
     assert_eq!(peek_bytes(&[5u8, 6][..]).unwrap(), "view:Uint8Array(5,6)");
-    assert_eq!(
-        peek_bytes_with_slice(&[5u8, 6]).unwrap(),
-        "whole:Uint8Array(5,6)"
-    );
     let bytes = js_sys::Uint8Array::new_from_slice(&[5, 6]);
     assert_eq!(
         peek_bytes(&bytes.buffer()).unwrap(),

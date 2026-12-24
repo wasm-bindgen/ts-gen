@@ -2,8 +2,10 @@
 //! fixture of `tests/fixtures/` is, `dom/dom.d.ts` its fixture. What
 //! TypeScript doesn't write is stated on the parse first, joined by name:
 //! the width the WebIDL of `dom/webref-<version>/` gives a number, which
-//! interfaces it lets `new` construct, and what throws, which is what
-//! `dom/throws.txt` lists and nothing else. The IR is checked in, headed
+//! interfaces it lets `new` construct, what throws, which is what
+//! `dom/throws.txt` lists and nothing else, and which typed arrays a callee
+//! may be lent as views of the caller's memory, which is what
+//! `dom/views.txt` lists and nothing else. The IR is checked in, headed
 //! by what was stated and what wasn't. To regenerate it:
 //!
 //! ```sh
@@ -14,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use ts_gen::context::{GlobalContext, TypeId};
-use ts_gen::ir::{AbiScalar, Member, Module, Param, Throws, TypeKind, TypeRef};
+use ts_gen::ir::{AbiScalar, Member, Module, Param, SliceModeHint, Throws, TypeKind, TypeRef};
 
 mod common;
 use common::root;
@@ -1801,6 +1803,234 @@ fn throwing_accessors(
     }
 }
 
+/// A line of `dom/views.txt`: a parameter of a method, and whether the
+/// callee writes into it.
+#[derive(Debug, PartialEq)]
+struct View<'a> {
+    line: &'a str,
+    owner: &'a str,
+    method: &'a str,
+    /// The parameters of the one call a `method(a, b)` names.
+    call: Option<Vec<&'a str>>,
+    parameter: &'a str,
+    mutable: bool,
+}
+
+impl<'a> View<'a> {
+    fn parse(line: &'a str) -> Option<Self> {
+        let (path, mode) = line.split_once(' ')?;
+        let SliceModeHint::View { mutable } = SliceModeHint::parse(mode)? else {
+            return None;
+        };
+        let (path, parameter) = path.rsplit_once('.')?;
+        let (path, call) = match path.strip_suffix(')') {
+            Some(path) => {
+                let (path, call) = path.split_once('(')?;
+                (path, Some(call.split(',').map(str::trim).collect()))
+            }
+            None => (path, None),
+        };
+        let (owner, method) = path.rsplit_once('.')?;
+        Some(View {
+            line,
+            owner,
+            method,
+            call,
+            parameter,
+            mutable,
+        })
+    }
+}
+
+/// States `{@slice view}` or `{@slice mut view}` on each parameter `list`
+/// names, in every overload of its method that has it, or in the one call
+/// a line names. Nothing else of `dom.tw` is a view: the lowering never
+/// infers one.
+fn views<'a>(
+    list: &[&'a str],
+    dom: &Dom,
+    gctx: &mut GlobalContext,
+) -> Result<Vec<View<'a>>, String> {
+    fn method(m: &mut Member) -> Option<(&str, &mut Vec<Param>)> {
+        match m {
+            Member::Method(m) => Some((&m.js_name, &mut m.params)),
+            Member::StaticMethod(m) => Some((&m.js_name, &mut m.params)),
+            _ => None,
+        }
+    }
+    let mut views = Vec::new();
+    let mut errors = Vec::new();
+    for &line in list {
+        let Some(view) = View::parse(line) else {
+            errors.push(format!(
+                "`{line}` is no `Interface.method.parameter view` or `mut view`"
+            ));
+            continue;
+        };
+        let (mut methods, mut stated) = (0, 0);
+        let owner = dom.class(gctx, view.owner).ok();
+        let kind = owner.map(|id| &mut gctx.get_type_mut(id).kind);
+        let mut none = Vec::new();
+        let members = kind.and_then(members_mut).unwrap_or(&mut none);
+        // The call a line names is a signature of its own: what passes
+        // more is an overload beside it, which has no view.
+        for i in (0..members.len()).rev() {
+            let Some(call) = &view.call else { break };
+            let Some((name, params)) = method(&mut members[i]) else {
+                continue;
+            };
+            let passed = params.iter().map(js_name).take(call.len());
+            let longer = name == view.method
+                && params.len() > call.len()
+                && passed.eq(call.iter().copied())
+                && params[call.len()..].iter().all(|p| p.optional);
+            if longer {
+                let mut longer = members[i].clone();
+                method(&mut longer).unwrap().1[call.len()].optional = false;
+                method(&mut members[i]).unwrap().1.truncate(call.len());
+                members.insert(i + 1, longer);
+            }
+        }
+        for m in members.iter_mut() {
+            let Some((name, params)) = method(m) else {
+                continue;
+            };
+            if name != view.method {
+                continue;
+            }
+            methods += 1;
+            let call = view.call.as_ref();
+            if call.is_some_and(|c| !params.iter().map(js_name).eq(c.iter().copied())) {
+                continue;
+            }
+            for p in params.iter_mut().filter(|p| js_name(p) == view.parameter) {
+                p.slice_mode = Some(SliceModeHint::View {
+                    mutable: view.mutable,
+                });
+                stated += 1;
+            }
+        }
+        match (methods, stated, &view.call) {
+            (0, ..) => errors.push(format!("`{line}` names no method of lib.dom.d.ts")),
+            (_, 0, Some(_)) => errors.push(format!("`{line}` names no call of the method")),
+            (_, 0, None) => errors.push(format!("`{line}` names no parameter of the method")),
+            _ => views.push(view),
+        }
+    }
+    match errors.is_empty() {
+        true => Ok(views),
+        false => Err(errors.join("\n")),
+    }
+}
+
+/// The overload a `mut view` of `views` is where its parameter is typed by
+/// a type parameter whose bound is a buffer's view, which the lowering
+/// gives no view: the bytes the callee fills, `@js(unshared)`, beside the
+/// generic member. It returns nothing, as the member returns its argument
+/// and a view is no handle.
+fn views_of_type_parameters(ir: &mut ts_gen_abi::ir::Ir, views: &[View]) {
+    use ts_gen_abi::ir::{Bound, Decl, Member, MemberKind, Scalar, Type};
+    fn bytes(m: &Member, view: &View) -> Option<Member> {
+        let named = matches!(&m.kind, MemberKind::Method(n) if n == view.method);
+        let i = m.params.iter().position(|p| p.name == view.parameter)?;
+        let of_view = m.tparams.iter().any(|t| {
+            let bound = Some(Bound::Subtype(Type::named(["ArrayBufferView"])));
+            Type::named([t.name.as_str()]) == m.params[i].ty && t.bound == bound
+        });
+        if !named || !view.mutable || view.call.is_some() || !of_view {
+            return None;
+        }
+        let mut bytes = m.clone();
+        bytes.tparams.clear();
+        bytes.params[i].ty = Type::View {
+            mutable: true,
+            elem: Box::new(Type::Scalar(Scalar::U8)),
+        };
+        bytes.params[i].unshared = true;
+        bytes.result = Type::Unit;
+        Some(bytes)
+    }
+    fn walk(items: &mut [Decl], prefix: &str, views: &[View]) {
+        for d in items {
+            match d {
+                Decl::Namespace(n) => walk(&mut n.items, &format!("{prefix}{}.", n.name), views),
+                Decl::Class(c) => {
+                    let owner = format!("{prefix}{}", c.name);
+                    for view in views.iter().filter(|v| v.owner == owner) {
+                        for i in (0..c.members.len()).rev() {
+                            if let Some(bytes) = bytes(&c.members[i], view) {
+                                c.members.insert(i + 1, bytes);
+                            }
+                        }
+                    }
+                }
+                Decl::Member(_) | Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) => {}
+            }
+        }
+    }
+    walk(&mut ir.items, "", views);
+}
+
+/// How many overloads of the IR take a view `views` states, those the
+/// callee reads and those it writes into, and what's wrong where a line
+/// has none: its parameter is no typed array and no buffer.
+fn lent(ir: &ts_gen_abi::ir::Ir, views: &[View]) -> Result<(usize, usize), String> {
+    use ts_gen_abi::ir::{Decl, MemberKind, Type};
+    fn lends(t: &Type, write: bool) -> bool {
+        match t {
+            Type::Nullable(t, _) => lends(t, write),
+            Type::View { mutable, .. } => *mutable == write,
+            _ => false,
+        }
+    }
+    fn walk(items: &[Decl], prefix: &str, views: &[View], found: &mut [usize]) {
+        for d in items {
+            match d {
+                Decl::Namespace(n) => walk(&n.items, &format!("{prefix}{}.", n.name), views, found),
+                Decl::Class(c) => {
+                    let owner = format!("{prefix}{}", c.name);
+                    for (view, found) in views.iter().zip(found.iter_mut()) {
+                        if view.owner != owner {
+                            continue;
+                        }
+                        let named = c.members.iter().filter(
+                            |m| matches!(&m.kind, MemberKind::Method(n) if n == view.method),
+                        );
+                        let params = named.flat_map(|m| &m.params);
+                        *found += params
+                            .filter(|p| p.name == view.parameter)
+                            .filter(|p| lends(&p.ty, view.mutable))
+                            .count();
+                    }
+                }
+                Decl::Member(_) | Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) => {}
+            }
+        }
+    }
+    let mut found = vec![0; views.len()];
+    walk(&ir.items, "", views, &mut found);
+    let none = views.iter().zip(&found).filter(|(_, n)| **n == 0);
+    let none: Vec<String> = none
+        .map(|(v, _)| {
+            format!(
+                "`{}`: `{}` is no typed array and no buffer in any overload, so it takes no view",
+                v.line, v.parameter
+            )
+        })
+        .collect();
+    if !none.is_empty() {
+        return Err(none.join("\n"));
+    }
+    let count = |mutable| {
+        let of = views
+            .iter()
+            .zip(&found)
+            .filter(|(v, _)| v.mutable == mutable);
+        of.map(|(_, n)| n).sum()
+    };
+    Ok((count(false), count(true)))
+}
+
 #[test]
 fn an_accessor_the_ir_lacks_is_named_as_it_is_listed() {
     let mut ir = ts_gen_abi::text::parse("ir 1;\nclass URL { get href(): str; }").unwrap();
@@ -1828,6 +2058,92 @@ fn an_accessor_a_class_has_of_an_interface_throws_as_the_interfaces_does() {
     let text = ts_gen_abi::text::print(&ir);
     let stated = "get a(): str;\n  set a(value: str) throws;\n  get b(): str throws;";
     assert_eq!(text.matches(stated).count(), 2, "{text}");
+}
+
+#[test]
+fn a_view_is_stated_where_its_line_names_a_typed_array() {
+    let src = "interface Sink {
+          fill(into: Uint8Array<ArrayBuffer>, at?: number): void;
+          send(data: Float32Array): void;
+          keep(data: ArrayBufferView): void;
+          random<T extends ArrayBufferView>(array: T): T;
+          pick<T extends Sink>(array: T): T;
+          decode(input?: ArrayBuffer | ArrayBufferView, options?: Options): string;
+        }
+        interface Options { stream?: boolean }
+        interface Body { read(into: Uint8Array): void; }
+        interface Stream extends Body {}
+        declare var Stream: { prototype: Stream; new(): Stream };";
+    let (module, mut gctx) = ts_gen::parse_source(src, None).unwrap();
+    let dom = Dom::index(&module, &gctx);
+    for (line, error) in [
+        (
+            "Sink.fill.into",
+            "is no `Interface.method.parameter view` or `mut view`",
+        ),
+        (
+            "Sink.fill.into copy",
+            "is no `Interface.method.parameter view` or `mut view`",
+        ),
+        ("Sink.drain.into view", "names no method of lib.dom.d.ts"),
+        ("Source.fill.into view", "names no method of lib.dom.d.ts"),
+        ("Sink.fill.from view", "names no parameter of the method"),
+        ("Sink.fill(at).into view", "names no call of the method"),
+        ("Sink.fill(into).at view", "names no call of the method"),
+    ] {
+        let stated = views(&[line], &dom, &mut gctx);
+        assert_eq!(stated.unwrap_err(), format!("`{line}` {error}"));
+    }
+    let lines = [
+        "Body.read.into mut view",
+        "Sink.decode(input).input view",
+        "Sink.fill.into mut view",
+        "Sink.random.array mut view",
+        "Sink.send.data view",
+    ];
+    let stated = views(&lines, &dom, &mut gctx).unwrap();
+    // Neither an `ArrayBufferView` nor a type parameter of another bound
+    // is a typed array or a buffer.
+    let none = ["Sink.keep.data view", "Sink.pick.array mut view"];
+    let none = views(&none, &dom, &mut gctx).unwrap();
+    let mut ir = ts_gen::lower::lower(&module, &gctx).ir;
+    views_of_type_parameters(&mut ir, &stated);
+    views_of_type_parameters(&mut ir, &none);
+    assert_eq!(lent(&ir, &stated), Ok((2, 4)));
+    assert_eq!(
+        lent(&ir, &none).unwrap_err(),
+        "`Sink.keep.data view`: `data` is no typed array and no buffer in any overload, so it \
+         takes no view\n\
+         `Sink.pick.array mut view`: `array` is no typed array and no buffer in any overload, \
+         so it takes no view"
+    );
+    let text = ts_gen_abi::text::print(&ir);
+    let members = [
+        "fill(into: Uint8Array) throws;",
+        "fill(@js(unshared) into: *mut u8[]) throws;",
+        "fill(@js(unshared) into: *mut u8[], at: f64) throws;",
+        "send(data: Float32Array) throws;",
+        "send(data: *f32[]) throws;",
+        // The bytes of a type parameter's view are one more overload, which
+        // gives nothing back.
+        "random<T: ArrayBufferView>(array: T): T throws;",
+        "random(@js(unshared) array: *mut u8[]) throws;",
+        "pick<T: Sink>(array: T): T throws;",
+        // The call a line names has the view, and no longer one.
+        "decode(): str throws;",
+        "decode(input: buffer): str throws;",
+        "decode(input: *u8[]): str throws;",
+        "decode(input: buffer?, options: Options): str throws;",
+    ];
+    for member in members {
+        assert!(text.contains(member), "no `{member}` in:\n{text}");
+    }
+    for (name, overloads) in [("random", 2), ("pick", 1), ("decode", 4)] {
+        let count = text.matches(&format!("  {name}")).count();
+        assert_eq!(count, overloads, "{name} in:\n{text}");
+    }
+    // A class has the view of an interface it implements.
+    assert_eq!(text.matches("read(into: *mut u8[])").count(), 2, "{text}");
 }
 
 #[test]
@@ -1893,10 +2209,16 @@ fn dom_ir_is_current() {
     let list = listed(&list).unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
     let accessors = throws(&list, &dom, &mut parsed.gctx, &mut notes)
         .unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
-    let mut given = (0, 0);
+    let lines = std::fs::read_to_string(root().join("dom/views.txt")).unwrap();
+    let lines = listed(&lines).unwrap_or_else(|e| panic!("dom/views.txt: {e}"));
+    let views =
+        views(&lines, &dom, &mut parsed.gctx).unwrap_or_else(|e| panic!("dom/views.txt: {e}"));
+    let (mut given, mut overloads) = ((0, 0), (0, 0));
     let text = parsed
         .lower(true, |ir| {
             given = throwing_accessors(ir, &accessors)?;
+            views_of_type_parameters(ir, &views);
+            overloads = lent(ir, &views).map_err(|e| format!("dom/views.txt: {e}"))?;
             Ok(())
         })
         .unwrap_or_else(|e| panic!("{}", e.lines().take(12).collect::<Vec<_>>().join("\n")));
@@ -1904,6 +2226,13 @@ fn dom_ir_is_current() {
     let (getters, setters) = (accessors.getters.len(), accessors.setters.len());
     notes.push(format!("{getters:>6}  getters throw, {}", copies(given.0)));
     notes.push(format!("{setters:>6}  setters throw, {}", copies(given.1)));
+    notes.push(format!(
+        "What a callee is lent as a view of the caller's memory, which the {} lines of \
+         dom/views.txt alone say, by overload:",
+        views.len()
+    ));
+    let (read, written) = overloads;
+    notes.push(format!("{read:>6}  are read, and {written} written into"));
     // The notes follow the generator's line, as its diagnostics do.
     let (generator, ir) = text.split_once('\n').unwrap();
     let notes: String = notes.iter().map(|n| format!("// {n}\n")).collect();

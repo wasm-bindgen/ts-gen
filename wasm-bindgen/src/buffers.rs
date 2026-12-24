@@ -175,7 +175,8 @@ impl<'a> Gen<'a> {
     /// otherwise passed whole as an alias of classes alone is. A list an
     /// overload of `set` takes
     /// at that position as `arr<T>` (a `{@slice array}` hint) stands for
-    /// the copy, and `f16` has no slice. `passed` pairs each position
+    /// the copy, as does a view one is lent there (`*T[]`, `*mut T[]`),
+    /// and `f16` has no slice. `passed` pairs each position
     /// that passes a parameter as itself with the parameter's index: one a
     /// `@js(args)` template computes from it has no copy.
     pub(crate) fn copies(
@@ -197,6 +198,21 @@ impl<'a> Gen<'a> {
                     o.params.len() == m.params.len()
                         && (o.params.get(j))
                             .is_some_and(|p| self.symbols.empties(&p.ty, cx).0 == list)
+                })
+            };
+            // A view the overload that differs in it alone is lent there is
+            // the slice of it.
+            let lent = |s: Scalar| {
+                let elem = Type::Scalar(s);
+                let same = |(i, (o, own)): (usize, (&Param, &Param))| match i == j {
+                    true => {
+                        matches!(self.symbols.empties(&o.ty, cx).0, Type::View { elem: e, .. } if *e == elem)
+                    }
+                    false => o.name == own.name && o.ty == own.ty,
+                };
+                set.iter().any(|o| {
+                    o.params.len() == m.params.len()
+                        && o.params.iter().zip(&m.params).enumerate().all(same)
                 })
             };
             // A list of numbers, or of the element of a typed array beside it.
@@ -227,7 +243,7 @@ impl<'a> Gen<'a> {
                     None => paired.push(t),
                 }
             }
-            let mut copies = Vec::new();
+            let (mut copies, mut viewed) = (Vec::new(), false);
             for t in &paired {
                 let Some(s) = self.typed_array_element(t, cx) else {
                     continue;
@@ -236,6 +252,10 @@ impl<'a> Gen<'a> {
                 let had =
                     arms.iter().any(|a| a.ty == copy) || copies.iter().any(|c: &Arm| c.ty == copy);
                 if s == Scalar::F16 || listed(s) || had {
+                    continue;
+                }
+                if lent(s) {
+                    viewed = true;
                     continue;
                 }
                 let given = Given::Param(self.ty(&copy, cx, at, Pos::Arg)?);
@@ -247,8 +267,9 @@ impl<'a> Gen<'a> {
                     held: false,
                 });
             }
-            // A list of numbers beside a typed array is passed as its copy.
-            if !copies.is_empty() {
+            // A list of numbers beside a typed array is passed as its copy,
+            // or as the view.
+            if !copies.is_empty() || viewed {
                 arms.retain(|a| !numbers(&a.ty, &paired));
             }
             arms.extend(copies);
@@ -614,6 +635,41 @@ mod tests {
             &out,
             "pub fn fill_with_slice(#[wasm_bindgen(slice = \"view\")] data: &mut [u8]);",
         );
+    }
+
+    #[test]
+    fn a_typed_array_lent_as_a_view_has_no_copy() {
+        let ir = "ir 1;\nenum List { Floats(Float32Array); Numbers(arr<f64>); }\n\
+                  fill(buf: Uint8Array);\nfill(buf: *mut u8[]);\n\
+                  send(data: Float32Array?, at: f64);\nsend(@js(unshared) data: *f32[], at: f64);\n\
+                  uniform(data: List);\nuniform(data: *f32[]);\nuniform(data: List, offset: f64);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            has(&out, "pub fn fill(buf: &Uint8Array);");
+            has(
+                &out,
+                r#"pub fn fill_with_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);"#,
+            );
+            has(
+                &out,
+                r#"pub fn send_with_slice(#[wasm_bindgen(slice = "view")] data: &[f32], at: f64);"#,
+            );
+            has(
+                &out,
+                r#"pub fn uniform_with_slice(#[wasm_bindgen(slice = "view")] data: &[f32]);"#,
+            );
+            // The view's own copy for a shared memory, and that of an
+            // overload no view is stated for.
+            has(
+                &out,
+                r#"pub fn send_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f32], at: f64);"#,
+            );
+            has(
+                &out,
+                r#"pub fn uniform_with_slice_and_offset(#[wasm_bindgen(slice = "copy")] data: &[f32], offset: f64);"#,
+            );
+            assert_eq!(out.matches("\"copy\"").count(), 2, "{out}");
+        }
     }
 
     #[test]

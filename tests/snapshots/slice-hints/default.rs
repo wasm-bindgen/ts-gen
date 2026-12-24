@@ -19,16 +19,6 @@ extern "C" {
     #[doc = " * `data` - consumed synchronously by the host"]
     #[wasm_bindgen(catch, js_name = "keepView")]
     pub fn keep_view_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[f64],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " Retains the received array for `first()` to read."]
-    #[doc = ""]
-    #[doc = " * `data` - consumed synchronously by the host"]
-    #[wasm_bindgen(catch, js_name = "keepView")]
-    pub fn keep_view_with_data_slice(
         #[wasm_bindgen(slice = "view")] data: &[f64],
     ) -> Result<(), JsValue>;
 }
@@ -114,24 +104,16 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
-    pub fn keep_unshared_view_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
     #[cfg(not(target_feature = "atomics"))]
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
-    pub fn keep_unshared_view_with_data_slice(
+    pub fn keep_unshared_view_with_slice(
         #[wasm_bindgen(slice = "view")] data: &[u8],
     ) -> Result<(), JsValue>;
     #[cfg(target_feature = "atomics")]
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
-    pub fn keep_unshared_view_with_data_slice(
+    pub fn keep_unshared_view_with_slice(
         #[wasm_bindgen(slice = "copy")] data: &[u8],
     ) -> Result<(), JsValue>;
 }
@@ -146,14 +128,6 @@ extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepSharedView")]
     pub fn keep_shared_view_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(catch, js_name = "keepSharedView")]
-    pub fn keep_shared_view_with_data_slice(
         #[wasm_bindgen(slice = "view")] data: &[u8],
     ) -> Result<(), JsValue>;
 }
@@ -167,13 +141,7 @@ extern "C" {
 extern "C" {
     #[doc = " * `buf` - filled by the host"]
     #[wasm_bindgen(catch, js_name = "fillView")]
-    pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `buf` - filled by the host"]
-    #[wasm_bindgen(catch, js_name = "fillView")]
-    pub fn fill_view_with_buf_slice(
+    pub fn fill_view_with_slice(
         #[wasm_bindgen(slice = "view")] buf: &mut [u8],
     ) -> Result<(), JsValue>;
 }
@@ -185,18 +153,10 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
-    #[doc = " * `buf`"]
-    #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
-    pub fn fill_unshared_view_with_slice(
-        #[wasm_bindgen(slice = "copy")] buf: &[u8],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
     #[cfg(not(target_feature = "atomics"))]
     #[doc = " * `buf`"]
     #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
-    pub fn fill_unshared_view_with_buf_slice(
+    pub fn fill_unshared_view_with_slice(
         #[wasm_bindgen(slice = "view")] buf: &mut [u8],
     ) -> Result<(), JsValue>;
 }

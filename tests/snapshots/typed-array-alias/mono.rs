@@ -83,15 +83,7 @@ extern "C" {
 extern "C" {
     #[doc = " * `data` - copied by the callee"]
     #[wasm_bindgen(catch, js_name = "write")]
-    pub fn write_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f32]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
-extern "C" {
-    #[doc = " * `data` - copied by the callee"]
-    #[wasm_bindgen(catch, js_name = "write")]
-    pub fn write_with_data_slice(
-        #[wasm_bindgen(slice = "view")] data: &[f32],
-    ) -> Result<(), JsValue>;
+    pub fn write_with_slice(#[wasm_bindgen(slice = "view")] data: &[f32]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {

@@ -1,0 +1,130 @@
+# What a callee of lib.dom.d.ts is lent as a view of the caller's memory, a
+# line each: `Interface.method.parameter view` where the callee only reads
+# the typed array or the buffer, `Interface.method.parameter mut view` where
+# it writes into it. A line stands for every overload of the method that has
+# the parameter, where lib.dom.d.ts declares it, and for the member a class
+# has of an interface it implements. tests/dom.rs states these on the
+# parse, as `{@slice view}` and `{@slice mut view}` say it, and nothing
+# else of dom.tw is a view: a view of a wasm memory is only sound where the
+# callee is known to behave, so none is inferred. It fails on a line that
+# names nothing, or a parameter that takes no view in any overload: only a
+# typed array, a union with one for an arm and a buffer do. One that can be
+# `null`, and an `ArrayBufferView`, take none.
+#
+# `Interface.method(a, b).parameter` names one call, the one that passes
+# those parameters and no other, where a later optional one would make the
+# view unsound: the call is then an overload of its own. A `mut view` of a
+# parameter typed by a type parameter whose bound is a buffer's view, which
+# the method returns, is one more overload that takes the bytes
+# (`*mut u8[]`) and returns nothing: a view is no handle to give back.
+#
+# Every line is read from the steps of its specification, and is listed
+# only where all of these hold:
+#
+# * The callee reads the bytes, or writes them, before it returns.
+# * It keeps no reference to the array or its buffer once it has: it
+#   doesn't store it, queue it, transfer it, return it or hand it to a
+#   promise or a stream.
+# * No code of the page runs between its taking the argument and its last
+#   access: no later argument is a dictionary, a callback or a thenable,
+#   whose getters could grow the memory under the view. A later number or
+#   string is one already when the binding passes it.
+# * What it writes, it writes inside the view.
+#
+# What returns a promise, and anything of a stream, is never listed. A
+# callee whose WebIDL has no `[AllowShared]` rejects a view of a shared
+# memory, which lib.dom.d.ts writes as `<ArrayBuffer>` and the IR as
+# `@js(unshared)`: it is noted on the line.
+
+
+# Web Audio. Each copies between the array and the node's or the buffer's
+# own samples as the method runs, by its description: there are no steps.
+# https://webaudio.github.io/web-audio-api/#dom-analysernode-getbytefrequencydata
+# https://webaudio.github.io/web-audio-api/#dom-audiobuffer-copyfromchannel
+AnalyserNode.getByteFrequencyData.array mut view     # no [AllowShared]
+AnalyserNode.getByteTimeDomainData.array mut view    # no [AllowShared]
+AnalyserNode.getFloatFrequencyData.array mut view    # no [AllowShared]
+AnalyserNode.getFloatTimeDomainData.array mut view   # no [AllowShared]
+AudioBuffer.copyFromChannel.destination mut view     # no [AllowShared]
+AudioBuffer.copyToChannel.source view                # no [AllowShared]
+
+# Web Crypto. `getRandomValues` checks the array's type and its length,
+# overwrites its elements with random bytes and returns it. It takes any
+# integer array: only the bytes are bound.
+# https://w3c.github.io/webcrypto/#Crypto-method-getRandomValues
+Crypto.getRandomValues.array mut view                # no [AllowShared]
+
+# Encoding. `decode` pushes a copy of the input to its queue as its third
+# step, and decodes the queue. `options` is a dictionary, converted after
+# `input`, so only the call without it is listed. `encodeInto` writes each
+# code point's bytes at `written` while they fit in what is left of the
+# destination, and returns the two counts.
+# https://encoding.spec.whatwg.org/#dom-textdecoder-decode
+# https://encoding.spec.whatwg.org/#dom-textencoder-encodeinto
+TextDecoder.decode(input).input view                 # [AllowShared]
+TextEncoder.encodeInto.destination mut view          # [AllowShared]
+
+# WebGL. A call takes its values as it runs, as an OpenGL ES command does
+# what a pointer names (2.0 §2.1: it is read when the call is made, and a
+# later change to it has no effect), and every other argument is a number,
+# a boolean or a WebGL object. `uniform[1234][fi]v` and `uniformMatrix*fv`
+# set the uniform "to the values provided" and `vertexAttrib[1234]fv` the
+# attribute to the given constant value; `bufferSubData` writes "the
+# passed data" into the bound buffer. The array is the typed array of a
+# `Float32List`, an `Int32List` or a `Uint32List`, or a buffer.
+# https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.5
+# https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.10
+WebGLRenderingContextBase.vertexAttrib1fv.values view        # [AllowShared]
+WebGLRenderingContextBase.vertexAttrib2fv.values view        # [AllowShared]
+WebGLRenderingContextBase.vertexAttrib3fv.values view        # [AllowShared]
+WebGLRenderingContextBase.vertexAttrib4fv.values view        # [AllowShared]
+
+WebGLRenderingContextOverloads.bufferSubData.data view       # [AllowShared]
+WebGLRenderingContextOverloads.uniform1fv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniform1iv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniform2fv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniform2iv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniform3fv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniform3iv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniform4fv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniform4iv.v view             # [AllowShared]
+WebGLRenderingContextOverloads.uniformMatrix2fv.value view   # [AllowShared]
+WebGLRenderingContextOverloads.uniformMatrix3fv.value view   # [AllowShared]
+WebGLRenderingContextOverloads.uniformMatrix4fv.value view   # [AllowShared]
+
+# WebGL 2. The same calls, which read from `srcOffset` for `srcLength`
+# elements, both numbers, and `clearBuffer[fiu]v`, `uniform[1234]uiv`,
+# `uniformMatrix[234]x[234]fv` and `vertexAttribI4[u]iv`, which set what
+# they name to the values. Of `bufferSubData`, the overload whose `srcData`
+# is an `ArrayBufferView` takes no view.
+# https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.3
+# https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.8
+# https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.9
+WebGL2RenderingContextBase.clearBufferfv.values view         # [AllowShared]
+WebGL2RenderingContextBase.clearBufferiv.values view         # [AllowShared]
+WebGL2RenderingContextBase.clearBufferuiv.values view        # [AllowShared]
+WebGL2RenderingContextBase.uniform1uiv.data view             # [AllowShared]
+WebGL2RenderingContextBase.uniform2uiv.data view             # [AllowShared]
+WebGL2RenderingContextBase.uniform3uiv.data view             # [AllowShared]
+WebGL2RenderingContextBase.uniform4uiv.data view             # [AllowShared]
+WebGL2RenderingContextBase.uniformMatrix2x3fv.data view      # [AllowShared]
+WebGL2RenderingContextBase.uniformMatrix2x4fv.data view      # [AllowShared]
+WebGL2RenderingContextBase.uniformMatrix3x2fv.data view      # [AllowShared]
+WebGL2RenderingContextBase.uniformMatrix3x4fv.data view      # [AllowShared]
+WebGL2RenderingContextBase.uniformMatrix4x2fv.data view      # [AllowShared]
+WebGL2RenderingContextBase.uniformMatrix4x3fv.data view      # [AllowShared]
+WebGL2RenderingContextBase.vertexAttribI4iv.values view      # [AllowShared]
+WebGL2RenderingContextBase.vertexAttribI4uiv.values view     # [AllowShared]
+
+WebGL2RenderingContextOverloads.bufferSubData.srcData view   # [AllowShared]
+WebGL2RenderingContextOverloads.uniform1fv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniform1iv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniform2fv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniform2iv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniform3fv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniform3iv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniform4fv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniform4iv.data view         # [AllowShared]
+WebGL2RenderingContextOverloads.uniformMatrix2fv.data view   # [AllowShared]
+WebGL2RenderingContextOverloads.uniformMatrix3fv.data view   # [AllowShared]
+WebGL2RenderingContextOverloads.uniformMatrix4fv.data view   # [AllowShared]
