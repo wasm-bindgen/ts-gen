@@ -13,7 +13,7 @@
 //! its steps, and a `Gap` no step asks for is dead code.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use ts_gen_abi::ir::Type;
 use ts_gen_abi::json::Json;
@@ -135,20 +135,17 @@ pub fn close(issues: &str) -> Result<Vec<&'static str>, String> {
 /// `line` each gap with the failure that shows its defect, or with none:
 /// a step that is wider than its defect, a defect that is fixed, or one
 /// the budget doesn't reach.
-pub fn stale(budget: Duration, mut line: impl FnMut(String)) {
+pub fn stale(budget: Duration, jobs: usize, mut line: impl FnMut(String)) {
     let before = CLOSED.load(Ordering::Relaxed);
     for (at, gap) in ABOUT.iter().enumerate() {
         CLOSED.store(1 << at, Ordering::Relaxed);
         let share = budget / gap.oracles.len() as u32;
         let found = gap.oracles.iter().find_map(|name| {
             let oracle = crate::oracle(name).expect("a gap's oracle");
-            let start = Instant::now();
-            let mut seeds = (0u64..).take_while(|_| start.elapsed() < share);
-            seeds.find_map(|seed| {
-                let failure = crate::run_seed(oracle, seed, false).err()?;
-                let what = failure.message.lines().next().unwrap_or_default();
-                Some(format!("{name} --seed {seed}: {what}"))
-            })
+            let swept = crate::sweep(oracle, 0..u64::MAX, Some(share), true, jobs);
+            let (seed, failure) = swept.failures.first()?;
+            let what = failure.message.lines().next().unwrap_or_default();
+            Some(format!("{name} --seed {seed}: {what}"))
         });
         let issues: Vec<String> = gap.issues.iter().map(|n| format!("#{n}")).collect();
         let issues = match gap.issues {

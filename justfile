@@ -23,7 +23,7 @@ clippy:
 test *ARGS="":
     RUST_BACKTRACE=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p ts-gen-abi -p ts-gen-bridge -p zena-bindgen -p rust-bridge-experiment -p ts-gen-fuzz {{ARGS}}
 
-# Fuzz the IR: every oracle, or those named, over a range of seeds (--list, --seeds A..B, --secs N, --seed N)
+# Fuzz the IR: every oracle, or those named, over a range of seeds (--list, --seeds A..B, --secs N, --seed N, --jobs N)
 fuzz *ARGS="":
     cargo +stable run -q --profile fuzz -p ts-gen-fuzz -- {{ARGS}}
 
@@ -97,31 +97,38 @@ test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}
-    npm install --prefix integration-tests
-    # Optimized: the generator takes minutes on files this size otherwise.
-    cargo +stable build --release -p ts-gen -p ts-gen-wasm-bindgen
     modules=integration-tests/node_modules
     out=target/corpus
     rm -rf $out && mkdir -p $out
+    # `ts-gen` lowers a `.d.ts`, so it is built and npm read for
+    # workers-types alone: an IR is the generator's to read as it is.
+    lowers=
+    if [[ "{{names}}" == *workers_types* ]]; then
+        lowers="-p ts-gen"
+        npm install --prefix integration-tests
+        # workers-types as the fixture carries it: upstream with the patch
+        # beside the fixture applied. A patch that no longer applies fails here.
+        workers=$out/workers-types.d.ts
+        patch --forward --fuzz=0 --silent --output=$workers \
+            $modules/@cloudflare/workers-types/index.d.ts tests/fixtures/workers-types.patch \
+            || { echo "tests/fixtures/workers-types.patch doesn't apply to the workers-types npm pins"; exit 1; }
+    fi
+    # Optimized: the generator takes minutes on files this size otherwise.
+    cargo +stable build --release -p ts-gen-wasm-bindgen $lowers
+    bin=target/release
     generate() {
-        mkdir $out/$2
-        TS_GEN_WASM_BINDGEN=target/release/ts-gen-wasm-bindgen target/release/ts-gen \
-            --input "$1" --output "$out/$2/$2.rs" "${@:3}" 2> "$out/$2.log" || { tail -n 20 "$out/$2.log"; return 1; }
+        mkdir $out/$3
+        TS_GEN_WASM_BINDGEN=$bin/ts-gen-wasm-bindgen $bin/$1 \
+            --input "$2" --output "$out/$3/$3.rs" "${@:4}" 2> "$out/$3.log" || { tail -n 20 "$out/$3.log"; return 1; }
     }
-    # workers-types as the fixture carries it: upstream with the patch beside
-    # the fixture applied. A patch that no longer applies fails here.
-    workers=$out/workers-types.d.ts
-    patch --forward --fuzz=0 --silent --output=$workers \
-        $modules/@cloudflare/workers-types/index.d.ts tests/fixtures/workers-types.patch \
-        || { echo "tests/fixtures/workers-types.patch doesn't apply to the workers-types npm pins"; exit 1; }
     runs=
     for name in {{names}}; do
         case $name in
-            workers_types) generate $workers $name & ;;
-            workers_types_mono) generate $workers $name -- --experimental-generic-mono & ;;
+            workers_types) generate ts-gen $workers $name & ;;
+            workers_types_mono) generate ts-gen $workers $name -- --experimental-generic-mono & ;;
             # The IR `tests/dom.rs` holds to lib.dom, under the arguments that
             # head it, left out of mono: its bindings there don't compile yet.
-            dom) generate dom/dom.tw $name -- $(sed -n '1s|^// ts-gen-wasm-bindgen||p' dom/dom.tw) & ;;
+            dom) generate ts-gen-wasm-bindgen dom/dom.tw $name $(sed -n '1s|^// ts-gen-wasm-bindgen||p' dom/dom.tw) & ;;
             *) echo "no corpus is named $name"; exit 1 ;;
         esac
         runs="$runs $!"

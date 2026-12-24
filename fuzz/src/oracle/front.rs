@@ -1170,7 +1170,8 @@ pub(crate) fn generate_from(
 ) -> Result<Generated, Failure> {
     let options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(mono)
-        .features(gates);
+        .features(gates)
+        .rustfmt(false);
     let made = ts_gen_wasm_bindgen::generate(ir, None, |_| {}, &options);
     let made = made.map_err(|e| fails(e, dts))?;
     Ok(Generated {

@@ -588,7 +588,7 @@ fn kotlin() {
         "plugins { kotlin(\"multiplatform\") version \"2.5.0-Beta2\" apply false }\nallprojects { repositories { mavenCentral() } }\n",
     )
     .unwrap();
-    std::fs::write(check.join("gradle.properties"), "kotlin.daemon.jvmargs=-Xmx6g\norg.gradle.jvmargs=-Xmx2g\nkotlin.incremental.wasm=false\nkotlin.code.style=official\n").unwrap();
+    std::fs::write(check.join("gradle.properties"), "kotlin.daemon.jvmargs=-Xmx6g\norg.gradle.jvmargs=-Xmx2g\nkotlin.incremental.wasm=false\norg.gradle.caching=true\nkotlin.code.style=official\n").unwrap();
     gradle(
         &check,
         &["--continue", "compileDevelopmentExecutableKotlinWasmJs"],
