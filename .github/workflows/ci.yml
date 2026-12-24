@@ -89,7 +89,7 @@ jobs:
     - run: cargo +stable build -q --profile fuzz -p ts-gen-fuzz
     # The oracles share what the build leaves of the job's three minutes,
     # each on every core.
-    - run: just fuzz --secs $((JOB_START + 170 - $(date +%s))) --keep-going
+    - run: just fuzz --secs $(( (s = JOB_START + 170 - $(date +%s)) > 30 ? s : 30 )) --keep-going
 
   test_kotlin:
     name: Test examples (Kotlin, ${{ matrix.name }})
