@@ -12416,6 +12416,13 @@ fn a_struct_that_reaches_itself_is_an_interface() {
             "Twice",
             "b",
         ),
+        // What is read inside an alias is read again outside it.
+        (
+            "type Call<T> = (of: T) => void; type Either = Call<Loop> | number;
+             /** @tw-struct */ interface Loop { a: Call<Either>; b: Either; }",
+            "Loop",
+            "b",
+        ),
     ] {
         let why = format!("its `{field}` reaches `{name}` itself, which has no layout");
         assert_no_struct(src, name, "an interface", &why);

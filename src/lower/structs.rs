@@ -464,13 +464,29 @@ fn reaching(symbols: &Symbols<'_>, at: &Location) -> Option<String> {
     s.fields.iter().find(reaches).map(|f| f.name.clone())
 }
 
-/// What a search for a struct has gone through: the structs and enums it
-/// has read, and the aliases it is inside, each of which is read again
-/// at other arguments.
+/// What a search for a struct has gone through: the aliases it is
+/// inside, the structs and enums it is reading, and those it has read
+/// outside any alias. One read inside an alias is read again outside it,
+/// where the alias unfolds.
 #[derive(Default)]
 struct Walk {
-    seen: HashSet<String>,
     aliases: Vec<String>,
+    on: Vec<String>,
+    seen: HashSet<String>,
+}
+
+impl Walk {
+    /// Whether `key` is still to read.
+    fn enter(&mut self, key: String) -> bool {
+        if self.on.contains(&key) || self.seen.contains(&key) {
+            return false;
+        }
+        if self.aliases.is_empty() {
+            self.seen.insert(key.clone());
+        }
+        self.on.push(key);
+        true
+    }
 }
 
 fn reaches(
@@ -524,20 +540,21 @@ fn reaches(
             }
             let inside = symbols.inside(&r.path, cx).unwrap_or_default();
             let key = print_path(&symbols.absolute_path(&r.path, cx));
-            match decl {
-                TypeDecl::Struct(s) => {
-                    walk.seen.insert(key)
-                        && (s.fields.iter()).any(|f| reaches(symbols, &f.ty, &inside, at, walk))
-                }
+            let held: Vec<abi::Type> = match decl {
+                TypeDecl::Struct(s) => s.fields.iter().map(|f| f.ty.clone()).collect(),
                 TypeDecl::Enum(e) => {
                     let parents = e.extends.iter().map(named);
                     let payloads = e.arms.iter().flat_map(|a| &a.payload).cloned();
-                    let held: Vec<abi::Type> = parents.chain(payloads).collect();
-                    walk.seen.insert(key)
-                        && (held.iter()).any(|t| reaches(symbols, t, &inside, at, walk))
+                    parents.chain(payloads).collect()
                 }
-                TypeDecl::Class(_) | TypeDecl::Alias(_) => false,
+                TypeDecl::Class(_) | TypeDecl::Alias(_) => return false,
+            };
+            if !walk.enter(key) {
+                return false;
             }
+            let found = (held.iter()).any(|t| reaches(symbols, t, &inside, at, walk));
+            walk.on.pop();
+            found
         }
         _ => false,
     }

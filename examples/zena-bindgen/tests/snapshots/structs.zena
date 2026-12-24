@@ -878,7 +878,8 @@ export function __Point_array_out(a: FixedArray<(f64, f64, String | null)>): arr
   let out = new FixedArray<(f64, f64, externref | null) | null>(a.length, null);
   for (var i = 0; i < a.length; i += 1) {
     let e = a[i];
-    out[i] = (e[0], e[1], (if (e[2] == null) null else e[2].handle));
+    let e2 = e[2];
+    out[i] = (e[0], e[1], (if (e2 == null) null else e2.handle));
   }
   return out as array<var (f64, f64, externref | null) | null>;
 }

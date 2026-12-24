@@ -5372,25 +5372,30 @@ impl<'a> Gen<'a> {
                 }
                 Kind::Tuple { elems, .. } => {
                     let mut parts = Vec::new();
+                    let mut lets = String::new();
                     for (i, e) in elems.iter().enumerate() {
                         if let Kind::Host { of: Host::Any, .. } = e.kind {
                             parts.push(format!("e[{i}]"));
                             continue;
                         }
+                        // A null test narrows a local, and not an element.
+                        let nullable = matches!(e.kind, Kind::Str { nullable: true, .. });
+                        let at = match nullable {
+                            true => {
+                                let _ = write!(lets, "let e{i} = e[{i}];\n    ");
+                                format!("e{i}")
+                            }
+                            false => format!("e[{i}]"),
+                        };
                         let mut pre = Vec::new();
-                        let ([v], true) = (
-                            &self.slot_values(e, &format!("e[{i}]"), &mut pre)?[..],
-                            pre.is_empty(),
-                        ) else {
+                        let ([v], true) =
+                            (&self.slot_values(e, &at, &mut pre)?[..], pre.is_empty())
+                        else {
                             return skip(format!("`{}` elements of an `arr<T>`", elem.ty));
                         };
                         parts.push(v.clone());
                     }
-                    (
-                        "null".into(),
-                        String::new(),
-                        format!("({})", parts.join(", ")),
-                    )
+                    ("null".into(), lets, format!("({})", parts.join(", ")))
                 }
                 _ => return skip(format!("`{}` elements of an `arr<T>`", elem.ty)),
             };

@@ -59,7 +59,7 @@ pub(super) fn eval(js: &str) -> JsValue {
 
 /// What the JS `expr` is of `canvas`.
 pub(super) fn of(canvas: &JsValue, expr: &str) -> JsValue {
-    let read = Function::new_with_args("canvas", &format!("return {expr};"));
+    let read: Function = Function::new_with_args("canvas", &format!("return {expr};"));
     read.call1(&JsValue::UNDEFINED, canvas).unwrap()
 }
 
