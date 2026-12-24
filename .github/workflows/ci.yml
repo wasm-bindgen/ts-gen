@@ -114,12 +114,13 @@ jobs:
       with:
         distribution: temurin
         java-version: '21'
+    # Caches what the tests' `gradlew` fetches and builds, its build cache
+    # too: a run whose Kotlin is main's compiles none of it.
     - uses: gradle/actions/setup-gradle@v4
-      with:
-        gradle-version: '9.0.0'
     - uses: extractions/setup-just@v2
     # The Kotlin worker example's tour runs in workerd.
     - run: npm i -g workerd@$WORKERD_VERSION
+      if: matrix.name == 'worker'
     - run: just test-kotlin ${{ matrix.tests }}
 
   # Compiles the Zena bindings with the Zena fork that carries the `tw`
@@ -243,9 +244,6 @@ jobs:
     - uses: Swatinem/rust-cache@v2
       with:
         shared-key: corpus-${{ matrix.api }}
-    - uses: actions/setup-node@v4
-      with:
-        node-version: '20'
     - uses: extractions/setup-just@v2
     - run: just test-corpus ${{ matrix.corpus }} ${{ matrix.api }}
 
