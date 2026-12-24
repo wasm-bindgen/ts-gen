@@ -51,7 +51,11 @@ impl<'a> Gen<'a> {
             (false, true) => Pos::Ret,
             (false, false) => Pos::Inner,
         };
-        let target = self.ty(&a.ty, &cx, at, pos)?;
+        let target = match self.crossed(&a.ty, &cx, at)? {
+            // A struct by value is the Rust struct a read of it gives.
+            Some(_) => self.direct(&a.ty, &cx, at, Pos::Ret)?,
+            None => self.ty(&a.ty, &cx, at, pos)?,
+        };
         if id == target.to_string() {
             return Ok(quote! {});
         }
@@ -187,7 +191,7 @@ pub(crate) fn bound_elements<'a>(
                 };
                 inner.push((&m.items, at))
             }
-            Decl::Enum(_) | Decl::Member(_) => {}
+            Decl::Enum(_) | Decl::Member(_) | Decl::Struct(_) => {}
         }
     }
     for (items, at) in inner {

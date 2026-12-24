@@ -115,6 +115,17 @@ feature, and `feature(d1, sql)` several:
 ts-gen --input lib.d.ts --attr "D1Database=feature(d1, sql),Env.DB=feature(d1)" --ir -o lib.tw
 ```
 
+A `@tw-struct` tag on a dictionary, an interface or an alias of an object
+type whose members are properties alone, or `--attr Name=struct`, makes
+it a `struct` of the IR: a plain object that crosses by value, a field
+per property, where an interface is a reference to the object (see
+`LOWERING.md`, "Structs"). Nothing is a struct that isn't tagged:
+
+```ts
+/** @tw-struct */
+interface Point { x: number; y: number; label?: string; }
+```
+
 ## The tw bridge
 
 `ts-gen --bridge` ([`ts-gen-bridge`](bridge)) generates the JS side for a
@@ -258,8 +269,9 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts --output src/bi
   --export Request --export Response --export KVNamespace --export cloudflare:workers
 ```
 
-Layer `@tw-abi` / `@throws` / `@tw-feature` tags onto a large declaration
-file from a side file (see `LOWERING.md`, "`--annotate` side files"):
+Layer `@tw-abi` / `@throws` / `@tw-feature` / `@tw-struct` tags onto a
+large declaration file from a side file (see `LOWERING.md`, "`--annotate`
+side files"):
 
 ```sh
 ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \

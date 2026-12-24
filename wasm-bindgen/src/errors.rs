@@ -260,7 +260,7 @@ impl<'a> Gen<'a> {
         let cx = &crate::generics::inside(cx, m);
         let failure = self.fails(m, cx, at);
         if failure.is_err() && matches!(m.kind, MemberKind::Method(_) | MemberKind::New(_)) {
-            self.binds(&m.result, cx, at, Pos::Ret)?;
+            self.returns(&m.result, cx, at)?;
         }
         failure
     }
@@ -308,7 +308,7 @@ impl<'a> Gen<'a> {
                 };
                 self.names_thrown(&m.items, &inner)
             }
-            Decl::Alias(_) => false,
+            Decl::Alias(_) | Decl::Struct(_) => false,
         })
     }
 
@@ -351,7 +351,7 @@ impl<'a> Gen<'a> {
                     };
                     self.throws_enums(&m.items, &inner, out)
                 }
-                Decl::Enum(_) | Decl::Alias(_) => {}
+                Decl::Enum(_) | Decl::Alias(_) | Decl::Struct(_) => {}
             }
         }
     }

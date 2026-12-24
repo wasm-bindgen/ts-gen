@@ -3,6 +3,18 @@
 
 package fixtures.sample
 
+/**
+ * A span of bytes.
+ */
+data class Span(
+    val start: UInt,
+    /**
+     * Where it ends, when it does.
+     */
+    val end: UInt?,
+    val label: String?,
+)
+
 external interface ReadableStream : JsAny
 
 external interface Event : JsAny
@@ -287,6 +299,14 @@ fun big(n: Long, m: ULong): Long {
 fun maybe(): JsString? {
     val r0 = fixtures.sample.flat.maybe()
     return r0?.unsafeCast<JsString>()
+}
+
+fun span(of: Span, all: JsArray<JsAny?>?): Span {
+    val r0 = fixtures.sample.flat.span_Span_arr_Span(of.start.toInt(), (if (of.end == null) 0 else 1), (of.end?.let { it.toInt() } ?: 0), of.label?.toJsString(), all)
+    val s1 = fixtures.sample.flat.ret_i32()
+    val s2 = fixtures.sample.flat.ret_i32()
+    val s3 = fixtures.sample.flat.ret_externref()
+    return Span(r0.toUInt(), (if (s1 == 0) null else s2.toUInt()), s3?.unsafeCast<JsString>()?.toString())
 }
 
 object crypto {

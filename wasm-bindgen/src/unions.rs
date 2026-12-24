@@ -758,7 +758,7 @@ impl<'a> Gen<'a> {
     pub(crate) fn take_names(&self, items: &'a [Decl], at: &At<'a>) {
         for d in items {
             match d {
-                Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => {
+                Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) | Decl::Struct(_) => {
                     let loc = at.loc(d.name().unwrap_or_default());
                     if self.declares(d, &loc) {
                         let name = self.type_ident(&loc).to_string();
@@ -892,7 +892,7 @@ impl<'a> Gen<'a> {
                     };
                     self.held_in(&m.items, &at, walk);
                 }
-                Decl::Enum(_) | Decl::Alias(_) | Decl::Member(_) => {}
+                Decl::Enum(_) | Decl::Alias(_) | Decl::Member(_) | Decl::Struct(_) => {}
             }
         }
     }
@@ -919,7 +919,7 @@ impl<'a> Gen<'a> {
 struct Held<'s, 'a> {
     symbols: &'s ts_gen_abi::resolve::Symbols<'a>,
     found: Vec<(Location, Type)>,
-    /// The aliases walked, so one that reaches itself ends.
+    /// The aliases and structs walked, so one that reaches itself ends.
     aliases: HashSet<Location>,
 }
 
@@ -942,6 +942,11 @@ impl Held<'_, '_> {
                 Some((loc, TypeDecl::Alias(_))) if self.aliases.insert(loc.clone()) => {
                     let head = self.symbols.head(&t, cx);
                     self.ty(&head, cx);
+                }
+                // A struct is read with its fields.
+                Some((loc, TypeDecl::Struct(s))) if self.aliases.insert(loc.clone()) => {
+                    let inside = self.symbols.inside(&r.path, cx).unwrap_or_default();
+                    s.fields.iter().for_each(|f| self.ty(&f.ty, &inside));
                 }
                 _ => {}
             }

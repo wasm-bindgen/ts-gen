@@ -159,7 +159,7 @@ fn constants(items: &[Decl], module: Option<&Module>, namespace: &[String], out:
             Decl::Class(c) => (Some(&c.name), &c.members[..]),
             Decl::Enum(e) => (Some(&e.name), &e.members[..]),
             Decl::Member(m) => (None, std::slice::from_ref(m)),
-            Decl::Alias(_) => continue,
+            Decl::Alias(_) | Decl::Struct(_) => continue,
         };
         for m in members {
             let MemberKind::Const(name, _) = &m.kind else {

@@ -1414,3 +1414,181 @@ fn a_base_names_the_ir_that_declares_it() {
         Json::Str("std".into())
     );
 }
+
+/// A struct is a declaration of its fields, and is laid out wherever it is
+/// named as the tuple of their types that names each element's property
+/// (§4). It is boxed under its path, as an enum is.
+#[test]
+fn a_struct_is_its_fields_and_a_tuple_that_names_them() {
+    let src = r#"ir 1;
+/// A point.
+@feature("geometry")
+struct Point {
+  /// Across.
+  x: f64;
+  @deprecated("Unused.")
+  "the-label": str?;
+}
+struct Handler {
+  on: fn(Point) -> u8;
+  at: Point;
+}
+namespace geo {
+  struct Line { from: .Point; to: Mark; }
+  struct Mark { n: u32; }
+}
+class Promise<T> {}
+class Canvas {
+  draw(p: Point, all: arr<Point>?): Point?;
+  wait(): Promise<Point>;
+  pair(t: (f64, str?));
+}
+module "m" {
+  struct Size { w: u32; }
+  resize(s: Size): Size;
+  export { Size, Size as default, resize };
+}
+"#;
+    let ir = text::parse(src).unwrap();
+    validate::validate(&ir).unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let s = |v: &str| Json::Str(v.into());
+
+    let point = decl(&out, "Point");
+    assert_eq!(*at(point, "kind"), s("struct"));
+    assert_eq!(*at(point, "name"), s("Point"));
+    assert_eq!(*at(point, "module"), Json::Null);
+    assert_eq!(*at(point, "doc"), s("A point."));
+    assert_eq!(*at(point, "features"), Json::Arr(vec![s("geometry")]));
+    let Json::Arr(fields) = at(point, "fields") else {
+        panic!("no fields")
+    };
+    assert_eq!(
+        fields[0],
+        Json::Obj(vec![
+            ("name".into(), s("x")),
+            ("type".into(), s("f64")),
+            ("doc".into(), s("Across.")),
+        ])
+    );
+    assert_eq!(*at(&fields[1], "name"), s("the-label"));
+    assert_eq!(*at(&fields[1], "type"), s("str?"));
+    assert_eq!(*at(&fields[1], "deprecated.note"), s("Unused."));
+    assert_eq!(fields.len(), 2);
+    // The layout is the tuple's, under the struct's path.
+    let names = Json::Arr(vec![s("x"), s("the-label")]);
+    assert_eq!(*at(point, "repr.kind"), s("tuple"));
+    assert_eq!(*at(point, "repr.ty"), s("Point"));
+    assert_eq!(*at(point, "repr.fields"), names);
+    assert_eq!(*at(point, "repr.wire"), wire(&["f64", "i32", "i32"]));
+    assert_eq!(*at(point, "repr.elems[0].kind"), s("scalar"));
+    assert_eq!(*at(point, "repr.elems[1].ty"), s("str?"));
+    assert_eq!(*at(point, "box.import"), import("tw:box", "Point"));
+    assert_eq!(*at(point, "box.params"), wire(&["f64", "i32", "i32"]));
+    assert_eq!(*at(point, "box.results"), wire(&["externref"]));
+    assert_eq!(*at(point, "unbox.import"), import("tw:unbox", "Point"));
+    assert_eq!(*at(point, "unbox.params"), wire(&["externref"]));
+    assert_eq!(*at(point, "unbox.results"), wire(&["f64", "i32", "i32"]));
+    assert!(!point.pretty().contains("\"boxed\""));
+
+    // Wherever it is named: a parameter, an element, a result, a field.
+    let draw = member(&out, "Canvas#draw(Point,arr<Point>?)");
+    let p = at(draw, "sig.params[1].repr");
+    assert_eq!(p, at(point, "repr"));
+    assert_eq!(*at(draw, "sig.params[2].repr.elem.fields"), names);
+    let result = at(draw, "sig.results[0].repr");
+    assert_eq!(*at(result, "ty"), s("Point?"));
+    assert_eq!(*at(result, "fields"), names);
+    assert_eq!(*at(result, "nullable"), Json::Bool(true));
+    assert_eq!(*at(result, "wire"), wire(&["i32", "f64", "i32", "i32"]));
+    let line = decl(&out, "geo.Line");
+    assert_eq!(*at(line, "fields[0].type"), s("Point"));
+    assert_eq!(*at(line, "fields[1].type"), s("geo.Mark"));
+    assert_eq!(at(line, "repr.elems[0]"), at(point, "repr"));
+    assert_eq!(*at(line, "repr.elems[1].fields"), Json::Arr(vec![s("n")]));
+    assert_eq!(*at(line, "box.import"), import("tw:box", "geo.Line"));
+    // A tuple's elements have no names.
+    let pair = at(
+        member(&out, "Canvas#pair((f64,str?))"),
+        "sig.params[1].repr",
+    );
+    assert_eq!(*at(pair, "kind"), s("tuple"));
+    assert!(matches!(pair, Json::Obj(fs) if fs.iter().all(|(k, _)| k != "fields")));
+    // As a type argument it is itself: the position is the erased one.
+    let wait = member(&out, "Canvas#wait()");
+    assert_eq!(*at(wait, "sig.results[0].repr.wire"), wire(&["externref"]));
+    assert_eq!(*at(wait, "sig.results[0].repr.ty"), s("Promise<Point>"));
+
+    // JS gives a function to call and the language its handle, so the
+    // layout a box takes is another.
+    let handler = decl(&out, "Handler");
+    assert_eq!(*at(handler, "repr.elems[0].provided"), Json::Null);
+    assert_eq!(
+        *at(handler, "repr.elems[0].call"),
+        import("tw:call", "fn(Point)->u8")
+    );
+    assert_eq!(*at(handler, "boxed.elems[0].provided"), s("linear"));
+    assert_eq!(
+        *at(handler, "boxed.fields"),
+        Json::Arr(vec![s("on"), s("at")])
+    );
+
+    // A module exports it as a type, with no member and no value.
+    let size = decl(&out, "\"m\".Size");
+    assert_eq!(*at(size, "module"), s("m"));
+    let Json::Arr(decls) = at(&out, "decls") else {
+        panic!("no decls")
+    };
+    let module = decls
+        .iter()
+        .find(|d| *at(d, "kind") == s("module"))
+        .unwrap();
+    let Json::Arr(exports) = at(module, "exports") else {
+        panic!("no exports")
+    };
+    let entry = |name: &str, alias: Json, ty: Json| {
+        Json::Obj(vec![
+            ("name".into(), s(name)),
+            ("alias".into(), alias),
+            ("type".into(), ty),
+            ("namespace".into(), Json::Null),
+        ])
+    };
+    assert_eq!(
+        *exports,
+        [
+            entry("Size", Json::Null, s("\"m\".Size")),
+            entry("Size", s("default"), s("\"m\".Size")),
+            entry("resize", Json::Null, Json::Null),
+        ]
+    );
+
+    // Under each profile the struct's wire is its tuple's.
+    for p in ["all-gc", "all-host", "all-linear\nmemory = 64"] {
+        let out = json::lower(&ir, &Profile::parse(p).unwrap());
+        check(&out.pretty());
+        let point = decl(&out, "Point");
+        let pair = at(
+            member(&out, "Canvas#pair((f64,str?))"),
+            "sig.params[1].repr",
+        );
+        assert_eq!(at(point, "repr.wire"), at(pair, "wire"), "{p}");
+        assert_eq!(at(point, "repr.elems"), at(pair, "elems"), "{p}");
+        assert_eq!(at(point, "box.params"), at(pair, "wire"), "{p}");
+    }
+}
+
+/// A struct with no layout under the profile has a null `"repr"`, and its
+/// fields all the same.
+#[test]
+fn a_struct_with_no_layout_keeps_its_fields() {
+    let ir = text::parse("ir 1;\nstruct Odd { a: bool[]; b: u8; }\nf(o: Odd);\n").unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let odd = decl(&out, "Odd");
+    assert_eq!(*at(odd, "repr"), Json::Null);
+    assert_eq!(*at(odd, "fields[1].name"), Json::Str("b".into()));
+    assert!(matches!(odd, Json::Obj(fs) if fs.iter().all(|(k, _)| k != "box" && k != "unbox")));
+    assert!(matches!(at(member(&out, "f(Odd)"), "error"), Json::Str(_)));
+}

@@ -262,6 +262,10 @@ fn unstate(items: &mut [Decl]) {
             }
             Decl::Member(m) => meta(&mut m.meta),
             Decl::Alias(a) => meta(&mut a.meta),
+            Decl::Struct(s) => {
+                meta(&mut s.meta);
+                s.fields.iter_mut().for_each(|f| meta(&mut f.meta));
+            }
         }
     }
 }

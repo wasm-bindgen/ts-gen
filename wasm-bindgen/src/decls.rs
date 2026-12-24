@@ -637,6 +637,15 @@ impl<'a> Gen<'a> {
                         Err(why) => self.not_bound(&a.name, &why),
                     }
                 }
+                Decl::Struct(s) => {
+                    if self.surface.ty(&at.loc(&s.name)).is_none() {
+                        continue;
+                    }
+                    match self.bound(|| self.record(s, at)) {
+                        Ok(item) => root.at(&path).entries.push(Entry::Item(item)),
+                        Err(why) => self.not_bound(&s.name, &why),
+                    }
+                }
                 // An `export` is the language's to define: nothing imports it.
                 Decl::Member(m) if m.export => {}
                 Decl::Member(m) if matches!(m.kind, MemberKind::Const(..)) => {
@@ -689,6 +698,11 @@ impl<'a> Gen<'a> {
                     }
                     Decl::Enum(e) => (&e.name, &e.meta),
                     Decl::Alias(a) => (&a.name, &a.meta),
+                    Decl::Struct(s) => {
+                        let fields = s.fields.iter().flat_map(|f| &f.meta.attrs.feature);
+                        stated.all.extend(fields.cloned());
+                        (&s.name, &s.meta)
+                    }
                     Decl::Member(m) => {
                         stated.all.extend(m.meta.attrs.feature.iter().cloned());
                         continue;

@@ -1137,6 +1137,12 @@ fixtures! {
     terminate_status_flag => "terminate-status-flag",
     terminate_deep => "terminate-deep",
     terminate_deep_flag => "terminate-deep-flag",
+    structs => "structs",
+    structs_gc => "structs-gc",
+    structs_host => "structs-host",
+    structs_untrusted => "structs-untrusted",
+    structs_off => "structs-off",
+    structs_host_untrusted => "structs-host-untrusted",
 }
 
 /// A global import's glue tests its result against the type only when
@@ -1753,9 +1759,10 @@ module "m" {{
   interface Secret {{ touch(); }}
   enum Mode {{ @js("a") A; @js("b") B; }}
   type Alias = _Foo;
+  struct Size {{ w: f64; h: f64; }}
   namespace Types {{ interface Inner {{ get b(): f64; }} }}
   class K {{ new(); static make(): K; is(k: K): bool; }}
-  make(s: Secret, m: Mode, a: Alias, i: Types.Inner): _Foo;
+  make(s: Secret, m: Mode, a: Alias, i: Types.Inner, z: Size): _Foo;
   export {{ {exports} }};
 }}
 "#
@@ -1766,7 +1773,7 @@ module "m" {{
         ts_gen_bridge::generate(&ir, &p, &lang).unwrap_or_else(|e| panic!("{e}"))
     };
     let values = bridge("K, make");
-    let types = "_Foo as Foo, _Foo as Bar, _Foo as default, Mode, Alias, Types";
+    let types = "_Foo as Foo, _Foo as Bar, _Foo as default, Mode, Alias, Size, Types";
     for list in [format!("K, make, {types}"), format!("{types}, K, make")] {
         let listed = bridge(&list);
         assert_eq!(listed.js, values.js);
@@ -1780,7 +1787,7 @@ module "m" {{
             .any(|r| names.iter().any(|n| r.starts_with(n.as_str())))
     };
     assert!(reads("K") && reads("make"), "{}", values.js);
-    for name in ["Foo", "Bar", "default", "Mode", "Alias", "Types"] {
+    for name in ["Foo", "Bar", "default", "Mode", "Alias", "Size", "Types"] {
         assert!(!reads(name), "{name}");
     }
 }

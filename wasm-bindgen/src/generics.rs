@@ -135,6 +135,7 @@ pub(crate) fn apart(items: &mut [Decl]) {
         match d {
             Decl::Namespace(n) => apart(&mut n.items),
             Decl::Module(m) => apart(&mut m.items),
+            Decl::Struct(_) => {}
             Decl::Class(c) => {
                 let mut taken = read(&c.tparams, &c.members, class_types(c));
                 let scope = declared(&mut c.tparams, Some(&c.name), &[], &mut taken);

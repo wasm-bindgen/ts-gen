@@ -295,7 +295,7 @@ impl<'a> Lowerer<'a> {
     /// The source's declaration a parent names, through its aliases: one of
     /// no declaration is itself. None where the source declares no such
     /// name.
-    fn heritage_decl(&self, h: &Heritage) -> Option<TypeId> {
+    pub(super) fn heritage_decl(&self, h: &Heritage) -> Option<TypeId> {
         let gctx = self.gctx;
         let (mut t, mut scope) = (&h.type_ref, h.scope);
         let mut alias = None;
@@ -731,7 +731,7 @@ impl<'a> Lowerer<'a> {
 
     /// The symbol-keyed methods of the blocks that declare `id`, in
     /// declaration order.
-    fn symbol_members(&self, id: TypeId, js_name: &str) -> Vec<Member> {
+    pub(super) fn symbol_members(&self, id: TypeId, js_name: &str) -> Vec<Member> {
         let mut found: Vec<(ScopeId, &Member)> = self
             .gctx
             .scopes
@@ -818,6 +818,10 @@ impl<'a> Lowerer<'a> {
     /// property of a literal type, or an interface it extends does, or it
     /// adds a required property to a class or an interface it extends.
     pub(crate) fn is_tested(&self, id: TypeId) -> bool {
+        // A struct is any object with its fields (IR.md §4).
+        if self.structs.contains(&id) {
+            return false;
+        }
         let i = match &self.gctx.get_type(id).kind {
             TypeKind::Interface(i) => i,
             TypeKind::DiscriminatedUnion(d) => return union_instance(d).is_some(),
@@ -1029,6 +1033,8 @@ impl<'a> Lowerer<'a> {
         };
         let name = segments.join(".");
         match self.lib_types.get(&name) {
+            // A struct is no parent.
+            Some(_) if self.is_lib_struct(&name) => None,
             Some((_, _, kind)) => *kind,
             None => STANDARD_ERRORS
                 .contains(&name.as_str())
@@ -1167,7 +1173,7 @@ impl<'a> Lowerer<'a> {
 
     /// Whether an interface is a dictionary: properties alone, or an empty
     /// body over dictionary parents.
-    fn is_dictionary(&self, id: TypeId, depth: usize) -> bool {
+    pub(super) fn is_dictionary(&self, id: TypeId, depth: usize) -> bool {
         let TypeKind::Interface(i) = &self.gctx.get_type(id).kind else {
             return false;
         };
@@ -1211,7 +1217,7 @@ impl<'a> Lowerer<'a> {
 
     /// The declaration a parent names, through the aliases of it (`type
     /// BaseAlias = Base`).
-    fn parent_id(&self, t: &TypeRef, cx: &Tcx) -> Option<TypeId> {
+    pub(super) fn parent_id(&self, t: &TypeRef, cx: &Tcx) -> Option<TypeId> {
         let TypeRef::Reference { segments, .. } = t else {
             return None;
         };
@@ -1462,8 +1468,12 @@ impl<'a> Lowerer<'a> {
                         Some(abi::Bound::In(vec![t]))
                     }
                     t if self.is_unit_enum(&t, place) => Some(abi::Bound::In(vec![t])),
-                    // A union's values aren't types to pick from.
-                    t @ abi::Type::Named(_) if !self.is_enum(&t, place) => {
+                    // A union's values aren't types to pick from, and a
+                    // struct has no subtypes: what flattens it is another
+                    // struct.
+                    t @ abi::Type::Named(_)
+                        if !self.is_enum(&t, place) && !self.is_struct(&t, place) =>
+                    {
                         Some(abi::Bound::Subtype(t))
                     }
                     // `T extends unknown` is unbounded as written.
@@ -1534,6 +1544,14 @@ impl<'a> Lowerer<'a> {
             _ => None,
         };
         match self.ty(path.as_ref().unwrap_or(t), cx) {
+            // One of the input is a struct only where structs alone extend it.
+            abi::Type::Named(r) if self.is_lib_struct(&r.path.segments.join(".")) => {
+                self.warn(format!(
+                    "`extends {}`: a lib declares it a struct, which nothing extends, so it is left out",
+                    t.format_ts()
+                ));
+                None
+            }
             abi::Type::Named(r) => Some(r),
             _ => None,
         }
@@ -1712,7 +1730,7 @@ impl<'a> Lowerer<'a> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn getter(
+    pub(super) fn getter(
         &mut self,
         js: &str,
         ty: &TypeRef,
@@ -2395,6 +2413,19 @@ impl<'a> Lowerer<'a> {
                 return None;
             };
             if !self.is_map(m, &cx) {
+                // The IR states no key of a struct (IR.md §4): the
+                // signature is the one the parse evaluates.
+                let lib = |m: &TypeRef| match m {
+                    TypeRef::Reference { segments, .. } => self.is_lib_struct(&segments.join(".")),
+                    _ => false,
+                };
+                if self.names_struct(m, &cx) || lib(m) {
+                    let of = m.format_ts();
+                    self.warn(format!(
+                        "{}: `{k} extends keyof {of}` keys the struct `{of}`, which is no map, so it is read with `{k}` erased",
+                        cx.location()
+                    ));
+                }
                 return None;
             }
             let m @ abi::Type::Named(_) = self.ty(m, &cx) else {
@@ -2650,6 +2681,7 @@ impl<'a> Lowerer<'a> {
             }
         }
         classes.dedup();
+        self.thrown_classes(&mut classes, &cx.place);
         let is = |c: &abi::Path, n: &str| c.segments.len() == 1 && c.segments[0] == n;
         let own = classes
             .iter()
@@ -2775,7 +2807,7 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         if !self.declares_join(cx) {
-            if self.signal_param(sig, cx).is_some() {
+            if self.signal_param(sig, cx, false).is_some() {
                 self.warn(
                     "`AbortSignal.any` isn't declared, so no member is cancellable: a cancel signal joins the caller's through it",
                 );
@@ -2794,7 +2826,16 @@ impl<'a> Lowerer<'a> {
         };
         let controller = path(self, "AbortController")?;
         let signal = path(self, "AbortSignal")?;
-        let (index, param, ty, id) = self.signal_param(sig, cx)?;
+        let found = self.signal_param(sig, cx, false);
+        if found.is_none() {
+            if let Some((_, name, ..)) = self.signal_param(sig, cx, true) {
+                self.warn(format!(
+                    "{}: `{name}` is a struct, which is passed as it is, so the call isn't cancellable through its `signal`",
+                    cx.location()
+                ));
+            }
+        }
+        let (index, param, ty, id) = found?;
         // The bridge makes the empty object: a dictionary requiring nothing.
         let required = self.properties(id, cx, 0);
         let empty = required.map_or(true, |fields| fields.iter().all(|f| f.get.optional));
@@ -2812,11 +2853,13 @@ impl<'a> Lowerer<'a> {
     }
 
     /// The first parameter typed as an interface with an `AbortSignal`
-    /// `signal`: its position, name, type and declaration.
+    /// `signal`: its position, name, type and declaration. A struct is
+    /// a copy the call fills nothing of, and is found only when asked for.
     fn signal_param(
         &mut self,
         sig: &Sig<'_>,
         cx: &Tcx,
+        structs: bool,
     ) -> Option<(usize, String, TypeRef, TypeId)> {
         let names = self.param_names(sig.params, cx);
         for (index, (p, name)) in sig.params.iter().zip(names).enumerate() {
@@ -2833,6 +2876,9 @@ impl<'a> Lowerer<'a> {
             let TypeKind::Interface(i) = &self.gctx.get_type(id).kind else {
                 continue;
             };
+            if self.structs.contains(&id) != structs {
+                continue;
+            }
             let has_signal = i.members.iter().any(|m| {
                 matches!(m, Member::Getter(g) if g.js_name == "signal"
                     && g.type_ref.format_ts().contains("AbortSignal"))
@@ -3511,7 +3557,8 @@ impl Lowerer<'_> {
         let TypeKind::Interface(i) = &self.gctx.get_type(id).kind else {
             return Default::default();
         };
-        if !self.is_dictionary(id, 0) {
+        // A struct is passed as its fields: the caller gives each.
+        if !self.is_dictionary(id, 0) || self.structs.contains(&id) {
             return Default::default();
         }
         let (mut args, mut out) = (Vec::new(), Vec::new());
@@ -3701,16 +3748,16 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
 }
 
 /// A property an object is built with.
-struct Field<'m> {
+pub(super) struct Field<'m> {
     /// As the object's declaration has it: a branch's own, of a
     /// discriminated union.
     get: &'m GetterMember,
     set: Option<&'m SetterMember>,
     /// As the interface reads it.
-    read: &'m GetterMember,
+    pub(super) read: &'m GetterMember,
     /// The declaration its types are read in, at the place of the
     /// interface that is built.
-    cx: Tcx,
+    pub(super) cx: Tcx,
 }
 
 /// The properties `members` declare, read in `cx` as `read` has them.
@@ -3834,7 +3881,12 @@ impl<'a> Lowerer<'a> {
     /// The properties of the dictionary `id`, a parent's before its own
     /// and a redeclared one where it's redeclared. An error says what
     /// keeps them from being listed.
-    fn properties(&mut self, id: TypeId, cx: &Tcx, depth: usize) -> Result<Vec<Field<'a>>, String> {
+    pub(super) fn properties(
+        &mut self,
+        id: TypeId,
+        cx: &Tcx,
+        depth: usize,
+    ) -> Result<Vec<Field<'a>>, String> {
         let gctx = self.gctx;
         let TypeKind::Interface(i) = &gctx.get_type(id).kind else {
             return Ok(Vec::new());
@@ -4303,7 +4355,7 @@ pub(crate) fn value_getters(
                 };
                 value_getters(&m.items, &mut at, out);
             }
-            abi::Decl::Alias(_) => {}
+            abi::Decl::Alias(_) | abi::Decl::Struct(_) => {}
         }
     }
 }

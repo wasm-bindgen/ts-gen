@@ -650,7 +650,7 @@ impl<'a> Keys<'a> {
                         cx: mcx,
                     }));
                 }
-                Decl::Alias(_) => {}
+                Decl::Alias(_) | Decl::Struct(_) => {}
                 Decl::Enum(e) => {
                     let mut owner = cx.namespace.clone();
                     owner.push(&e.name);

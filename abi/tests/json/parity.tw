@@ -71,6 +71,21 @@ class Round<U in (Str, f64) = Str> {
 /// Two of one.
 type Pair<T> = (T, T);
 
+/// A point.
+@feature("geometry")
+struct Point {
+  /// Across.
+  x: f64;
+  y: f64;
+  /// What it is called.
+  @deprecated("Unused.")
+  "the-label": str?;
+  tone: Tone;
+  at: Pair<u32>;
+}
+
+plot(p: Point, all: arr<Point>?): Point;
+
 /// A module.
 module "m" {
   class A {}

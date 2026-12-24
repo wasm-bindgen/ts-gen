@@ -21,9 +21,9 @@ change for what its build leaves of five minutes.
 
 | oracle | checks |
 |---|---|
-| `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal; each constant the text declares is a constant of the IR, of its literal's value and its tag's scalar; with its declarations in the reverse order it lowers to an IR that validates too, with the same `type interface`s; and a map that a function, a class or a variable names only where the IR states less than is written, or where the source alone reads a value, is an `interface` of it; and under `--no-type-interfaces` the same declarations lower to an IR that validates and states no `type interface` |
+| `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal; each constant the text declares is a constant of the IR, of its literal's value and its tag's scalar; each declaration it tags `@tw-struct` is a struct of the IR, of properties the text writes, or is warned of by its name, for no reason of what names it but a declaration that extends it, and the IR has no other struct, and has the same without the text's `@throws` tags; with its declarations in the reverse order it lowers to an IR that validates too, with the same `type interface`s and the same structs; and a map that a function, a class or a variable names only where the IR states less than is written, or where the source alone reads a value, is an `interface` of it; and under `--no-type-interfaces` the same declarations lower to an IR that validates, states no `type interface` and has the same structs |
 | `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file; and a `@deprecated` or a `@tw-feature` is stated on the member it is written on, a constant too, and on no other |
-| `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR, and none for a member of a `type interface` |
+| `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono`, that parses, skips nothing but for a listed reason or a struct where CONVENTIONS.md has no wrapper convert one, and has an import for every other member of the IR, and none for a member of a `type interface` |
 | `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
 | `rust-gates` | a `.d.ts` that states features generates Rust, by default and with `--experimental-generic-mono`, whose gates add only themselves and the doc lines that say them, and under every set of its features, with what each enables in the `[features]` table: every type, module and function an item names is there, every private item is used by another, and a public item is there where the features its doc requires are enabled; the table has the features the IR states and is TOML `cargo` reads; each constant of the IR is a `pub const` that is there only with the features it and what it is in state, and is deprecated as the IR states it |
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
@@ -52,8 +52,9 @@ shrinks a failure by dropping and zeroing them. An exhausted source answers
 0, and each generator puts its smallest alternative first.
 
 `gen::syntax` writes the text format's whole language (§21): every IR the
-grammar spells, valid or not, a constant of any type among its members
-and a `type interface` among its interfaces.
+grammar spells, valid or not, a constant of any type among its members,
+a `type interface` among its interfaces and a struct of any fields, none
+too.
 Its module docs list the model values the text has no spelling for.
 
 `gen::valid` writes valid IRs (§2 to §17), from the spec's rules and not
@@ -82,7 +83,8 @@ its properties, and as the bound of a type parameter that a class or an
 interface reads as a map alone, and that parameter's argument, in a
 parent and in a signature, where it is the bound or a map that extends
 it. Its properties' types are of what is declared before it, so none is
-a `type interface`. They are drawn after everything else an IR has,
+a `type interface`, and one is a struct at times, alone, under an empty
+or as an element. They are drawn after everything else an IR has,
 each with what names it, so the rest of it is what its bytes wrote
 before. A method of an imported class may be element access (§6), of an
 instance or of the class's value: a read, a write or a delete, by a
@@ -105,7 +107,21 @@ its bytes wrote before, with these on it. It
 writes one IR and no lib (§5), since each oracle validates, lays out and
 bridges one IR alone, but for `lib-scoped`: that one reads the IR as a
 lib, under an IR that is `with` it and declares another type at each of
-its types' paths. `tests/smoke.rs` lists the constructs it doesn't
+its types' paths. Structs (§4) are a pass of their own, over the IR as it
+is filled and from a source of their own, so an IR is the one its bytes
+wrote before, with these in it, and before its `type interface`s, so
+no field names one: a tuple of the IR becomes a struct of
+its elements, declared at the top level, in a namespace or in the
+module, which exports it as a type at times, with a field or two more,
+a field of a struct declared before it among them, and at times a field
+that holds the struct itself as a class's type argument; a field is
+named by an identifier, by what the text quotes, a keyword, a number or
+`__proto__`, and states a feature or a deprecation. New members then
+take and return a struct, an import's, an export's and a class's: as
+itself, under each empty, as the element of an array and of an array
+box, in a tuple and a tuple box, as a future's value, in a function
+type, and as a class's type argument; and an enum that tells its arms
+apart takes one as an arm's payload. `tests/smoke.rs` lists the constructs it doesn't
 build yet, and holds its IRs to every kind of layout in each position,
 to each way a parameter takes a payload enum, to each element
 access, to each way a `type interface` is named, and to a constant of
@@ -126,7 +142,15 @@ one named as a type beside it, and one a module doesn't export. So has a
 `type interface`: one stated of a class, or of an interface with a
 member that is no property, one given such a member, an `instance` or
 an associated type, and one named where a value crosses, as a
-parameter, a result or a parent.
+parameter, a result, a parent or a struct's field. So has
+a struct: no fields, a field twice, a field that reaches the struct
+directly, under an empty, in an array, a tuple, a box, a future or a
+function type, and through an alias, an enum or another struct, a
+`@js(...)`, a `@js(fallback)` or a `@js(once)` on one or on its field, a
+field of `never`, of a view or of a literal type, a struct declared
+twice or under a built-in type's name, one given type arguments, one a
+class extends, one that bounds a type parameter, one an index reads as
+a map, one an `instance` tests for and one an error arm's `new` names.
 
 `gen::profile` writes a profile (§12): a preset, or one with any of its
 settings moved, with up to three of the protocol's names renamed
@@ -198,7 +222,17 @@ what its import saw, and one it read is deleted. It then sends a value
 that isn't
 of the type, an `undefined` where a `T!` holds none, which is a
 `TypeError` where it's validated and the absence where it's trusted
-(§10). A profile under which
+(§10). A struct (§4) is a tuple's elements one case in two, its
+fields named by an identifier, by what the text quotes or by a number:
+the runner sends an object whose
+fields are its own or its prototype's, with a property the struct
+doesn't declare at times and none for a field that is absent, behind a
+proxy, and holds that each field is read once, in the order declared,
+and no other; what comes back is a new plain object of the fields that
+aren't `undefined`, in that order; in a box it is the object that was
+sent, and as a host array's element a new object of the fields
+declared, each empty as it was. A value that is no object, or has a field of another
+type, is the `TypeError` where it's validated. A profile under which
 the type's wire differs by direction, which the module can't forward, is
 left out. It needs Node 26, and
 without one `runtime-echo` passes unrun, except under `CI`.
@@ -217,6 +251,14 @@ constructors and overloads; and, as their types, the primitives, `any`,
 union with `null`, `undefined` or both, string literals and their
 unions, arrays, tuples, `Promise`, `Record`, `Map`, function types,
 aliases, `NonNullable`, `Exclude`, `Partial` and an indexed access.
+A dictionary in four is tagged `@tw-struct` (LOWERING.md, "Structs"),
+half of them as the alias of an object type, by what the draw of its
+kind leaves over: one with no property, one that extends a class or an
+interface and one that an interface extends are among them, which stay
+what they are with a warning, and so are one that a keyed shape keys,
+indexes or names as its generic's argument and one that a `@throws`
+names, which are structs all the same, where the use is read without
+the struct and warned of.
 It writes the constants of LOWERING.md's "Constants" too, each a numeric
 literal (an integer, a fraction, a hex and an exponent) under a
 `@tw-abi` of a scalar that holds it at times: `static readonly` in a
@@ -358,7 +400,8 @@ generator, made of the two members; a type is compared as its shape, so
 an enum or a dictionary the producer names for where it's written is the
 same in both. A text is for one stage (`For`), and steps around that
 stage's gaps alone. `rust-total` reads the generator's warnings, and allows a
-skip only by the messages in its `SKIPS`.
+skip only by the messages in its `SKIPS`, and of a struct only where the
+member names one in a place CONVENTIONS.md's "Structs" lists.
 `FUZZ_DUMP=<dir>` keeps each text, to check with `tsc`.
 
 `featured` writes a text of `file`'s shapes that states features

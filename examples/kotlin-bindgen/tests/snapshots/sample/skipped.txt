@@ -1,0 +1,1 @@
+Counter#reset(Span): a nullable tuple

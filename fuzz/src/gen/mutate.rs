@@ -62,7 +62,7 @@ fn holds_constant(items: &[Decl]) -> bool {
         Decl::Class(c) => c.members.iter().any(constant),
         Decl::Enum(e) => e.members.iter().any(constant),
         Decl::Member(m) => constant(m),
-        Decl::Module(_) | Decl::Alias(_) => false,
+        Decl::Module(_) | Decl::Alias(_) | Decl::Struct(_) => false,
     })
 }
 
@@ -87,7 +87,7 @@ pub fn each_member(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, Owner, bool)) {
                     let export = m.export || export;
                     f(m, Owner::Free, export)
                 }
-                Decl::Alias(_) => {}
+                Decl::Alias(_) | Decl::Struct(_) => {}
             }
         }
     }
@@ -115,12 +115,14 @@ pub enum Stated {
     Decl,
     Member,
     Arm,
+    /// A struct's field.
+    Field,
     /// An arm that names another. The validator takes no attribute on
     /// one, and says so in place of any arm's rule, so no edit is of one.
     Alias,
 }
 
-/// What every declaration, member and enum arm states of itself.
+/// What every declaration, member, enum arm and field states of itself.
 pub fn each_meta(ir: &mut Ir, f: &mut dyn FnMut(&mut Meta, Stated)) {
     fn items(list: &mut [Decl], f: &mut dyn FnMut(&mut Meta, Stated)) {
         for d in list {
@@ -150,6 +152,12 @@ pub fn each_meta(ir: &mut Ir, f: &mut dyn FnMut(&mut Meta, Stated)) {
                     }
                 }
                 Decl::Alias(a) => f(&mut a.meta, Stated::Decl),
+                Decl::Struct(s) => {
+                    f(&mut s.meta, Stated::Decl);
+                    for field in &mut s.fields {
+                        f(&mut field.meta, Stated::Field);
+                    }
+                }
                 Decl::Member(m) => f(&mut m.meta, Stated::Member),
             }
         }
@@ -181,8 +189,8 @@ fn each_nested(t: &mut Type, site: Site, f: &mut dyn FnMut(&mut Type, Site)) {
 }
 
 /// Every type a value can have: members' parameters and results, enum
-/// payloads and alias bodies, and the types inside them. A constant's is
-/// a number scalar's place.
+/// payloads, alias bodies and struct fields, and the types inside them. A
+/// constant's is a number scalar's place.
 pub fn each_type(ir: &mut Ir, f: &mut dyn FnMut(&mut Type, Site)) {
     each_member(ir, &mut |m, _, export| {
         if constant(m) {
@@ -204,17 +212,22 @@ pub fn each_type(ir: &mut Ir, f: &mut dyn FnMut(&mut Type, Site)) {
             }
         }
     });
-    fn aliases(list: &mut [Decl], f: &mut dyn FnMut(&mut Type, Site)) {
+    fn declared(list: &mut [Decl], f: &mut dyn FnMut(&mut Type, Site)) {
         for d in list {
             match d {
-                Decl::Namespace(n) => aliases(&mut n.items, f),
-                Decl::Module(m) => aliases(&mut m.items, f),
+                Decl::Namespace(n) => declared(&mut n.items, f),
+                Decl::Module(m) => declared(&mut m.items, f),
                 Decl::Alias(a) => each_nested(&mut a.ty, Site::Nested, f),
+                Decl::Struct(s) => {
+                    for field in &mut s.fields {
+                        each_nested(&mut field.ty, Site::Nested, f);
+                    }
+                }
                 _ => {}
             }
         }
     }
-    aliases(&mut ir.items, f)
+    declared(&mut ir.items, f)
 }
 
 /// A walk over an IR's sites of one kind, each with where it stands.
@@ -306,7 +319,7 @@ fn beside(ir: &mut Ir, src: &mut Source, make: &dyn Fn(&Member) -> Member) -> bo
                 Decl::Class(c) => members(&mut c.members, before, make),
                 Decl::Enum(e) => members(&mut e.members, before, make),
                 Decl::Member(m) if chosen(m, before) => found = Some((at, make(m))),
-                Decl::Member(_) | Decl::Alias(_) => {}
+                Decl::Member(_) | Decl::Alias(_) | Decl::Struct(_) => {}
             }
         }
         if let Some((at, made)) = found {
@@ -388,30 +401,55 @@ fn property(m: &Member) -> bool {
     read && !m.is_static
 }
 
-/// Each `type interface` (§4), by a path that names it from anywhere.
-fn maps(ir: &Ir) -> Vec<Path> {
-    fn items(list: &[Decl], module: Option<&str>, within: &[&String], out: &mut Vec<Path>) {
+/// Each declaration `named` gives a name of, by a path that names it
+/// from anywhere.
+fn paths(ir: &Ir, named: &dyn Fn(&Decl) -> Option<&String>) -> Vec<Path> {
+    type Named<'f> = &'f dyn Fn(&Decl) -> Option<&String>;
+    fn items(
+        list: &[Decl],
+        module: Option<&str>,
+        within: &[&String],
+        named: Named<'_>,
+        out: &mut Vec<Path>,
+    ) {
         for d in list {
             match d {
                 Decl::Namespace(n) => {
                     let inner: Vec<&String> = within.iter().copied().chain([&n.name]).collect();
-                    items(&n.items, module, &inner, out);
+                    items(&n.items, module, &inner, named, out);
                 }
-                Decl::Module(m) => items(&m.items, Some(&m.spec), &[], out),
-                Decl::Class(c) if c.type_level => {
-                    let path = within.iter().copied().chain([&c.name]);
+                Decl::Module(m) => items(&m.items, Some(&m.spec), &[], named, out),
+                d => {
+                    let Some(name) = named(d) else { continue };
+                    let path = within.iter().copied().chain([name]);
                     out.push(match module {
                         Some(spec) => Path::in_module(spec, path),
                         None => Path::rooted(path),
                     });
                 }
-                _ => {}
             }
         }
     }
     let mut out = Vec::new();
-    items(&ir.items, None, &[], &mut out);
+    items(&ir.items, None, &[], named, &mut out);
     out
+}
+
+/// Each `type interface` (§4).
+fn maps(ir: &Ir) -> Vec<Path> {
+    paths(ir, &|d| match d {
+        Decl::Class(c) if c.type_level => Some(&c.name),
+        _ => None,
+    })
+}
+
+/// A struct of `ir` (§4), chosen by `src`.
+fn struct_path(ir: &Ir, src: &mut Source) -> Option<Path> {
+    let structs = paths(ir, &|d| match d {
+        Decl::Struct(s) => Some(&s.name),
+        _ => None,
+    });
+    (!structs.is_empty()).then(|| src.pick(&structs).clone())
 }
 
 /// Edits a `type interface` chosen by `src`.
@@ -435,7 +473,7 @@ fn crossings(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, ())) {
                 Decl::Class(c) if !c.type_level => &mut c.members[..],
                 Decl::Enum(e) => &mut e.members[..],
                 Decl::Member(m) => std::slice::from_mut(m),
-                Decl::Class(_) | Decl::Alias(_) => continue,
+                Decl::Class(_) | Decl::Alias(_) | Decl::Struct(_) => continue,
             };
             let calls = members.iter_mut().filter(|m| !constant(m));
             calls.for_each(|m| f(m, ()));
@@ -444,9 +482,51 @@ fn crossings(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, ())) {
     items(&mut ir.items, f)
 }
 
-/// Edits what a declaration or a member states, wherever a feature goes.
+fn structs(ir: &mut Ir, f: &mut dyn FnMut(&mut Struct, ())) {
+    fn items(list: &mut [Decl], f: &mut dyn FnMut(&mut Struct, ())) {
+        for d in list {
+            match d {
+                Decl::Namespace(n) => items(&mut n.items, f),
+                Decl::Module(m) => items(&mut m.items, f),
+                Decl::Struct(s) => f(s, ()),
+                _ => {}
+            }
+        }
+    }
+    items(&mut ir.items, f)
+}
+
+/// Edits one struct.
+fn a_struct(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Struct)) -> bool {
+    one(ir, src, structs, &|_, _| true, edit)
+}
+
+/// A field `again` of a struct, of the type `ty`.
+fn again(ty: Type) -> Field {
+    Field {
+        meta: Meta::default(),
+        name: "again".into(),
+        ty,
+    }
+}
+
+/// Puts what `make` gives of a struct's name beside the struct, in the
+/// first list that declares one.
+fn beside_a_struct(ir: &mut Ir, make: &mut dyn FnMut(&mut Struct) -> Decl) -> bool {
+    each_list(&mut ir.items, &mut |list| {
+        let made = list.iter_mut().find_map(|d| match d {
+            Decl::Struct(s) => Some(make(s)),
+            _ => None,
+        });
+        list.extend(made.clone());
+        made.is_some()
+    })
+}
+
+/// Edits what a declaration, a member or a field states, wherever a
+/// feature goes.
 fn featured(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Meta)) -> bool {
-    let want = |_: &Meta, on| matches!(on, Stated::Decl | Stated::Member);
+    let want = |_: &Meta, on| matches!(on, Stated::Decl | Stated::Member | Stated::Field);
     one(ir, src, each_meta, &want, edit)
 }
 
@@ -931,7 +1011,8 @@ pub const MUTATIONS: &[Mutation] = &[
                 let ty = list.iter().find_map(|d| match d {
                     Decl::Class(Class { name, .. })
                     | Decl::Enum(Enum { name, .. })
-                    | Decl::Alias(Alias { name, .. }) => Some(name.clone()),
+                    | Decl::Alias(Alias { name, .. })
+                    | Decl::Struct(Struct { name, .. }) => Some(name.clone()),
                     _ => None,
                 });
                 let named = list.iter_mut().find_map(|d| match d {
@@ -1363,6 +1444,322 @@ pub const MUTATIONS: &[Mutation] = &[
         },
     },
     Mutation {
+        name: "struct-of-no-fields",
+        rule: "has no fields",
+        apply: |ir, src| a_struct(ir, src, &mut |s| s.fields.clear()),
+    },
+    Mutation {
+        name: "field-twice",
+        rule: "is declared twice",
+        apply: |ir, src| {
+            a_struct(ir, src, &mut |s| {
+                let mut twice = again(Type::Str);
+                twice.name = s.fields[0].name.clone();
+                s.fields.push(twice);
+            })
+        },
+    },
+    Mutation {
+        name: "struct-reaches-itself",
+        rule: "reaches itself through its field `again`",
+        apply: |ir, src| {
+            let through = src.below(10);
+            a_struct(ir, src, &mut |s| {
+                let me = Type::named([s.name.as_str()]);
+                let boxed = |t: Type| Box::new(t);
+                let function = |params, result| {
+                    Type::Fn(Box::new(FnType {
+                        params,
+                        rest: false,
+                        result,
+                        throws: None,
+                    }))
+                };
+                s.fields.push(again(match through {
+                    0 => me,
+                    1 => nullable(me),
+                    2 => Type::Nullable(boxed(me), true),
+                    3 => arr(me),
+                    4 => Type::ArrBox(boxed(me)),
+                    5 => Type::Tuple(vec![Type::Str, me]),
+                    6 => Type::TupleBox(vec![me]),
+                    7 => Type::Future(boxed(me), Path::err()),
+                    8 => function(vec![me], Type::Unit),
+                    _ => function(Vec::new(), me),
+                }));
+            })
+        },
+    },
+    Mutation {
+        name: "struct-reaches-itself-through-a-declaration",
+        rule: "reaches itself through its field `again`",
+        apply: |ir, src| {
+            let through = src.below(3);
+            beside_a_struct(ir, &mut |s| {
+                let me = Type::named([s.name.as_str()]);
+                s.fields.push(again(Type::named(["Loop"])));
+                let (meta, name) = (Meta::default(), "Loop".to_string());
+                match through {
+                    0 => Decl::Alias(Alias {
+                        meta,
+                        name,
+                        tparams: Vec::new(),
+                        ty: arr(me),
+                    }),
+                    1 => Decl::Enum(Enum {
+                        meta,
+                        name,
+                        carrier: None,
+                        extends: Vec::new(),
+                        arms: vec![Arm {
+                            meta: Meta::default(),
+                            name: "Back".into(),
+                            payload: vec![me],
+                            value: None,
+                        }],
+                        members: Vec::new(),
+                    }),
+                    _ => Decl::Struct(Struct {
+                        meta,
+                        name,
+                        fields: vec![again(nullable(me))],
+                    }),
+                }
+            })
+        },
+    },
+    Mutation {
+        name: "attribute-on-a-struct",
+        rule: "a struct takes no `@js(...)`",
+        apply: |ir, src| {
+            let entry = match src.below(3) {
+                0 => JsEntry::Name("renamed".into()),
+                1 => JsEntry::Getter,
+                _ => JsEntry::Instance(vec![InstancePred {
+                    of: None,
+                    props: vec![("kind".into(), Holds::There)],
+                }]),
+            };
+            a_struct(ir, src, &mut |s| s.meta.attrs.js.push(entry.clone()))
+        },
+    },
+    Mutation {
+        name: "attribute-on-a-field",
+        rule: "takes no `@js(...)`: its name is its JS property",
+        apply: |ir, src| {
+            let entry = match src.flip() {
+                false => JsEntry::Name("renamed".into()),
+                true => JsEntry::Getter,
+            };
+            a_struct(ir, src, &mut |s| {
+                s.fields[0].meta.attrs.js.push(entry.clone())
+            })
+        },
+    },
+    Mutation {
+        name: "fallback-on-a-field",
+        rule: "`@fallback` goes on an enum arm",
+        apply: |ir, src| a_struct(ir, src, &mut |s| s.fields[0].meta.attrs.fallback = true),
+    },
+    Mutation {
+        name: "once-on-a-field",
+        rule: "`@once` goes inline on a callback parameter",
+        apply: |ir, src| a_struct(ir, src, &mut |s| s.fields[0].meta.attrs.once = true),
+    },
+    Mutation {
+        name: "field-of-no-value",
+        rule: "`never` is only a result",
+        apply: |ir, src| a_struct(ir, src, &mut |s| s.fields[0].ty = Type::Never),
+    },
+    Mutation {
+        name: "field-of-a-view",
+        rule: "is only an import parameter type",
+        apply: |ir, src| {
+            let bad = match src.below(3) {
+                0 => view(),
+                1 => mut_view(),
+                _ => nullable(view()),
+            };
+            a_struct(ir, src, &mut |s| s.fields[0].ty = bad.clone())
+        },
+    },
+    Mutation {
+        name: "field-of-a-literal",
+        rule: "is a literal type, whose one value doesn't cross",
+        apply: |ir, src| {
+            let bad = literal(src);
+            a_struct(ir, src, &mut |s| s.fields[0].ty = bad.clone())
+        },
+    },
+    Mutation {
+        name: "struct-declared-twice",
+        rule: "is declared twice",
+        apply: |ir, _| beside_a_struct(ir, &mut |s| Decl::Struct(s.clone())),
+    },
+    Mutation {
+        name: "built-in-struct-name",
+        rule: "a struct has no JS name to escape it with",
+        apply: |ir, src| {
+            let name = *src.pick(BUILTIN_TYPE_NAMES);
+            ir.items.push(Decl::Struct(Struct {
+                meta: Meta::default(),
+                name: name.into(),
+                fields: vec![again(Type::Str)],
+            }));
+            true
+        },
+    },
+    Mutation {
+        name: "arguments-to-a-struct",
+        rule: "takes 0 type arguments",
+        apply: |ir, src| {
+            // The generator's declarations each have a name of their own.
+            let mut names = Vec::new();
+            structs(ir, &mut |s, _| names.push(s.name.clone()));
+            let want = |t: &Type, _| match t {
+                Type::Named(r) => r.path.segments.last().is_some_and(|n| names.contains(n)),
+                _ => false,
+            };
+            one(ir, src, each_type, &want, &mut |t| {
+                if let Type::Named(r) = t {
+                    r.args.push(Type::Str);
+                }
+            })
+        },
+    },
+    Mutation {
+        name: "index-of-a-struct",
+        rule: "is a struct, which is no map",
+        apply: |ir, src| {
+            let Some(path) = struct_path(ir, src) else {
+                return false;
+            };
+            let map = Type::Named(TypeRef {
+                path,
+                args: Vec::new(),
+            });
+            let key = Type::Lit(Literal::Str("x".into()));
+            let index = Type::Index(Box::new(map), Box::new(key), None);
+            let bad = match src.below(3) {
+                0 => index,
+                1 => nullable(index),
+                _ => arr(index),
+            };
+            match src.flip() {
+                false => a_struct(ir, src, &mut |s| s.fields.push(again(bad.clone()))),
+                true => {
+                    let want = |m: &Member, _| matches!(m.kind, MemberKind::Method(_));
+                    one(ir, src, crossings, &want, &mut |m| m.result = bad.clone())
+                }
+            }
+        },
+    },
+    Mutation {
+        name: "instance-of-a-struct",
+        rule: "which has no JS value to test",
+        apply: |ir, src| {
+            let Some(path) = struct_path(ir, src) else {
+                return false;
+            };
+            let test = JsEntry::Instance(vec![InstancePred {
+                of: Some(path),
+                props: Vec::new(),
+            }]);
+            let tested = |js: &mut Vec<JsEntry>| {
+                js.retain(|j| !matches!(j, JsEntry::Instance(_)));
+                js.push(test.clone());
+            };
+            match src.flip() {
+                false => {
+                    let want = |c: &Class, _| !c.type_level;
+                    one(ir, src, classes, &want, &mut |c| {
+                        tested(&mut c.meta.attrs.js)
+                    })
+                }
+                // An arm's test is of its payload.
+                true => {
+                    let held = |a: &Arm| !a.payload.is_empty();
+                    let want = |e: &Enum, _| e.arms.iter().any(held);
+                    one(ir, src, enums, &want, &mut |e| {
+                        let arm = e.arms.iter_mut().find(|a| held(a)).unwrap();
+                        tested(&mut arm.meta.attrs.js)
+                    })
+                }
+            }
+        },
+    },
+    Mutation {
+        name: "new-of-a-struct",
+        rule: "which has no constructor",
+        apply: |ir, src| {
+            let Some(path) = struct_path(ir, src) else {
+                return false;
+            };
+            // The arm of an error enum, which makes the error it tests for.
+            let makes = |a: &Arm| {
+                let tests = a.meta.attrs.js.instance().unwrap_or_default();
+                a.payload == [Type::StrBox] && tests.iter().any(|t| t.of.is_some())
+            };
+            let want = |e: &Enum, _| e.arms.iter().any(makes);
+            one(ir, src, enums, &want, &mut |e| {
+                let js = &mut e.arms.iter_mut().find(|a| makes(a)).unwrap().meta.attrs.js;
+                js.retain(|j| !matches!(j, JsEntry::New(_)));
+                js.push(JsEntry::New(path.clone()));
+            })
+        },
+    },
+    Mutation {
+        name: "class-extends-a-struct",
+        rule: "extends the struct",
+        apply: |ir, src| {
+            let interface = src.flip();
+            beside_a_struct(ir, &mut |s| {
+                Decl::Class(Class {
+                    meta: Meta::default(),
+                    kind: match interface {
+                        true => ClassKind::Interface,
+                        false => ClassKind::Class,
+                    },
+                    type_level: false,
+                    export: false,
+                    name: "Extending".into(),
+                    tparams: Vec::new(),
+                    extends: vec![TypeRef {
+                        path: Path::new([s.name.as_str()]),
+                        args: Vec::new(),
+                    }],
+                    implements: Vec::new(),
+                    assoc: Vec::new(),
+                    members: Vec::new(),
+                })
+            })
+        },
+    },
+    Mutation {
+        name: "bound-by-a-struct",
+        rule: "by a struct; use `in (..)`",
+        apply: |ir, _| {
+            beside_a_struct(ir, &mut |s| {
+                Decl::Class(Class {
+                    meta: Meta::default(),
+                    kind: ClassKind::Interface,
+                    type_level: false,
+                    export: false,
+                    name: "Bounded".into(),
+                    tparams: vec![TypeParam {
+                        name: "T".into(),
+                        bound: Some(Bound::Subtype(Type::named([s.name.as_str()]))),
+                        default: None,
+                    }],
+                    extends: Vec::new(),
+                    implements: Vec::new(),
+                    assoc: Vec::new(),
+                    members: Vec::new(),
+                })
+            })
+        },
+    },
+    Mutation {
         name: "class-extends-two",
         rule: "it extends one, and implements interfaces",
         apply: |ir, src| {
@@ -1551,6 +1948,28 @@ pub const MUTATIONS: &[Mutation] = &[
             one(ir, src, classes, &want, &mut |c| match c.kind {
                 ClassKind::Class => c.implements.push(map.clone()),
                 ClassKind::Interface => c.extends.push(map.clone()),
+            })
+        },
+    },
+    Mutation {
+        name: "type-interface-as-a-field",
+        rule: "is a `type interface`, which no value is",
+        apply: |ir, src| {
+            let maps = maps(ir);
+            if maps.is_empty() {
+                return false;
+            }
+            let map = Type::Named(TypeRef {
+                path: src.pick(&maps).clone(),
+                args: Vec::new(),
+            });
+            let under = src.below(3);
+            a_struct(ir, src, &mut |s| {
+                s.fields.push(again(match under {
+                    0 => map.clone(),
+                    1 => nullable(map.clone()),
+                    _ => arr(map.clone()),
+                }))
             })
         },
     },

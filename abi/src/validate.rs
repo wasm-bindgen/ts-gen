@@ -10,6 +10,9 @@
 //! * types: every path resolves, with the right number of type arguments;
 //!   `unit` not in an array; each empty written once, `?` first; `T[]`
 //!   element types; `*T[]` only in import parameters;
+//! * structs: at least one field, each declared once, of a type a tuple's
+//!   element is and with no `@js`, and a layout that doesn't come back to
+//!   the struct;
 //! * enums: through [`enums::flatten`] (indices, names, `@fallback`,
 //!   aliases, carriers), plus literals on every implicit unit arm, unique
 //!   literals, and `throws` enums that end in a `@fallback` with only
@@ -178,6 +181,18 @@ struct Scope<'m, 'a> {
     uses: HashMap<&'a str, usize>,
 }
 
+/// The walk of a struct's layout for the struct itself
+/// ([`Validator::lays_out`]).
+struct Laid<'a> {
+    to: &'a Struct,
+    /// The aliases being unfolded, as a layout has them.
+    aliases: Vec<Path>,
+    /// The structs and enums being laid out.
+    on: Vec<*const ()>,
+    /// Those laid out with no alias being unfolded.
+    seen: HashSet<*const ()>,
+}
+
 struct Validator<'a> {
     ir: &'a Ir,
     libs: Vec<&'a Ir>,
@@ -239,7 +254,8 @@ impl<'a> Validator<'a> {
         for d in items {
             if let Decl::Class(Class { name, meta, .. })
             | Decl::Enum(Enum { name, meta, .. })
-            | Decl::Alias(Alias { name, meta, .. }) = d
+            | Decl::Alias(Alias { name, meta, .. })
+            | Decl::Struct(Struct { name, meta, .. }) = d
             {
                 if types.insert(name, meta.span).is_some() {
                     self.err(meta.span, format!("`{name}` is declared twice"));
@@ -288,6 +304,7 @@ impl<'a> Validator<'a> {
                 Decl::Class(c) => self.class(c, cx, exported),
                 Decl::Enum(e) => self.enum_(e, cx, exported),
                 Decl::Alias(a) => self.alias(a, cx),
+                Decl::Struct(s) => self.struct_(s, cx),
                 Decl::Member(m) => {
                     if m.export && cx.module.is_some() {
                         self.err(
@@ -339,6 +356,11 @@ impl<'a> Validator<'a> {
         self.annotated(meta);
         for j in &meta.attrs.js {
             match (j, d) {
+                // It has no JS value for an entry to say anything of (§4).
+                (_, Decl::Struct(_)) => self.err(
+                    meta.span,
+                    "a struct takes no `@js(...)`: it is any object of its fields, and has no JS value",
+                ),
                 (JsEntry::Name(n), _) => self.rename(meta.span, n),
                 (JsEntry::Instance(_), Decl::Class(_)) => {}
                 (_, Decl::Class(_)) => self.err(
@@ -364,6 +386,19 @@ impl<'a> Validator<'a> {
                 span,
                 format!("the `instance` of {what} is written in terms of itself"),
             );
+        }
+        // A struct is any object of its fields, with no JS value to be an
+        // instance of (§4): read as a global, it would match nothing.
+        for of in preds.iter().filter_map(|p| p.of.as_ref()) {
+            if self.struct_at(of, cx) {
+                self.err(
+                    span,
+                    format!(
+                        "the `instance` of {what} names the struct `{}`, which has no JS value to test: a struct is any object of its fields",
+                        path(of)
+                    ),
+                );
+            }
         }
         // A property has one kind at most (§4).
         for p in preds {
@@ -534,8 +569,171 @@ impl<'a> Validator<'a> {
                 }
                 at.pop();
             }
-            Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) => {}
+            Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) | Decl::Struct(_) => {}
         }
+    }
+
+    /// A struct's fields are properties declared once, of types a tuple's
+    /// elements are, and its layout doesn't come back to it (§4).
+    fn struct_(&self, s: &'a Struct, cx: &Context<'a>) {
+        let name = &s.name;
+        if is_builtin_name(name) {
+            self.err(
+                s.meta.span,
+                format!("`{name}` is a built-in type name; a struct has no JS name to escape it with, so it's declared under another"),
+            );
+        }
+        if s.fields.is_empty() {
+            self.err(s.meta.span, format!("`{name}` has no fields"));
+        }
+        let mut seen = HashSet::new();
+        for f in &s.fields {
+            let span = f.meta.span;
+            if !seen.insert(f.name.as_str()) {
+                self.err(span, format!("`{name}.{}` is declared twice", f.name));
+            }
+            if f.meta.attrs.fallback {
+                self.err(span, "`@fallback` goes on an enum arm");
+            }
+            if f.meta.attrs.once {
+                self.err(span, "`@once` goes inline on a callback parameter");
+            }
+            if !f.meta.attrs.js.is_empty() {
+                self.err(
+                    span,
+                    format!(
+                        "the field `{name}.{}` takes no `@js(...)`: its name is its JS property",
+                        f.name
+                    ),
+                );
+            }
+            self.annotated(&f.meta);
+            self.ty(&f.ty, Pos::Value, cx, span);
+            let mut laid = Laid {
+                to: s,
+                aliases: Vec::new(),
+                on: Vec::new(),
+                seen: HashSet::new(),
+            };
+            if self.lays_out(&f.ty, cx, &mut laid) {
+                self.err(
+                    span,
+                    format!(
+                        "`{name}` reaches itself through its field `{}`, so it has no layout: a struct is a copy of its fields, and only a type argument of a class or an interface names it inside itself (`Box<{name}>`)",
+                        f.name
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Whether `t`, written in `cx`, names a struct, an alias being what
+    /// it stands for.
+    fn is_struct(&self, t: &Type, cx: &Context<'_>) -> bool {
+        let Type::Named(r) = self.symbols.head(t, cx) else {
+            return false;
+        };
+        let named = self.symbols.resolve(&r.path, cx);
+        matches!(named, Some(Target::Decl(_, TypeDecl::Struct(_))))
+    }
+
+    /// [`Validator::is_struct`], of what `path` names.
+    fn struct_at(&self, path: &Path, cx: &Context<'_>) -> bool {
+        let named = TypeRef {
+            path: path.clone(),
+            args: Vec::new(),
+        };
+        self.is_struct(&Type::Named(named), cx)
+    }
+
+    /// Whether the layout of `t`, written in `cx`, lays out the struct
+    /// `laid.to` (§4), descending as [`crate::layout::Layouts`] does: into
+    /// an element, a box's value, a future's value and rejection, a
+    /// function type's positions, an alias's type, an enum's payloads and
+    /// a struct's fields. A type argument of a class or an interface is
+    /// erased, and laid out nowhere.
+    fn lays_out(&self, t: &Type, cx: &Context<'_>, laid: &mut Laid<'a>) -> bool {
+        let sym = &self.symbols;
+        match t {
+            Type::Nullable(t, _) | Type::Array(t) | Type::ArrBox(t) => self.lays_out(t, cx, laid),
+            Type::Tuple(ts) | Type::TupleBox(ts) => ts.iter().any(|t| self.lays_out(t, cx, laid)),
+            Type::Future(v, e) => self.lays_out(v, cx, laid) || self.lays_out_enum(e, cx, laid),
+            Type::Fn(f) => {
+                let thrown = f.throws.as_ref();
+                f.params.iter().any(|t| self.lays_out(t, cx, laid))
+                    || self.lays_out(&f.result, cx, laid)
+                    || thrown.is_some_and(|e| self.lays_out_enum(e, cx, laid))
+            }
+            Type::Index(..) => self.lays_out(&crate::keyed::erased(sym, t, cx), cx, laid),
+            Type::Named(r) => match sym.resolve(&r.path, cx) {
+                Some(Target::Decl(_, TypeDecl::Alias(_))) => {
+                    let Some((alias, u)) = sym.unfold(r, cx) else {
+                        return false;
+                    };
+                    // A back-edge is laid out where the alias is.
+                    if laid.aliases.contains(&alias) {
+                        return false;
+                    }
+                    laid.aliases.push(alias);
+                    let found = self.lays_out(&u, cx, laid);
+                    laid.aliases.pop();
+                    found
+                }
+                Some(Target::Decl(_, TypeDecl::Enum(_))) => self.lays_out_enum(&r.path, cx, laid),
+                Some(Target::Decl(_, TypeDecl::Struct(s))) => {
+                    if std::ptr::eq(s, laid.to) {
+                        return true;
+                    }
+                    let Some(inside) = sym.inside(&r.path, cx) else {
+                        return false;
+                    };
+                    let fields: Vec<(&Type, Context<'_>)> =
+                        s.fields.iter().map(|f| (&f.ty, inside.clone())).collect();
+                    self.lays_out_decl(std::ptr::from_ref(s).cast(), fields, laid)
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// [`Validator::lays_out`], of the payloads of the enum `path` names
+    /// in `cx`, its bases' among them.
+    fn lays_out_enum(&self, path: &Path, cx: &Context<'_>, laid: &mut Laid<'a>) -> bool {
+        let Some(e) = enums::resolve(&self.symbols, path, cx).filter(|e| e.loc.is_some()) else {
+            return false;
+        };
+        let decl = std::ptr::from_ref(e.decl).cast();
+        // An enum with errors of its own has no layout to reach through.
+        let Ok(flat) = enums::flatten(&self.symbols, e) else {
+            return false;
+        };
+        let payloads = flat.arms.iter().flat_map(|a| {
+            let cx = a.context();
+            a.arm.payload.iter().map(move |t| (t, cx.clone()))
+        });
+        self.lays_out_decl(decl, payloads.collect(), laid)
+    }
+
+    /// [`Validator::lays_out`], of the types a struct or an enum is laid
+    /// out as: once where no alias is being unfolded, since only an alias
+    /// reads differently from one place to another.
+    fn lays_out_decl(
+        &self,
+        decl: *const (),
+        types: Vec<(&Type, Context<'_>)>,
+        laid: &mut Laid<'a>,
+    ) -> bool {
+        if laid.on.contains(&decl) || laid.seen.contains(&decl) {
+            return false;
+        }
+        if laid.aliases.is_empty() {
+            laid.seen.insert(decl);
+        }
+        laid.on.push(decl);
+        let found = types.iter().any(|(t, cx)| self.lays_out(t, cx, laid));
+        laid.on.pop();
+        found
     }
 
     /// An alias names a type valid anywhere (§3), and reaches itself only
@@ -649,8 +847,13 @@ impl<'a> Validator<'a> {
                 Some(Bound::Subtype(Type::Any)) | None => {}
                 Some(Bound::Subtype(t @ Type::Named(r))) => {
                     self.ty(t, Pos::Inner, cx, span);
-                    if let Some(Target::Decl(_, TypeDecl::Enum(_))) = self.symbols.resolve(&r.path, cx) {
-                        self.err(span, format!("`{}` bounds `{}` by an enum; use `in (..)`", p.name, path(&r.path)));
+                    let what = match self.symbols.resolve(&r.path, cx) {
+                        Some(Target::Decl(_, TypeDecl::Enum(_))) => Some("an enum"),
+                        Some(Target::Decl(_, TypeDecl::Struct(_))) => Some("a struct"),
+                        _ => None,
+                    };
+                    if let Some(what) = what {
+                        self.err(span, format!("`{}` bounds `{}` by {what}; use `in (..)`", p.name, path(&r.path)));
                     }
                 }
                 Some(Bound::Subtype(t @ Type::Union(_))) => self.ty(t, Pos::Inner, cx, span),
@@ -742,14 +945,20 @@ impl<'a> Validator<'a> {
         for e in &c.extends {
             let t = Type::Named(e.clone());
             self.ty(&t, Pos::Inner, &ccx, span);
-            if let Some(Target::Decl(_, TypeDecl::Enum(_)) | Target::Err) =
-                self.symbols.resolve(&e.path, &ccx)
-            {
-                self.err(
-                    span,
-                    format!("`{}` extends the enum `{}`", c.name, path(&e.path)),
-                );
-            }
+            // An alias is what it names.
+            let parent = match self.symbols.head(&t, &ccx) {
+                Type::Named(r) => self.symbols.resolve(&r.path, &ccx),
+                _ => None,
+            };
+            let what = match parent {
+                Some(Target::Decl(_, TypeDecl::Enum(_)) | Target::Err) => "enum",
+                Some(Target::Decl(_, TypeDecl::Struct(_))) => "struct",
+                _ => continue,
+            };
+            self.err(
+                span,
+                format!("`{}` extends the {what} `{}`", c.name, path(&e.path)),
+            );
         }
         if c.type_level {
             self.type_level(c);
@@ -1281,6 +1490,14 @@ impl<'a> Validator<'a> {
                     format!(
                         "`new` and `args` make the JS error of a `(Str)` arm, which `{}` isn't",
                         a.name
+                    ),
+                ),
+                JsEntry::New(p) if self.struct_at(p, cx) => self.err(
+                    span,
+                    format!(
+                        "the `new` of arm `{}` names the struct `{}`, which has no constructor",
+                        a.name,
+                        path(p)
                     ),
                 ),
                 JsEntry::New(p) => {
@@ -2407,6 +2624,19 @@ impl<'a> Validator<'a> {
                 if !matches!(**m, Type::Index(..)) {
                     self.ty(m, Pos::Inner, cx, span);
                 }
+                // A struct's fields are no properties for a lookup to read
+                // (§4): one would read as `Any`, as any that names none.
+                let mut map = &**m;
+                while let Type::Index(inner, ..) = map {
+                    map = inner;
+                }
+                if self.is_struct(map, cx) {
+                    p(format!(
+                        "`{}`: `{}` is a struct, which is no map: an index reads a property of a class or an interface",
+                        text(),
+                        crate::text::print_type(map)
+                    ));
+                }
                 self.stated(t, m, top.as_deref(), pos, cx, span);
                 let key = matches!(**k, Type::Lit(_)) || crate::keyed::is_key(&self.symbols, k, cx);
                 if !key {
@@ -2551,7 +2781,7 @@ impl<'a> Validator<'a> {
         }
         let expected = match self.symbols.resolve(&r.path, cx) {
             Some(Target::TypeParam) | Some(Target::Assoc) | Some(Target::Err) => 0,
-            Some(Target::Decl(_, TypeDecl::Enum(_))) => 0,
+            Some(Target::Decl(_, TypeDecl::Enum(_) | TypeDecl::Struct(_))) => 0,
             Some(Target::Decl(_, TypeDecl::Class(c))) => c.tparams.len(),
             Some(Target::Decl(_, TypeDecl::Alias(a))) => {
                 let least = a

@@ -1,4 +1,4 @@
-//! `--annotate`: layer `@tw-abi`, `@throws`, `{@slice}`, `@retype` and `@tw-feature` tags and `readonly` from a side `.d.ts`
+//! `--annotate`: layer `@tw-abi`, `@throws`, `{@slice}`, `@retype`, `@tw-feature` and `@tw-struct` tags and `readonly` from a side `.d.ts`
 //! onto declarations of the main input, matched by declaration and
 //! member name. Upstream declaration files carry no such tags, and
 //! editing a vendored copy does not survive an upgrade; a side file that
@@ -8,7 +8,7 @@ use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
     AbiScalar, FunctionDecl, Member, Module, Param, Throws, TypeKind, TypeParam, TypeRef,
 };
-use crate::parse::docs::Stated;
+use crate::parse::docs::{Stated, STRUCT_TAG};
 use crate::parse::scope::ScopeArena;
 
 /// Apply every tag found in `annotations` to the matching declarations
@@ -32,14 +32,32 @@ pub fn apply(
         .filter(|aid| !agctx.evaluated_type_ids.contains(aid));
     for &aid in written {
         let adecl = agctx.get_type(aid);
+        let stated = Stated::of(&adecl.doc);
+        // A struct is a type, which an interface names of any kind.
+        if stated.record && space(&adecl.kind) != Space::Type {
+            let name = crate::parse::binding_name(&adecl.kind).unwrap_or_default();
+            errors.push(format!(
+                "`{name}`: `{STRUCT_TAG}` applies to an interface or a type alias"
+            ));
+            continue;
+        }
         // A function's are each overload's, which `apply_function` states.
         let features = match &adecl.kind {
             TypeKind::Function(_) => Vec::new(),
-            _ => Stated::of(&adecl.doc).features,
+            _ => stated.features,
         };
-        if !features.is_empty() {
+        let tagged = !features.is_empty() || stated.record;
+        if tagged {
             match find_like(gctx, module, &adecl.kind) {
-                Ok(id) => state_features(&mut gctx.get_type_mut(id).doc, &features),
+                Ok(id) => {
+                    let doc = &mut gctx.get_type_mut(id).doc;
+                    state_features(doc, &features);
+                    if stated.record {
+                        let mut all = Stated::of(doc);
+                        all.record = true;
+                        *doc = all.onto(doc);
+                    }
+                }
                 Err(e) => {
                     errors.push(e);
                     continue;
@@ -80,7 +98,7 @@ pub fn apply(
             // A declaration of another kind states its features alone,
             // and a namespace nothing of what it declares.
             other
-                if !features.is_empty()
+                if tagged
                     && !matches!(other, TypeKind::Namespace(n) if !n.declarations.is_empty()) =>
             {
                 continue
@@ -98,7 +116,7 @@ pub fn apply(
         };
         // A type the side file tags may be one with no members to match:
         // an enum, an alias.
-        if features.is_empty() || !members.is_empty() {
+        if !tagged || !members.is_empty() {
             apply_members(gctx, module, &agctx.scopes, name, members, &mut errors);
         }
         apply_type_param_defaults(gctx, module, name, type_params, &mut errors);
@@ -295,6 +313,15 @@ pub(crate) fn find_like(
 ) -> Result<TypeId, String> {
     let name = crate::parse::binding_name(kind).unwrap_or_default();
     find(gctx, module, &name, |k| space(k) == space(kind))
+}
+
+/// The input's type named `name`, of any kind.
+pub(crate) fn find_type(
+    gctx: &GlobalContext,
+    module: &Module,
+    name: &str,
+) -> Result<TypeId, String> {
+    find(gctx, module, name, |k| space(k) == Space::Type)
 }
 
 /// Every input declaration named `name`: one of each meaning it has.
@@ -862,6 +889,65 @@ mod tests {
         ] {
             assert!(out.contains(stated), "no\n{stated}\nin\n{out}");
         }
+    }
+
+    #[test]
+    fn a_side_struct_tag_makes_the_type_it_names_a_struct() {
+        let input = "
+            interface Point { x: number; y: number; }
+            /** @tw-feature shapes */
+            type Size = { width: number; };
+            interface Api { name: string; call(): void; }
+            declare function draw(p: Point, s: Size): Api;
+        ";
+        let side = "
+            /** @tw-struct */
+            interface Point {}
+            /**
+             * @tw-feature sizes
+             * @tw-struct
+             */
+            interface Size {}
+        ";
+        let out = annotated(input, side);
+        for stated in [
+            "struct Point {\n  x: f64;\n  y: f64;\n}",
+            "@feature(\"shapes\", \"sizes\")\nstruct Size {\n  width: f64;\n}",
+            "draw(p: Point, s: Size): Api throws;",
+        ] {
+            assert!(out.contains(stated), "no\n{stated}\nin\n{out}");
+        }
+
+        // What it names is a type of the input, which the lowering then
+        // finds to be a struct or not.
+        for (side, want) in [
+            (
+                "/** @tw-struct */ interface Nope {}",
+                "no declaration named `Nope`",
+            ),
+            (
+                "/** @tw-struct */ declare function draw(): void;",
+                "`draw`: `@tw-struct` applies to an interface or a type alias",
+            ),
+            (
+                "/** @tw-struct */ declare const Point: unknown;",
+                "`Point`: `@tw-struct` applies to an interface or a type alias",
+            ),
+        ] {
+            assert_eq!(errors(input, side), [want], "{side}");
+        }
+        let (module, mut gctx) = crate::parse::parse_single_source(input, None).unwrap();
+        let side = "/** @tw-struct */ interface Api {}";
+        let (annotations, agctx) = crate::parse::parse_single_source(side, None).unwrap();
+        assert_eq!(apply(&mut gctx, &module, &annotations, &agctx), [""; 0]);
+        let lowered = crate::lower::lower(&module, &gctx);
+        assert_eq!(
+            lowered.diagnostics,
+            [
+                "`Api`: `@tw-struct` leaves it an interface, as its `call` is a method, and a \
+              struct has properties alone"
+            ]
+        );
     }
 
     #[test]

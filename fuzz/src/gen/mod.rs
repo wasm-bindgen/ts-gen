@@ -26,6 +26,7 @@ const KEYWORDS: &[&str] = &[
     "namespace",
     "class",
     "interface",
+    "struct",
     "enum",
     "extends",
     "implements",

@@ -17,12 +17,13 @@ use std::collections::{HashMap, HashSet};
 
 use crate::ir::*;
 
-/// A class, interface, enum or alias declaration.
+/// A class, interface, enum, alias or struct declaration.
 #[derive(Clone, Copy, Debug)]
 pub enum TypeDecl<'a> {
     Class(&'a Class),
     Enum(&'a Enum),
     Alias(&'a Alias),
+    Struct(&'a Struct),
 }
 
 /// A declaration's location: its module block, if any, and its full path
@@ -293,6 +294,7 @@ impl<'a> Symbols<'a> {
                 Decl::Class(c) => (&c.name, TypeDecl::Class(c)),
                 Decl::Enum(e) => (&e.name, TypeDecl::Enum(e)),
                 Decl::Alias(a) => (&a.name, TypeDecl::Alias(a)),
+                Decl::Struct(s) => (&s.name, TypeDecl::Struct(s)),
             };
             let mut path = ns.clone();
             path.push(decl.0.clone());

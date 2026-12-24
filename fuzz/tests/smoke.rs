@@ -51,6 +51,8 @@ const CONSTRUCTS: &[&str] = &[
     "Module",
     "Member",
     "Alias",
+    "Struct",
+    "Field",
     "Assoc",
     "Interface",
     "ExportName",
@@ -272,7 +274,8 @@ fn classes_implement_interfaces() {
 /// and of an index, as the parent of another, and as the argument of a
 /// class that reads its parameter as a map alone, in a parent and in a
 /// signature. One extends a map a value is, one is an open map, one is
-/// declared in each container, and one is named by nothing.
+/// declared in each container, one has a property of a struct, and one
+/// is named by nothing.
 #[test]
 fn type_interfaces_are_named_each_way() {
     use std::collections::BTreeSet;
@@ -298,6 +301,16 @@ fn type_interfaces_are_named_each_way() {
             }
         }
     }
+    fn structs<'a>(items: &'a [Decl], out: &mut Vec<&'a String>) {
+        for d in items {
+            match d {
+                Decl::Struct(s) => out.push(&s.name),
+                Decl::Namespace(n) => structs(&n.items, out),
+                Decl::Module(m) => structs(&m.items, out),
+                _ => {}
+            }
+        }
+    }
     // The declaration a type names, each of which has a name of its own,
     // and what bounds the type parameter `M` where it names that.
     fn named<'a>(t: &'a Type, bound: Option<&'a Bound>) -> Option<(&'a String, bool)> {
@@ -313,9 +326,10 @@ fn type_interfaces_are_named_each_way() {
     for seed in 0..2000 {
         let bytes = seed_bytes(seed);
         let ir = valid::ir(&mut Source::new(&bytes));
-        let (mut found, mut free) = (Vec::new(), Vec::new());
+        let (mut found, mut free, mut records) = (Vec::new(), Vec::new(), Vec::new());
         classes(&ir.items, "the top level", &mut found);
         functions(&ir.items, &mut free);
+        structs(&ir.items, &mut records);
         let methods = found.iter().flat_map(|(_, c)| {
             let bound = c.tparams.first().and_then(|p| p.bound.as_ref());
             c.members.iter().map(move |m| (m, bound))
@@ -365,6 +379,16 @@ fn type_interfaces_are_named_each_way() {
                 reached.insert(at);
                 let open = |m: &Member| m.indexing() == Some(Indexing::Get);
                 reached.extend(c.members.iter().any(open).then_some("an open map"));
+                let record = |m: &Member| {
+                    let mut held = false;
+                    m.result.walk(&mut |t| {
+                        let name = named(t, None).map(|(name, _)| name);
+                        held |= name.is_some_and(|name| records.contains(&name));
+                    });
+                    held
+                };
+                let held = c.members.iter().any(record);
+                reached.extend(held.then_some("a property of a struct"));
             }
         }
         let unnamed =
@@ -386,6 +410,7 @@ fn type_interfaces_are_named_each_way() {
             "a module",
             "a namespace",
             "a parent",
+            "a property of a struct",
             "an argument of a parent",
             "an argument of a signature",
             "an index",
@@ -422,7 +447,7 @@ fn constants_reach_every_edge() {
                 Decl::Class(c) => put(format!("a class of {at}"), &c.members, out),
                 Decl::Enum(e) => put(format!("an enum of {at}"), &e.members, out),
                 Decl::Member(m) => put(at.to_string(), std::slice::from_ref(m), out),
-                Decl::Alias(_) => {}
+                Decl::Alias(_) | Decl::Struct(_) => {}
             }
         }
     }
@@ -860,7 +885,9 @@ mod reach {
 /// `gen::dts` and the oracles over it check what they say they do.
 mod front {
     use ts_gen_fuzz::gen::dts::{self, For};
-    use ts_gen_fuzz::oracle::front::{compared, looked_for};
+    use ts_gen_fuzz::oracle::front::{
+        compared, left_as, looked_for, struct_uses, structs_of, USES,
+    };
     use ts_gen_fuzz::oracle::gates::gated;
     use ts_gen_fuzz::{seed_bytes, Source};
 
@@ -980,6 +1007,8 @@ mod front {
         ": this;",
         ": this[];",
         ": (x: this) => void;",
+        "/** @tw-struct */ interface I",
+        "/** @tw-struct */ type I",
     ];
 
     fn texts(target: For, write: fn(&mut Source, For) -> String) -> Vec<String> {
@@ -1287,6 +1316,37 @@ mod front {
             assert_eq!(unopened, [""; 0], "{reopened:?}");
             let all: usize = reopened.iter().sum();
             assert!(all >= 20, "{reopened:?}");
+        }
+    }
+
+    /// A tagged dictionary is a struct of the IR, and one that can't be
+    /// stays what it is, so `lower-total` holds each to its warning.
+    #[test]
+    fn dictionaries_are_tagged_structs() {
+        let texts = texts(For::Ir { strict: false }, dts::file);
+        let counts = texts.iter().map(|t| structs_of(t));
+        let (tagged, made) = counts.fold((0, 0), |(t, m), (a, b)| (t + a, m + b));
+        assert!(made > 50 && tagged > made + 20, "{made} of {tagged}");
+        // What the rest of a text names a tagged dictionary as leaves it a
+        // struct, and the use is read without it: what is thrown, a map,
+        // and the argument of a generic that keys it.
+        let used: Vec<&str> = texts.iter().flat_map(|t| struct_uses(t)).collect();
+        for how in USES {
+            let n = used.iter().filter(|u| **u == how).count();
+            assert!(n > 2, "{n} structs named as {how}");
+        }
+        // Only what extends it makes an interface of it.
+        let left: Vec<String> = texts.iter().flat_map(|t| left_as(t)).collect();
+        let extended = |w: &&String| w.ends_with("extends it, and is no struct");
+        let n = left.iter().filter(extended).count();
+        assert!(n > 0, "{n} left as what a declaration extends");
+        for why in [
+            "a `keyof` or an index names it",
+            "it is an argument of",
+            "a `@throws` names it",
+        ] {
+            let n = left.iter().filter(|w| w.starts_with(why)).count();
+            assert_eq!(n, 0, "left as {why}");
         }
     }
 

@@ -81,7 +81,7 @@ impl Site<'_> {
         match self.decl {
             TypeDecl::Class(c) => c.tparams.len(),
             TypeDecl::Alias(a) => a.tparams.len(),
-            TypeDecl::Enum(_) => 0,
+            TypeDecl::Enum(_) | TypeDecl::Struct(_) => 0,
         }
     }
 
@@ -145,7 +145,7 @@ pub fn reach(ir: &Ir, libs: &[&Ir]) -> Reach {
         let site = &walk.sites[i];
         let stated = match site.decl {
             TypeDecl::Class(c) => !c.type_level,
-            TypeDecl::Enum(_) => true,
+            TypeDecl::Enum(_) | TypeDecl::Struct(_) => true,
             TypeDecl::Alias(_) => false,
         };
         if site.lib.is_none() && stated {
@@ -209,6 +209,7 @@ impl<'a> Walk<'_, 'a> {
                 Decl::Class(c) => (&c.name, TypeDecl::Class(c)),
                 Decl::Enum(e) => (&e.name, TypeDecl::Enum(e)),
                 Decl::Alias(a) => (&a.name, TypeDecl::Alias(a)),
+                Decl::Struct(s) => (&s.name, TypeDecl::Struct(s)),
             };
             let loc = Location {
                 module: module.map(Into::into),
@@ -287,8 +288,8 @@ impl<'a> Walk<'_, 'a> {
     }
 
     /// Follows what each declaration reached names, until nothing is
-    /// added. A lib's class or enum reached as a value isn't followed: the
-    /// lib states what it names (§5).
+    /// added. A lib's class, enum or struct reached as a value isn't
+    /// followed: the lib states what it names (§5).
     fn close(&mut self) {
         while let Some((i, bit)) = self.pending.pop() {
             let site = &self.sites[i];
@@ -360,6 +361,12 @@ impl<'a> Walk<'_, 'a> {
                     for m in &e.members {
                         self.member(m, &base);
                     }
+                }
+                Vec::new()
+            }
+            TypeDecl::Struct(s) => {
+                if bit == VALUE {
+                    s.fields.iter().for_each(|f| self.ty(&f.ty, VALUE, &base));
                 }
                 Vec::new()
             }
@@ -630,6 +637,32 @@ mod tests {
         assert_eq!(r.bits(&at("Base")), KEYED | PROPS);
         assert_eq!(r.bits(&at("BaseBag")), KEYED | VALUE);
         assert_eq!(r.via(None, &at("BaseBag"), VALUE), Some("`Bag`"));
+    }
+
+    #[test]
+    fn a_structs_fields_are_values() {
+        let r = stated(
+            "interface Rec { @js(index) at(key: str): Any?; }
+             type interface Held { get open(): str; }
+             type interface Boxed { get open(): str; }
+             type interface Read { get open(): str; }
+             type interface Places { get from(): Point; }
+             class Box<T> { get held(): T; }
+             class Keys<T: Rec> { at<K in keyof T>(k: K, v: T[K] = Any); }
+             struct Point { held: Held?; boxed: Box<Boxed>; read: Read[\"open\"]; }
+             struct Size { w: f64; }
+             on<K in keyof Places>(k: K, v: Places[K] = Point);
+             get sizes(): Keys<Size>;",
+        );
+        assert_eq!(r.via(None, &at("Held"), VALUE), Some("`Point`"));
+        assert_eq!(r.bits(&at("Held")), VALUE);
+        assert_eq!(r.bits(&at("Boxed")), VALUE);
+        assert_eq!(r.bits(&at("Read")), KEYED | PROPS);
+        // A struct is a value wherever it is declared, a map's property too.
+        assert_eq!(r.bits(&at("Point")), VALUE);
+        assert_eq!(r.bits(&at("Places")), KEYED | PROPS);
+        // An argument is named as its parameter is, whatever it is.
+        assert_eq!(r.bits(&at("Size")), VALUE | KEYED | PROPS);
     }
 
     const REC: &str = "interface Ev { get type(): str; }

@@ -170,7 +170,20 @@ impl<'a> Gen<'a> {
                 Given::Undefined => Slot::undefined(&a.name),
                 Given::Filled(ty, fill) => Slot::filled(&a.name, ty.clone(), fill.clone()),
             };
-            params.push(Slot { name: id, ..slot });
+            let mut slot = Slot { name: id, ..slot };
+            // A struct is the caller's, and the JS object the import's.
+            if let Given::Param(ty) = &a.arm.given {
+                if let Some(crossed) = self.crossed(&a.arm.ty, cx, at)? {
+                    let spread = a.rest && !self.options.experimental_generic_mono;
+                    let (import, taken, value) = crossed.given(&slot.name, spread)?;
+                    slot.ty = import;
+                    slot.converted = Some(wrappers::Converted {
+                        ty: taken.unwrap_or_else(|| ty.clone()),
+                        value,
+                    });
+                }
+            }
+            params.push(slot);
         }
         // A `buffer` the callable returns is read as its bytes, but for
         // one held by the promise a binding hands back.
@@ -181,7 +194,25 @@ impl<'a> Gen<'a> {
             (MemberKind::Method(_) | MemberKind::Get(_), result) => self.bytes(result, cx)?,
             _ => None,
         };
-        let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some();
+        // A struct the callable returns is read off the JS object.
+        let record = match (&m.kind, &m.result) {
+            (MemberKind::Method(_), Type::Future(awaited, _)) => Some(&**awaited),
+            (MemberKind::Method(_) | MemberKind::Get(_), result) => Some(result),
+            _ => None,
+        };
+        let record = match record.map(|t| Ok((t, self.crossed(t, cx, at)?))) {
+            Some(Ok((t, Some(crossed)))) => {
+                let import = self.imported(t, cx, at, Pos::Ret)?;
+                Some((import, crossed.read(quote! { v })))
+            }
+            Some(Err(why)) => return Err(why),
+            _ => None,
+        };
+        // A promise holds the JS object, which only awaiting it reads.
+        if record.is_some() && matches!(m.result, Type::Future(..)) && held {
+            return Err("a promise of a struct, which only an `async fn` reads".into());
+        }
+        let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some() || record.is_some();
         let variadic = v.args.iter().any(|a| a.rest).then(|| quote! { variadic });
         let of_type: &[TypeParam] = match owner {
             Owner::Type { tparams, .. } => tparams,
@@ -272,14 +303,26 @@ impl<'a> Gen<'a> {
         // A result read as bytes keeps its handle in a twin, which stands
         // before the import the bytes are read from.
         let emit = |f: Function<'_>| {
-            let Some((_, bytes)) = bytes.as_ref().filter(|_| f.value.is_some()) else {
-                return emit_one(f, None);
-            };
             let text = |t: &Option<TokenStream>| t.as_ref().map(ToString::to_string);
             let catch = text(&f.ret) != text(&f.value);
             let caught = |v: &TokenStream| match catch {
                 true => quote! { Result<#v, #error> },
                 false => v.clone(),
+            };
+            if let Some((import, read)) = record.as_ref().filter(|_| f.value.is_some()) {
+                let read = wrappers::Read {
+                    ret: f.ret.clone().expect("a value read is returned"),
+                    value: read.clone(),
+                    caught: catch,
+                };
+                let import = Function {
+                    ret: Some(caught(import)),
+                    ..f
+                };
+                return emit_one(import, Some(read));
+            }
+            let Some((_, bytes)) = bytes.as_ref().filter(|_| f.value.is_some()) else {
+                return emit_one(f, None);
             };
             let twin = Function {
                 attrs: f.attrs.clone(),
@@ -436,7 +479,7 @@ impl<'a> Gen<'a> {
                             asyncness: promise.is_none(),
                         }));
                     }
-                    if mode != PromiseReturns::Both {
+                    if mode != PromiseReturns::Both || record.is_some() {
                         return Ok(out);
                     }
                     let settled = Type::Future(Box::new(awaited.clone()), Path::err());
@@ -608,10 +651,10 @@ impl<'a> Gen<'a> {
         if let Some((read, _)) = bytes {
             return Ok(vec![("", Some(read.clone()))]);
         }
-        let read = self.ty(result, cx, at, Pos::Ret)?;
+        let read = self.direct(result, cx, at, Pos::Ret)?;
         let mut out = vec![("", Some(read.clone()))];
         if self.options.experimental_generic_mono {
-            let handles = self.ty(result, cx, at, Pos::RetJs)?;
+            let handles = self.direct(result, cx, at, Pos::RetJs)?;
             if handles.to_string() != read.to_string() {
                 out.push(("_js_string", Some(handles)));
             }

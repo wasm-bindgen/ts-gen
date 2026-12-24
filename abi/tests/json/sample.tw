@@ -90,6 +90,14 @@ interface SliceOptions {
   set start(value: u32);
 }
 
+/// A span of bytes.
+struct Span {
+  start: u32;
+  /// Where it ends, when it does.
+  end: u32?;
+  label: str?;
+}
+
 class KVNamespace {
   get(key: str): future<str?, KvError>;
   put(key: str, value: str, ttl: u53?): future<unit, KvError>;
@@ -116,11 +124,13 @@ pair(): (u32, bool);
 total(xs: arr<f64>): f64;
 big(n: i64, m: u64): i64;
 maybe(): Str?!;
+span(of: Span, all: arr<Span>?): Span;
 
 export class Counter {
   new(start: u32);
   increment(by: u32): u32;
   get count(): u32;
+  reset(to: Span): Span?;
   static create(): Counter;
 }
 

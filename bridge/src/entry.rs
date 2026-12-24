@@ -231,7 +231,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                 let h = self.array_release(elem, Space::of(*carrier))?;
                 b.line(format!("{h}({});", w.join(", ")));
             }
-            Kind::Tuple { elems, nullable } if lowers_alloc(r) => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } if lowers_alloc(r) => {
                 let mut at = 0;
                 if *nullable {
                     b.open(format!("if ({}) {{", w[0]));

@@ -343,6 +343,9 @@ fn declared(items: &[abi::Decl], out: &mut HashSet<String>) {
             abi::Decl::Enum(e) => {
                 out.insert(e.name.clone());
             }
+            abi::Decl::Struct(s) => {
+                out.insert(s.name.clone());
+            }
             abi::Decl::Alias(a) => {
                 if !(instantiated(a)) {
                     out.insert(a.name.clone());
@@ -738,6 +741,16 @@ impl<'a> Pass<'a> {
                 abi::Decl::Enum(out)
             }
             abi::Decl::Member(m) => abi::Decl::Member(self.member(m, None, cx)),
+            // A field's union is its property's, as a getter's is.
+            abi::Decl::Struct(s) => {
+                let wrote = source(&s.meta, &s.name);
+                let mut out = s.clone();
+                for f in &mut out.fields {
+                    let site = Site::new(Some(&s.name), &f.name).wrote(Some(wrote), &f.name);
+                    f.ty = self.fix(&f.ty, cx, &site);
+                }
+                abi::Decl::Struct(out)
+            }
             abi::Decl::Alias(a) if instantiated(a) => {
                 // A lib states it at its defaults, read there or not: an
                 // input against the lib names the enum.

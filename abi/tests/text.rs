@@ -1543,3 +1543,182 @@ fn type_interfaces_print() {
     let whole = parse("ir 1;\ninterface M { get open(): Str; }\n");
     assert!(!class(&whole, "M").type_level);
 }
+
+fn struct_<'a>(ir: &'a Ir, name: &str) -> &'a Struct {
+    ir.items
+        .iter()
+        .find_map(|d| match d {
+            Decl::Struct(s) if s.name == name => Some(s),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no struct {name}"))
+}
+
+#[test]
+fn a_struct_prints_as_it_parses() {
+    let src = r#"ir 1;
+
+/// A point.
+///
+/// By value.
+@feature("geometry")
+@deprecated("Use `Vec2`.")
+struct Point {
+  /// Across.
+  x: f64;
+  y: f64;
+  /// What it is called.
+  @feature("labels")
+  @deprecated
+  label: str?;
+  "content-type": str!;
+  "": arr<(u8, Point?)>;
+  struct: fn(Point) -> Point throws;
+}
+
+struct Empty {}
+
+struct "a-b" {
+  class: Box<"a-b">?;
+}
+
+namespace geo {
+  struct Line {
+    from: .Point;
+    to: .Point;
+  }
+
+  length(l: Line): f64;
+}
+
+module "m" {
+  struct Size {
+    w: u32;
+    h: u32;
+  }
+
+  resize(s: Size): Size;
+
+  export { Size, Size as default, resize };
+}
+
+class Canvas {
+  draw(p: Point, l: geo.Line): Point;
+}
+"#;
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let p = struct_(&ir, "Point");
+    assert_eq!(p.meta.doc.as_deref(), Some("A point.\n\nBy value."));
+    assert_eq!(p.meta.attrs.feature, ["geometry"]);
+    let note = p.meta.attrs.deprecated.as_ref().unwrap().note.as_deref();
+    assert_eq!(note, Some("Use `Vec2`."));
+    let names: Vec<&str> = p.fields.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, ["x", "y", "label", "content-type", "", "struct"]);
+    assert_eq!(p.fields[0].meta.doc.as_deref(), Some("Across."));
+    assert_eq!(p.fields[0].ty, Type::Scalar(Scalar::F64));
+    assert_eq!(
+        p.fields[1].meta,
+        Meta {
+            span: p.fields[1].meta.span,
+            ..Meta::default()
+        }
+    );
+    let label = &p.fields[2];
+    assert_eq!(label.meta.attrs.feature, ["labels"]);
+    assert!(label.meta.attrs.deprecated.is_some());
+    assert_eq!(label.ty, Type::Nullable(Box::new(Type::Str), false));
+    // On the wire it is the tuple of its fields' types, in their order.
+    assert_eq!(struct_(&ir, "Empty").tuple(), Type::Tuple(Vec::new()));
+    let Decl::Module(m) = ir
+        .items
+        .iter()
+        .find(|d| matches!(d, Decl::Module(_)))
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    let Decl::Struct(size) = &m.items[0] else {
+        panic!("no struct")
+    };
+    let u32_ = Type::Scalar(Scalar::U32);
+    assert_eq!(size.tuple(), Type::Tuple(vec![u32_.clone(), u32_]));
+    assert_eq!(
+        m.exported_as(&m.items[0]).collect::<Vec<_>>(),
+        ["Size", "default"]
+    );
+    // Spacing and a trailing `;` after a field are the only freedom.
+    assert_eq!(
+        parse("ir 1;\nstruct P{x:f64;y:f64;}"),
+        parse("ir 1;\nstruct P {\n  x: f64;\n  y: f64;\n}\n")
+    );
+}
+
+#[test]
+fn struct_is_a_name_but_before_a_name_and_a_brace() {
+    let src = "ir 1;\n\nclass struct {\n  struct();\n  get struct(): f64;\n  set struct(struct: f64);\n  static struct<struct>(v: struct): struct;\n  new struct();\n}\n\nstruct struct {\n  struct: struct;\n}\n\nstruct(struct: u8);\nget struct(): f64;\n\nnamespace struct {\n  f(s: struct);\n}\n";
+    let ir = parse(src);
+    let c = class(&ir, "struct");
+    let kinds: Vec<&MemberKind> = c.members.iter().map(|m| &m.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            &MemberKind::Method("struct".into()),
+            &MemberKind::Get("struct".into()),
+            &MemberKind::Set("struct".into()),
+            &MemberKind::Method("struct".into()),
+            &MemberKind::New(Some("struct".into())),
+        ]
+    );
+    let s = struct_(&ir, "struct");
+    assert_eq!(s.fields[0].name, "struct");
+    assert_eq!(s.fields[0].ty, Type::named(["struct"]));
+    assert!(
+        matches!(&ir.items[2], Decl::Member(m) if m.kind == MemberKind::Method("struct".into()) && m.params[0].name == "struct")
+    );
+    assert!(matches!(&ir.items[3], Decl::Member(m) if m.kind == MemberKind::Get("struct".into())));
+    assert!(matches!(&ir.items[4], Decl::Namespace(n) if n.name == "struct"));
+    assert_eq!(text::print(&ir), src);
+
+    let cases = [
+        (
+            "ir 1;\nstruct P { x: f64 }",
+            "2:19: expected `;`, found `}`",
+        ),
+        ("ir 1;\nstruct P { x; }", "2:13: expected `:`, found `;`"),
+        (
+            "ir 1;\nstruct P { x: ; }",
+            "2:15: expected a type, found `;`",
+        ),
+        (
+            "ir 1;\nstruct P { f(): u8; }",
+            "2:13: expected `:`, found `(`",
+        ),
+        (
+            "ir 1;\nstruct P { get x(): u8; }",
+            "2:16: expected `:`, found `x`",
+        ),
+        (
+            "ir 1;\nstruct P { x: f64;",
+            "2:19: expected a field name, found the end of the file",
+        ),
+        ("ir 1;\nstruct { x: f64; }", "2:8: expected `(`, found `{`"),
+        // It takes no type parameters and no parents, and isn't exported.
+        (
+            "ir 1;\nstruct P<T> { x: T; }",
+            "2:1: a struct has no type parameters and no parents (§4)",
+        ),
+        (
+            "ir 1;\nstruct P extends Q { x: f64; }",
+            "2:1: a struct has no type parameters and no parents (§4)",
+        ),
+        (
+            "ir 1;\nexport struct P { x: f64; }",
+            "2:15: expected `(`, found `P`",
+        ),
+    ];
+    for (src, want) in cases {
+        let got = text::parse(src).unwrap_err().to_string();
+        assert_eq!(got, want, "{src}");
+    }
+}

@@ -47,6 +47,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [In-scope generic type parameters](#in-scope-generic-type-parameters)
 * [`@throws` JSDoc → typed error](#throws-jsdoc--typed-error)
 * [Inline wrappers](#inline-wrappers)
+* [Structs](#structs)
 * [`@tw-abi` JSDoc → Rust scalar](#tw-abi-jsdoc--rust-scalar)
 * [Unions](#unions)
 * [Module declarations and namespace nesting](#module-declarations-and-namespace-nesting)
@@ -3965,7 +3966,7 @@ is emitted under a private name and a non-extern `pub fn` of the public
 name converts over it. The rule is narrow on purpose: a wrapper is
 never emitted for ergonomics, only where no extern signature can carry
 the type, and the extern form stays reachable (within the module) under
-a `__`-prefixed name (`__<name>`). Four constructs qualify today:
+a `__`-prefixed name (`__<name>`). Five constructs qualify today:
 
 * **`null` arms.** The extern ABI has no type that only admits `null`,
   so `f(x: T | null)`'s `f_with_null()` binds `__f_with_null(x:
@@ -3976,6 +3977,7 @@ a `__`-prefixed name (`__<name>`). Four constructs qualify today:
   `&JsValue::UNDEFINED` between them.
 * **Overloads keyed by a string literal**, below.
 * **Literal fields of a dictionary argument**, after it.
+* **Structs**, which cross by value: [Structs](#structs).
 
 A wrapper stands in an `impl` of its type, where `wasm-bindgen` declares
 the import it calls: over the type's parameters for a method or a
@@ -4225,6 +4227,240 @@ impl ReadableStream {
     }
 }
 ```
+
+## Structs
+
+A `struct` of the IR is a plain object that crosses by value: a copy of
+its fields, with no identity ([IR.md §4](IR.md#structs)). A dictionary
+tagged `@tw-struct` lowers to one ([LOWERING.md](LOWERING.md#structs)).
+It is a Rust struct of public fields, and every binding that names it is
+an [inline wrapper](#inline-wrappers) that converts it.
+
+```ts
+/** A point. @tw-struct */
+interface Point { x: number; y: number; label?: string; }
+/** @tw-struct */
+interface Segment { from: Point; to: Point; tags: string[]; "line-width"?: number | null; }
+declare class Canvas {
+  draw(p: Point): Point;
+  path(): Point[];
+  segment(s?: Segment): Segment | undefined;
+  measure(): Promise<Segment>;
+}
+```
+
+```
+struct Point { x: f64; y: f64; label: str?; }
+struct Segment { from: Point; to: Point; tags: arr<str>; "line-width": f64?; }
+```
+
+```rust
+/// A point.
+#[derive(Clone, Debug)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+    pub label: Option<String>,
+}
+#[derive(Clone, Debug)]
+pub struct Segment {
+    pub from: Point,
+    pub to: Point,
+    pub tags: Vec<String>,
+    pub line_width: Option<f64>,
+}
+```
+
+* **A field is typed as a getter of its type reads**: the owned type of
+  a result, so `str` is a `String`, `arr<T>` a `Vec<T>`, a class its
+  handle, `T?` and `T!` an `Option<T>`, and `T?!` the carrier of
+  [`--strict-nullable`](#--strict-nullable). A field of a struct is that
+  struct, and of `arr<S>` a `Vec<S>`.
+* **A field is named as a property's getter is**
+  ([Naming conversion](#naming-conversion)): `"line-width"` is
+  `line_width`, `fooBar` is `foo_bar`, `type` is `type_`. Two fields of
+  one Rust name are numbered in the order declared (`a_b`, `a_b_2`). The
+  property is the IR's name whatever Rust calls the field.
+* **It derives `Clone` and `Debug`**, which every field's type does. A
+  payload enum is no `PartialEq`, so no struct is.
+* **Its docs, `@deprecated` and features are its own**, and each field
+  keeps its doc and its `#[deprecated]`. A struct is whole only with
+  every field, so it is gated on its fields' [features](#features) with
+  its own, as everything that names it is.
+
+**The object.** Beside the struct stands the type of its JS object,
+`__<Name>`, hidden from the docs, with a private structural getter and
+setter of each field under its JS name. The struct is named among the
+types of its module ([Naming conversion](#naming-conversion)), and
+numbered as one of them (`Url`, beside a class `URL` that is `Url2`),
+and no type cases to a name led by `__`, so the object's type, named
+after the struct's Rust name, is no other's. Two hidden functions of
+the struct convert, and are all a wrapper calls:
+
+```rust
+#[wasm_bindgen]
+extern "C" {
+    #[doc(hidden)]
+    #[wasm_bindgen(extends = Object, is_type_of = JsValue::is_object)]
+    pub type __Point;
+    #[wasm_bindgen(method, getter, js_name = "x")]
+    fn get_x(this: &__Point) -> f64;
+    #[wasm_bindgen(method, setter, js_name = "x")]
+    fn set_x(this: &__Point, val: f64);
+    // …
+    #[wasm_bindgen(method, getter, js_name = "label")]
+    fn get_label(this: &__Point) -> Option<String>;
+    #[wasm_bindgen(method, setter, js_name = "label")]
+    fn set_label(this: &__Point, val: &str);
+}
+impl Point {
+    #[doc(hidden)]
+    pub fn __to_js(&self) -> __Point {
+        let js: __Point = JsCast::unchecked_into(Object::new());
+        js.set_x(self.x);
+        js.set_y(self.y);
+        if let Some(v) = &self.label {
+            js.set_label(v);
+        }
+        js
+    }
+    #[doc(hidden)]
+    pub fn __from_js(js: &__Point) -> Point {
+        Point { x: js.get_x(), y: js.get_y(), label: js.get_label() }
+    }
+}
+```
+
+* **Rust → JS** makes a new plain object and sets each field in the
+  order declared. The empty of a field is written as its type states it:
+
+  | Field  | Rust                           | Written                                    |
+  | ------ | ------------------------------ | ------------------------------------------ |
+  | `T`    | `T`                            | the value                                  |
+  | `T?`   | `None`                         | no property                                |
+  | `T!`   | `None`                         | `null`                                     |
+  | `T?!`  | no value / `Null`              | no property / `null`                       |
+  | `Any`  | `JsValue::UNDEFINED`           | no property                                |
+
+  A `null` is written through a second setter of the property, which
+  takes any value (`null_<field>(&JsValue::NULL)`).
+* **JS → Rust** reads each field once, in the order declared, as a
+  getter of its type does: a `T?` and a `T!` read `null` and `undefined`
+  alike as `None`, and nothing is validated. A property the struct
+  doesn't declare isn't read.
+* **A field of a struct converts with it**: `js.set_from(&Point::__to_js(&self.from))`
+  and `from: Point::__from_js(&js.get_from())`, a list element by
+  element.
+* A setter takes a field as a parameter of its type is given: a `&str`,
+  a slice, a scalar and a string or numeric enum by value, which is a
+  copy of the field's (`js.set_cap(self.cap)`), any other type by
+  reference.
+* The object's type and the conversions are `pub` and `#[doc(hidden)]`,
+  so a binding of another module, or of a crate that `--external` maps
+  the struct to, names them. Neither is API: there is no `From` between
+  a struct and a `JsValue`.
+
+**A binding that names a struct** imports over the object's type under
+`__<name>`, and its `pub fn` takes and returns the Rust struct. A
+parameter is taken by reference, as a handle is, and a result is owned:
+
+```rust
+extern "C" {
+    #[wasm_bindgen(method, catch, js_name = "draw")]
+    fn __draw(this: &Canvas, p: &__Point) -> Result<__Point, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "path")]
+    fn __path(this: &Canvas) -> Result<Vec<__Point>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "segment")]
+    fn __segment(this: &Canvas) -> Result<Option<__Segment>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "segment")]
+    fn __segment_with_s(this: &Canvas, s: &__Segment) -> Result<Option<__Segment>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "measure")]
+    async fn __measure(this: &Canvas) -> Result<__Segment, JsValue>;
+}
+impl Canvas {
+    pub fn draw(&self, p: &Point) -> Result<Point, JsValue> {
+        self.__draw(&Point::__to_js(p)).map(|v| Point::__from_js(&v))
+    }
+    pub fn path(&self) -> Result<Vec<Point>, JsValue> {
+        self.__path().map(|v| v.iter().map(Point::__from_js).collect())
+    }
+    pub fn segment(&self) -> Result<Option<Segment>, JsValue> {
+        self.__segment().map(|v| v.map(|v| Segment::__from_js(&v)))
+    }
+    pub fn segment_with_s(&self, s: &Segment) -> Result<Option<Segment>, JsValue> {
+        self.__segment_with_s(&Segment::__to_js(s))
+            .map(|v| v.map(|v| Segment::__from_js(&v)))
+    }
+    pub async fn measure(&self) -> Result<Segment, JsValue> {
+        self.__measure().await.map(|v| Segment::__from_js(&v))
+    }
+}
+```
+
+A wrapper converts a struct in these positions, of a method, a
+constructor, a static, a getter, a setter, a free function and a
+variable alike, and through an alias (`type P = Point` is `pub type P =
+Point`). The result is the value read: the `Ok` of a binding that
+throws.
+
+| IR                         | Parameter                        | Result                                      |
+| -------------------------- | -------------------------------- | ------------------------------------------- |
+| `S`                        | `&S`                             | `S`                                         |
+| `S?`                       | `Option<&S>`                     | `Option<S>`                                 |
+| `S!`                       | `&S`, and `_with_null()`         | `Option<S>`                                 |
+| `S?!`                      | `Option<&S>`, and `_with_null()` | the carrier of `T?!`, of `S`                |
+| `arr<S>`                   | `&[S]`                           | `Vec<S>`                                    |
+| `arr<S>?`                  | `Option<&[S]>`                   | `Option<Vec<S>>`                            |
+| `arr<S>!`                  | `&[S]`, and `_with_null()`       | `Option<Vec<S>>`                            |
+| `...rest: arr<S>`          | `&[S]`                           |                                             |
+| `future<S>`, of either     |                                  | `async fn` → `Result<S, _>`                 |
+| a field of another struct  | the field's type                 | the field's type                            |
+
+* **A binding that throws** is its one catching import
+  ([A callable that throws returns a
+  `Result`](#a-callable-that-throws-returns-a-result)), and its wrapper
+  converts the `Ok` of what that returns, as `draw` does above: the
+  `Err` is the import's, whatever the IR, `--error-type` or
+  `--error-enum` makes it. One the IR states no `throws` for reads the
+  value itself: `let v = self.__draw(&Point::__to_js(p));
+  Point::__from_js(&v)`, returning a `Point`. A getter, a setter and a
+  variable catch by the same rule.
+* **A promise of a struct is only awaited.** The promise resolves to the
+  object, so there is no `_promise` form beside the `async fn`
+  ([`Promise<T>` returns](#promiset-returns-become-async-fn)), and
+  under `--promise-returns promise` the binding is skipped.
+* **A rest of structs** is an array of them: `&[JsValue]` on the
+  released ABI, each object upcast, and `&[__S]` under mono.
+* A dictionary's factory and builder take a struct through the wrapper
+  of its setter (`Opts::new(p: &Point)`).
+* A [keyed member](#keyed-members) that names a struct keeps the plain
+  name alone: a `_typed` twin wraps an import, and this one is a
+  wrapper already. A [type interface](#type-interfaces)'s property that
+  is a struct has no marker, being no handle.
+
+Anywhere else a struct has no binding: no wrapper stands where the value
+would be converted, and the object's type is no API to hand out. The
+binding is skipped with a warning (``no binding for the struct `Point`
+where no wrapper converts it``):
+
+* a parameter or the result of a **function type** (`each(cb:
+  fn(Point))`);
+* a **type argument** of a class or an interface: `Map<Str, Point>`,
+  `Box<Point>`, and so the `future<S>` of a parameter or of a getter,
+  which is a `Promise<S>` there;
+* an element of a **tuple**, and of a list that isn't of the struct
+  itself: `arr<S?>`, `arr<arr<S>>`.
+
+A **struct with such a field has no binding** itself (``no binding for
+the struct `Point` where no wrapper converts it, of its field `on` ``),
+and nor has what names it. So a struct that reaches itself through a
+type argument, the one way the IR allows, has none: `struct Linked {
+rest: Map<Str, Linked>; }`.
+
+An **enum with an arm of a struct** is any value where it is named
+(`&JsValue`, `JsValue`), as with any arm no binding states
+([Unions](#unions)), without a warning. A member the language exports
+has no binding in Rust, whatever it names.
 
 ## `@tw-abi` JSDoc → Rust scalar
 

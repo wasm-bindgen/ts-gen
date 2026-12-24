@@ -637,6 +637,37 @@ enum Read {
     Value,
 }
 
+/// Every declaration, by its name.
+fn declarations(gctx: &GlobalContext) -> HashMap<String, Vec<TypeId>> {
+    let mut named: HashMap<String, Vec<TypeId>> = HashMap::new();
+    for (id, decl) in gctx.iter_types() {
+        if let Some(name) = crate::parse::declaration_name(&decl.kind) {
+            named.entry(name).or_default().push(id);
+        }
+    }
+    named
+}
+
+/// What a name the registry doesn't resolve could name: every
+/// declaration of it, and of what it is imported or exported as.
+fn could_name(
+    gctx: &GlobalContext,
+    named: &HashMap<String, Vec<TypeId>>,
+    w: &Written,
+) -> Vec<TypeId> {
+    let mut names = vec![w.path.last().cloned().unwrap_or_default()];
+    let mut i = 0;
+    while i < names.len() {
+        let aliased = gctx.scopes.aliased(&names[i]);
+        let more = aliased.into_iter().filter(|a| !names.contains(a));
+        let more: Vec<String> = more.cloned().collect();
+        names.extend(more);
+        i += 1;
+    }
+    let ids = names.iter().filter_map(|n| named.get(n)).flatten();
+    ids.copied().collect()
+}
+
 /// The maps of every file parsed.
 ///
 /// `roots` are the declarations that exist at runtime, with those a
@@ -652,28 +683,9 @@ pub(crate) fn settle(
     shared: &HashSet<TypeId>,
 ) -> Maps {
     let reads = &gctx.reads;
-    let mut named: HashMap<String, Vec<TypeId>> = HashMap::new();
-    for (id, decl) in gctx.iter_types() {
-        if let Some(name) = crate::parse::declaration_name(&decl.kind) {
-            named.entry(name).or_default().push(id);
-        }
-    }
+    let named = declarations(gctx);
     let resolve = |w: &Written| gctx.resolve_path(w.scope?, &w.path.join("."));
-    // What a name the registry doesn't resolve could name: every
-    // declaration of it, and of what it is imported or exported as.
-    let could_name = |w: &Written| -> Vec<TypeId> {
-        let mut names = vec![w.path.last().cloned().unwrap_or_default()];
-        let mut i = 0;
-        while i < names.len() {
-            let aliased = gctx.scopes.aliased(&names[i]);
-            let more = aliased.into_iter().filter(|a| !names.contains(a));
-            let more: Vec<String> = more.cloned().collect();
-            names.extend(more);
-            i += 1;
-        }
-        let ids = names.iter().filter_map(|n| named.get(n)).flatten();
-        ids.copied().collect()
-    };
+    let could_name = |w: &Written| could_name(gctx, &named, w);
     let generic = |id: TypeId| {
         let kind = &gctx.get_type(id).kind;
         matches!(kind, TypeKind::Class(_) | TypeKind::Interface(_))

@@ -105,7 +105,7 @@ class DeprecatedL(val note: String?) {
 class LibL(val name: String, val decls: List<DeclL>)
 
 class DeclL(
-    /** `namespace`, `module`, `class`, `interface` or `enum`. */
+    /** `namespace`, `module`, `class`, `interface`, `enum`, `alias` or `struct`. */
     val kind: String,
     /** The canonical location (`"spec".Path` or the dotted path). */
     val path: String,
@@ -121,7 +121,7 @@ class DeclL(
     val doc: String?,
     /** An enum's layout, as JS gives it. */
     val enum: EnumL?,
-    /** An alias's layout, when it has no type parameters. */
+    /** An alias's layout, when it has no type parameters, and a struct's, as JS gives it. */
     val repr: Repr?,
     val recursive: Boolean,
     /** An exported class's or an enum's `tw:box` and `tw:unbox`. */

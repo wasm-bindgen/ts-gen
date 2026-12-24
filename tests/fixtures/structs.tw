@@ -1,0 +1,136 @@
+// ts-gen-wasm-bindgen --lib-name structs --export .Point .Segment .Canvas .Named .Sized .Box .Range .Style .Geo .Linked .Shapes .Tree .Base .Derived .grow
+// `Tree`: `@tw-struct` leaves it an interface, as its `children` reaches `Tree` itself, which has no layout
+// `Base`: `@tw-struct` leaves it an interface, as `Derived` extends it, and is no struct
+ir 1;
+with std;
+
+/// A point.
+struct Point {
+  x: f64;
+  y: f64;
+  label: str?;
+}
+
+struct Segment {
+  from: Point;
+  to: Point;
+  tags: arr<str>;
+  "line-width": f64?;
+}
+
+class Canvas {
+  new() throws;
+  draw(p: Point): Point throws;
+  path(): arr<Point> throws;
+  segment(): Segment? throws;
+  segment(s: Segment): Segment? throws;
+  measure(): future<Segment>;
+  each(cb: fn(Point)) throws;
+}
+
+interface Named {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+}
+
+struct Sized {
+  name: str;
+  width: f64;
+  height: f64;
+}
+
+struct Box {
+  name: str;
+  width: f64;
+  height: f64;
+  depth: f64?;
+}
+
+struct Range {
+  start: f64;
+  end: f64!;
+}
+
+struct Style {
+  /// How heavy a stroke is.
+  weight: u8;
+  @deprecated("Use `weight`.")
+  bold: bool?;
+  width: StyleWidth;
+  dash: arr<f64>!;
+  cap: StyleCap;
+  origin: Point;
+  owner: Canvas!;
+  on: fn(Point)?;
+}
+
+namespace Geo {
+  struct Rect {
+    min: Point;
+    max: Point;
+  }
+
+  bounds(points: arr<Point>): Rect throws;
+}
+
+struct Linked {
+  value: f64;
+  rest: Map<Str, Linked>;
+}
+
+class Shapes {
+  box(named: Named): Box throws;
+  fit(range: Range): Range! throws;
+  fit(range: Range, to: Sized): Range! throws;
+  get style(): Style;
+  set style(value: Style);
+  get bounds(): Geo.Rect;
+  either(of: ShapesOf) throws;
+  linked(): Linked throws;
+}
+
+interface Tree {
+  @js(object = { value = value, children = children })
+  new(value: f64, children: arr<Tree>);
+  get value(): f64;
+  set value(value: f64);
+  get children(): arr<Tree>;
+  set children(value: arr<Tree>);
+}
+
+interface Base {
+  @js(object = { id = id })
+  new(id: str);
+  get id(): str;
+  set id(value: str);
+}
+
+@js(instance = [extra])
+interface Derived extends Base {
+  @js(object = { id = id, extra = extra })
+  new(id: str, extra: f64);
+  get extra(): f64;
+  set extra(value: f64);
+}
+
+grow(tree: Tree, from: Derived): Base throws;
+
+/// A value of `Style.width`.
+enum StyleWidth {
+  F64(f64);
+  Str(str);
+}
+
+/// A value of `Style.cap`.
+enum StyleCap {
+  @js("butt") Butt;
+  @js("round") Round;
+}
+
+/// The `of` argument of `Shapes.either`.
+enum ShapesOf {
+  Point(Point);
+  Str(str);
+}

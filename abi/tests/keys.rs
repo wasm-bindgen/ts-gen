@@ -1037,3 +1037,82 @@ fn a_type_interface_has_no_key() {
     let got: Vec<String> = keys.members().into_iter().map(|k| k.key).collect();
     assert_eq!(got, ["E#get:type()", "on(K,fn(M[K]))"]);
 }
+
+/// A struct is nominal: a key and a protocol name spell it by its path, as
+/// an enum's, and never by its fields (§4).
+#[test]
+fn a_struct_is_spelled_by_its_path() {
+    let decls = "struct Point { x: f64; y: f64; label: str?; }
+struct Other { x: f64; y: f64; label: str?; }
+type P = Point;
+type Pts = arr<Point>;
+class Promise<T> {}
+namespace geo { struct Point { lat: f64; } namespace deep { struct At { p: Point; } } }";
+    for (t, key) in [
+        ("Point", "Point"),
+        ("Other", "Other"),
+        ("(f64, f64, str?)", "(f64,f64,str?)"),
+        ("Point?", "Point?"),
+        ("Point?!", "Point?!"),
+        ("arr<Point>", "arr<Point>"),
+        ("Arr<Point>", "Arr<Point>"),
+        ("(Point, u8)", "(Point,u8)"),
+        ("Tuple<Point, Other>", "Tuple<Point,Other>"),
+        ("fn(Point) -> Point?", "fn(Point)->Point?"),
+        ("future<Point>", "future<Point>"),
+        ("Promise<Point>", "Promise<Point>"),
+        // An alias is what it expands to, and a path its declaration.
+        ("P", "Point"),
+        ("Pts?", "arr<Point>?"),
+        ("geo.Point", "geo.Point"),
+        ("geo.deep.At", "geo.deep.At"),
+    ] {
+        assert_eq!(keyed(decls, t), key, "{t}");
+    }
+    let ir = text::parse(
+        "ir 1;
+struct Point { x: f64; }
+class Canvas {
+  draw(p: Point): Point;
+  all(...ps: arr<Point>);
+  get origin(): Point;
+  set origin(value: Point);
+}
+namespace geo {
+  struct Point { lat: f64; }
+  near(p: Point): .Point;
+}
+module \"m\" {
+  struct Point { z: f64; }
+  at(p: Point);
+  export { at, Point, Point as default };
+}
+export place(p: Point): Point;",
+    )
+    .unwrap();
+    ts_gen_abi::validate::validate(&ir).unwrap_or_else(|e| panic!("{}", e[0]));
+    let keys = Keys::new(&ir);
+    let all: Vec<String> = keys.members().into_iter().map(|k| k.key).collect();
+    // A struct and its fields add no key, and a type export none.
+    assert_eq!(
+        all,
+        [
+            "Canvas#draw(Point)",
+            "Canvas#all(...arr<Point>)",
+            "Canvas#get:origin()",
+            "Canvas#set:origin(Point)",
+            "geo.near(geo.Point)",
+            "at(\"m\".Point)",
+            "place(Point)",
+        ]
+    );
+    assert_eq!(protocol::box_("Point"), Import::new("tw:box", "Point"));
+    assert_eq!(
+        protocol::unbox("geo.Point"),
+        Import::new("tw:unbox", "geo.Point")
+    );
+    assert_eq!(
+        protocol::arr_get(&keys.ty(&Type::named(["Point"]), &Context::default())),
+        Import::new("tw:arr", "get<Point>")
+    );
+}

@@ -62,6 +62,7 @@ js_code	fixtures.sample.flat.pair	tw:js/global	pair()
 js_code	fixtures.sample.flat.total_arr_f64	tw:js/global	total(arr<f64>)
 js_code	fixtures.sample.flat.big_i64_u64	tw:js/global	big(i64,u64)
 js_code	fixtures.sample.flat.maybe	tw:js/global	maybe()
+js_code	fixtures.sample.flat.span_Span_arr_Span	tw:js/global	span(Span,arr<Span>?)
 js_code	fixtures.sample.flat.future_new	tw:future	new
 js_code	fixtures.sample.flat.future_resolve_Response	tw:future	resolve<Response>
 js_code	fixtures.sample.flat.reject_err	tw:future	reject<err>

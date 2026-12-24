@@ -225,6 +225,9 @@ impl<'a> Gen<'a> {
                 if let TypeDecl::Alias(a) = decl {
                     return self.alias_ref(r, loc, a, lib, cx, at, pos);
                 }
+                if let TypeDecl::Struct(s) = decl {
+                    return self.struct_ref(r, loc, s, lib, cx, at, pos);
+                }
                 let path = self.type_path(loc, decl, lib, cx, at)?;
                 match decl {
                     // Another crate's type is named bare: `js_sys` has the
@@ -250,7 +253,9 @@ impl<'a> Gen<'a> {
                         Some(carried) => self.enum_at(path, &carried, cx, at, pos),
                         None => self.payload_enum_at(path, loc, lib, e, cx, at, pos),
                     },
-                    TypeDecl::Alias(_) => unreachable!("an alias is read before its path"),
+                    TypeDecl::Alias(_) | TypeDecl::Struct(_) => {
+                        unreachable!("an alias and a struct are read before their path")
+                    }
                 }
             }
             Some(Target::Assoc) => match cx.assoc(&r.path) {

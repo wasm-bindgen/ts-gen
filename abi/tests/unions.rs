@@ -1040,3 +1040,101 @@ fn a_rest_parameter_makes_another_call() {
     assert!(!union::same_call(ms[0], ms[1]));
     assert!(union::same_call(ms[1], ms[2]));
 }
+
+/// A struct payload is tested as an interface with no `instance` is: as
+/// any object (§4). So an enum of structs reads as the same enum of plain
+/// interfaces does.
+#[test]
+fn a_struct_arm_is_tested_as_any_object() {
+    use ts_gen_abi::enums;
+    use ts_gen_abi::layout::Layouts;
+    use ts_gen_abi::profile::Profile;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let enums_of = "interface Plain {}
+enum Apart { Text(str); Obj(Pa); Stream(Stream); Pair((Pa, u8)); Many(arr<Pa>); Num(f64); }
+enum Two { A(Pa); Text(str); B(Pb); }
+enum Mixed { A(Pa); Plain(Plain); }
+enum Base { Old(Pa); Num(f64); }
+enum Child extends Base { New(Pb); }
+enum Late { Stream(Stream); A(Pa); }
+enum Tested { @js(instance = [x]) A(Pa); @js(instance = [y]) B(Pb); C(Plain); }
+enum Same { @js(instance = [x]) A(Pa); @js(instance = [x]) B(Pb); }
+enum Fields { A(Pa, Pb); B(Pb); }
+";
+    let structs = parse(&format!(
+        "{ENUMS}struct Pa {{ x: f64; }}\nstruct Pb {{ y: str?; }}\n{enums_of}"
+    ));
+    let interfaces = parse(&format!(
+        "{ENUMS}interface Pa {{}}\ninterface Pb {{}}\n{enums_of}"
+    ));
+    assert_eq!(
+        errors(&format!(
+            "{ENUMS}struct Pa {{ x: f64; }}\nstruct Pb {{ y: str?; }}\n{enums_of}"
+        )),
+        errors(&format!(
+            "{ENUMS}interface Pa {{}}\ninterface Pb {{}}\n{enums_of}"
+        ))
+    );
+    let read = |ir: &Ir, name: &str| {
+        let symbols = Symbols::new(ir);
+        let e = enums::resolve(&symbols, &Path::new([name]), &Context::default()).unwrap();
+        let flat = enums::flatten(&symbols, e).unwrap();
+        let sets: Vec<String> = union::indistinct(&symbols, &flat)
+            .into_iter()
+            .map(|(test, arms)| {
+                let names: Vec<&str> = arms.iter().map(|&i| &*flat.arms[i].arm.name).collect();
+                format!("{test}: {}", names.join(" "))
+            })
+            .collect();
+        let shadowed: Vec<(usize, usize)> = union::shadowed(&symbols, &flat)
+            .into_iter()
+            .map(|(a, b, _)| (a, b))
+            .collect();
+        let p = Profile::parse("all-linear").unwrap();
+        let order = Layouts::new(ir, &p)
+            .enum_of(
+                &Path::new([name]),
+                &Context::default(),
+                ts_gen_abi::layout::Flow::ToLang,
+            )
+            .unwrap()
+            .tests
+            .clone();
+        (sets, shadowed, format!("{order:?}"))
+    };
+    for name in [
+        "Apart", "Two", "Mixed", "Child", "Late", "Tested", "Same", "Fields",
+    ] {
+        assert_eq!(read(&structs, name), read(&interfaces, name), "{name}");
+    }
+    let sets = |name: &str| read(&structs, name).0;
+    assert_eq!(sets("Apart"), Vec::<String>::new());
+    assert_eq!(sets("Two"), ["an object: A B"]);
+    assert_eq!(sets("Mixed"), ["an object: A Plain"]);
+    assert_eq!(sets("Child"), ["an object: New Old"]);
+    assert_eq!(sets("Late"), Vec::<String>::new());
+    assert_eq!(sets("Tested"), Vec::<String>::new());
+    assert_eq!(sets("Same"), ["`[x]`: A B"]);
+    // It has no kind for an `instance` to ask a property to be of, and
+    // holds no class's instances.
+    let symbols = Symbols::new(&structs);
+    let cx = Context::default();
+    assert!(union::kind(&symbols, &Type::named(["Pa"]), &cx).is_none());
+    assert_eq!(
+        ts_gen_abi::instance::held(&symbols, &Path::new(["Pa"]), &cx),
+        None
+    );
+    assert_eq!(
+        ts_gen_abi::instance::of_arm(&symbols, &Path::new(["Pa"]), &cx),
+        None
+    );
+    // An arm's variant takes the struct, by its path.
+    let ir =
+        parse("struct Pa { x: f64; }\nenum Either { A(Pa); Text(str); }\nf(e: Either, n: u8);");
+    let keys = Keys::new(&ir);
+    let f = keys.members().into_iter().next().unwrap();
+    let variants: Vec<String> = (union::variants(&keys, &f).into_iter())
+        .map(|(k, _)| k)
+        .collect();
+    assert_eq!(variants, ["f(Pa,u8)", "f(str,u8)"]);
+}

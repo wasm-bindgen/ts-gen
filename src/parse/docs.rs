@@ -10,19 +10,23 @@ use oxc_span::Span;
 
 const DEPRECATED_TAG: &str = "@deprecated";
 const FEATURE_TAG: &str = "@tw-feature";
+pub(crate) const STRUCT_TAG: &str = "@tw-struct";
 
-/// What a doc states of its declaration for the IR (IR.md §4): `@deprecated`
-/// and each `@tw-feature`.
+/// What a doc states of its declaration for the IR (IR.md §4): `@deprecated`,
+/// each `@tw-feature`, and `@tw-struct`.
 ///
-/// A rendered doc keeps each as a line of its own, `@deprecated <note>` and
-/// `@tw-feature <name>`, so every pass that carries a declaration's doc
-/// carries what it states. The lowering takes the lines out as attributes.
+/// A rendered doc keeps each as a line of its own, `@deprecated <note>`,
+/// `@tw-feature <name>` and `@tw-struct`, so every pass that carries a
+/// declaration's doc carries what it states. The lowering takes the lines
+/// out: the first two as attributes, the last as the declaration's kind.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Stated {
     /// `@deprecated`, with its note when it has one.
     pub deprecated: Option<Option<String>>,
     /// In source order, each once.
     pub features: Vec<String>,
+    /// `@tw-struct`: the declaration crosses by value, as a `struct`.
+    pub record: bool,
 }
 
 impl Stated {
@@ -39,6 +43,9 @@ impl Stated {
                 gap = true;
             } else if let Some(name) = tag_rest(line, FEATURE_TAG) {
                 stated.feature(name.trim());
+                gap = true;
+            } else if line.trim() == STRUCT_TAG {
+                stated.record = true;
                 gap = true;
             } else if line.trim().is_empty() {
                 if !gap || kept.last().is_some_and(|l| !l.trim().is_empty()) {
@@ -62,7 +69,7 @@ impl Stated {
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.deprecated.is_none() && self.features.is_empty()
+        self.deprecated.is_none() && self.features.is_empty() && !self.record
     }
 
     /// State the feature `name`, unless it's empty or stated.
@@ -74,8 +81,10 @@ impl Stated {
 
     /// What a declaration states that this and a later block of it declare:
     /// it is deprecated when both are, as a TypeScript symbol is when each
-    /// of its declarations is, and has the features of either.
+    /// of its declarations is, has the features of either, and is a struct
+    /// where either says so.
     pub(crate) fn merge(&mut self, later: &Stated) {
+        self.record |= later.record;
         self.deprecated = match (self.deprecated.take(), &later.deprecated) {
             (Some(note), Some(other)) => Some(note.or_else(|| other.clone())),
             _ => None,
@@ -95,6 +104,9 @@ impl Stated {
             None => {}
         }
         lines.extend(self.features.iter().map(|f| format!("{FEATURE_TAG} {f}")));
+        if self.record {
+            lines.push(STRUCT_TAG.to_string());
+        }
         (!lines.is_empty()).then(|| lines.join("\n"))
     }
 }
@@ -447,6 +459,12 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             // of the rest, and of a tag with none.
             if let Some(name) = rest.split_whitespace().next() {
                 description.push(format!("{FEATURE_TAG} {name}"));
+            }
+        } else if let Some(rest) = tag_rest(line, STRUCT_TAG) {
+            // The tag takes no value: what follows it is prose.
+            description.push(STRUCT_TAG.to_string());
+            if !rest.trim().is_empty() {
+                description.push(rest.trim().to_string());
             }
         } else if let Some(rest) =
             tag_rest(line, "@default").or_else(|| tag_rest(line, "@defaultValue"))
@@ -1246,6 +1264,38 @@ mod tests {
         let (doc, s) = stated(" @tw-featured d1 ");
         assert_eq!(doc.as_deref(), Some("@tw-featured d1"));
         assert!(s.is_empty());
+    }
+
+    #[test]
+    fn a_struct_tag_is_stated_and_leaves_the_doc() {
+        let (doc, s) = stated("\n * A point.\n * @tw-struct\n * @deprecated\n ");
+        assert_eq!(doc.as_deref(), Some("A point."));
+        assert!(s.record);
+        assert_eq!(s.deprecated, deprecated(None));
+        assert_eq!(
+            s.onto(&doc).as_deref(),
+            Some("A point.\n@deprecated\n@tw-struct")
+        );
+
+        // The tag takes no value: what follows it is the doc's.
+        let (doc, s) = stated(" @tw-struct A point. ");
+        assert_eq!(doc.as_deref(), Some("A point."));
+        assert!(s.record);
+
+        // Another tag, and the tag in prose, state nothing.
+        for raw in [" @tw-structs ", " A `@tw-struct` crosses by value. "] {
+            let (doc, s) = stated(raw);
+            assert_eq!(doc.as_deref(), Some(raw.trim()));
+            assert!(s.is_empty(), "{raw}");
+        }
+
+        // Either block of a declaration makes it one.
+        let mut doc = Some("Text.".to_string());
+        merge_stated(&mut doc, &Some("@tw-struct".to_string()));
+        assert_eq!(doc.as_deref(), Some("Text.\n@tw-struct"));
+        let mut doc = Some("@tw-struct".to_string());
+        merge_stated(&mut doc, &None);
+        assert_eq!(doc.as_deref(), Some("@tw-struct"));
     }
 
     #[test]

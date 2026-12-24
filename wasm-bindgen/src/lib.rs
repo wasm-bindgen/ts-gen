@@ -23,6 +23,7 @@ mod naming;
 mod overloads;
 mod scopes;
 mod sequences;
+mod structs;
 mod types;
 mod unions;
 mod wrappers;
@@ -278,6 +279,12 @@ pub(crate) struct Gen<'a> {
     /// The `type interface`s declared, each by the module the output
     /// declares it in and its name there.
     pub(crate) maps: RefCell<Vec<(Vec<String>, String)>>,
+    /// Which type of a struct a path to one names, where a wrapper
+    /// converts between the two: none anywhere else.
+    pub(crate) side: std::cell::Cell<Option<structs::Side>>,
+    /// Why each struct asked of has no binding, if it has none.
+    pub(crate) unbound_structs:
+        RefCell<std::collections::HashMap<ts_gen_abi::resolve::Location, Option<String>>>,
     diagnostics: RefCell<Diagnostics>,
 }
 
@@ -363,7 +370,7 @@ fn accessors(items: &mut [Decl]) {
             Decl::Module(m) => accessors(&mut m.items),
             Decl::Class(c) => c.members.iter_mut().for_each(member),
             Decl::Member(m) => member(m),
-            Decl::Enum(_) | Decl::Alias(_) => {}
+            Decl::Enum(_) | Decl::Alias(_) | Decl::Struct(_) => {}
         }
     }
 }
@@ -401,6 +408,12 @@ fn features(items: &mut [Decl], outer: &[String], kept: bool) {
             }
             Decl::Member(m) => drop(within(&mut m.meta.attrs, outer)),
             Decl::Alias(a) => drop(within(&mut a.meta.attrs, outer)),
+            Decl::Struct(s) => {
+                let inner = within(&mut s.meta.attrs, outer);
+                for f in &mut s.fields {
+                    within(&mut f.meta.attrs, &inner);
+                }
+            }
         }
     }
 }
@@ -469,6 +482,8 @@ pub fn generate(
         site: RefCell::default(),
         deprecates: Default::default(),
         maps: Default::default(),
+        side: Default::default(),
+        unbound_structs: RefCell::default(),
         diagnostics: RefCell::default(),
     };
     let mut gen = gen;

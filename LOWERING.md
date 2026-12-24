@@ -28,6 +28,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Classes and interfaces](#classes-and-interfaces)
 * [Anonymous interface synthesis](#anonymous-interface-synthesis)
 * [Discriminated unions](#discriminated-unions)
+* [Structs](#structs)
 * [`var X: { new(...): T }` patterns](#var-x--new-t--patterns)
 * [Module-scoped constructor variables](#module-scoped-constructor-variables)
 * [Variables](#variables)
@@ -743,6 +744,7 @@ Interfaces are classified by shape (see `parse/classify.rs`):
   it requires. [IR.md §7](IR.md#object-constructors) has what the
   constructors take and fill: required, literal, union-typed, `readonly`
   and index-signature properties, and those whose name is no identifier.
+  One tagged `@tw-struct` is a [struct](#structs) in its place.
 
 Classification looks through the parents: an interface with no members
 of its own that extends dictionaries is a dictionary, and one under a
@@ -1603,6 +1605,251 @@ Each constructor is named for its branch's literal (`new inline(…)`,
 `new attachment(…)`), fills the discriminant as a constant and takes
 the fields its own branch requires. The getters and setters are those of the
 [merged shape](#union-of-inline-literals).
+
+## Structs
+
+A dictionary tagged `@tw-struct` is a `struct` of the IR
+([IR.md §4](IR.md#structs)): a plain object that crosses by value, a
+field per property, where an interface is a reference to the object. The
+producer infers none: a declaration is a struct by its tag, in the
+input, in a [side file](#--annotate-side-files) or as
+[`--attr Name=struct`](#--attr-annotations). Whether a tagged
+declaration is one is [its own shape's](#what-is-tagged-and-is-no-struct)
+to say, and a use the IR has no form for is
+[adapted](#a-use-the-ir-has-no-form-for), with a warning: what the rest
+of the input writes makes no interface of it, but for [an interface
+that extends it](#what-the-input-extends).
+
+```ts
+/**
+ * A point.
+ * @tw-struct
+ */
+interface Point {
+  x: number;
+  y: number;
+  /** What it is called. */
+  label?: string;
+}
+interface Named { name: string; }
+/** @tw-struct */
+interface Sized extends Named {
+  /** @tw-abi u32 */
+  width: number;
+  readonly height: number | null;
+  "line-width"?: number | string;
+}
+/** @tw-struct */
+type Range = { start: number; end: number };
+declare class Canvas {
+  draw(p: Point): Point;
+  path(): Point[];
+  size: Sized;
+  clip(range?: Range): Promise<Range>;
+}
+```
+
+```
+/// A point.
+struct Point {
+  x: f64;
+  y: f64;
+  /// What it is called.
+  label: str?;
+}
+interface Named {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+}
+struct Sized {
+  name: str;
+  width: u32;
+  height: f64!;
+  "line-width": SizedLineWidth?;
+}
+struct Range {
+  start: f64;
+  end: f64;
+}
+class Canvas {
+  draw(p: Point): Point throws;
+  path(): arr<Point> throws;
+  get size(): Sized;
+  set size(value: Sized);
+  clip(): future<Range>;
+  clip(range: Range): future<Range>;
+}
+enum SizedLineWidth { F64(f64); Str(str); }
+```
+
+* **The tag** is a line of its own, and leaves the doc as `@tw-abi`
+  does. It is a declaration's: an `interface`, any block of one that
+  several declare, or a `type` alias of one object type, written out or
+  [evaluated](#type-level-evaluation) to one (`Pick<Init, "a" | "b">`).
+  On a member it states nothing, and is warned of.
+* **The struct is declared in the interface's place**, where and under
+  the name the interface would be, a namespace's or a module's too, with
+  its doc, `@deprecated` and features. It has no object constructor, no
+  getter and no setter, and every use names it as it would the
+  interface: a parameter, a result, an element, a promise's value, a
+  callback's argument, an arm of a union, another struct's field. One
+  named as a [built-in type](IR.md#built-in-types) of the IR is declared
+  under the escaped name, as an interface is, and states no `@js(name =
+  …)`, as a struct has no JS name: `interface I8` is `struct I8_`, where
+  untagged it is `@js(name = "I8") interface I8_`.
+* **A field is a property**, by its JS name, quoted where that is no
+  identifier, in declaration order, with its doc, `@deprecated` and
+  features. Its type is what the property's getter would read: `T?` for
+  an optional one, `T!` for `T | null`, a `@tw-abi` scalar, the enum of
+  a union or of a literal type. `readonly` says nothing of a copy.
+* **A parent's properties come before its own.** `extends` is flattened,
+  through every dictionary above it, tagged or not, and a parent stays
+  what it is: `Named` above is still an interface. A property declared
+  again is one field, at the place and of the type of the last
+  declaration. A generic parent's properties are read at the arguments
+  `extends` gives it (`interface Held<T> { value: T }` under `extends
+  Held<number>` is `value: f64`).
+* **A property that holds no value** (`never`, `undefined`) is [warned
+  of and dropped](#ir-lowering-warnings), as a dictionary's is, and is no
+  field.
+* **A struct is passed as it is.** A call fills no field of one, as it
+  does a dictionary's [literal properties](#literal-parameters), and
+  joins no `signal` of one to cancel by
+  ([IR.md §16](IR.md#cancellation-guest-only)): a call that only a
+  struct's `signal` would cancel is warned of. A type parameter bounded
+  by one is unbounded, with the warning of [any bound that is no class,
+  interface or enum](#ir-lowering-warnings): a struct has no subtypes.
+* **In a union it is an object**, as an interface with no `instance` is
+  ([IR.md §8](IR.md#8-enums)): two structs of one union, or a struct and
+  an interface, [read as the first](#ir-lowering-warnings). A union one
+  of its fields holds is read wherever the struct is, and is reported
+  there.
+* **To [reach](#reach) it is the interface it would be**, and never a
+  `type interface` itself: a struct that nothing names is a struct
+  still. What its properties name is a value's, a parent's too, so an
+  interface that types a field is no `type interface`, whatever keys or
+  indexes it besides. A `keyof` or an index its properties write
+  (`key: keyof Settings`) counts where something reached names the
+  struct, as it does of the interface, and so does one of the struct:
+  an interface it extends that nothing else names is the `type
+  interface` it is untagged, under a `keyof` of the struct.
+
+### What is tagged and is no struct
+
+A tagged declaration that can't be a struct lowers as it does untagged,
+and is warned of, by its name, what it stays and why:
+`` `Node`: `@tw-struct` leaves it an interface, as its `next` reaches `Node` itself, which has no layout ``.
+Its own declaration says so, with what it extends and the types its
+fields name, and nothing that names it: a declaration added to the
+input makes no interface of a struct, [one that extends
+it](#what-the-input-extends) apart. It stays what it is when:
+
+* **It is no dictionary**: a class, an enum, a function, a variable, a
+  namespace, or an alias of anything but an object type; an interface
+  with a method, a static member or a construct signature, or under a
+  class, a class-like interface, a lib type or any parent the input
+  doesn't declare as a dictionary. A [call signature](#call-signatures)
+  beside properties is dropped with its own warning before the tag is
+  read, so what is left is a struct.
+* **It is generic.** A struct has no type parameters.
+* **It is more than one object type**: a [discriminated
+  union](#discriminated-unions), or a [union](#union-of-inline-literals)
+  or [intersection](#intersections) of object types, which is the
+  interface of the merged shape.
+* **It declares more than fields**: an [index
+  signature](#index-signatures), a property keyed by a symbol, or one
+  that is written and never read (`set level(value: number)` alone), its
+  own or a parent's.
+* **It has no field**: no properties, or none that holds a value.
+* **It reaches itself** through a field's type
+  ([IR.md §4](IR.md#structs)): directly, or through an array, a tuple, a
+  promise, a function type, an alias, a union or another struct. `next?:
+  Node`, `children: Tree[]` and `rest: Promise<Chain>` each do; an
+  argument of a class or an interface doesn't (`all: Map<string, Node>`,
+  `next: Cell<Node> | null`), as that holds a reference. Structs that
+  reach each other are each left as they are.
+
+### What the input extends
+
+One rule reads the rest of the input, so a declaration added to it can
+turn a struct into an interface, and each copy of it into a reference:
+
+* **A declaration that is no struct extends it.** An interface of the IR
+  extends no struct, so `interface Derived extends Base` leaves a tagged
+  `Base` an interface, as does `type Both = Base & { w: number }`, the
+  interface of the intersection. Under a tagged `Derived` that is a
+  struct itself, both are structs. The rule follows the chain: what a
+  declaration left as it is extends is left as it is too. The warning
+  names what extends it: `` `Base`: `@tw-struct` leaves it an interface,
+  as `Derived` extends it, and is no struct ``.
+
+### A use the IR has no form for
+
+Nothing else the input writes of a struct makes an interface of it. A
+struct is a copy of a value, with no `instance` test and no property for
+a lookup to read ([IR.md §4](IR.md#structs)), so a use that needs one
+is read without it, and is [warned of](#ir-lowering-warnings):
+
+* **A `@throws` that names it** leaves it out, alone, in a union or
+  through an alias, on a function, a method, a getter, a constructor or
+  a variable, or as what a promise rejects with
+  ([`@throws` JSDoc](#throws-jsdoc)). What is thrown is told from
+  another error by an `instance` test and caught as the object it is,
+  and a struct has no test and no identity. The other classes are the
+  arms of the enum, and with none it is the empty `enum ErrorErr extends
+  err {}`, so a thrown `Failure` is caught as any error is: `/** @throws
+  {Failure | RangeError} */` over a tagged `Failure` is `throws
+  RangeErr`, and warns `` `@throws {Failure}`: it is a struct, which has
+  no `instance` test, so it is left out ``, once, of the struct by its
+  path from the top. The doc lists it still. On a property of a struct
+  the tag is its doc alone, as a field is no read.
+* **A type parameter bounded by its keys** is no
+  [key](IR.md#keys), and the signature is the one the parse evaluates:
+  the parameter reads as a string and a lookup by it as the fields'
+  type, an enum of them where they differ, so `setting<K extends keyof
+  Settings>(key: K): Settings[K]` over `{ depth: number; label: string
+  }` is `setting(key: str): SettingResult`, where untagged it is
+  `setting<K in keyof Settings>(key: K): Settings[K] = SettingsKind`. It
+  warns `` `setting`: `K extends keyof Settings` keys the struct
+  `Settings`, which is no map, so it is read with `K` erased ``, through
+  an alias of the struct too (`keyof Al` over `type Al = Settings`), and
+  wherever a signature would state a key: a lib's IR states none, of a
+  struct or of a map, and warns of none.
+* **A lookup by another map's key** is `Any`, itself, through an alias
+  or at the head of a chain: `Settings[K]` and `Settings[K]["z"]` under
+  `K extends keyof M` warn `` `at`: `Settings[K]` indexes the struct
+  `Settings`, which is no map, so it reads as `Any` ``, and `K` is still
+  the key of `M`.
+* **A `keyof` of a type parameter bounded by a struct** has no map to
+  read: the bound is a value's, and the parameter unbounded, so `get<K
+  extends keyof T>(key: K): T[K]` in `class Bound<T extends Point>` is
+  `get(key: str): Any`.
+
+What evaluates whole loses nothing, and warns of nothing: `of: keyof
+Settings` is the enum of its fields' names, `Settings["depth"]` is
+`f64`, a mapped type over it (`{ [K in keyof Settings]: Settings[K] }`)
+is the struct, and a utility type (`Partial<Settings>`, `Pick<Settings,
+"depth">`) is the interface it makes. As a type argument a struct is
+itself whatever the generic reads its parameter as: `Store<Settings>`
+beside `class Store<T> { get<K extends keyof T>(key: K): T[K] }`, whose
+lookup states what it reads [with its key
+erased](#what-a-lookup-reads-as-with-its-key-erased). No option reads a
+struct otherwise: [`--root`](#naming-a-root),
+[`--no-type-interfaces`](#stating-none) and a lib's roots keep an
+interface whole and leave a struct the struct it is.
+
+A struct of a `with` lib is read as the lib declares it: named as a type,
+no bound and no parent, so an `extends` of one is left out with a
+warning, and so is the arm of a `@throws` that names one (``
+`@throws {Point}`: a lib declares it a struct, which has no `instance`
+test, so it is left out ``). The input has none of its fields, so a key
+of it and an index of it evaluate to nothing: `key<K extends keyof
+Point>(k: K): Point[K]` is `key(k: str): Any`, with the warning of the
+key and that of [a type with no IR form](#ir-lowering-warnings). As a
+type argument it is the struct, whatever the parameter is read as
+(`Store<Point>`).
 
 ## `var X: { new(...): T }` patterns
 
@@ -2981,8 +3228,8 @@ interface Env {
 ## `--annotate` side files
 
 Upstream declaration files (`@cloudflare/workers-types`,
-`lib.dom.d.ts`) carry no `@tw-abi`, `@throws`, `{@slice}` or
-`@tw-feature` tags, and editing a
+`lib.dom.d.ts`) carry no `@tw-abi`, `@throws`, `{@slice}`,
+`@tw-feature` or `@tw-struct` tags, and editing a
 vendored copy does not survive an upgrade. `--annotate` takes side
 `.d.ts` files that re-declare **only the members they tag**; the tags
 are applied to the input's declarations by declaration name and member
@@ -3041,6 +3288,12 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   `declare module "cloudflare:email" {}` tag the namespace, the variable
   and the module block of that name, and a function's tag every
   overload of it.
+* `@tw-struct` makes the type the side declaration names a
+  [struct](#structs), as the tag does in the input. It needs no member,
+  and a side `interface` or `type` names a type of any kind: `/**
+  @tw-struct */ interface Point {}` tags the interface or the alias
+  `Point`, and one the lowering can't make a struct is warned of there.
+  On a side function, variable or namespace it fails the run.
 * A declaration, member or parameter named in the side file that does
   not exist in the input fails the run, so a typo cannot silently miss
   a binding; so does an invalid `@tw-abi` tag, one whose scalar the
@@ -3048,10 +3301,10 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   no [constant](#its-type). Side members without tags are ignored,
   whatever their description.
 * Only classes, interfaces and functions can be annotated beyond a
-  `@tw-feature` of their own: a `declare namespace` that declares
-  anything, and a namespace, variable, enum or alias with neither that
-  tag nor a type-parameter default (see below) in the side file fails
-  the run rather than being skipped, as does a bare name
+  `@tw-feature` or a `@tw-struct` of their own: a `declare namespace`
+  that declares anything, and a namespace, variable, enum or alias with
+  neither such a tag nor a type-parameter default (see below) in the
+  side file fails the run rather than being skipped, as does a bare name
   that the input declares more than once (globally and inside a
   module), since names are matched without scope. What a namespace
   declares is no match for a name: a side file annotates no class
@@ -3106,14 +3359,17 @@ above hold: the same matching, overloads and errors.
 | `Owner.member.param=once` | — (`@once` in the IR) |
 | `Name=feature(d1)`, `Owner.member=feature(d1)` | `/** @tw-feature d1 */` on the declaration, or the member |
 | `Name=feature(d1, sql)` | `/** @tw-feature d1 */` and `/** @tw-feature sql */` |
+| `Name=struct` | `/** @tw-struct */` on the declaration |
 
 * A path is `Owner.member`, `Owner.member.param`, `function` or
   `function.param`, in JS names; `Owner.constructor` names the
-  constructor. `Owner` alone takes `feature` alone, where it is any
-  declaration's name but a module's: a class, an interface, an enum, an
-  alias, a variable or a namespace, and each of them where one name
-  declares several (a class and its namespace). No path names what a
-  namespace declares (`NS.Class`), as no side file does.
+  constructor. `Owner` alone takes `feature` and `struct` alone. For a
+  `feature` it is any declaration's name but a module's: a class, an
+  interface, an enum, an alias, a variable or a namespace, and each of
+  them where one name declares several (a class and its namespace). For
+  a [`struct`](#structs) it is a type's name, and takes no value. No
+  path names what a namespace declares (`NS.Class`), as no side file
+  does.
 * `feature` takes a list of names, each one word, separated by commas:
   `Name=feature(d1, sql)` is `Name=feature(d1),Name=feature(sql)`, the
   IR's `@feature("d1", "sql")`.
@@ -3126,8 +3382,8 @@ above hold: the same matching, overloads and errors.
 * `once` marks a callback parameter called at most once, `@once` in the
   IR ([IR.md §14](IR.md#14-handles)).
 * An unknown target, an attribute its target can't take (`readonly` on a
-  method, `slice` on a member, `throws` or `feature` on a parameter), an
-  unknown attribute name or a malformed value (`abi(u33)`, a `feature`
+  method, `slice` on a member, `throws` or `feature` on a parameter,
+  `struct` on a member), an unknown attribute name or a malformed value (`abi(u33)`, a `feature`
   list with an empty name, `feature(d1,)`) fails the run.
 
 ## Module declarations and namespaces
@@ -4522,11 +4778,22 @@ are:
   * Type parameters of a generic `--provides` class, in its instance and
     static members and its base. A method's own type parameter of the
     same name is kept.
+  * An index into a [struct](#structs) by another map's key, as a
+    struct is no map: the input's or a lib's, itself or through an alias
+    (`` `at`: `Settings[K]` indexes the struct `Settings`, which is no
+    map, so it reads as `Any` ``).
 * **Narrowed**
   * An intersection with no member that is every other (`Derived` of
     `Base & Derived`) reads as its first named member alone.
   * A type parameter bounded by anything but a class, interface or enum
-    is unbounded.
+    is unbounded: a [struct](#structs), which has no subtypes, among
+    them.
+  * A type parameter bounded by the keys of a [struct](#structs) is no
+    key, as a struct is no map: the signature is read with it erased, a
+    string, and a lookup by it as the fields' type, an enum of them
+    where they differ (``
+    `setting`: `K extends keyof Settings` keys the struct `Settings`,
+    which is no map, so it is read with `K` erased ``).
 * **Dropped**
   * A member or parameter of type `never`: the overload is uncallable.
   * A property whose type holds no value (`undefined`, `never`). A
@@ -4539,12 +4806,21 @@ are:
   * An unevaluated TS `enum`.
   * A parent of a class after [the class it
     extends](#a-classs-parents) that is a class too, and one that is an
-    interface of a `with` lib.
+    interface of a `with` lib. A parent that is a [struct](#structs) of
+    a `with` lib, which nothing extends.
+  * The arm of a `@throws` that names a [struct](#structs), which has
+    no `instance` test: the input's (`` `@throws {Failure}`: it is a
+    struct, which has no `instance` test, so it is left out ``) or a
+    `with` lib's (`` `@throws {Point}`: a lib declares it a struct, which
+    has no `instance` test, so it is left out ``). The struct is the
+    struct it was.
   * The methods, statics and constructors of an interface that nothing
     but a `keyof` or an index names, a [`type interface`](#reach):
     `` `Api`: nothing but a `keyof` or an index names it, so it is a
     `type interface` without its `fetch` and `close`; `--root Api`
     keeps it whole ``.
+  * The cancelling of a call by the `signal` of a struct it is passed,
+    where no other parameter has one: a struct is passed as it is.
   * A type alias's own declaration (`type Name = type;`, IR.md §3), when
     its type has no IR form (a conditional type), holds no value
     (`never`, `void`), is a union over its own type parameters (an enum
@@ -4583,6 +4859,20 @@ are:
       that would share a key: branches of `kind: "a-b"` and `kind: "a b"`,
       both `new aB()`, or a property of two literals beside arms written
       apart (`v: A | B | "x" | 1`), each a constant of its own `new()`.
+* **Left as declared**
+  * A declaration tagged `@tw-struct` that can be no
+    [struct](#structs): one that is no dictionary, is generic, is a
+    union or an intersection of object types, has an index signature, a
+    symbol-keyed or a write-only property, has no field, or reaches
+    itself through a field's type, each its own declaration's to say;
+    and one that a declaration that is no struct extends (`` as
+    `Derived` extends it, and is no struct ``), the one reason the rest
+    of the input gives. It lowers as it does untagged, and the warning
+    names it, what it stays and why: `` `Tree`: `@tw-struct` leaves it an
+    interface, as its `children` reaches `Tree` itself, which has no
+    layout ``. A `@throws`, a `keyof` or an index that names a struct
+    leaves it one, and is itself read without it (above).
+  * A `@tw-struct` on a member, which states nothing of it.
 * **Declared nowhere**
   * A name nothing declares is an empty class, as a lib type no `with`
     lib declares is: `declare function open(s: Secret): void` with no
@@ -4609,8 +4899,8 @@ are:
     way, and is still exported to JS under its own name.
 * **Read as another arm**
   * A payload enum with arms the bridge tests the same way, such as two
-    interfaces (any object), two numbers, two arrays or two tuples of one
-    length: reading one, the first of them in discrimination order takes
+    interfaces or structs (any object), two numbers, two arrays or two
+    tuples of one length: reading one, the first of them in discrimination order takes
     every value of the others (IR.md §8). An interface that declares a
     required property of a literal type (`kind: "ok"`) is tested by it
     (`@js(instance = ...)`, IR.md §4), so two of them are only reported
@@ -4625,8 +4915,8 @@ are:
     parameter, the enum, the arms and the test they share. A JS value is
     read into an import's result, a getter's included, an export's
     parameter, the arguments of a callback JS calls and the result of one
-    JS provides, also through `T?`, `arr<T>`, a tuple, `future<T>` and
-    the payloads of an enum read there. A parameter or setter that only
+    JS provides, also through `T?`, `arr<T>`, a tuple, `future<T>`, the
+    fields of a struct and the payloads of an enum read there. A parameter or setter that only
     writes the enum isn't reported. Nor, yet, is an enum read as the type
     argument of a class or interface (`Map<Str, E>`).
   * A payload enum with an arm whose test has an alternative that an arm

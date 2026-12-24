@@ -96,6 +96,7 @@ pub enum Decl {
     Module(Module),
     Member(Member),
     Alias(Alias),
+    Struct(Struct),
 }
 
 impl Decl {
@@ -107,6 +108,7 @@ impl Decl {
             Decl::Module(d) => &d.meta,
             Decl::Member(d) => &d.meta,
             Decl::Alias(d) => &d.meta,
+            Decl::Struct(d) => &d.meta,
         }
     }
 
@@ -119,6 +121,7 @@ impl Decl {
             Decl::Module(_) => None,
             Decl::Member(d) => d.kind.name(),
             Decl::Alias(d) => Some(&d.name),
+            Decl::Struct(d) => Some(&d.name),
         }
     }
 }
@@ -132,6 +135,30 @@ pub struct Alias {
     pub name: String,
     pub tparams: Vec<TypeParam>,
     pub ty: Type,
+}
+
+/// `struct Name { field: T; }` (§4): a plain object that crosses by
+/// value, laid out as the tuple of its fields' types.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Struct {
+    pub meta: Meta,
+    pub name: String,
+    pub fields: Vec<Field>,
+}
+
+/// A struct's field: a property of the object, by its JS name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Field {
+    pub meta: Meta,
+    pub name: String,
+    pub ty: Type,
+}
+
+impl Struct {
+    /// The tuple the struct is on the wire.
+    pub fn tuple(&self) -> Type {
+        Type::Tuple(self.fields.iter().map(|f| f.ty.clone()).collect())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

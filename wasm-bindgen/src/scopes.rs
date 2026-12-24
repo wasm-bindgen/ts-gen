@@ -541,7 +541,7 @@ impl Names {
             self.exports(gen, items, at, &module, types);
         } else {
             for d in items {
-                let (Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_)) = d else {
+                let (Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) | Decl::Struct(_)) = d else {
                     continue;
                 };
                 let name = d.name().unwrap_or_default();
@@ -679,7 +679,7 @@ impl Names {
                     }
                     self.mods.insert(loc, name);
                 }
-                Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => {
+                Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) | Decl::Struct(_) => {
                     if !gen.names(d, &loc) {
                         continue;
                     }

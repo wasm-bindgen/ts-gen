@@ -353,6 +353,34 @@ fn array_test(v: &str) -> String {
     format!("Array.isArray({v})")
 }
 
+/// Element `i` of a tuple's JS value `v`: an array's index, or the property
+/// of a struct's object (§4), each read once.
+fn elem_of(v: &str, fields: Option<&[String]>, i: usize) -> String {
+    match fields {
+        Some(names) => prop(v, &names[i]),
+        None => format!("{v}[{i}]"),
+    }
+}
+
+/// The check of a tuple's JS value (§10): an array of its length, or any
+/// object for a struct.
+fn tuple_check(v: &str, n: usize, fields: Option<&[String]>, what: &str) -> String {
+    match fields {
+        Some(_) => format!("$struct({v}, {what});"),
+        None => format!("$tuple({v}, {n}, {what});"),
+    }
+}
+
+/// A field's key in an object literal, where `__proto__` is an own
+/// property only as a computed key.
+fn field_key(name: &str) -> String {
+    match name {
+        "__proto__" => "[\"__proto__\"]".into(),
+        _ if is_ident(name) => name.into(),
+        _ => js_str(name),
+    }
+}
+
 /// The JS literal of a niche on its wire type.
 fn niche(s: Scalar, n: i64) -> String {
     match scalar_jv(s) {
@@ -711,7 +739,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                 let e = format!("{h}({})", w.join(", "));
                 self.nullable_seq(*nullable, s, len, e, absent)
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems,
+                nullable,
+                fields,
+            } => {
                 let mut at = usize::from(*nullable);
                 let mut parts = Vec::new();
                 for e in elems {
@@ -719,7 +751,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     parts.push(self.lift(e, &w[at..at + n])?);
                     at += n;
                 }
-                let t = format!("[{}]", parts.join(", "));
+                let t = self.tuple_value(elems, fields.as_deref(), &parts)?;
                 if *nullable {
                     format!("({} !== 0 ? {t} : {absent})", w[0])
                 } else {
@@ -826,6 +858,57 @@ impl<'a, 'b> Glue<'a, 'b> {
                 }
             }
         })
+    }
+
+    /// A tuple's JS value of its elements' `vals`: an array, or a struct's
+    /// fresh object, set in order, which a field that is `undefined` is
+    /// left out of (§4).
+    fn tuple_value(
+        &mut self,
+        elems: &[Repr],
+        fields: Option<&[String]>,
+        vals: &[String],
+    ) -> Result<String> {
+        let Some(names) = fields else {
+            return Ok(format!("[{}]", vals.join(", ")));
+        };
+        let object = |vals: &[String]| {
+            let fs: Vec<String> = names
+                .iter()
+                .zip(vals)
+                .map(|(n, v)| format!("{}: {v}", field_key(n)))
+                .collect();
+            match fs.is_empty() {
+                true => "{}".into(),
+                false => format!("{{ {} }}", fs.join(", ")),
+            }
+        };
+        let skips: Vec<bool> = elems.iter().map(may_be_undefined).collect();
+        let Some(first) = skips.iter().position(|s| *s) else {
+            return Ok(object(vals));
+        };
+        let key = format!("struct {names:?} {skips:?}");
+        let h = self.helper(key, |_, name| {
+            let ps: Vec<String> = (0..names.len()).map(|i| format!("f{i}")).collect();
+            let mut b = Body::default();
+            b.line(format!("const o = {};", object(&ps[..first])));
+            for ((n, p), skip) in names.iter().zip(&ps).zip(&skips).skip(first) {
+                let set = match n.as_str() {
+                    "__proto__" => format!(
+                        "Object.defineProperty(o, {}, {{ value: {p}, writable: true, enumerable: true, configurable: true }});",
+                        js_str(n)
+                    ),
+                    _ => format!("{} = {p};", prop("o", n)),
+                };
+                b.line(match skip {
+                    true => format!("if ({p} !== undefined) {set}"),
+                    false => set,
+                });
+            }
+            b.line("return o;");
+            Ok(b.finish(&format!("function {name}({})", ps.join(", "))))
+        })?;
+        Ok(format!("{h}({})", vals.join(", ")))
     }
 
     /// A typed array over the language's memory (§11). An `unshared` one
@@ -1333,8 +1416,12 @@ impl<'a, 'b> Glue<'a, 'b> {
                 };
                 (0..n).map(|i| format!("{t}[{i}]")).collect()
             }
-            Kind::Tuple { elems, nullable } => {
-                let n = elems.len();
+            Kind::Tuple {
+                elems,
+                nullable,
+                fields,
+            } => {
+                let fields = fields.as_deref();
                 let jsw = self.f.jsw(r)?;
                 if *nullable {
                     let outs: Vec<String> = jsw.iter().map(|_| b.fresh()).collect();
@@ -1349,7 +1436,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                             .join(", ")
                     ));
                     b.open(format!("if ({v} != null) {{"));
-                    let inner = self.tuple_lower(b, elems, v, n, &what, m)?;
+                    let inner = self.tuple_lower(b, elems, fields, v, &what, m)?;
                     b.line(format!("{} = 1;", outs[0]));
                     for (o, w) in outs[1..].iter().zip(inner) {
                         b.line(format!("{o} = {w};"));
@@ -1357,7 +1444,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     b.close("}");
                     outs
                 } else {
-                    self.tuple_lower(b, elems, v, n, &what, m)?
+                    self.tuple_lower(b, elems, fields, v, &what, m)?
                 }
             }
             Kind::Enum { layout, nullable } => match &layout.shape {
@@ -1630,40 +1717,42 @@ impl<'a, 'b> Glue<'a, 'b> {
     }
 
     /// A JS array as a tuple a host array holds: a fresh array of its
-    /// fields' JS values.
+    /// fields' JS values. A struct's is a fresh object of them.
     fn host_tuple(&mut self, r: &Repr, m: Mode) -> Result<String> {
         let key = format!("thost {} {:?}", m.key(), r);
         let r = r.clone();
         self.helper(key, move |g, name| {
-            let Kind::Tuple { elems, .. } = &r.kind else {
+            let Kind::Tuple { elems, fields, .. } = &r.kind else {
                 unreachable!("a tuple");
             };
             let mut b = Body::default();
-            let v = g.host_fields(&mut b, elems, "v", &js_str(&r.ty), m)?;
+            let v = g.host_fields(&mut b, elems, fields.as_deref(), "v", &js_str(&r.ty), m)?;
             b.line(format!("return {v};"));
             Ok(b.finish(&format!("function {name}(v)")))
         })
     }
 
     /// The fields of a tuple, or of an arm with several payloads, as a
-    /// fresh array of their JS values.
+    /// fresh array of their JS values, or as a struct's fresh object under
+    /// its `names`.
     fn host_fields(
         &mut self,
         b: &mut Body,
         fields: &[Repr],
+        names: Option<&[String]>,
         v: &str,
         what: &str,
         m: Mode,
     ) -> Result<String> {
         if m.checked {
-            b.line(format!("$tuple({v}, {}, {what});", fields.len()));
+            b.line(tuple_check(v, fields.len(), names, what));
         }
         let mut out = Vec::new();
         for (i, f) in fields.iter().enumerate() {
-            let x = b.bind(format!("{v}[{i}]"));
+            let x = b.bind(elem_of(v, names, i));
             out.push(self.host_value(b, f, &x, m)?);
         }
-        Ok(format!("[{}]", out.join(", ")))
+        self.tuple_value(fields, names, &out)
     }
 
     /// A payload enum's JS value in a host array: its arm's payload,
@@ -1679,7 +1768,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     _ if a.fallback || !a.js.is_empty() => Ok("v".into()),
                     [] => Ok("v".into()),
                     [p] => g.host_value(b, p, "v", m),
-                    ps => g.host_fields(b, ps, "v", &js_str(&a.name), m),
+                    ps => g.host_fields(b, ps, None, "v", &js_str(&a.name), m),
                 }
             })?;
             Ok(b.finish(&format!("function {name}(v)")))
@@ -1717,7 +1806,9 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// bridge makes of a JS string.
     fn absent(&self, r: &Repr, out: &mut Vec<&'static str>) -> Result<()> {
         match &r.kind {
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 if *nullable {
                     out.push("0");
                 }
@@ -1738,17 +1829,17 @@ impl<'a, 'b> Glue<'a, 'b> {
         &mut self,
         b: &mut Body,
         elems: &[Repr],
+        fields: Option<&[String]>,
         v: &str,
-        n: usize,
         what: &str,
         m: Mode,
     ) -> Result<Vec<String>> {
         if m.checked {
-            b.line(format!("$tuple({v}, {n}, {what});"));
+            b.line(tuple_check(v, elems.len(), fields, what));
         }
         let mut out = Vec::new();
         for (i, e) in elems.iter().enumerate() {
-            let x = b.bind(format!("{v}[{i}]"));
+            let x = b.bind(elem_of(v, fields, i));
             out.extend(self.lower(b, e, &x, m)?);
         }
         Ok(out)
@@ -1962,6 +2053,10 @@ impl<'a, 'b> Glue<'a, 'b> {
             }
             Kind::Vec { elem, .. } => format!("{v} instanceof {}", typed_array(*elem)),
             Kind::Array { .. } => array_test(v),
+            // A struct is tested as an interface is (§4).
+            Kind::Tuple {
+                fields: Some(_), ..
+            } => format!("$isObject({v})"),
             Kind::Tuple { elems, .. } => {
                 format!("({} && {v}.length === {})", array_test(v), elems.len())
             }
@@ -3256,8 +3351,30 @@ fn holds_undefined(r: &Repr) -> bool {
     }
 }
 
+/// Whether a JS value of `r` may be `undefined`, which a struct's object
+/// leaves out (§4): an absent `T?`, a `unit`, or a value that may hold it.
+/// A `T!` counts, as a trusted one keeps the empty it is given.
+fn may_be_undefined(r: &Repr) -> bool {
+    match &r.kind {
+        Kind::Scalar(_) | Kind::Lit(_) => false,
+        Kind::Str { nullable, .. }
+        | Kind::Vec { nullable, .. }
+        | Kind::Array { nullable, .. }
+        | Kind::Tuple { nullable, .. }
+        | Kind::Handle { nullable, .. }
+        | Kind::Fn { nullable, .. }
+        | Kind::Host {
+            of: Host::Class { .. } | Host::Future { .. },
+            nullable,
+        } => *nullable,
+        Kind::Enum { layout, nullable } => *nullable || !matches!(layout.shape, Shape::Carrier(_)),
+        _ => true,
+    }
+}
+
 /// Whether a JS value of `r` holds an array a crossing copies: an
-/// `arr<T>`, a tuple or a `T[]`, itself or as an enum arm's payload.
+/// `arr<T>`, a tuple (a struct's object too) or a `T[]`, itself or as an
+/// enum arm's payload.
 fn holds_array(r: &Repr) -> bool {
     match &r.kind {
         Kind::Array { .. } | Kind::Tuple { .. } => true,

@@ -73,6 +73,7 @@ wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust so
 │   ├── overloads.rs           # the variants of a callable and their `_with_` names
 │   ├── calls.rs, wrappers.rs  # `@js` entries; a binding's import and its `pub fn` wrapper
 │   ├── dictionaries.rs        # factories and builders from object constructors
+│   ├── structs.rs             # a struct as a Rust struct, and its conversions to and from JS
 │   ├── errors.rs              # what a binding fails with; `--error-enum`
 │   └── gates.rs               # `--cargo-features`: a pass over the output that gates each item
 │                              #   on what it names, and lets it name what is deprecated

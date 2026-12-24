@@ -28,6 +28,18 @@ pub(crate) struct Slot {
     pub constant: Option<Constant>,
     /// The fields the wrapper sets on the object it passes here.
     pub fill: Option<Fill>,
+    /// What the wrapper takes here and converts.
+    pub converted: Option<Converted>,
+}
+
+/// A parameter the wrapper takes as another type than its import's: a
+/// struct, whose import takes the JS object.
+#[derive(Clone)]
+pub(crate) struct Converted {
+    /// The wrapper's own parameter.
+    pub ty: TokenStream,
+    /// What it passes the import, of that parameter.
+    pub value: TokenStream,
 }
 
 /// The literal each field of a dictionary is set to before the call, on
@@ -57,6 +69,7 @@ impl Slot {
             receiver: true,
             constant: None,
             fill: None,
+            converted: None,
         }
     }
 
@@ -69,6 +82,7 @@ impl Slot {
             receiver: false,
             constant: None,
             fill: None,
+            converted: None,
         }
     }
 
@@ -203,7 +217,7 @@ impl Binding {
 impl<'f> Function<'f> {
     /// Whether the binding is called through a wrapper.
     pub(crate) fn wrapped(slots: &[Slot]) -> bool {
-        let wrapped = |s: &Slot| s.constant.is_some() || s.fill.is_some();
+        let wrapped = |s: &Slot| s.constant.is_some() || s.fill.is_some() || s.converted.is_some();
         slots.iter().any(wrapped)
     }
 }
@@ -252,7 +266,8 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
         .iter()
         .filter(|s| !s.receiver && s.constant.is_none() && !made(s));
     let params = given.map(|s| {
-        let Slot { name, ty, .. } = s;
+        let name = &s.name;
+        let ty = s.converted.as_ref().map_or(&s.ty, |c| &c.ty);
         quote! { #name: #ty }
     });
     let args = f
@@ -263,9 +278,10 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
             Some(c) => c.value.clone(),
             None => {
                 let name = &s.name;
-                match &s.fill {
-                    Some(_) => quote! { ::wasm_bindgen::JsCast::unchecked_ref(&#name) },
-                    None => quote! { #name },
+                match (&s.fill, &s.converted) {
+                    (Some(_), _) => quote! { ::wasm_bindgen::JsCast::unchecked_ref(&#name) },
+                    (None, Some(converted)) => converted.value.clone(),
+                    (None, None) => quote! { #name },
                 }
             }
         });

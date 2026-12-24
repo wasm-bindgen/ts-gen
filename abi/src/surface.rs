@@ -108,7 +108,7 @@ pub struct Surface {
 }
 
 impl Surface {
-    /// How the class, interface, enum or alias at `loc` is held.
+    /// How the class, interface, enum, alias or struct at `loc` is held.
     pub fn ty(&self, loc: &Location) -> Option<Held> {
         self.types.get(loc).copied()
     }
@@ -282,6 +282,7 @@ impl<'a> Reach<'_, 'a> {
             Decl::Class(c) => self.hold(at(&c.name), TypeDecl::Class(c), Held::Whole),
             Decl::Enum(e) => self.hold(at(&e.name), TypeDecl::Enum(e), Held::Whole),
             Decl::Alias(a) => self.hold(at(&a.name), TypeDecl::Alias(a), Held::Whole),
+            Decl::Struct(s) => self.hold(at(&s.name), TypeDecl::Struct(s), Held::Whole),
             Decl::Member(m) => {
                 let Some(name) = m.kind.name() else { return };
                 let loc = at(name);
@@ -465,6 +466,10 @@ impl<'a> Reach<'_, 'a> {
                     self.ty(&a.ty, &cx);
                 }
                 TypeDecl::Alias(_) => {}
+                TypeDecl::Struct(s) if before.is_none() => {
+                    s.fields.iter().for_each(|f| self.ty(&f.ty, &cx));
+                }
+                TypeDecl::Struct(_) => {}
             }
         }
     }

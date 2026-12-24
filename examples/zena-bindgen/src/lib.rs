@@ -92,6 +92,13 @@
 //! import them from the lib's, so a module has one class per tag and one
 //! loop.
 //!
+//! A struct (IR.md §4) is the tuple of its fields wherever it is named:
+//! it lays out as that tuple, so a parameter, a result, an element and a
+//! payload of one are a Zena tuple, in the order its fields are declared,
+//! and nothing is declared for it. The compiler spells a tuple by its
+//! elements where the IR spells a struct by its path, so a member with a
+//! struct in a type argument or in a future's value is skipped.
+//!
 //! What the IR states `@deprecated` says so in its doc comment, as the
 //! `@deprecated` tag Zena's doc comments take, with its note: a class,
 //! an enum and its arms, a function and a member, a property by its
@@ -950,6 +957,13 @@ struct Skip(String);
 
 type R<T> = std::result::Result<T, Skip>;
 
+/// A struct (IR.md §4) is bound as the tuple of its fields, which lays
+/// out as it does. The compiler spells that tuple by its elements where
+/// the IR spells the struct by its path, so a struct has no binding in a
+/// type the compiler spells into an import's name.
+const UNSPELLED_STRUCT: &str =
+    "a struct in a type argument or a future's value, which Zena spells as a tuple";
+
 fn skip<T>(why: impl Into<String>) -> R<T> {
     Err(Skip(why.into()))
 }
@@ -1124,7 +1138,9 @@ impl<'a> Gen<'a> {
                 Decl::Module(m) => self.collect(&m.items, Some(&m.spec), &mut Vec::new()),
                 Decl::Class(c) => self.push_decl(module, ns, &c.name, TypeDecl::Class(c)),
                 Decl::Enum(e) => self.push_decl(module, ns, &e.name, TypeDecl::Enum(e)),
-                Decl::Member(_) | Decl::Alias(_) => {}
+                // A struct is the tuple of its fields wherever it is named,
+                // and declares nothing.
+                Decl::Member(_) | Decl::Alias(_) | Decl::Struct(_) => {}
             }
         }
     }
@@ -1646,7 +1662,7 @@ impl<'a> Gen<'a> {
                     let layout = self.layouts.enum_of(&path, &cx, Flow::ToLang);
                     (layout.or_else(|e| skip(e.to_string())), e)
                 }
-                TypeDecl::Alias(_) => continue,
+                TypeDecl::Alias(_) | TypeDecl::Struct(_) => continue,
             };
             let name = self.names[&canonical].clone();
             let payload = matches!(&layout, Ok(l) if matches!(l.shape, Shape::Payload { .. }));
@@ -3324,6 +3340,9 @@ impl<'a> Gen<'a> {
     /// The Zena type a value is presented as. In a type the compiler
     /// spells into a name, a `T!` is the class that spells it.
     fn surface(&mut self, r: &Repr) -> R<String> {
+        if self.spelled && self.names_struct(&r.ty) {
+            return skip(UNSPELLED_STRUCT);
+        }
         if !(self.spelled && r.js_null) {
             return self.nullable_surface(r);
         }
@@ -3363,7 +3382,9 @@ impl<'a> Gen<'a> {
             Kind::Array { elem, nullable, .. } => {
                 nullable_ty(format!("FixedArray<{}>", self.surface(elem)?), *nullable)
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 let es: R<Vec<String>> = elems.iter().map(|e| self.surface(e)).collect();
                 let es = es?;
                 if es.len() == 1 && *nullable && non_empty(&elems[0].ty) != elems[0].ty {
@@ -3466,7 +3487,29 @@ impl<'a> Gen<'a> {
         t
     }
 
+    /// Whether the canonical spelling `ty` names a struct.
+    fn names_struct(&self, ty: &str) -> bool {
+        let parsed = ts_gen_abi::text::parse_type(ty);
+        parsed.is_ok_and(|t| self.holds_struct(&t, &Context::default()))
+    }
+
+    /// Whether `t` names a struct, in itself or in a type inside it.
+    fn holds_struct(&self, t: &Type, cx: &Context<'_>) -> bool {
+        let symbols = &self.layouts.keys.symbols;
+        let mut found = false;
+        t.walk(&mut |t| {
+            if let Type::Named(r) = t {
+                let decl = symbols.resolve_decl(&r.path, cx);
+                found |= matches!(decl, Some((_, TypeDecl::Struct(_))));
+            }
+        });
+        found
+    }
+
     fn targ(&mut self, t: &Type, cx: &Context<'_>) -> R<String> {
+        if self.holds_struct(t, cx) {
+            return skip(UNSPELLED_STRUCT);
+        }
         let (inner, undefined, null) = self.layouts.keys.symbols.empties(t, cx);
         if null && !undefined {
             return self.empty_class(&inner, true, cx);
@@ -3790,7 +3833,9 @@ impl<'a> Gen<'a> {
                     *nullable,
                 )]
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 let mut out = Vec::new();
                 if *nullable {
                     out.push("i32".into());
@@ -3877,6 +3922,7 @@ impl<'a> Gen<'a> {
             Kind::Tuple {
                 elems,
                 nullable: false,
+                ..
             } if elems.len() > 1 => {
                 let mut fields = Vec::new();
                 for e in elems {
@@ -3941,7 +3987,9 @@ impl<'a> Gen<'a> {
                     vec![format!("{f}({v})")]
                 }
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 let mut out = Vec::new();
                 let t = self.fresh();
                 pre.push(format!("let {t} = {v};"));
@@ -4094,7 +4142,9 @@ impl<'a> Gen<'a> {
                     format!("{f}({x})")
                 }
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 let mut at = 0;
                 let mut parts = Vec::new();
                 let start = usize::from(*nullable);
@@ -4194,6 +4244,9 @@ impl<'a> Gen<'a> {
         // waits as a `Future<void>`, through `get<unit>`.
         if value.kind == Kind::Never {
             return Ok("void".into());
+        }
+        if self.names_struct(&value.ty) {
+            return skip(UNSPELLED_STRUCT);
         }
         let as_itself = match &value.kind {
             Kind::Array { .. } | Kind::Vec { .. } => false,
@@ -4838,6 +4891,7 @@ impl<'a> Gen<'a> {
             Kind::Tuple {
                 elems,
                 nullable: false,
+                ..
             } => {
                 let mut parts = Vec::new();
                 let mut at = 0;
@@ -4997,6 +5051,7 @@ impl<'a> Gen<'a> {
             Kind::Tuple {
                 elems,
                 nullable: false,
+                ..
             } => {
                 let mut out = Vec::new();
                 for (i, e) in elems.iter().enumerate() {
