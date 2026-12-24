@@ -1,0 +1,275 @@
+// ts-gen-wasm-bindgen --export .Event .CloseEvent .Wire .TaskWire .ListenOptions .Tuner .BaseBag .Bag .takeBag .hasBase .Anchor .createElement .Item .onAny .setSlot .ClassMap .VarMap .onClass .onVar .Read .Unread .indexed .keyed .Alone .HeldMap .Holder .onHeld .Handlers .Jack .onHandler .RootedMap .onRooted .Feeds .GuardedMap .onGuarded .isGuarded .ChosenMap .onChosen .chosen .Chain .chain .StoredMap .Store .store .onApi .PlugMap .Plug .onPlug
+// parse (x1) warning: Conditional types are not supported, reading as an untyped value
+// parse (x1) warning: `{ [P in keyof T]: T[P] }` could not be evaluated, approximating as `mapped type`
+// `chosen`: `conditional type` has no IR type and reads as `Any`
+// `Store.all`: `mapped type` has no IR type and reads as `Any`
+// `ApiMap`: nothing but a `keyof` or an index names it, so it is a `type interface` without its `close`; `--root ApiMap` keeps it whole
+ir 1;
+
+interface Event {
+  @js(object = { type = type })
+  new(type: str);
+  get type(): str;
+}
+
+@js(instance = [code])
+interface CloseEvent extends Event {
+  @js(object = { type = type, code = code })
+  new(type: str, code: f64);
+  get code(): f64;
+}
+
+type interface WireEventMap {
+  get close(): CloseEvent;
+  get open(): Event;
+}
+
+type interface TaskEventMap extends WireEventMap {
+  get task(): Event;
+}
+
+class Wire {
+  new() throws;
+  addEventListener<K in keyof WireEventMap>(type: K, listener: fn(WireEventMap[K] = Event)) throws;
+  dispatch(type: str) throws;
+}
+
+class TaskWire extends Wire {
+  new() throws;
+  on<K in keyof TaskEventMap>(type: K, listener: fn(TaskEventMap[K] = Event)) throws;
+}
+
+interface ListenOptions {
+  @js(object)
+  new();
+  get once(): bool?;
+  set once(value: bool);
+  get label(): str?;
+  set label(value: str);
+}
+
+class Tuner {
+  new(options: ListenOptions) throws;
+  set<K in keyof ListenOptions>(key: K, value: ListenOptions[K] = ListenOptionsKind?) throws;
+  get options(): ListenOptions;
+}
+
+interface BaseBag {
+  @js(object)
+  new();
+  get base(): str?;
+  set base(value: str);
+}
+
+interface Bag extends BaseBag {
+  @js(object)
+  new();
+  get own(): str?;
+  set own(value: str);
+}
+
+takeBag(bag: Bag) throws;
+hasBase<K in keyof BaseBag>(key: K): bool throws;
+
+interface Anchor {
+  @js(object = { href = href })
+  new(href: str);
+  get href(): str;
+  set href(value: str);
+}
+
+type interface TagMap {
+  get a(): Anchor;
+}
+
+createElement<K in keyof TagMap>(tag: K): TagMap[K] = Anchor throws;
+
+type interface AnyEvents {
+  @js(index)
+  at(key: str): Event?;
+}
+
+type interface Slots<T> {
+  get first(): T;
+  get last(): T;
+}
+
+interface Item {
+  @js(object = { id = id })
+  new(id: f64);
+  get id(): f64;
+  set id(value: f64);
+}
+
+onAny<K in keyof AnyEvents>(type: K, listener: fn(AnyEvents[K] = Event)) throws;
+setSlot<K in keyof Slots<Item>>(slot: K, item: Slots<Item>[K] = Item) throws;
+
+class ClassMap {
+  get open(): Event;
+  set open(value: Event);
+}
+
+class VarMap {
+  new() throws;
+  get open(): Event;
+  set open(value: Event);
+}
+
+onClass<K in keyof ClassMap>(type: K) throws;
+onVar<K in keyof VarMap>(type: K) throws;
+
+interface Read {
+  @js(object = { depth = depth })
+  new(depth: f64);
+  get depth(): f64;
+  set depth(value: f64);
+}
+
+interface Unread {
+  @js(object = { depth = depth })
+  new(depth: f64);
+  get depth(): f64;
+  set depth(value: f64);
+}
+
+type interface IndexedMap {
+  get detail(): Read;
+}
+
+type interface KeyedMap {
+  get detail(): Unread;
+}
+
+indexed<K in keyof IndexedMap>(type: K, value: IndexedMap[K] = Read) throws;
+keyed<K in keyof KeyedMap>(type: K): bool throws;
+
+interface Alone {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+  set a(value: str);
+}
+
+interface HeldMap {
+  @js(object = { open = open })
+  new(open: Event);
+  get open(): Event;
+  set open(value: Event);
+}
+
+interface Holder {
+  @js(object = { held = held })
+  new(held: HeldMap);
+  get held(): HeldMap;
+  set held(value: HeldMap);
+}
+
+onHeld<K in keyof HeldMap>(type: K) throws;
+
+interface Handlers {
+  @js(object = { onopen = onopen })
+  new(onopen: Event);
+  get onopen(): Event;
+  set onopen(value: Event);
+}
+
+class Jack implements Handlers {
+  new() throws;
+  get onopen(): Event;
+  set onopen(value: Event);
+}
+
+onHandler<K in keyof Handlers>(type: K) throws;
+
+interface RootedMap {
+  @js(object = { open = open })
+  new(open: Event);
+  get open(): Event;
+  set open(value: Event);
+}
+
+onRooted<K in keyof RootedMap>(type: K, listener: fn(RootedMap[K] = Event)) throws;
+
+namespace Feeds {
+  type interface FeedMap {
+    get tick(): Event;
+  }
+
+  onFeed<K in keyof FeedMap>(type: K, listener: fn(FeedMap[K] = Event)) throws;
+}
+
+interface GuardedMap {
+  @js(object = { open = open })
+  new(open: Event);
+  get open(): Event;
+  set open(value: Event);
+}
+
+onGuarded<K in keyof GuardedMap>(type: K) throws;
+isGuarded(value: Any): bool throws;
+
+interface ChosenMap {
+  @js(object = { open = open })
+  new(open: Event);
+  get open(): Event;
+  set open(value: Event);
+}
+
+onChosen<K in keyof ChosenMap>(type: K) throws;
+chosen(): Any throws;
+
+type interface ChainMap {
+  get open(): Event;
+}
+
+class Chain<M: Record<Event>> {
+  on<K in keyof M>(type: K, listener: fn(M[K] = Event)): Chain<M> throws;
+}
+
+get chain(): Chain<ChainMap>;
+
+interface StoredMap {
+  @js(object = { open = open })
+  new(open: Event);
+  get open(): Event;
+  set open(value: Event);
+}
+
+class Store<T: Record<Event>> {
+  has<K in keyof T>(key: K): bool throws;
+  all(): Any throws;
+}
+
+get store(): Store<StoredMap>;
+
+type interface ApiMap {
+  get open(): Event;
+}
+
+onApi<K in keyof ApiMap>(type: K) throws;
+
+interface PlugMap {
+  @js(object = { open = open })
+  new(open: Event);
+  get open(): Event;
+  set open(value: Event);
+}
+
+class Plug {
+  get open(): Event;
+  set open(value: Event);
+}
+
+onPlug<K in keyof PlugMap>(type: K) throws;
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+enum ListenOptionsKind {
+  Bool(bool);
+  Str(str);
+}

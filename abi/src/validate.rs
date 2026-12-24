@@ -82,6 +82,7 @@ pub fn validate_with(ir: &Ir, opts: Options<'_>) -> Result<(), Vec<Error>> {
     };
     v.items(&ir.items, &Context::default(), false);
     v.keys();
+    v.reach();
     errors.extend(v.errors.into_inner());
     errors.sort_by_key(|e| (e.span.line, e.span.col));
     errors.dedup();
@@ -750,6 +751,9 @@ impl<'a> Validator<'a> {
                 );
             }
         }
+        if c.type_level {
+            self.type_level(c);
+        }
         if c.kind == ClassKind::Class {
             self.heritage(c, &ccx);
         } else if !c.implements.is_empty() {
@@ -786,6 +790,107 @@ impl<'a> Validator<'a> {
             }
         }
         self.properties(&c.members, &ccx);
+    }
+
+    /// A `type interface` (§4) is its properties and its parents: no
+    /// value is one, so nothing of it binds.
+    fn type_level(&self, c: &'a Class) {
+        let span = c.meta.span;
+        let name = &c.name;
+        if c.kind == ClassKind::Class || c.export {
+            self.err(
+                span,
+                format!("`{name}` is a class: only an interface is type-level"),
+            );
+        }
+        if c.meta.attrs.js.instance().is_some() {
+            self.err(
+                span,
+                format!("`type interface {name}` has an `instance`: no value is tested for it"),
+            );
+        }
+        if !c.assoc.is_empty() {
+            self.err(
+                span,
+                format!("`type interface {name}` has an associated type: it has no member to vary"),
+            );
+        }
+        for m in c.members.iter().filter(|m| !crate::reach::is_property(m)) {
+            self.err(
+                m.meta.span,
+                format!(
+                    "`type interface {name}` has `{}`: it has its properties' getters alone",
+                    member_label(m)
+                ),
+            );
+        }
+    }
+
+    /// A `type interface` is named where no value crosses (§4): as the map
+    /// of a `keyof` and of an index, and as the parent of another. A lib's
+    /// is held to that by the IR that names it.
+    fn reach(&self) {
+        let mut stated: Vec<(Option<usize>, Location, Span)> = Vec::new();
+        fn collect(
+            items: &[Decl],
+            lib: Option<usize>,
+            module: Option<&str>,
+            ns: &mut Vec<String>,
+            out: &mut Vec<(Option<usize>, Location, Span)>,
+        ) {
+            for d in items {
+                match d {
+                    Decl::Namespace(n) => {
+                        ns.push(n.name.clone());
+                        collect(&n.items, lib, module, ns, out);
+                        ns.pop();
+                    }
+                    Decl::Module(m) => collect(&m.items, lib, Some(&m.spec), &mut Vec::new(), out),
+                    Decl::Class(c) if c.type_level => {
+                        let loc = Location {
+                            module: module.map(Into::into),
+                            path: ns.iter().cloned().chain([c.name.clone()]).collect(),
+                        };
+                        out.push((lib, loc, c.meta.span));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        collect(&self.ir.items, None, None, &mut Vec::new(), &mut stated);
+        for (i, lib) in self.libs.iter().enumerate() {
+            collect(&lib.items, Some(i), None, &mut Vec::new(), &mut stated);
+        }
+        if stated.is_empty() {
+            return;
+        }
+        let reach = crate::reach::reach(self.ir, &self.libs);
+        for (lib, loc, span) in stated {
+            if reach.bits_in(lib, &loc) & crate::reach::VALUE == 0 {
+                continue;
+            }
+            let name = loc.path.join(".");
+            let by = reach
+                .via(lib, &loc, crate::reach::VALUE)
+                .unwrap_or("a declaration");
+            let message = match lib.and_then(|l| self.symbols.lib_name(l)) {
+                None => format!(
+                    "`{name}` is a `type interface`, which no value is, and {by} names it \
+                     where a value crosses"
+                ),
+                Some(lib) => format!(
+                    "the lib `{lib}` declares `{name}` a `type interface`, which no value is, \
+                     and {by} names it where a value crosses: the lib keeps it whole as one \
+                     of its roots (`ts-gen --root {name}`)"
+                ),
+            };
+            // A lib's is declared in the lib's text, at no place of this one.
+            let span = match lib {
+                Some(_) => Span::default(),
+                None => span,
+            };
+            self.err(span, message);
+        }
     }
 
     /// A class's parents (§4): the one class it extends, and the
@@ -1591,6 +1696,16 @@ impl<'a> Validator<'a> {
                     }
                     "setter"
                 }
+                JsEntry::Optional => {
+                    let method = matches!(m.kind, MemberKind::Method(_)) && !m.is_static;
+                    if !method || owner.is_none_or(|c| c.export) || incoming {
+                        self.err(
+                            span,
+                            format!("`@js(optional)` applies to an imported instance method, not `{label}`"),
+                        );
+                    }
+                    "optional"
+                }
                 JsEntry::Symbol(s) => {
                     if matches!(m.kind, MemberKind::New(_)) {
                         self.err(
@@ -1679,7 +1794,7 @@ impl<'a> Validator<'a> {
             .into_iter()
             .find(|k| kinds.contains_key(k));
         if let Some(k) = element {
-            for other in ["name", "symbol", "args", "cancel"] {
+            for other in ["name", "symbol", "args", "cancel", "optional"] {
                 if kinds.contains_key(other) {
                     self.err(
                         span,

@@ -823,6 +823,7 @@ fn shapes(src: &mut Source) -> Ir {
     let mut items = vec![Decl::Class(Class {
         meta: Meta::default(),
         kind: ClassKind::Class,
+        type_level: false,
         export: false,
         name: FOO.into(),
         tparams: Vec::new(),

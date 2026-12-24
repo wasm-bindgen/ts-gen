@@ -233,12 +233,31 @@ impl DiagnosticCollector {
         eprint!("{}", self.render_unseen(color, seen));
     }
 
+    /// [`emit`](Self::emit) for the diagnostics gathered since the first
+    /// `printed` of them were emitted.
+    pub fn emit_since(&self, printed: usize) {
+        let color = std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+        eprint!(
+            "{}",
+            self.render_from(printed, color, &mut Default::default())
+        );
+    }
+
     /// The text `emit` prints, with ANSI colour when `color` is set.
     pub fn render(&self, color: bool) -> String {
         self.render_unseen(color, &mut Default::default())
     }
 
     fn render_unseen(&self, color: bool, seen: &mut std::collections::HashSet<String>) -> String {
+        self.render_from(0, color, seen)
+    }
+
+    fn render_from(
+        &self,
+        from: usize,
+        color: bool,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> String {
         let paint = |code: &str, text: &str| {
             if color && !text.is_empty() {
                 format!("\x1b[{code}m{text}\x1b[0m")
@@ -247,7 +266,7 @@ impl DiagnosticCollector {
             }
         };
         let mut out = String::new();
-        for diag in &self.diagnostics {
+        for diag in self.diagnostics.iter().skip(from) {
             let location = diag.location.as_ref().map(|l| l.to_string());
             let key = format!("{:?}:{location:?}:{}", diag.level, diag.message);
             if !seen.insert(key) {

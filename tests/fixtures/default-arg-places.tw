@@ -1,4 +1,4 @@
-// ts-gen-wasm-bindgen --export place --export elsewhere --export .D .NS .bare .named .outside .passed .Holder .Outside .Named .outsideValue .namedValue .Other .Pair .pair .strings .numbers .mixed .generic .Source .Signal .Progress .Done .SignalMap .Emitter
+// ts-gen-wasm-bindgen --export place --export elsewhere --export .D .NS .bare .named .outside .passed .Holder .Outside .Named .outsideValue .namedValue .Other .Pair .pair .strings .numbers .mixed .generic .Source .Signal .Progress .Done .Emitter
 // parse (x6) warning: Found export declaration without --lib-name; treating as global
 ir 1;
 
@@ -114,15 +114,10 @@ class Done extends Signal {
   set ok(value: bool);
 }
 
-interface SignalMap {
-  @js(object = { progress = progress, done = done, other = other })
-  new(progress: Progress<Source>, done: Done, other: Signal);
+type interface SignalMap {
   get progress(): Progress<Source>;
-  set progress(value: Progress<Source>);
   get done(): Done;
-  set done(value: Done);
   get other(): Signal;
-  set other(value: Signal);
 }
 
 class Emitter {

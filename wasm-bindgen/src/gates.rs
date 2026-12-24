@@ -582,7 +582,11 @@ fn type_params(generics: &syn::Generics) -> impl Iterator<Item = String> + '_ {
 
 /// The leaves of a `use`, each with the name it brings in: none for a
 /// glob.
-fn uses(tree: &syn::UseTree, path: &mut Vec<String>, out: &mut Vec<(Vec<String>, Option<String>)>) {
+pub(crate) fn uses(
+    tree: &syn::UseTree,
+    path: &mut Vec<String>,
+    out: &mut Vec<(Vec<String>, Option<String>)>,
+) {
     match tree {
         syn::UseTree::Path(p) => {
             path.push(p.ident.to_string());

@@ -332,6 +332,12 @@ fn clean_jsdoc(raw: &str) -> String {
     clean_jsdoc_with_info(raw).0
 }
 
+/// The types the `@throws` tags of a JSDoc comment name, `raw` being its
+/// content.
+pub(crate) fn thrown(raw: &str) -> Vec<String> {
+    clean_jsdoc_with_info(raw).1.throws
+}
+
 /// Like [`clean_jsdoc`] but also collects structured JSDoc info from the
 /// content (currently `@throws` type names).
 fn clean_jsdoc_with_info(raw: &str) -> (String, JsDocInfo) {

@@ -752,34 +752,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Indexed;
-    #[wasm_bindgen(method, getter)]
-    pub fn p(this: &Indexed) -> Vec<PartialOptions>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_p(this: &Indexed, val: &[PartialOptions]);
-    #[wasm_bindgen(method, getter)]
-    pub fn inline(this: &Indexed) -> Vec<IndexedInline>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_inline(this: &Indexed, val: &[IndexedInline]);
-    #[wasm_bindgen(method, getter)]
-    pub fn q(this: &Indexed) -> Unit;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_q(this: &Indexed, val: Unit);
-}
-impl Indexed {
-    #[doc = " Construct a new [`Indexed`]."]
-    pub fn new(p: &[PartialOptions], inline: &[IndexedInline], q: Unit) -> Indexed {
-        let inner: Indexed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_p(p);
-        inner.set_inline(inline);
-        inner.set_q(q);
-        inner
-    }
-}
-#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch)]
     pub fn indexed() -> Result<Unit, JsValue>;
 }

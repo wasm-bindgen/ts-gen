@@ -35,35 +35,6 @@ var HTMLElementTagNameMap.div: HTMLDivElement
         fixtures.unnamed.flat.HTMLElementTagNameMap_set_div_HTMLDivElement(this, value)
     }
 
-external interface WebSocketEventMap : JsAny
-
-var WebSocketEventMap.close: CloseEvent
-    get() {
-        val r0 = fixtures.unnamed.flat.WebSocketEventMap_get_close(this)
-        return r0!!.unsafeCast<CloseEvent>()
-    }
-    set(value) {
-        fixtures.unnamed.flat.WebSocketEventMap_set_close_CloseEvent(this, value)
-    }
-
-var WebSocketEventMap.error: Event
-    get() {
-        val r0 = fixtures.unnamed.flat.WebSocketEventMap_get_error(this)
-        return r0!!.unsafeCast<Event>()
-    }
-    set(value) {
-        fixtures.unnamed.flat.WebSocketEventMap_set_error_Event(this, value)
-    }
-
-var WebSocketEventMap.message: MessageEvent
-    get() {
-        val r0 = fixtures.unnamed.flat.WebSocketEventMap_get_message(this)
-        return r0!!.unsafeCast<MessageEvent>()
-    }
-    set(value) {
-        fixtures.unnamed.flat.WebSocketEventMap_set_message_MessageEvent(this, value)
-    }
-
 external interface Document : JsAny
 
 fun Document.createElement(tagName: String): HTMLElement {
@@ -145,11 +116,6 @@ external interface Uint8Array : JsAny
 fun HTMLElementTagNameMap(a: HTMLAnchorElement, div: HTMLDivElement): HTMLElementTagNameMap {
     val r0 = fixtures.unnamed.flat.HTMLElementTagNameMap_new_HTMLAnchorElement_HTMLDivElement(a, div)
     return r0!!.unsafeCast<HTMLElementTagNameMap>()
-}
-
-fun WebSocketEventMap(close: CloseEvent, error: Event, message: MessageEvent): WebSocketEventMap {
-    val r0 = fixtures.unnamed.flat.WebSocketEventMap_new_CloseEvent_Event_MessageEvent(close, error, message)
-    return r0!!.unsafeCast<WebSocketEventMap>()
 }
 
 fun AddEventListenerOptions(): AddEventListenerOptions {

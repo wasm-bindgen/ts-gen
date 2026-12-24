@@ -119,34 +119,6 @@ external fun Strict_get_size(p0: JsAny?): Double
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Strict_get_fixed(p0: JsAny?): Int
 
-/** tw:js/global I.new(arr<PartialD>,arr<IInline>,A) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun I_new_arr_PartialD_arr_IInline_A(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
-
-/** tw:js/global I#set:p(arr<PartialD>) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun I_set_p_arr_PartialD(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global I#get:p() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun I_get_p(p0: JsAny?): JsAny?
-
-/** tw:js/global I#set:inline(arr<IInline>) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun I_set_inline_arr_IInline(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global I#get:inline() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun I_get_inline(p0: JsAny?): JsAny?
-
-/** tw:js/global I#set:q(A) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun I_set_q_A(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global I#get:q() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun I_get_q(p0: JsAny?): JsAny?
-
 /** tw:js/global k() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun k(): JsAny?
@@ -154,54 +126,6 @@ external fun k(): JsAny?
 /** tw:js/global early() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun early(): JsAny?
-
-/** tw:js/global Late.new(arr<PartialD>,arr<LateInline>,A) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Late_new_arr_PartialD_arr_LateInline_A(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
-
-/** tw:js/global Late#set:p(arr<PartialD>) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Late_set_p_arr_PartialD(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global Late#get:p() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Late_get_p(p0: JsAny?): JsAny?
-
-/** tw:js/global Late#set:inline(arr<LateInline>) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Late_set_inline_arr_LateInline(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global Late#get:inline() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Late_get_inline(p0: JsAny?): JsAny?
-
-/** tw:js/global Late#set:q(A) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Late_set_q_A(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global Late#get:q() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Late_get_q(p0: JsAny?): JsAny?
-
-/** tw:js/global Box.new(arr<BoxP<T>>,BoxQ<T>) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Box_new_arr_BoxP_T_BoxQ_T(p0: JsAny?, p1: JsAny?): JsAny?
-
-/** tw:js/global Box#set:p(arr<BoxP<T>>) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Box_set_p_arr_BoxP_T(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global Box#get:p() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Box_get_p(p0: JsAny?): JsAny?
-
-/** tw:js/global Box#set:q(BoxQ<T>) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Box_set_q_BoxQ_T(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global Box#get:q() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Box_get_q(p0: JsAny?): JsAny?
 
 /** tw:js/global unbox() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")

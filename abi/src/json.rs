@@ -61,6 +61,12 @@
 //! its `"bound"` a `"keyof"`. The `"sig"` is the erased reading, where a
 //! key is a string.
 //!
+//! A `type interface` (§4) is an interface with `"type_level"`: no value
+//! is one, so nothing of it is among the `"members"`. Its properties are
+//! its `"props"`, for a generator that types a key by them: each
+//! property's `"name"` and `"type"`, and `"index"` for the reader of an
+//! open map, which any key reads.
+//!
 //! A function flowing to JS is the language's, and one flowing back is
 //! JS's (§18). So where a box's `"inner"`, a future's `"value"` or an enum
 //! declaration's `"layout"` holds a function, what `tw:box` or `resolve`
@@ -680,6 +686,19 @@ fn walk_decls<'a>(
                     ClassKind::Class => "class",
                     ClassKind::Interface => "interface",
                 };
+                let ccx = cx.with_class(c);
+                let props = c.members.iter().map(|m| {
+                    Json::obj()
+                        .set("name", Json::opt_str(m.kind.name()))
+                        .set("type", Json::str(l.keys.ty(&m.result, &ccx)))
+                        .set("index", Json::Bool(m.indexing().is_some()))
+                        .meta(&m.meta)
+                        .done()
+                });
+                let props = match c.type_level {
+                    true => Json::Arr(props.collect()),
+                    false => Json::Null,
+                };
                 let path = key::location(&loc(&c.name));
                 let (box_, unbox) = match (exported || c.export) && c.tparams.is_empty() {
                     true => {
@@ -695,11 +714,13 @@ fn walk_decls<'a>(
                         .set("module", Json::opt_str(cx.module))
                         .set("name", Json::str(&c.name))
                         .set("export", Json::Bool(exported || c.export))
+                        .set("type_level", Json::Bool(c.type_level))
                         .set("tparams", Json::Arr(tparams))
                         .set("assoc", Json::Arr(assoc))
                         .set("extends", extends)
                         .set("implements", implements)
                         .meta(&c.meta)
+                        .some("props", props)
                         .some("box", box_)
                         .some("unbox", unbox)
                         .done(),

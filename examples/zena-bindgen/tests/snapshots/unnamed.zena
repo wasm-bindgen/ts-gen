@@ -345,34 +345,6 @@ export extension class HTMLElementTagNameMap on externref {
   new(a: HTMLAnchorElement, div: HTMLDivElement) : super(__HTMLElementTagNameMap_new(a, div));
 }
 
-export extension class WebSocketEventMap on externref {
-  close: CloseEvent {
-    get {
-      return __WebSocketEventMap_close((this as externref));
-    }
-    set(value) {
-      __WebSocketEventMap_close2((this as externref), value);
-    }
-  }
-  error: Event {
-    get {
-      return __WebSocketEventMap_error((this as externref));
-    }
-    set(value) {
-      __WebSocketEventMap_error2((this as externref), value);
-    }
-  }
-  message: MessageEvent {
-    get {
-      return __WebSocketEventMap_message((this as externref));
-    }
-    set(value) {
-      __WebSocketEventMap_message2((this as externref), value);
-    }
-  }
-  new(close: CloseEvent, error: Event, message: MessageEvent) : super(__WebSocketEventMap_new(close, error, message));
-}
-
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -473,27 +445,6 @@ declare function __HTMLElementTagNameMap_div(p0: externref): HTMLDivElement;
 
 @external("tw:js/global", "HTMLElementTagNameMap#set:div(HTMLDivElement)", "tw")
 declare function __HTMLElementTagNameMap_div2(p0: externref, p1: HTMLDivElement): void;
-
-@external("tw:js/global", "WebSocketEventMap.new(CloseEvent,Event,MessageEvent)", "tw")
-declare function __WebSocketEventMap_new(p0: CloseEvent, p1: Event, p2: MessageEvent): externref;
-
-@external("tw:js/global", "WebSocketEventMap#get:close()", "tw")
-declare function __WebSocketEventMap_close(p0: externref): CloseEvent;
-
-@external("tw:js/global", "WebSocketEventMap#set:close(CloseEvent)", "tw")
-declare function __WebSocketEventMap_close2(p0: externref, p1: CloseEvent): void;
-
-@external("tw:js/global", "WebSocketEventMap#get:error()", "tw")
-declare function __WebSocketEventMap_error(p0: externref): Event;
-
-@external("tw:js/global", "WebSocketEventMap#set:error(Event)", "tw")
-declare function __WebSocketEventMap_error2(p0: externref, p1: Event): void;
-
-@external("tw:js/global", "WebSocketEventMap#get:message()", "tw")
-declare function __WebSocketEventMap_message(p0: externref): MessageEvent;
-
-@external("tw:js/global", "WebSocketEventMap#set:message(MessageEvent)", "tw")
-declare function __WebSocketEventMap_message2(p0: externref, p1: MessageEvent): void;
 
 @external("tw:js/global", "Document#createElement(K)", "tw, throws:err")
 declare function __Document_createElement(p0: externref, p1: String): HTMLElement;

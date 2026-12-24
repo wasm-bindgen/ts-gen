@@ -28,6 +28,7 @@ pub mod mangle;
 pub mod naming;
 pub mod profile;
 pub mod protocol;
+pub mod reach;
 pub mod resolve;
 pub mod surface;
 pub mod text;

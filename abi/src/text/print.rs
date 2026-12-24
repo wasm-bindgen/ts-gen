@@ -90,6 +90,7 @@ fn decl(out: &mut String, indent: &str, d: &Decl) {
         Decl::Class(c) => {
             let kw = match c.kind {
                 ClassKind::Class => "class",
+                ClassKind::Interface if c.type_level => "type interface",
                 ClassKind::Interface => "interface",
             };
             let export = if c.export { "export " } else { "" };
@@ -681,6 +682,7 @@ fn js_entry(e: &JsEntry) -> String {
         JsEntry::Delete => "delete".into(),
         JsEntry::Getter => "getter".into(),
         JsEntry::Setter => "setter".into(),
+        JsEntry::Optional => "optional".into(),
         JsEntry::Symbol(s) => format!("symbol = {s}"),
         JsEntry::This(p) => format!("this = {p}"),
         JsEntry::Args(t) => format!("args = {}", template(t)),

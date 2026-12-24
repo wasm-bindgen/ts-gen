@@ -381,6 +381,7 @@ fn generics(src: &mut Source) -> (Ir, BTreeMap<String, Type>) {
         Decl::Class(Class {
             meta: Meta::default(),
             kind,
+            type_level: false,
             export: false,
             name: name.into(),
             tparams: tparams

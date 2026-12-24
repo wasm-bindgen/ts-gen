@@ -175,6 +175,7 @@ fn from_shorthand(
         bail!("--provides {spec:?}: {name:?} is not an interface");
     };
     let iface = iface.clone();
+    gctx.reads.value(scope, name);
     let mut out = Vec::new();
     Members {
         gctx,
@@ -354,7 +355,29 @@ impl Members<'_> {
                 (p.name.clone(), ty)
             })
             .collect();
-        let mut out: Vec<Member> = own.iter().map(|m| m.substitute(&subst)).collect();
+        // A `K extends keyof E` is bound in the method's scope, where
+        // no argument for `E` is written.
+        let mut out = Vec::new();
+        for m in own {
+            let keyed = match m {
+                Member::Method(m) => {
+                    let mut bounds = self.gctx.scopes.key_bounds(m.body_scope);
+                    bounds.any(|b| match b {
+                        TypeRef::KeyOf(of) => of.substitute(&subst) != **of,
+                        _ => false,
+                    })
+                }
+                _ => false,
+            };
+            if keyed {
+                self.gctx.warn(format!(
+                    "provides {}: a method keyed by a type parameter of its interface is not supported, skipping",
+                    member_name(m).unwrap_or_default()
+                ));
+                continue;
+            }
+            out.push(m.substitute(&subst));
+        }
         let mut names: Vec<String> = out
             .iter()
             .filter_map(member_name)
@@ -640,6 +663,7 @@ fn from_file(
     crate::parse::types::note_type_queries(program, &mut gctx.scopes);
     let docs = DocComments::new(&program.comments, &source);
     let scope = gctx.create_child_scope(types_scope(module));
+    crate::parse::maps::read_within(program, &source, scope, &gctx.scopes, &mut gctx.reads);
 
     // An import names a declaration of a module the inputs describe, such
     // as the base class an exported class extends.
@@ -1517,6 +1541,27 @@ mod tests {
         .unwrap();
         let names: Vec<&str> = fns.iter().map(|f| f.rust_name.as_str()).collect();
         assert_eq!(names, ["fetch", "other_fetch", "default_fetch"]);
+    }
+
+    /// The bound of a method's `K extends keyof E` is its scope's, which
+    /// the interface's arguments aren't written into.
+    #[test]
+    fn a_method_keyed_by_its_interfaces_parameter_is_skipped() {
+        let src = "interface Env { depth: number }
+            interface Handler<E> {
+                bind<K extends keyof E>(key: K): E[K];
+                own<K extends keyof Env>(key: K): Env[K];
+                run(): void;
+            }";
+        let (module, mut gctx) = crate::parse_source(src, None).unwrap();
+        let file = provides_file("declare const h: Handler<Env>; export default h;");
+        let provides = resolve(&file, &module, &mut gctx).unwrap();
+        assert_eq!(paths(&provides.fns), ["default.own", "default.run"]);
+        let warnings = format!("{:?}", gctx.diagnostics);
+        assert!(
+            warnings.contains("provides bind: a method keyed by a type parameter"),
+            "{warnings}"
+        );
     }
 
     #[test]

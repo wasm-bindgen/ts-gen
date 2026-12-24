@@ -298,7 +298,16 @@ impl<'a> Parser<'a> {
                 items,
             }));
         }
-        if named && (self.is_kw("class") || self.is_kw("interface")) {
+        // `type interface Name`: an alias named `interface` goes on with
+        // `=` or `<`.
+        let type_level = !export
+            && self.is_kw("type")
+            && is_kw(self.peek_at(1), "interface")
+            && self.is_name_at(2);
+        if type_level {
+            self.bump();
+        }
+        if (named || type_level) && (self.is_kw("class") || self.is_kw("interface")) {
             let kind = if self.eat_kw("class") {
                 ClassKind::Class
             } else {
@@ -308,7 +317,9 @@ impl<'a> Parser<'a> {
                 }
                 ClassKind::Interface
             };
-            return self.class(meta, kind, export).map(Decl::Class);
+            let mut class = self.class(meta, kind, export)?;
+            class.type_level = type_level;
+            return Ok(Decl::Class(class));
         }
         if named && self.eat_kw("enum") {
             return self.enumeration(meta).map(Decl::Enum);
@@ -408,6 +419,7 @@ impl<'a> Parser<'a> {
         Ok(Class {
             meta,
             kind,
+            type_level: false,
             export,
             name,
             tparams,
@@ -1087,6 +1099,10 @@ impl<'a> Parser<'a> {
             "setter" if bare => {
                 self.bump();
                 Ok(JsEntry::Setter)
+            }
+            "optional" if bare => {
+                self.bump();
+                Ok(JsEntry::Optional)
             }
             "instance" if keyed => {
                 self.bump();

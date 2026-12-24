@@ -1027,3 +1027,13 @@ fn a_libs_alias_isnt_the_irs_of_its_name() {
     };
     assert!(!keys.symbols.recursive(&at));
 }
+
+/// Nothing of a `type interface` binds, so none of its members has a key.
+#[test]
+fn a_type_interface_has_no_key() {
+    let src = "ir 1;\ninterface E { get type(): str; }\ntype interface M { get open(): E; }\non<K in keyof M>(type: K, f: fn(M[K] = E));\n";
+    let ir = text::parse(src).unwrap();
+    let keys = Keys::new(&ir);
+    let got: Vec<String> = keys.members().into_iter().map(|k| k.key).collect();
+    assert_eq!(got, ["E#get:type()", "on(K,fn(M[K]))"]);
+}

@@ -346,31 +346,9 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (is_type_of = | _ | false)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SignalMap;
-    #[wasm_bindgen(method, getter)]
-    pub fn progress(this: &SignalMap) -> Progress;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_progress(this: &SignalMap, val: &Progress);
-    #[wasm_bindgen(method, getter)]
-    pub fn done(this: &SignalMap) -> Done;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_done(this: &SignalMap, val: &Done);
-    #[wasm_bindgen(method, getter)]
-    pub fn other(this: &SignalMap) -> Signal;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_other(this: &SignalMap, val: &Signal);
-}
-impl SignalMap {
-    #[doc = " Construct a new [`SignalMap`]."]
-    pub fn new(progress: &Progress, done: &Done, other: &Signal) -> SignalMap {
-        let inner: SignalMap = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_progress(progress);
-        inner.set_done(done);
-        inner.set_other(other);
-        inner
-    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

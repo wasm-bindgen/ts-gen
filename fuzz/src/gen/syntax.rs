@@ -8,6 +8,7 @@
 //!   has type parameters or a written result;
 //! * an enum's members are `static` and not `export`, and it has a carrier
 //!   or bases, not both;
+//! * only an interface is a `type` one (§4);
 //! * a tuple, a `Tuple<...>`, a concrete bound, an export list and a `match`
 //!   have at least one element, and only a non-empty function parameter
 //!   list has a rest;
@@ -125,14 +126,16 @@ impl Syntax<'_, '_> {
     }
 
     fn class(&mut self, meta: Meta) -> Class {
-        let kind = if self.src.flip() {
-            ClassKind::Class
-        } else {
-            ClassKind::Interface
+        // The byte a flip reads: a class of its upper half, and a
+        // `type interface` of the lower half's last quarter.
+        let (kind, type_level) = match self.src.byte() {
+            128.. => (ClassKind::Class, false),
+            b => (ClassKind::Interface, b >= 96),
         };
         Class {
             meta,
             kind,
+            type_level,
             export: kind == ClassKind::Class && self.src.chance(48),
             name: name(self.src),
             tparams: self.tparams(),
@@ -537,7 +540,7 @@ impl Syntax<'_, '_> {
     }
 
     fn js_entry(&mut self) -> JsEntry {
-        match self.src.below(15) {
+        match self.src.below(16) {
             0 => JsEntry::Name(string(self.src)),
             1 => JsEntry::Literal(match self.src.below(5) {
                 0 => Literal::Bool(self.src.flip()),
@@ -557,6 +560,7 @@ impl Syntax<'_, '_> {
             11 => JsEntry::New(self.path()),
             12 => JsEntry::Getter,
             13 => JsEntry::Setter,
+            14 => JsEntry::Optional,
             _ => JsEntry::Instance(self.instance()),
         }
     }

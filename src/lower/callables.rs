@@ -247,9 +247,12 @@ impl<'a> Lowerer<'a> {
             copied: true,
             ..cx.clone()
         };
+        // A copy is read where the class's type parameters aren't.
+        self.hides = tparams.iter().map(|p| p.name.clone()).collect();
         for h in &implemented.of {
             self.implement(h, &copy, &mut seen, &mut taken, &mut out, 0);
         }
+        self.hides.clear();
         // A symbol's member takes its name after the members named it.
         out.sort_by_key(|o| {
             o.member
@@ -279,6 +282,7 @@ impl<'a> Lowerer<'a> {
             assoc: Vec::new(),
             meta: self.decl_meta(id, doc, &c.js_name),
             kind: abi::ClassKind::Class,
+            type_level: false,
             export: false,
             name: self.info[&id].name.clone(),
             tparams,
@@ -437,6 +441,8 @@ impl<'a> Lowerer<'a> {
             if Some(n) == base {
                 extends = Some(r);
                 out.inherited.push(h);
+            } else if kind != interface && extends.as_ref() == Some(&r) {
+                // A merged interface names the class's parent again.
             } else if kind != interface {
                 self.warn(format!(
                     "`{}` extends `{}` after another class: a class has one prototype chain, so it is left out",
@@ -713,6 +719,7 @@ impl<'a> Lowerer<'a> {
                 ..Default::default()
             },
             kind: abi::ClassKind::Class,
+            type_level: false,
             export: true,
             name: c.name.clone(),
             tparams: Vec::new(),
@@ -780,6 +787,7 @@ impl<'a> Lowerer<'a> {
             assoc: Vec::new(),
             meta,
             kind: abi::ClassKind::Interface,
+            type_level: false,
             export: false,
             name: self.info[&id].name.clone(),
             tparams,
@@ -1262,6 +1270,7 @@ impl<'a> Lowerer<'a> {
             assoc: Vec::new(),
             meta,
             kind: abi::ClassKind::Interface,
+            type_level: false,
             export: false,
             name: self.info[&id].name.clone(),
             tparams,
@@ -1427,6 +1436,18 @@ impl<'a> Lowerer<'a> {
         decl: Option<&str>,
     ) -> Vec<abi::TypeParam> {
         let cx = Tcx::new(scope, place, key.unwrap_or_default());
+        self.tparams_in(ps, &cx, key, decl)
+    }
+
+    /// [`Self::tparams`], each bound and default read in `cx`.
+    fn tparams_in(
+        &mut self,
+        ps: &[TypeParam],
+        cx: &Tcx,
+        key: Option<&str>,
+        decl: Option<&str>,
+    ) -> Vec<abi::TypeParam> {
+        let (scope, place) = (cx.scope, &cx.place);
         let kept: Vec<&TypeParam> = ps.iter().filter(|p| !self.dropped(p, scope)).collect();
         let mut out = Vec::new();
         for (k, p) in kept.into_iter().enumerate() {
@@ -1447,10 +1468,18 @@ impl<'a> Lowerer<'a> {
                     }
                     // `T extends unknown` is unbounded as written.
                     abi::Type::Any if is_top(c) => None,
-                    _ => {
+                    t => {
                         let at = key.map_or_else(String::new, |k| format!("{k}."));
+                        // A copy's bound is its interface's argument.
+                        let copy = match (&cx.decl, cx.copied) {
+                            (Some(class), true) => format!(
+                                ", and on `{class}` it is `{}`",
+                                ts_gen_abi::text::print_type(&t)
+                            ),
+                            _ => String::new(),
+                        };
                         self.warn(format!(
-                            "`{at}{} extends {}`: only a class, interface or enum bounds a type parameter, so it is unbounded",
+                            "`{at}{} extends {}`: only a class, interface or enum bounds a type parameter{copy}, so it is unbounded",
                             p.name,
                             c.format_ts()
                         ));
@@ -1575,7 +1604,7 @@ impl<'a> Lowerer<'a> {
             )),
             Member::Method(m) => {
                 let cx = cx.at(m.body_scope).anchored(&m.js_name);
-                out.extend(self.callable(
+                let mut overloads = self.callable(
                     Form::Method(m.js_name.clone()),
                     false,
                     &m.type_params,
@@ -1587,7 +1616,13 @@ impl<'a> Lowerer<'a> {
                     &m.throws,
                     names::doc(&m.doc),
                     &cx,
-                ))
+                );
+                if m.optional && !cx.export {
+                    for o in &mut overloads {
+                        o.member.meta.attrs.js.push(abi::JsEntry::Optional);
+                    }
+                }
+                out.extend(overloads)
             }
             Member::StaticMethod(m) => {
                 let cx = cx.at(m.body_scope).anchored(&m.js_name);
@@ -2434,6 +2469,7 @@ impl<'a> Lowerer<'a> {
         keys: Vec<abi::TypeParam>,
     ) -> Vec<Overload> {
         let place = cx.place.clone();
+        let hidden = self.hides.len();
         let (ctor_cx, apart);
         let (own_tparams, cx) = if matches!(form, Form::Ctor) && !tparams.is_empty() {
             let subst = self.ctor_tparams(tparams, cx, true);
@@ -2480,9 +2516,24 @@ impl<'a> Lowerer<'a> {
                 .filter(|p| rest.is_none_or(|r| r.name != p.name))
                 .cloned()
                 .collect();
-            let mut own = self.tparams(&kept, sig.scope, &place, Some(&key), None);
+            // A copy's bound and default are at its interface's arguments.
+            let read = Tcx {
+                this: cx.this.clone(),
+                subst: cx.subst.clone(),
+                decl: cx.decl.clone(),
+                copied: cx.copied,
+                holder: cx.holder.clone(),
+                ..Tcx::new(sig.scope, &place, &key)
+            };
+            let mut own = self.tparams_in(&kept, &read, Some(&key), None);
             own.extend(keys);
             apart = self.apart(&mut own, cx);
+            // A name a parameter is renamed to is none the copy reads.
+            if apart.is_some() {
+                let renamed = own.iter().map(|p| &p.name);
+                let renamed = renamed.filter(|n| !kept.iter().any(|p| p.name == **n));
+                self.hides.extend(renamed.cloned());
+            }
             (own, apart.as_ref().unwrap_or(cx))
         };
         let (mut result, js_null) = match ret {
@@ -2522,6 +2573,7 @@ impl<'a> Lowerer<'a> {
             _ => None,
         };
         let variants = self.expand(&sig, js_name, cx);
+        self.hides.truncate(hidden);
         variants
             .into_iter()
             .map(|mut v| {
@@ -3891,10 +3943,14 @@ impl<'a> Lowerer<'a> {
             }
         });
         stated.unwrap_or_else(|why| {
-            self.warn(format!(
-                "{}: {why}, so `new()` builds the empty object and requires nothing",
-                cx.location()
-            ));
+            let at = cx.location();
+            let warning =
+                format!("{at}: {why}, so `new()` builds the empty object and requires nothing");
+            if let Some(holder) = &cx.holder {
+                self.requires_nothing
+                    .push((holder.clone(), warning.clone()));
+            }
+            self.warn(warning);
             self.builds(&[], None).unwrap_or_default()
         })
     }

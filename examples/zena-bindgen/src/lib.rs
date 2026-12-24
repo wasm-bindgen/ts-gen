@@ -25,6 +25,13 @@
 //! that goes where an `I` is taken. An interface's superclass is the first
 //! it extends.
 //!
+//! A `type interface` (IR.md §4) is no value's type, so nothing of it is
+//! bound: it is a class with no member, parent or `__wrap`, for the type
+//! argument that names it as a map (`EventTarget<WebSocketEventMap>`),
+//! which the compiler spells into that instantiation's imports. One no
+//! binding names is not declared. A keyed member (IR.md §13) reads erased,
+//! its key a `String`, and names no map.
+//!
 //! A parameter of a payload enum is an overload per arm (IR.md §7), each
 //! importing the arm's variant, which crosses as itself: no case object
 //! is made and none is encoded. A caller knows the arm it writes, so the
@@ -819,10 +826,12 @@ struct Gen<'a> {
     skipped_enums: HashSet<String>,
     /// The Zena `enum`s, by name, which Zena's overloads can't tell apart.
     int_enums: HashSet<String>,
-    /// The IR's enum declarations, which [`Gen::types`] takes at their
-    /// offsets once the bindings are written ([`Gen::declare_enums`]).
+    /// The IR's enum declarations and its `type interface`s, which
+    /// [`Gen::types`] takes at their offsets once the bindings are written
+    /// ([`Gen::declare_enums`]).
     enum_decls: Vec<EnumDecl>,
-    /// The IR's payload enums the bindings name, by canonical location.
+    /// The IR's payload enums and classes the bindings name, by canonical
+    /// location.
     enum_refs: HashSet<String>,
     /// The entry module's export wrappers, and the names it imports from
     /// the bindings and the app.
@@ -888,7 +897,8 @@ struct EnumDecl {
     canonical: String,
     text: String,
     at: usize,
-    /// For a payload enum, the payload enums its text names.
+    /// For a payload enum or a `type interface`, what its text names: it
+    /// is declared only where the bindings name it.
     refs: Option<HashSet<String>>,
 }
 
@@ -1221,6 +1231,13 @@ impl<'a> Gen<'a> {
             }
             None => skip(format!("`{canonical}` has no Zena declaration")),
         }
+    }
+
+    /// A class's Zena name where the bindings name it, which declares a
+    /// `type interface`.
+    fn class_name(&mut self, canonical: &str) -> R<String> {
+        self.enum_refs.insert(canonical.to_string());
+        self.name_of(canonical)
     }
 
     fn note_lib(&self, name: &str) {
@@ -1663,7 +1680,8 @@ impl<'a> Gen<'a> {
 
     /// Declares the IR's enums, at their place: a payload enum only where
     /// the bindings name it, so one taken by its arms alone has no sealed
-    /// class. A lib's are all declared, for the modules over it.
+    /// class, and a `type interface` as one is. A lib's are all declared,
+    /// for the modules over it.
     fn declare_enums(&mut self) {
         let mut todo: Vec<&String> = self.enum_refs.iter().collect();
         let mut named = HashSet::new();
@@ -1788,7 +1806,7 @@ impl<'a> Gen<'a> {
         let mut parents = Vec::new();
         for i in 0..self.decls.len() {
             let (parent, upcasts) = match self.decls[i].decl {
-                TypeDecl::Class(c) if !c.export => {
+                TypeDecl::Class(c) if !c.export && !c.type_level => {
                     let loc = self.decls[i].loc.clone();
                     let cx = class_cx(&loc).with_tparams(&c.tparams);
                     let parent = c.extends.first().and_then(|p| self.host_ref(p, &cx).ok());
@@ -1830,6 +1848,10 @@ impl<'a> Gen<'a> {
                 }
                 continue;
             }
+            if c.type_level {
+                self.type_level(i, c);
+                continue;
+            }
             self.owner = Some(location(&self.decls[i].loc));
             self.class(i, c, parent, &upcasts, members, None)?;
             let canonical = location(&self.decls[i].loc);
@@ -1841,6 +1863,37 @@ impl<'a> Gen<'a> {
             self.owner = None;
         }
         Ok(())
+    }
+
+    /// A `type interface`: no value is one, so it has no member, parent or
+    /// `__wrap`. It is the class a type argument names as a map, which the
+    /// compiler spells into the imports of that instantiation.
+    fn type_level(&mut self, i: usize, c: &'a Class) {
+        let loc = self.decls[i].loc.clone();
+        let canonical = location(&loc);
+        let name = self.names[&canonical].clone();
+        let mut text = String::new();
+        if let Some(doc) = doc_of(&c.meta) {
+            push_doc(&mut text, "", &doc);
+        }
+        if name != canonical {
+            let spelling = as_type(canonical.clone());
+            let _ = writeln!(text, "@spelling({})", zena_string(&spelling));
+        }
+        let outer = std::mem::take(&mut self.enum_refs);
+        let tparams = self.class_tparams(c, &loc);
+        let refs = std::mem::replace(&mut self.enum_refs, outer);
+        let _ = writeln!(
+            text,
+            "export extension class {name}{tparams} on externref {{\n}}\n"
+        );
+        let at = self.types.len();
+        self.enum_decls.push(EnumDecl {
+            canonical,
+            text,
+            at,
+            refs: Some(refs),
+        });
     }
 
     /// The interfaces `c`, written in `cx`, implements, each as the method
@@ -2608,7 +2661,7 @@ impl<'a> Gen<'a> {
             return skip("an exported class (T6)");
         }
         let canonical = location(&loc);
-        let name = self.name_of(&canonical)?;
+        let name = self.class_name(&canonical)?;
         if r.args.is_empty() {
             return Ok(name);
         }
@@ -3380,7 +3433,7 @@ impl<'a> Gen<'a> {
     /// A host class's Zena type: its name, with the type arguments its
     /// canonical spelling carries.
     fn class_surface(&mut self, path: &str, ty: &str) -> R<String> {
-        let name = self.name_of(path)?;
+        let name = self.class_name(path)?;
         let ty = non_empty(ty);
         if !ty.ends_with('>') {
             return Ok(name);

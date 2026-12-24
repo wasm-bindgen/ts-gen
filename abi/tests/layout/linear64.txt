@@ -21,6 +21,10 @@ import tw:js/global Response.new(str): (i64, i64) -> (externref)
 import tw:js/global Response#get:status(): (externref) -> (i32)
 import tw:js/global Response#text(): (externref) -> (externref)
 
+## Type interfaces
+import tw:js/global Socket#on(Type,fn(SocketEventMap[Type])): (externref, i64, i64, i64)
+  trampoline fn(Event): (i64, externref)
+
 ## `instance`
 import tw:js/global AbortError#get:name(): (externref) -> (i64, i64)
 import tw:js/global Ok#get:kind(): (externref) -> (i64, i64)

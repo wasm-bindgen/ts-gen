@@ -13,6 +13,7 @@ interface DurableObjectState {
 }
 
 class DurableObject {
+  @js(optional)
   fetch(request: Request): DurableObjectFetchResult throws;
 }
 

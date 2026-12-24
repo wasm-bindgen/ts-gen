@@ -5660,9 +5660,13 @@ interface IteratorReturnResult<TReturn> {
 
 interface Iterator<T> {
   next(...rest: arr<IteratorRest>): IteratorResult throws;
+  @js(optional)
   return(): IteratorResult throws;
+  @js(optional)
   return(value: Any): IteratorResult throws;
+  @js(optional)
   throw(): IteratorResult throws;
+  @js(optional)
   throw(e: Any): IteratorResult throws;
 }
 
@@ -5700,9 +5704,13 @@ interface SetIterator<T> extends IteratorObject<T> {
 
 interface AsyncIterator<T> {
   next(...rest: arr<AsyncIteratorRest>): future<IteratorResult>;
+  @js(optional)
   return(): future<IteratorResult>;
+  @js(optional)
   return(value: AsyncIteratorValue): future<IteratorResult>;
+  @js(optional)
   throw(): future<IteratorResult>;
+  @js(optional)
   throw(e: Any): future<IteratorResult>;
 }
 

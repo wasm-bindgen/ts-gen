@@ -241,12 +241,13 @@ impl<'a> Tops<'a> {
         };
         let none = HashMap::new();
         let mut values: Vec<T> = Vec::new();
-        let (mut undefined, mut null, mut both) = (false, false, false);
+        // One property's `null` and another's `undefined` are `T?!`, as
+        // one property's two are: a `T?` is no `T!` (§13).
+        let (mut undefined, mut null) = (false, false);
         for v in read {
             let (bare, u, n) = sym.empties(&keyed::erased(sym, &v, cx), cx);
             undefined |= u;
             null |= n;
-            both |= u && n;
             // A lib's property may be a union still: its arms are values.
             let arms = match bare {
                 T::Union(arms) => sym.union(&arms, cx).0,
@@ -279,7 +280,7 @@ impl<'a> Tops<'a> {
                 if undefined {
                     top = T::optional(top, false);
                 }
-                if both || null && !undefined {
+                if null {
                     top = T::optional(top, true);
                 }
                 top

@@ -23,15 +23,10 @@ interface HTMLElementTagNameMap {
   set div(value: HTMLDivElement);
 }
 
-interface WebSocketEventMap {
-  @js(object = { close = close, error = error, message = message })
-  new(close: CloseEvent, error: Event, message: MessageEvent);
+type interface WebSocketEventMap {
   get close(): CloseEvent;
-  set close(value: CloseEvent);
   get error(): Event;
-  set error(value: Event);
   get message(): MessageEvent;
-  set message(value: MessageEvent);
 }
 
 interface Document {

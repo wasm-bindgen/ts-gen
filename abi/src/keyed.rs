@@ -221,6 +221,21 @@ pub fn slot(m: &Member) -> Option<String> {
     }
 }
 
+/// Whether an object needn't have the property the member `m` is (§4):
+/// a method under `@js(optional)`, or a getter that reads `T?`, as an
+/// absent property reads.
+pub fn is_optional(m: &Member) -> bool {
+    let reads_absent = |t: &Type| match t {
+        Type::Nullable(_, false) => true,
+        Type::Nullable(t, true) => matches!(**t, Type::Nullable(_, false)),
+        _ => false,
+    };
+    match m.kind {
+        MemberKind::Get(_) => reads_absent(&m.result),
+        _ => m.meta.attrs.js.contains(&JsEntry::Optional),
+    }
+}
+
 /// Each member of the class or interface `path` names in `cx`, and of
 /// what it extends, to `each`: a class's are its own, which include those
 /// of what it implements (§4). `through` is whether an interface's
@@ -303,14 +318,18 @@ pub fn unfit(sym: &Symbols<'_>, c: &Class, cx: &Context<'_>) -> Vec<(bool, usize
             out.push((true, i, Unfit::NoInterface));
             continue;
         }
-        let mut missing = None;
+        // A property is optional where any declaration of it is.
+        let (mut lacks, mut optional) = (Vec::new(), HashSet::new());
         let mut need = |m: &Member| {
-            if missing.is_none() {
-                missing = slot(m).filter(|s| !has.contains(s));
+            let Some(slot) = slot(m) else { return };
+            if is_optional(m) {
+                optional.insert(slot);
+            } else if !has.contains(&slot) {
+                lacks.push(slot);
             }
         };
         inherited(sym, &parent.path, cx, true, &mut HashSet::new(), &mut need);
-        if let Some(slot) = missing {
+        if let Some(slot) = lacks.into_iter().find(|s| !optional.contains(s)) {
             out.push((true, i, Unfit::Lacks(slot)));
         }
     }

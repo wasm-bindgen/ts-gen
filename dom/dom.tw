@@ -6247,11 +6247,8 @@ class AbortController {
   abort(reason: Any);
 }
 
-interface AbortSignalEventMap {
-  @js(object = { abort = abort })
-  new(abort: Event);
+type interface AbortSignalEventMap {
   get abort(): Event;
-  set abort(value: Event);
 }
 
 class AbortSignal extends EventTarget {
@@ -6320,11 +6317,8 @@ class AbstractRange {
   get startOffset(): u32;
 }
 
-interface AbstractWorkerEventMap {
-  @js(object = { error = error })
-  new(error: ErrorEvent);
+type interface AbstractWorkerEventMap {
   get error(): ErrorEvent;
-  set error(value: ErrorEvent);
 }
 
 interface AbstractWorker {
@@ -6410,15 +6404,10 @@ interface Animatable {
   getAnimations(options: GetAnimationsOptions): arr<Animation>;
 }
 
-interface AnimationEventMap {
-  @js(object = { cancel = cancel, finish = finish, remove = remove })
-  new(cancel: AnimationPlaybackEvent, finish: AnimationPlaybackEvent, remove: AnimationPlaybackEvent);
+type interface AnimationEventMap {
   get cancel(): AnimationPlaybackEvent;
-  set cancel(value: AnimationPlaybackEvent);
   get finish(): AnimationPlaybackEvent;
-  set finish(value: AnimationPlaybackEvent);
   get remove(): AnimationPlaybackEvent;
-  set remove(value: AnimationPlaybackEvent);
 }
 
 class Animation extends EventTarget {
@@ -6862,11 +6851,8 @@ class AudioData {
   copyTo(destination: buffer, options: AudioDataCopyToOptions) throws;
 }
 
-interface AudioDecoderEventMap {
-  @js(object = { dequeue = dequeue })
-  new(dequeue: Event);
+type interface AudioDecoderEventMap {
   get dequeue(): Event;
-  set dequeue(value: Event);
 }
 
 class AudioDecoder extends EventTarget {
@@ -6924,11 +6910,8 @@ class AudioDestinationNode extends AudioNode {
   get maxChannelCount(): u32;
 }
 
-interface AudioEncoderEventMap {
-  @js(object = { dequeue = dequeue })
-  new(dequeue: Event);
+type interface AudioEncoderEventMap {
   get dequeue(): Event;
-  set dequeue(value: Event);
 }
 
 class AudioEncoder extends EventTarget {
@@ -7173,11 +7156,8 @@ class AudioProcessingEvent extends Event {
   get playbackTime(): f64;
 }
 
-interface AudioScheduledSourceNodeEventMap {
-  @js(object = { ended = ended })
-  new(ended: Event);
+type interface AudioScheduledSourceNodeEventMap {
   get ended(): Event;
-  set ended(value: Event);
 }
 
 class AudioScheduledSourceNode extends AudioNode {
@@ -7213,11 +7193,8 @@ class AudioScheduledSourceNode extends AudioNode {
 
 class AudioWorklet extends Worklet {}
 
-interface AudioWorkletNodeEventMap {
-  @js(object = { processorerror = processorerror })
-  new(processorerror: ErrorEvent);
+type interface AudioWorkletNodeEventMap {
   get processorerror(): ErrorEvent;
-  set processorerror(value: ErrorEvent);
 }
 
 class AudioWorkletNode extends AudioNode {
@@ -7297,11 +7274,8 @@ class BarProp {
   get visible(): bool;
 }
 
-interface BaseAudioContextEventMap {
-  @js(object = { statechange = statechange })
-  new(statechange: Event);
+type interface BaseAudioContextEventMap {
   get statechange(): Event;
-  set statechange(value: Event);
 }
 
 class BaseAudioContext extends EventTarget {
@@ -7595,13 +7569,9 @@ interface Body {
   text(): future<str>;
 }
 
-interface BroadcastChannelEventMap {
-  @js(object = { message = message, messageerror = messageerror })
-  new(message: MessageEvent<Any>, messageerror: MessageEvent<Any>);
+type interface BroadcastChannelEventMap {
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get messageerror(): MessageEvent<Any>;
-  set messageerror(value: MessageEvent<Any>);
 }
 
 class BroadcastChannel extends EventTarget {
@@ -14212,11 +14182,8 @@ class CookieChangeEvent extends Event {
   get deleted(): arr<CookieListItem>;
 }
 
-interface CookieStoreEventMap {
-  @js(object = { change = change })
-  new(change: CookieChangeEvent);
+type interface CookieStoreEventMap {
   get change(): CookieChangeEvent;
-  set change(value: CookieChangeEvent);
 }
 
 class CookieStore extends EventTarget {
@@ -15572,24 +15539,14 @@ class DigitalCredential extends Credential {
   toJSON(): Any;
 }
 
-@js(instance = [DOMContentLoaded, fullscreenchange, fullscreenerror, pointerlockchange])
-interface DocumentEventMap extends GlobalEventHandlersEventMap {
-  @js(object = { abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel, DOMContentLoaded = DOMContentLoaded, fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, pointerlockchange = pointerlockchange, pointerlockerror = pointerlockerror, readystatechange = readystatechange, visibilitychange = visibilitychange })
-  new(abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent, DOMContentLoaded: Event, fullscreenchange: Event, fullscreenerror: Event, pointerlockchange: Event, pointerlockerror: Event, readystatechange: Event, visibilitychange: Event);
+type interface DocumentEventMap extends GlobalEventHandlersEventMap {
   get DOMContentLoaded(): Event;
-  set DOMContentLoaded(value: Event);
   get fullscreenchange(): Event;
-  set fullscreenchange(value: Event);
   get fullscreenerror(): Event;
-  set fullscreenerror(value: Event);
   get pointerlockchange(): Event;
-  set pointerlockchange(value: Event);
   get pointerlockerror(): Event;
-  set pointerlockerror(value: Event);
   get readystatechange(): Event;
-  set readystatechange(value: Event);
   get visibilitychange(): Event;
-  set visibilitychange(value: Event);
 }
 
 class Document extends Node implements DocumentOrShadowRoot, FontFaceSource, GlobalEventHandlers, NonElementParentNode, ParentNode, XPathEvaluatorBase {
@@ -16974,13 +16931,9 @@ interface EXT_texture_norm16 {
   get RGBA16_SNORM_EXT(): ExtTextureNorm16Rgba16SnormExt;
 }
 
-interface ElementEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror })
-  new(fullscreenchange: Event, fullscreenerror: Event);
+type interface ElementEventMap {
   get fullscreenchange(): Event;
-  set fullscreenchange(value: Event);
   get fullscreenerror(): Event;
-  set fullscreenerror(value: Event);
 }
 
 class Element extends Node implements ARIAMixin, Animatable, ChildNode, NonDocumentTypeChildNode, ParentNode, Slottable {
@@ -18120,15 +18073,10 @@ interface EventListenerObject {
   handleEvent(object: Event);
 }
 
-interface EventSourceEventMap {
-  @js(object = { error = error, message = message, open = open })
-  new(error: Event, message: MessageEvent<Any>, open: Event);
+type interface EventSourceEventMap {
   get error(): Event;
-  set error(value: Event);
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get open(): Event;
-  set open(value: Event);
 }
 
 class EventSource extends EventTarget {
@@ -18245,21 +18193,13 @@ class FileList {
   iterator(): ArrayIterator<File>;
 }
 
-interface FileReaderEventMap {
-  @js(object = { abort = abort, error = error, load = load, loadend = loadend, loadstart = loadstart, progress = progress })
-  new(abort: ProgressEvent<FileReader>, error: ProgressEvent<FileReader>, load: ProgressEvent<FileReader>, loadend: ProgressEvent<FileReader>, loadstart: ProgressEvent<FileReader>, progress: ProgressEvent<FileReader>);
+type interface FileReaderEventMap {
   get abort(): ProgressEvent<FileReader>;
-  set abort(value: ProgressEvent<FileReader>);
   get error(): ProgressEvent<FileReader>;
-  set error(value: ProgressEvent<FileReader>);
   get load(): ProgressEvent<FileReader>;
-  set load(value: ProgressEvent<FileReader>);
   get loadend(): ProgressEvent<FileReader>;
-  set loadend(value: ProgressEvent<FileReader>);
   get loadstart(): ProgressEvent<FileReader>;
-  set loadstart(value: ProgressEvent<FileReader>);
   get progress(): ProgressEvent<FileReader>;
-  set progress(value: ProgressEvent<FileReader>);
 }
 
 class FileReader extends EventTarget {
@@ -18650,15 +18590,10 @@ class FontFace {
   load(): future<FontFace>;
 }
 
-interface FontFaceSetEventMap {
-  @js(object = { loading = loading, loadingdone = loadingdone, loadingerror = loadingerror })
-  new(loading: FontFaceSetLoadEvent, loadingdone: FontFaceSetLoadEvent, loadingerror: FontFaceSetLoadEvent);
+type interface FontFaceSetEventMap {
   get loading(): FontFaceSetLoadEvent;
-  set loading(value: FontFaceSetLoadEvent);
   get loadingdone(): FontFaceSetLoadEvent;
-  set loadingdone(value: FontFaceSetLoadEvent);
   get loadingerror(): FontFaceSetLoadEvent;
-  set loadingerror(value: FontFaceSetLoadEvent);
 }
 
 class FontFaceSet extends EventTarget {
@@ -19137,11 +19072,8 @@ interface GPUDebugCommandsMixin {
   pushDebugGroup(groupLabel: str);
 }
 
-interface GPUDeviceEventMap {
-  @js(object = { uncapturederror = uncapturederror })
-  new(uncapturederror: GPUUncapturedErrorEvent);
+type interface GPUDeviceEventMap {
   get uncapturederror(): GPUUncapturedErrorEvent;
-  set uncapturederror(value: GPUUncapturedErrorEvent);
 }
 
 class GPUDevice extends EventTarget implements GPUObjectBase {
@@ -19951,221 +19883,113 @@ class GeolocationPositionError {
   get message(): str;
 }
 
-interface GlobalEventHandlersEventMap {
-  @js(object = { abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel })
-  new(abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent);
+type interface GlobalEventHandlersEventMap {
   get abort(): UIEvent;
-  set abort(value: UIEvent);
   get animationcancel(): AnimationEvent;
-  set animationcancel(value: AnimationEvent);
   get animationend(): AnimationEvent;
-  set animationend(value: AnimationEvent);
   get animationiteration(): AnimationEvent;
-  set animationiteration(value: AnimationEvent);
   get animationstart(): AnimationEvent;
-  set animationstart(value: AnimationEvent);
   get auxclick(): PointerEvent;
-  set auxclick(value: PointerEvent);
   get beforeinput(): InputEvent;
-  set beforeinput(value: InputEvent);
   get beforematch(): Event;
-  set beforematch(value: Event);
   get beforetoggle(): ToggleEvent;
-  set beforetoggle(value: ToggleEvent);
   get blur(): FocusEvent;
-  set blur(value: FocusEvent);
   get cancel(): Event;
-  set cancel(value: Event);
   get canplay(): Event;
-  set canplay(value: Event);
   get canplaythrough(): Event;
-  set canplaythrough(value: Event);
   get change(): Event;
-  set change(value: Event);
   get click(): PointerEvent;
-  set click(value: PointerEvent);
   get close(): Event;
-  set close(value: Event);
   get command(): Event;
-  set command(value: Event);
   get compositionend(): CompositionEvent;
-  set compositionend(value: CompositionEvent);
   get compositionstart(): CompositionEvent;
-  set compositionstart(value: CompositionEvent);
   get compositionupdate(): CompositionEvent;
-  set compositionupdate(value: CompositionEvent);
   get contextlost(): Event;
-  set contextlost(value: Event);
   get contextmenu(): PointerEvent;
-  set contextmenu(value: PointerEvent);
   get contextrestored(): Event;
-  set contextrestored(value: Event);
   get copy(): ClipboardEvent;
-  set copy(value: ClipboardEvent);
   get cuechange(): Event;
-  set cuechange(value: Event);
   get cut(): ClipboardEvent;
-  set cut(value: ClipboardEvent);
   get dblclick(): MouseEvent;
-  set dblclick(value: MouseEvent);
   get drag(): DragEvent;
-  set drag(value: DragEvent);
   get dragend(): DragEvent;
-  set dragend(value: DragEvent);
   get dragenter(): DragEvent;
-  set dragenter(value: DragEvent);
   get dragleave(): DragEvent;
-  set dragleave(value: DragEvent);
   get dragover(): DragEvent;
-  set dragover(value: DragEvent);
   get dragstart(): DragEvent;
-  set dragstart(value: DragEvent);
   get drop(): DragEvent;
-  set drop(value: DragEvent);
   get durationchange(): Event;
-  set durationchange(value: Event);
   get emptied(): Event;
-  set emptied(value: Event);
   get ended(): Event;
-  set ended(value: Event);
   get error(): ErrorEvent;
-  set error(value: ErrorEvent);
   get focus(): FocusEvent;
-  set focus(value: FocusEvent);
   get focusin(): FocusEvent;
-  set focusin(value: FocusEvent);
   get focusout(): FocusEvent;
-  set focusout(value: FocusEvent);
   get formdata(): FormDataEvent;
-  set formdata(value: FormDataEvent);
   get gotpointercapture(): PointerEvent;
-  set gotpointercapture(value: PointerEvent);
   get input(): InputEvent;
-  set input(value: InputEvent);
   get invalid(): Event;
-  set invalid(value: Event);
   get keydown(): KeyboardEvent;
-  set keydown(value: KeyboardEvent);
   get keypress(): KeyboardEvent;
-  set keypress(value: KeyboardEvent);
   get keyup(): KeyboardEvent;
-  set keyup(value: KeyboardEvent);
   get load(): Event;
-  set load(value: Event);
   get loadeddata(): Event;
-  set loadeddata(value: Event);
   get loadedmetadata(): Event;
-  set loadedmetadata(value: Event);
   get loadstart(): Event;
-  set loadstart(value: Event);
   get lostpointercapture(): PointerEvent;
-  set lostpointercapture(value: PointerEvent);
   get mousedown(): MouseEvent;
-  set mousedown(value: MouseEvent);
   get mouseenter(): MouseEvent;
-  set mouseenter(value: MouseEvent);
   get mouseleave(): MouseEvent;
-  set mouseleave(value: MouseEvent);
   get mousemove(): MouseEvent;
-  set mousemove(value: MouseEvent);
   get mouseout(): MouseEvent;
-  set mouseout(value: MouseEvent);
   get mouseover(): MouseEvent;
-  set mouseover(value: MouseEvent);
   get mouseup(): MouseEvent;
-  set mouseup(value: MouseEvent);
   get paste(): ClipboardEvent;
-  set paste(value: ClipboardEvent);
   get pause(): Event;
-  set pause(value: Event);
   get play(): Event;
-  set play(value: Event);
   get playing(): Event;
-  set playing(value: Event);
   get pointercancel(): PointerEvent;
-  set pointercancel(value: PointerEvent);
   get pointerdown(): PointerEvent;
-  set pointerdown(value: PointerEvent);
   get pointerenter(): PointerEvent;
-  set pointerenter(value: PointerEvent);
   get pointerleave(): PointerEvent;
-  set pointerleave(value: PointerEvent);
   get pointermove(): PointerEvent;
-  set pointermove(value: PointerEvent);
   get pointerout(): PointerEvent;
-  set pointerout(value: PointerEvent);
   get pointerover(): PointerEvent;
-  set pointerover(value: PointerEvent);
   get pointerrawupdate(): Event;
-  set pointerrawupdate(value: Event);
   get pointerup(): PointerEvent;
-  set pointerup(value: PointerEvent);
   get progress(): ProgressEvent<EventTarget>;
-  set progress(value: ProgressEvent<EventTarget>);
   get ratechange(): Event;
-  set ratechange(value: Event);
   get reset(): Event;
-  set reset(value: Event);
   get resize(): UIEvent;
-  set resize(value: UIEvent);
   get scroll(): Event;
-  set scroll(value: Event);
   get scrollend(): Event;
-  set scrollend(value: Event);
   get securitypolicyviolation(): SecurityPolicyViolationEvent;
-  set securitypolicyviolation(value: SecurityPolicyViolationEvent);
   get seeked(): Event;
-  set seeked(value: Event);
   get seeking(): Event;
-  set seeking(value: Event);
   get select(): Event;
-  set select(value: Event);
   get selectionchange(): Event;
-  set selectionchange(value: Event);
   get selectstart(): Event;
-  set selectstart(value: Event);
   get slotchange(): Event;
-  set slotchange(value: Event);
   get stalled(): Event;
-  set stalled(value: Event);
   get submit(): SubmitEvent;
-  set submit(value: SubmitEvent);
   get suspend(): Event;
-  set suspend(value: Event);
   get timeupdate(): Event;
-  set timeupdate(value: Event);
   get toggle(): ToggleEvent;
-  set toggle(value: ToggleEvent);
   get touchcancel(): TouchEvent;
-  set touchcancel(value: TouchEvent);
   get touchend(): TouchEvent;
-  set touchend(value: TouchEvent);
   get touchmove(): TouchEvent;
-  set touchmove(value: TouchEvent);
   get touchstart(): TouchEvent;
-  set touchstart(value: TouchEvent);
   get transitioncancel(): TransitionEvent;
-  set transitioncancel(value: TransitionEvent);
   get transitionend(): TransitionEvent;
-  set transitionend(value: TransitionEvent);
   get transitionrun(): TransitionEvent;
-  set transitionrun(value: TransitionEvent);
   get transitionstart(): TransitionEvent;
-  set transitionstart(value: TransitionEvent);
   get volumechange(): Event;
-  set volumechange(value: Event);
   get waiting(): Event;
-  set waiting(value: Event);
   get webkitanimationend(): Event;
-  set webkitanimationend(value: Event);
   get webkitanimationiteration(): Event;
-  set webkitanimationiteration(value: Event);
   get webkitanimationstart(): Event;
-  set webkitanimationstart(value: Event);
   get webkittransitionend(): Event;
-  set webkittransitionend(value: Event);
   get wheel(): WheelEvent;
-  set wheel(value: WheelEvent);
 }
 
 interface GlobalEventHandlers {
@@ -21113,10 +20937,7 @@ class HTMLBaseElement extends HTMLElement {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: HTMLBaseElementRemoveEventListenerOptions);
 }
 
-interface HTMLBodyElementEventMap extends HTMLElementEventMap, WindowEventHandlersEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel, afterprint = afterprint, beforeprint = beforeprint, beforeunload = beforeunload, gamepadconnected = gamepadconnected, gamepaddisconnected = gamepaddisconnected, hashchange = hashchange, languagechange = languagechange, message = message, messageerror = messageerror, offline = offline, online = online, pagehide = pagehide, pagereveal = pagereveal, pageshow = pageshow, pageswap = pageswap, popstate = popstate, rejectionhandled = rejectionhandled, storage = storage, unhandledrejection = unhandledrejection, unload = unload })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent, afterprint: Event, beforeprint: Event, beforeunload: BeforeUnloadEvent, gamepadconnected: GamepadEvent, gamepaddisconnected: GamepadEvent, hashchange: HashChangeEvent, languagechange: Event, message: MessageEvent<Any>, messageerror: MessageEvent<Any>, offline: Event, online: Event, pagehide: PageTransitionEvent, pagereveal: PageRevealEvent, pageshow: PageTransitionEvent, pageswap: PageSwapEvent, popstate: PopStateEvent, rejectionhandled: PromiseRejectionEvent, storage: StorageEvent, unhandledrejection: PromiseRejectionEvent, unload: Event);
-}
+type interface HTMLBodyElementEventMap extends HTMLElementEventMap, WindowEventHandlersEventMap {}
 
 class HTMLBodyElement extends HTMLElement implements WindowEventHandlers {
   @deprecated
@@ -21689,10 +21510,7 @@ class HTMLDocument extends Document {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: HTMLDocumentRemoveEventListenerOptions);
 }
 
-interface HTMLElementEventMap extends ElementEventMap, GlobalEventHandlersEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent);
-}
+type interface HTMLElementEventMap extends ElementEventMap, GlobalEventHandlersEventMap {}
 
 class HTMLElement extends Element implements ElementCSSInlineStyle, ElementContentEditable, GlobalEventHandlers, HTMLOrSVGElement {
   /// The **`HTMLElement.accessKey`** property sets the keystroke which a user can press to jump to a given element.
@@ -22701,10 +22519,7 @@ class HTMLFrameElement extends HTMLElement {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: HTMLFrameElementRemoveEventListenerOptions);
 }
 
-interface HTMLFrameSetElementEventMap extends HTMLElementEventMap, WindowEventHandlersEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel, afterprint = afterprint, beforeprint = beforeprint, beforeunload = beforeunload, gamepadconnected = gamepadconnected, gamepaddisconnected = gamepaddisconnected, hashchange = hashchange, languagechange = languagechange, message = message, messageerror = messageerror, offline = offline, online = online, pagehide = pagehide, pagereveal = pagereveal, pageshow = pageshow, pageswap = pageswap, popstate = popstate, rejectionhandled = rejectionhandled, storage = storage, unhandledrejection = unhandledrejection, unload = unload })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent, afterprint: Event, beforeprint: Event, beforeunload: BeforeUnloadEvent, gamepadconnected: GamepadEvent, gamepaddisconnected: GamepadEvent, hashchange: HashChangeEvent, languagechange: Event, message: MessageEvent<Any>, messageerror: MessageEvent<Any>, offline: Event, online: Event, pagehide: PageTransitionEvent, pagereveal: PageRevealEvent, pageshow: PageTransitionEvent, pageswap: PageSwapEvent, popstate: PopStateEvent, rejectionhandled: PromiseRejectionEvent, storage: StorageEvent, unhandledrejection: PromiseRejectionEvent, unload: Event);
-}
+type interface HTMLFrameSetElementEventMap extends HTMLElementEventMap, WindowEventHandlersEventMap {}
 
 @deprecated
 class HTMLFrameSetElement extends HTMLElement implements WindowEventHandlers {
@@ -24066,14 +23881,9 @@ class HTMLMarqueeElement extends HTMLElement {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: HTMLMarqueeElementRemoveEventListenerOptions);
 }
 
-@js(instance = [encrypted, waitingforkey])
-interface HTMLMediaElementEventMap extends HTMLElementEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel, encrypted = encrypted, waitingforkey = waitingforkey })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent, encrypted: MediaEncryptedEvent, waitingforkey: Event);
+type interface HTMLMediaElementEventMap extends HTMLElementEventMap {
   get encrypted(): MediaEncryptedEvent;
-  set encrypted(value: MediaEncryptedEvent);
   get waitingforkey(): Event;
-  set waitingforkey(value: Event);
 }
 
 class HTMLMediaElement extends HTMLElement {
@@ -26421,14 +26231,9 @@ class HTMLUnknownElement extends HTMLElement {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: HTMLUnknownElementRemoveEventListenerOptions);
 }
 
-@js(instance = HTMLMediaElementEventMap[enterpictureinpicture, leavepictureinpicture])
-interface HTMLVideoElementEventMap extends HTMLMediaElementEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel, encrypted = encrypted, waitingforkey = waitingforkey, enterpictureinpicture = enterpictureinpicture, leavepictureinpicture = leavepictureinpicture })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent, encrypted: MediaEncryptedEvent, waitingforkey: Event, enterpictureinpicture: PictureInPictureEvent, leavepictureinpicture: PictureInPictureEvent);
+type interface HTMLVideoElementEventMap extends HTMLMediaElementEventMap {
   get enterpictureinpicture(): PictureInPictureEvent;
-  set enterpictureinpicture(value: PictureInPictureEvent);
   get leavepictureinpicture(): PictureInPictureEvent;
-  set leavepictureinpicture(value: PictureInPictureEvent);
 }
 
 class HTMLVideoElement extends HTMLMediaElement {
@@ -26692,17 +26497,11 @@ class IDBCursorWithValue extends IDBCursor {
   get value(): Any;
 }
 
-interface IDBDatabaseEventMap {
-  @js(object = { abort = abort, close = close, error = error, versionchange = versionchange })
-  new(abort: Event, close: Event, error: Event, versionchange: IDBVersionChangeEvent);
+type interface IDBDatabaseEventMap {
   get abort(): Event;
-  set abort(value: Event);
   get close(): Event;
-  set close(value: Event);
   get error(): Event;
-  set error(value: Event);
   get versionchange(): IDBVersionChangeEvent;
-  set versionchange(value: IDBVersionChangeEvent);
 }
 
 class IDBDatabase extends EventTarget {
@@ -27090,14 +26889,9 @@ class IDBObjectStore {
   put(value: Any, key: IDBValidKey): IDBRequest<IDBObjectStorePutResult> throws;
 }
 
-@js(instance = [blocked, upgradeneeded])
-interface IDBOpenDBRequestEventMap extends IDBRequestEventMap {
-  @js(object = { error = error, success = success, blocked = blocked, upgradeneeded = upgradeneeded })
-  new(error: Event, success: Event, blocked: IDBVersionChangeEvent, upgradeneeded: IDBVersionChangeEvent);
+type interface IDBOpenDBRequestEventMap extends IDBRequestEventMap {
   get blocked(): IDBVersionChangeEvent;
-  set blocked(value: IDBVersionChangeEvent);
   get upgradeneeded(): IDBVersionChangeEvent;
-  set upgradeneeded(value: IDBVersionChangeEvent);
 }
 
 class IDBOpenDBRequest extends IDBRequest<IDBDatabase> {
@@ -27119,13 +26913,9 @@ class IDBOpenDBRequest extends IDBRequest<IDBDatabase> {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: IDBOpenDBRequestRemoveEventListenerOptions);
 }
 
-interface IDBRequestEventMap {
-  @js(object = { error = error, success = success })
-  new(error: Event, success: Event);
+type interface IDBRequestEventMap {
   get error(): Event;
-  set error(value: Event);
   get success(): Event;
-  set success(value: Event);
 }
 
 class IDBRequest<T = Any> extends EventTarget {
@@ -27167,15 +26957,10 @@ class IDBRequest<T = Any> extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: IDBRequestRemoveEventListenerOptions);
 }
 
-interface IDBTransactionEventMap {
-  @js(object = { abort = abort, complete = complete, error = error })
-  new(abort: Event, complete: Event, error: Event);
+type interface IDBTransactionEventMap {
   get abort(): Event;
-  set abort(value: Event);
   get complete(): Event;
-  set complete(value: Event);
   get error(): Event;
-  set error(value: Event);
 }
 
 class IDBTransaction extends EventTarget {
@@ -27855,11 +27640,8 @@ class LockManager {
   request<T>(name: str, options: LockOptions?, callback: LockGrantedCallback<T>): future<T>;
 }
 
-interface MIDIAccessEventMap {
-  @js(object = { statechange = statechange })
-  new(statechange: MIDIConnectionEvent);
+type interface MIDIAccessEventMap {
   get statechange(): MIDIConnectionEvent;
-  set statechange(value: MIDIConnectionEvent);
 }
 
 class MIDIAccess extends EventTarget {
@@ -27898,12 +27680,8 @@ class MIDIConnectionEvent extends Event {
   get port(): MIDIPort!;
 }
 
-@js(instance = [midimessage])
-interface MIDIInputEventMap extends MIDIPortEventMap {
-  @js(object = { statechange = statechange, midimessage = midimessage })
-  new(statechange: MIDIConnectionEvent, midimessage: MIDIMessageEvent);
+type interface MIDIInputEventMap extends MIDIPortEventMap {
   get midimessage(): MIDIMessageEvent;
-  set midimessage(value: MIDIMessageEvent);
 }
 
 class MIDIInput extends MIDIPort {
@@ -27967,11 +27745,8 @@ class MIDIOutputMap extends Map<Str, MIDIOutput> {
   forEach(callbackfn: fn(MIDIOutput, str, MIDIOutputMap), thisArg: Any);
 }
 
-interface MIDIPortEventMap {
-  @js(object = { statechange = statechange })
-  new(statechange: MIDIConnectionEvent);
+type interface MIDIPortEventMap {
   get statechange(): MIDIConnectionEvent;
-  set statechange(value: MIDIConnectionEvent);
 }
 
 class MIDIPort extends EventTarget {
@@ -28025,10 +27800,7 @@ class MIDIPort extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: MIDIPortRemoveEventListenerOptions);
 }
 
-interface MathMLElementEventMap extends ElementEventMap, GlobalEventHandlersEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent);
-}
+type interface MathMLElementEventMap extends ElementEventMap, GlobalEventHandlersEventMap {}
 
 class MathMLElement extends Element implements ElementCSSInlineStyle, GlobalEventHandlers, HTMLOrSVGElement {
   addEventListener<K in keyof MathMLElementEventMap>(type: K, listener: fn(MathMLElementEventMap[K] = Event) -> Any);
@@ -28520,11 +28292,8 @@ class MediaDeviceInfo {
   toJSON(): Any;
 }
 
-interface MediaDevicesEventMap {
-  @js(object = { devicechange = devicechange })
-  new(devicechange: Event);
+type interface MediaDevicesEventMap {
   get devicechange(): Event;
-  set devicechange(value: Event);
 }
 
 class MediaDevices extends EventTarget {
@@ -28614,13 +28383,9 @@ class MediaKeyMessageEvent extends Event {
   get messageType(): MediaKeyMessageType;
 }
 
-interface MediaKeySessionEventMap {
-  @js(object = { keystatuseschange = keystatuseschange, message = message })
-  new(keystatuseschange: Event, message: MediaKeyMessageEvent);
+type interface MediaKeySessionEventMap {
   get keystatuseschange(): Event;
-  set keystatuseschange(value: Event);
   get message(): MediaKeyMessageEvent;
-  set message(value: MediaKeyMessageEvent);
 }
 
 class MediaKeySession extends EventTarget {
@@ -28809,11 +28574,8 @@ class MediaMetadata {
   set title(value: str);
 }
 
-interface MediaQueryListEventMap {
-  @js(object = { change = change })
-  new(change: MediaQueryListEvent);
+type interface MediaQueryListEventMap {
   get change(): MediaQueryListEvent;
-  set change(value: MediaQueryListEvent);
 }
 
 class MediaQueryList extends EventTarget {
@@ -28862,21 +28624,13 @@ class MediaQueryListEvent extends Event {
   get media(): str;
 }
 
-interface MediaRecorderEventMap {
-  @js(object = { dataavailable = dataavailable, error = error, pause = pause, resume = resume, start = start, stop = stop })
-  new(dataavailable: BlobEvent, error: ErrorEvent, pause: Event, resume: Event, start: Event, stop: Event);
+type interface MediaRecorderEventMap {
   get dataavailable(): BlobEvent;
-  set dataavailable(value: BlobEvent);
   get error(): ErrorEvent;
-  set error(value: ErrorEvent);
   get pause(): Event;
-  set pause(value: Event);
   get resume(): Event;
-  set resume(value: Event);
   get start(): Event;
-  set start(value: Event);
   get stop(): Event;
-  set stop(value: Event);
 }
 
 class MediaRecorder extends EventTarget {
@@ -29003,15 +28757,10 @@ class MediaSession {
   setPositionState(state: MediaPositionState) throws;
 }
 
-interface MediaSourceEventMap {
-  @js(object = { sourceclose = sourceclose, sourceended = sourceended, sourceopen = sourceopen })
-  new(sourceclose: Event, sourceended: Event, sourceopen: Event);
+type interface MediaSourceEventMap {
   get sourceclose(): Event;
-  set sourceclose(value: Event);
   get sourceended(): Event;
-  set sourceended(value: Event);
   get sourceopen(): Event;
-  set sourceopen(value: Event);
 }
 
 class MediaSource extends EventTarget {
@@ -29092,13 +28841,9 @@ class MediaSource extends EventTarget {
 
 class MediaSourceHandle {}
 
-interface MediaStreamEventMap {
-  @js(object = { addtrack = addtrack, removetrack = removetrack })
-  new(addtrack: MediaStreamTrackEvent, removetrack: MediaStreamTrackEvent);
+type interface MediaStreamEventMap {
   get addtrack(): MediaStreamTrackEvent;
-  set addtrack(value: MediaStreamTrackEvent);
   get removetrack(): MediaStreamTrackEvent;
-  set removetrack(value: MediaStreamTrackEvent);
 }
 
 class MediaStream extends EventTarget {
@@ -29176,15 +28921,10 @@ class MediaStreamAudioSourceNode extends AudioNode {
   get mediaStream(): MediaStream;
 }
 
-interface MediaStreamTrackEventMap {
-  @js(object = { ended = ended, mute = mute, unmute = unmute })
-  new(ended: Event, mute: Event, unmute: Event);
+type interface MediaStreamTrackEventMap {
   get ended(): Event;
-  set ended(value: Event);
   get mute(): Event;
-  set mute(value: Event);
   get unmute(): Event;
-  set unmute(value: Event);
 }
 
 class MediaStreamTrack extends EventTarget {
@@ -29337,13 +29077,9 @@ class MessageEvent<T = Any> extends Event {
   initMessageEvent(type: str, bubbles: bool?, cancelable: bool?, data: Any?, origin: str?, lastEventId: str?, source: MessageEventSource?, ports: arr<MessagePort>);
 }
 
-interface MessageEventTargetEventMap {
-  @js(object = { message = message, messageerror = messageerror })
-  new(message: MessageEvent<Any>, messageerror: MessageEvent<Any>);
+type interface MessageEventTargetEventMap {
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get messageerror(): MessageEvent<Any>;
-  set messageerror(value: MessageEvent<Any>);
 }
 
 interface MessageEventTarget<T> {
@@ -29365,13 +29101,9 @@ interface MessageEventTarget<T> {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: MessageEventTargetRemoveEventListenerOptions);
 }
 
-interface MessagePortEventMap extends MessageEventTargetEventMap {
-  @js(object = { message = message, messageerror = messageerror })
-  new(message: MessageEvent<Any>, messageerror: MessageEvent<Any>);
+type interface MessagePortEventMap extends MessageEventTargetEventMap {
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get messageerror(): MessageEvent<Any>;
-  set messageerror(value: MessageEvent<Any>);
 }
 
 class MessagePort extends EventTarget implements MessageEventTarget<MessagePort> {
@@ -29696,17 +29428,11 @@ class NavigateEvent extends Event {
   scroll() throws;
 }
 
-interface NavigationEventMap {
-  @js(object = { currententrychange = currententrychange, navigate = navigate, navigateerror = navigateerror, navigatesuccess = navigatesuccess })
-  new(currententrychange: NavigationCurrentEntryChangeEvent, navigate: NavigateEvent, navigateerror: ErrorEvent, navigatesuccess: Event);
+type interface NavigationEventMap {
   get currententrychange(): NavigationCurrentEntryChangeEvent;
-  set currententrychange(value: NavigationCurrentEntryChangeEvent);
   get navigate(): NavigateEvent;
-  set navigate(value: NavigateEvent);
   get navigateerror(): ErrorEvent;
-  set navigateerror(value: ErrorEvent);
   get navigatesuccess(): Event;
-  set navigatesuccess(value: Event);
 }
 
 class Navigation extends EventTarget {
@@ -29858,11 +29584,8 @@ class NavigationDestination {
   getState(): Any;
 }
 
-interface NavigationHistoryEntryEventMap {
-  @js(object = { dispose = dispose })
-  new(dispose: Event);
+type interface NavigationHistoryEntryEventMap {
   get dispose(): Event;
-  set dispose(value: Event);
 }
 
 class NavigationHistoryEntry extends EventTarget {
@@ -30513,17 +30236,11 @@ interface NonElementParentNode {
   getElementById(elementId: str): Element!;
 }
 
-interface NotificationEventMap {
-  @js(object = { click = click, close = close, error = error, show = show })
-  new(click: Event, close: Event, error: Event, show: Event);
+type interface NotificationEventMap {
   get click(): Event;
-  set click(value: Event);
   get close(): Event;
-  set close(value: Event);
   get error(): Event;
-  set error(value: Event);
   get show(): Event;
-  set show(value: Event);
 }
 
 class Notification extends EventTarget {
@@ -30733,12 +30450,8 @@ class OfflineAudioCompletionEvent extends Event {
   get renderedBuffer(): AudioBuffer;
 }
 
-@js(instance = [complete])
-interface OfflineAudioContextEventMap extends BaseAudioContextEventMap {
-  @js(object = { statechange = statechange, complete = complete })
-  new(statechange: Event, complete: OfflineAudioCompletionEvent);
+type interface OfflineAudioContextEventMap extends BaseAudioContextEventMap {
   get complete(): OfflineAudioCompletionEvent;
-  set complete(value: OfflineAudioCompletionEvent);
 }
 
 class OfflineAudioContext extends BaseAudioContext {
@@ -30774,13 +30487,9 @@ class OfflineAudioContext extends BaseAudioContext {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: OfflineAudioContextRemoveEventListenerOptions);
 }
 
-interface OffscreenCanvasEventMap {
-  @js(object = { contextlost = contextlost, contextrestored = contextrestored })
-  new(contextlost: Event, contextrestored: Event);
+type interface OffscreenCanvasEventMap {
   get contextlost(): Event;
-  set contextlost(value: Event);
   get contextrestored(): Event;
-  set contextrestored(value: Event);
 }
 
 class OffscreenCanvas extends EventTarget {
@@ -31413,15 +31122,10 @@ class PaymentMethodChangeEvent extends PaymentRequestUpdateEvent {
   get methodName(): str;
 }
 
-interface PaymentRequestEventMap {
-  @js(object = { paymentmethodchange = paymentmethodchange, shippingaddresschange = shippingaddresschange, shippingoptionchange = shippingoptionchange })
-  new(paymentmethodchange: PaymentMethodChangeEvent, shippingaddresschange: PaymentRequestUpdateEvent, shippingoptionchange: PaymentRequestUpdateEvent);
+type interface PaymentRequestEventMap {
   get paymentmethodchange(): PaymentMethodChangeEvent;
-  set paymentmethodchange(value: PaymentMethodChangeEvent);
   get shippingaddresschange(): PaymentRequestUpdateEvent;
-  set shippingaddresschange(value: PaymentRequestUpdateEvent);
   get shippingoptionchange(): PaymentRequestUpdateEvent;
-  set shippingoptionchange(value: PaymentRequestUpdateEvent);
 }
 
 class PaymentRequest extends EventTarget {
@@ -31497,11 +31201,8 @@ class PaymentRequestUpdateEvent extends Event {
   updateWith(detailsPromise: PaymentRequestUpdateEventDetailsPromise) throws;
 }
 
-interface PaymentResponseEventMap {
-  @js(object = { payerdetailchange = payerdetailchange })
-  new(payerdetailchange: PaymentRequestUpdateEvent);
+type interface PaymentResponseEventMap {
   get payerdetailchange(): PaymentRequestUpdateEvent;
-  set payerdetailchange(value: PaymentRequestUpdateEvent);
 }
 
 class PaymentResponse extends EventTarget {
@@ -31571,11 +31272,8 @@ class PaymentResponse extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: PaymentResponseRemoveEventListenerOptions);
 }
 
-interface PerformanceEventMap {
-  @js(object = { resourcetimingbufferfull = resourcetimingbufferfull })
-  new(resourcetimingbufferfull: Event);
+type interface PerformanceEventMap {
   get resourcetimingbufferfull(): Event;
-  set resourcetimingbufferfull(value: Event);
 }
 
 class Performance extends EventTarget {
@@ -32092,11 +31790,8 @@ class PeriodicWave {
   new(context: BaseAudioContext, options: PeriodicWaveOptions) throws;
 }
 
-interface PermissionStatusEventMap {
-  @js(object = { change = change })
-  new(change: Event);
+type interface PermissionStatusEventMap {
   get change(): Event;
-  set change(value: Event);
 }
 
 class PermissionStatus extends EventTarget {
@@ -32137,11 +31832,8 @@ class PictureInPictureEvent extends Event {
   get pictureInPictureWindow(): PictureInPictureWindow;
 }
 
-interface PictureInPictureWindowEventMap {
-  @js(object = { resize = resize })
-  new(resize: Event);
+type interface PictureInPictureWindowEventMap {
   get resize(): Event;
-  set resize(value: Event);
 }
 
 class PictureInPictureWindow extends EventTarget {
@@ -32481,11 +32173,8 @@ class RTCCertificate {
   getFingerprints(): arr<RTCDtlsFingerprint>;
 }
 
-interface RTCDTMFSenderEventMap {
-  @js(object = { tonechange = tonechange })
-  new(tonechange: RTCDTMFToneChangeEvent);
+type interface RTCDTMFSenderEventMap {
   get tonechange(): RTCDTMFToneChangeEvent;
-  set tonechange(value: RTCDTMFToneChangeEvent);
 }
 
 class RTCDTMFSender extends EventTarget {
@@ -32532,21 +32221,13 @@ class RTCDTMFToneChangeEvent extends Event {
   get tone(): str;
 }
 
-interface RTCDataChannelEventMap {
-  @js(object = { bufferedamountlow = bufferedamountlow, close = close, closing = closing, error = error, message = message, open = open })
-  new(bufferedamountlow: Event, close: Event, closing: Event, error: RTCErrorEvent, message: MessageEvent<Any>, open: Event);
+type interface RTCDataChannelEventMap {
   get bufferedamountlow(): Event;
-  set bufferedamountlow(value: Event);
   get close(): Event;
-  set close(value: Event);
   get closing(): Event;
-  set closing(value: Event);
   get error(): RTCErrorEvent;
-  set error(value: RTCErrorEvent);
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get open(): Event;
-  set open(value: Event);
 }
 
 class RTCDataChannel extends EventTarget {
@@ -32655,13 +32336,9 @@ class RTCDataChannelEvent extends Event {
   get channel(): RTCDataChannel;
 }
 
-interface RTCDtlsTransportEventMap {
-  @js(object = { error = error, statechange = statechange })
-  new(error: RTCErrorEvent, statechange: Event);
+type interface RTCDtlsTransportEventMap {
   get error(): RTCErrorEvent;
-  set error(value: RTCErrorEvent);
   get statechange(): Event;
-  set statechange(value: Event);
 }
 
 class RTCDtlsTransport extends EventTarget {
@@ -32848,15 +32525,10 @@ interface RTCIceCandidatePair {
   set remote(value: RTCIceCandidate);
 }
 
-interface RTCIceTransportEventMap {
-  @js(object = { gatheringstatechange = gatheringstatechange, selectedcandidatepairchange = selectedcandidatepairchange, statechange = statechange })
-  new(gatheringstatechange: Event, selectedcandidatepairchange: Event, statechange: Event);
+type interface RTCIceTransportEventMap {
   get gatheringstatechange(): Event;
-  set gatheringstatechange(value: Event);
   get selectedcandidatepairchange(): Event;
-  set selectedcandidatepairchange(value: Event);
   get statechange(): Event;
-  set statechange(value: Event);
 }
 
 class RTCIceTransport extends EventTarget {
@@ -32894,27 +32566,16 @@ class RTCIceTransport extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: RTCIceTransportRemoveEventListenerOptions);
 }
 
-interface RTCPeerConnectionEventMap {
-  @js(object = { connectionstatechange = connectionstatechange, datachannel = datachannel, icecandidate = icecandidate, icecandidateerror = icecandidateerror, iceconnectionstatechange = iceconnectionstatechange, icegatheringstatechange = icegatheringstatechange, negotiationneeded = negotiationneeded, signalingstatechange = signalingstatechange, track = track })
-  new(connectionstatechange: Event, datachannel: RTCDataChannelEvent, icecandidate: RTCPeerConnectionIceEvent, icecandidateerror: RTCPeerConnectionIceErrorEvent, iceconnectionstatechange: Event, icegatheringstatechange: Event, negotiationneeded: Event, signalingstatechange: Event, track: RTCTrackEvent);
+type interface RTCPeerConnectionEventMap {
   get connectionstatechange(): Event;
-  set connectionstatechange(value: Event);
   get datachannel(): RTCDataChannelEvent;
-  set datachannel(value: RTCDataChannelEvent);
   get icecandidate(): RTCPeerConnectionIceEvent;
-  set icecandidate(value: RTCPeerConnectionIceEvent);
   get icecandidateerror(): RTCPeerConnectionIceErrorEvent;
-  set icecandidateerror(value: RTCPeerConnectionIceErrorEvent);
   get iceconnectionstatechange(): Event;
-  set iceconnectionstatechange(value: Event);
   get icegatheringstatechange(): Event;
-  set icegatheringstatechange(value: Event);
   get negotiationneeded(): Event;
-  set negotiationneeded(value: Event);
   get signalingstatechange(): Event;
-  set signalingstatechange(value: Event);
   get track(): RTCTrackEvent;
-  set track(value: RTCTrackEvent);
 }
 
 class RTCPeerConnection extends EventTarget {
@@ -33294,11 +32955,8 @@ class RTCRtpTransceiver {
   stop() throws;
 }
 
-interface RTCSctpTransportEventMap {
-  @js(object = { statechange = statechange })
-  new(statechange: Event);
+type interface RTCSctpTransportEventMap {
   get statechange(): Event;
-  set statechange(value: Event);
 }
 
 class RTCSctpTransport extends EventTarget {
@@ -33676,15 +33334,10 @@ interface ReadableStreamGenericReader {
   cancel(reason: Any): future<unit>;
 }
 
-interface RemotePlaybackEventMap {
-  @js(object = { connect = connect, connecting = connecting, disconnect = disconnect })
-  new(connect: Event, connecting: Event, disconnect: Event);
+type interface RemotePlaybackEventMap {
   get connect(): Event;
-  set connect(value: Event);
   get connecting(): Event;
-  set connecting(value: Event);
   get disconnect(): Event;
-  set disconnect(value: Event);
 }
 
 class RemotePlayback extends EventTarget {
@@ -34412,10 +34065,7 @@ class SVGDescElement extends SVGElement {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: SVGDescElementRemoveEventListenerOptions);
 }
 
-interface SVGElementEventMap extends ElementEventMap, GlobalEventHandlersEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent);
-}
+type interface SVGElementEventMap extends ElementEventMap, GlobalEventHandlersEventMap {}
 
 class SVGElement extends Element implements ElementCSSInlineStyle, GlobalEventHandlers, HTMLOrSVGElement {
   @deprecated
@@ -36539,10 +36189,7 @@ class SVGRectElement extends SVGGeometryElement {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: SVGRectElementRemoveEventListenerOptions);
 }
 
-interface SVGSVGElementEventMap extends SVGElementEventMap, WindowEventHandlersEventMap {
-  @js(object = { fullscreenchange = fullscreenchange, fullscreenerror = fullscreenerror, abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel, afterprint = afterprint, beforeprint = beforeprint, beforeunload = beforeunload, gamepadconnected = gamepadconnected, gamepaddisconnected = gamepaddisconnected, hashchange = hashchange, languagechange = languagechange, message = message, messageerror = messageerror, offline = offline, online = online, pagehide = pagehide, pagereveal = pagereveal, pageshow = pageshow, pageswap = pageswap, popstate = popstate, rejectionhandled = rejectionhandled, storage = storage, unhandledrejection = unhandledrejection, unload = unload })
-  new(fullscreenchange: Event, fullscreenerror: Event, abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent, afterprint: Event, beforeprint: Event, beforeunload: BeforeUnloadEvent, gamepadconnected: GamepadEvent, gamepaddisconnected: GamepadEvent, hashchange: HashChangeEvent, languagechange: Event, message: MessageEvent<Any>, messageerror: MessageEvent<Any>, offline: Event, online: Event, pagehide: PageTransitionEvent, pagereveal: PageRevealEvent, pageshow: PageTransitionEvent, pageswap: PageSwapEvent, popstate: PopStateEvent, rejectionhandled: PromiseRejectionEvent, storage: StorageEvent, unhandledrejection: PromiseRejectionEvent, unload: Event);
-}
+type interface SVGSVGElementEventMap extends SVGElementEventMap, WindowEventHandlersEventMap {}
 
 class SVGSVGElement extends SVGGraphicsElement implements SVGFitToViewBox, WindowEventHandlers {
   /// The **`currentScale`** property of the SVGSVGElement interface reflects the current scale factor relative to the initial view to take into account user magnification and panning operations on the outermost <svg> element.
@@ -37333,11 +36980,8 @@ class Screen {
   get width(): i32;
 }
 
-interface ScreenOrientationEventMap {
-  @js(object = { change = change })
-  new(change: Event);
+type interface ScreenOrientationEventMap {
   get change(): Event;
-  set change(value: Event);
 }
 
 class ScreenOrientation extends EventTarget {
@@ -37371,11 +37015,8 @@ class ScreenOrientation extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: ScreenOrientationRemoveEventListenerOptions);
 }
 
-interface ScriptProcessorNodeEventMap {
-  @js(object = { audioprocess = audioprocess })
-  new(audioprocess: AudioProcessingEvent);
+type interface ScriptProcessorNodeEventMap {
   get audioprocess(): AudioProcessingEvent;
-  set audioprocess(value: AudioProcessingEvent);
 }
 
 @deprecated("As of the August 29 2014 Web Audio API spec publication, this feature has been marked as deprecated, and was replaced by AudioWorklet (see AudioWorkletNode).")
@@ -37599,12 +37240,8 @@ class Selection {
   toString(): str;
 }
 
-@js(instance = [statechange])
-interface ServiceWorkerEventMap extends AbstractWorkerEventMap {
-  @js(object = { error = error, statechange = statechange })
-  new(error: ErrorEvent, statechange: Event);
+type interface ServiceWorkerEventMap extends AbstractWorkerEventMap {
   get statechange(): Event;
-  set statechange(value: Event);
 }
 
 class ServiceWorker extends EventTarget implements AbstractWorker {
@@ -37640,15 +37277,10 @@ class ServiceWorker extends EventTarget implements AbstractWorker {
   set onerror(value: (fn(ErrorEvent) -> Any)!);
 }
 
-interface ServiceWorkerContainerEventMap {
-  @js(object = { controllerchange = controllerchange, message = message, messageerror = messageerror })
-  new(controllerchange: Event, message: MessageEvent<Any>, messageerror: MessageEvent<Any>);
+type interface ServiceWorkerContainerEventMap {
   get controllerchange(): Event;
-  set controllerchange(value: Event);
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get messageerror(): MessageEvent<Any>;
-  set messageerror(value: MessageEvent<Any>);
 }
 
 class ServiceWorkerContainer extends EventTarget {
@@ -37706,11 +37338,8 @@ class ServiceWorkerContainer extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: ServiceWorkerContainerRemoveEventListenerOptions);
 }
 
-interface ServiceWorkerRegistrationEventMap {
-  @js(object = { updatefound = updatefound })
-  new(updatefound: Event);
+type interface ServiceWorkerRegistrationEventMap {
   get updatefound(): Event;
-  set updatefound(value: Event);
 }
 
 class ServiceWorkerRegistration extends EventTarget implements PushManagerAttribute {
@@ -37782,11 +37411,8 @@ class ServiceWorkerRegistration extends EventTarget implements PushManagerAttrib
   get pushManager(): PushManager;
 }
 
-interface ShadowRootEventMap {
-  @js(object = { slotchange = slotchange })
-  new(slotchange: Event);
+type interface ShadowRootEventMap {
   get slotchange(): Event;
-  set slotchange(value: Event);
 }
 
 class ShadowRoot extends DocumentFragment implements DocumentOrShadowRoot {
@@ -37901,19 +37527,12 @@ interface Slottable {
   get assignedSlot(): HTMLSlotElement!;
 }
 
-interface SourceBufferEventMap {
-  @js(object = { abort = abort, error = error, update = update, updateend = updateend, updatestart = updatestart })
-  new(abort: Event, error: Event, update: Event, updateend: Event, updatestart: Event);
+type interface SourceBufferEventMap {
   get abort(): Event;
-  set abort(value: Event);
   get error(): Event;
-  set error(value: Event);
   get update(): Event;
-  set update(value: Event);
   get updateend(): Event;
-  set updateend(value: Event);
   get updatestart(): Event;
-  set updatestart(value: Event);
 }
 
 class SourceBuffer extends EventTarget {
@@ -38003,13 +37622,9 @@ class SourceBuffer extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: SourceBufferRemoveEventListenerOptions);
 }
 
-interface SourceBufferListEventMap {
-  @js(object = { addsourcebuffer = addsourcebuffer, removesourcebuffer = removesourcebuffer })
-  new(addsourcebuffer: Event, removesourcebuffer: Event);
+type interface SourceBufferListEventMap {
   get addsourcebuffer(): Event;
-  set addsourcebuffer(value: Event);
   get removesourcebuffer(): Event;
-  set removesourcebuffer(value: Event);
 }
 
 class SourceBufferList extends EventTarget {
@@ -38110,11 +37725,8 @@ class SpeechRecognitionResultList {
   iterator(): ArrayIterator<SpeechRecognitionResult>;
 }
 
-interface SpeechSynthesisEventMap {
-  @js(object = { voiceschanged = voiceschanged })
-  new(voiceschanged: Event);
+type interface SpeechSynthesisEventMap {
   get voiceschanged(): Event;
-  set voiceschanged(value: Event);
 }
 
 class SpeechSynthesis extends EventTarget {
@@ -38196,23 +37808,14 @@ class SpeechSynthesisEvent extends Event {
   get utterance(): SpeechSynthesisUtterance;
 }
 
-interface SpeechSynthesisUtteranceEventMap {
-  @js(object = { boundary = boundary, end = end, error = error, mark = mark, pause = pause, resume = resume, start = start })
-  new(boundary: SpeechSynthesisEvent, end: SpeechSynthesisEvent, error: SpeechSynthesisErrorEvent, mark: SpeechSynthesisEvent, pause: SpeechSynthesisEvent, resume: SpeechSynthesisEvent, start: SpeechSynthesisEvent);
+type interface SpeechSynthesisUtteranceEventMap {
   get boundary(): SpeechSynthesisEvent;
-  set boundary(value: SpeechSynthesisEvent);
   get end(): SpeechSynthesisEvent;
-  set end(value: SpeechSynthesisEvent);
   get error(): SpeechSynthesisErrorEvent;
-  set error(value: SpeechSynthesisErrorEvent);
   get mark(): SpeechSynthesisEvent;
-  set mark(value: SpeechSynthesisEvent);
   get pause(): SpeechSynthesisEvent;
-  set pause(value: SpeechSynthesisEvent);
   get resume(): SpeechSynthesisEvent;
-  set resume(value: SpeechSynthesisEvent);
   get start(): SpeechSynthesisEvent;
-  set start(value: SpeechSynthesisEvent);
 }
 
 class SpeechSynthesisUtterance extends EventTarget {
@@ -38653,12 +38256,8 @@ class TaskPriorityChangeEvent extends Event {
   get previousPriority(): TaskPriority;
 }
 
-@js(instance = [prioritychange])
-interface TaskSignalEventMap extends AbortSignalEventMap {
-  @js(object = { abort = abort, prioritychange = prioritychange })
-  new(abort: Event, prioritychange: TaskPriorityChangeEvent);
+type interface TaskSignalEventMap extends AbortSignalEventMap {
   get prioritychange(): TaskPriorityChangeEvent;
-  set prioritychange(value: TaskPriorityChangeEvent);
 }
 
 class TaskSignal extends AbortSignal {
@@ -38898,11 +38497,8 @@ class TextMetrics {
   get width(): f64;
 }
 
-interface TextTrackEventMap {
-  @js(object = { cuechange = cuechange })
-  new(cuechange: Event);
+type interface TextTrackEventMap {
   get cuechange(): Event;
-  set cuechange(value: Event);
 }
 
 class TextTrack extends EventTarget {
@@ -38964,13 +38560,9 @@ class TextTrack extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: TextTrackRemoveEventListenerOptions);
 }
 
-interface TextTrackCueEventMap {
-  @js(object = { enter = enter, exit = exit })
-  new(enter: Event, exit: Event);
+type interface TextTrackCueEventMap {
   get enter(): Event;
-  set enter(value: Event);
   get exit(): Event;
-  set exit(value: Event);
 }
 
 class TextTrackCue extends EventTarget {
@@ -39045,15 +38637,10 @@ class TextTrackCueList {
   iterator(): ArrayIterator<TextTrackCue>;
 }
 
-interface TextTrackListEventMap {
-  @js(object = { addtrack = addtrack, change = change, removetrack = removetrack })
-  new(addtrack: TrackEvent, change: Event, removetrack: TrackEvent);
+type interface TextTrackListEventMap {
   get addtrack(): TrackEvent;
-  set addtrack(value: TrackEvent);
   get change(): Event;
-  set change(value: Event);
   get removetrack(): TrackEvent;
-  set removetrack(value: TrackEvent);
 }
 
 class TextTrackList extends EventTarget {
@@ -39834,11 +39421,8 @@ class VideoColorSpace {
   toJSON(): VideoColorSpaceInit;
 }
 
-interface VideoDecoderEventMap {
-  @js(object = { dequeue = dequeue })
-  new(dequeue: Event);
+type interface VideoDecoderEventMap {
   get dequeue(): Event;
-  set dequeue(value: Event);
 }
 
 class VideoDecoder extends EventTarget {
@@ -39889,11 +39473,8 @@ class VideoDecoder extends EventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: VideoDecoderRemoveEventListenerOptions);
 }
 
-interface VideoEncoderEventMap {
-  @js(object = { dequeue = dequeue })
-  new(dequeue: Event);
+type interface VideoEncoderEventMap {
   get dequeue(): Event;
-  set dequeue(value: Event);
 }
 
 class VideoEncoder extends EventTarget {
@@ -40083,13 +39664,9 @@ class ViewTransitionTypeSet extends Set<Str> {
   forEach(callbackfn: fn(str, str, ViewTransitionTypeSet), thisArg: Any);
 }
 
-interface VisualViewportEventMap {
-  @js(object = { resize = resize, scroll = scroll })
-  new(resize: Event, scroll: Event);
+type interface VisualViewportEventMap {
   get resize(): Event;
-  set resize(value: Event);
   get scroll(): Event;
-  set scroll(value: Event);
 }
 
 class VisualViewport extends EventTarget {
@@ -40406,11 +39983,8 @@ class WakeLock {
   request(type: WakeLockType): future<WakeLockSentinel>;
 }
 
-interface WakeLockSentinelEventMap {
-  @js(object = { release = release })
-  new(release: Event);
+type interface WakeLockSentinelEventMap {
   get release(): Event;
-  set release(value: Event);
 }
 
 class WakeLockSentinel extends EventTarget {
@@ -44802,17 +44376,11 @@ class WebGLVertexArrayObject {}
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLVertexArrayObject)
 interface WebGLVertexArrayObjectOES {}
 
-interface WebSocketEventMap {
-  @js(object = { close = close, error = error, message = message, open = open })
-  new(close: CloseEvent, error: Event, message: MessageEvent<Any>, open: Event);
+type interface WebSocketEventMap {
   get close(): CloseEvent;
-  set close(value: CloseEvent);
   get error(): Event;
-  set error(value: Event);
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get open(): Event;
-  set open(value: Event);
 }
 
 class WebSocket extends EventTarget {
@@ -45037,24 +44605,14 @@ class WheelEvent extends MouseEvent {
   get deltaZ(): f64;
 }
 
-@js(instance = [DOMContentLoaded, devicemotion, deviceorientation, deviceorientationabsolute])
-interface WindowEventMap extends GlobalEventHandlersEventMap, WindowEventHandlersEventMap {
-  @js(object = { abort = abort, animationcancel = animationcancel, animationend = animationend, animationiteration = animationiteration, animationstart = animationstart, auxclick = auxclick, beforeinput = beforeinput, beforematch = beforematch, beforetoggle = beforetoggle, blur = blur, cancel = cancel, canplay = canplay, canplaythrough = canplaythrough, change = change, click = click, close = close, command = command, compositionend = compositionend, compositionstart = compositionstart, compositionupdate = compositionupdate, contextlost = contextlost, contextmenu = contextmenu, contextrestored = contextrestored, copy = copy, cuechange = cuechange, cut = cut, dblclick = dblclick, drag = drag, dragend = dragend, dragenter = dragenter, dragleave = dragleave, dragover = dragover, dragstart = dragstart, drop = drop, durationchange = durationchange, emptied = emptied, ended = ended, error = error, focus = focus, focusin = focusin, focusout = focusout, formdata = formdata, gotpointercapture = gotpointercapture, input = input, invalid = invalid, keydown = keydown, keypress = keypress, keyup = keyup, load = load, loadeddata = loadeddata, loadedmetadata = loadedmetadata, loadstart = loadstart, lostpointercapture = lostpointercapture, mousedown = mousedown, mouseenter = mouseenter, mouseleave = mouseleave, mousemove = mousemove, mouseout = mouseout, mouseover = mouseover, mouseup = mouseup, paste = paste, pause = pause, play = play, playing = playing, pointercancel = pointercancel, pointerdown = pointerdown, pointerenter = pointerenter, pointerleave = pointerleave, pointermove = pointermove, pointerout = pointerout, pointerover = pointerover, pointerrawupdate = pointerrawupdate, pointerup = pointerup, progress = progress, ratechange = ratechange, reset = reset, resize = resize, scroll = scroll, scrollend = scrollend, securitypolicyviolation = securitypolicyviolation, seeked = seeked, seeking = seeking, select = select, selectionchange = selectionchange, selectstart = selectstart, slotchange = slotchange, stalled = stalled, submit = submit, suspend = suspend, timeupdate = timeupdate, toggle = toggle, touchcancel = touchcancel, touchend = touchend, touchmove = touchmove, touchstart = touchstart, transitioncancel = transitioncancel, transitionend = transitionend, transitionrun = transitionrun, transitionstart = transitionstart, volumechange = volumechange, waiting = waiting, webkitanimationend = webkitanimationend, webkitanimationiteration = webkitanimationiteration, webkitanimationstart = webkitanimationstart, webkittransitionend = webkittransitionend, wheel = wheel, afterprint = afterprint, beforeprint = beforeprint, beforeunload = beforeunload, hashchange = hashchange, languagechange = languagechange, message = message, messageerror = messageerror, offline = offline, online = online, pagehide = pagehide, pagereveal = pagereveal, pageshow = pageshow, pageswap = pageswap, popstate = popstate, rejectionhandled = rejectionhandled, storage = storage, unhandledrejection = unhandledrejection, unload = unload, DOMContentLoaded = DOMContentLoaded, devicemotion = devicemotion, deviceorientation = deviceorientation, deviceorientationabsolute = deviceorientationabsolute, gamepadconnected = gamepadconnected, gamepaddisconnected = gamepaddisconnected, orientationchange = orientationchange })
-  new(abort: UIEvent, animationcancel: AnimationEvent, animationend: AnimationEvent, animationiteration: AnimationEvent, animationstart: AnimationEvent, auxclick: PointerEvent, beforeinput: InputEvent, beforematch: Event, beforetoggle: ToggleEvent, blur: FocusEvent, cancel: Event, canplay: Event, canplaythrough: Event, change: Event, click: PointerEvent, close: Event, command: Event, compositionend: CompositionEvent, compositionstart: CompositionEvent, compositionupdate: CompositionEvent, contextlost: Event, contextmenu: PointerEvent, contextrestored: Event, copy: ClipboardEvent, cuechange: Event, cut: ClipboardEvent, dblclick: MouseEvent, drag: DragEvent, dragend: DragEvent, dragenter: DragEvent, dragleave: DragEvent, dragover: DragEvent, dragstart: DragEvent, drop: DragEvent, durationchange: Event, emptied: Event, ended: Event, error: ErrorEvent, focus: FocusEvent, focusin: FocusEvent, focusout: FocusEvent, formdata: FormDataEvent, gotpointercapture: PointerEvent, input: InputEvent, invalid: Event, keydown: KeyboardEvent, keypress: KeyboardEvent, keyup: KeyboardEvent, load: Event, loadeddata: Event, loadedmetadata: Event, loadstart: Event, lostpointercapture: PointerEvent, mousedown: MouseEvent, mouseenter: MouseEvent, mouseleave: MouseEvent, mousemove: MouseEvent, mouseout: MouseEvent, mouseover: MouseEvent, mouseup: MouseEvent, paste: ClipboardEvent, pause: Event, play: Event, playing: Event, pointercancel: PointerEvent, pointerdown: PointerEvent, pointerenter: PointerEvent, pointerleave: PointerEvent, pointermove: PointerEvent, pointerout: PointerEvent, pointerover: PointerEvent, pointerrawupdate: Event, pointerup: PointerEvent, progress: ProgressEvent<EventTarget>, ratechange: Event, reset: Event, resize: UIEvent, scroll: Event, scrollend: Event, securitypolicyviolation: SecurityPolicyViolationEvent, seeked: Event, seeking: Event, select: Event, selectionchange: Event, selectstart: Event, slotchange: Event, stalled: Event, submit: SubmitEvent, suspend: Event, timeupdate: Event, toggle: ToggleEvent, touchcancel: TouchEvent, touchend: TouchEvent, touchmove: TouchEvent, touchstart: TouchEvent, transitioncancel: TransitionEvent, transitionend: TransitionEvent, transitionrun: TransitionEvent, transitionstart: TransitionEvent, volumechange: Event, waiting: Event, webkitanimationend: Event, webkitanimationiteration: Event, webkitanimationstart: Event, webkittransitionend: Event, wheel: WheelEvent, afterprint: Event, beforeprint: Event, beforeunload: BeforeUnloadEvent, hashchange: HashChangeEvent, languagechange: Event, message: MessageEvent<Any>, messageerror: MessageEvent<Any>, offline: Event, online: Event, pagehide: PageTransitionEvent, pagereveal: PageRevealEvent, pageshow: PageTransitionEvent, pageswap: PageSwapEvent, popstate: PopStateEvent, rejectionhandled: PromiseRejectionEvent, storage: StorageEvent, unhandledrejection: PromiseRejectionEvent, unload: Event, DOMContentLoaded: Event, devicemotion: DeviceMotionEvent, deviceorientation: DeviceOrientationEvent, deviceorientationabsolute: DeviceOrientationEvent, gamepadconnected: GamepadEvent, gamepaddisconnected: GamepadEvent, orientationchange: Event);
+type interface WindowEventMap extends GlobalEventHandlersEventMap, WindowEventHandlersEventMap {
   get DOMContentLoaded(): Event;
-  set DOMContentLoaded(value: Event);
   get devicemotion(): DeviceMotionEvent;
-  set devicemotion(value: DeviceMotionEvent);
   get deviceorientation(): DeviceOrientationEvent;
-  set deviceorientation(value: DeviceOrientationEvent);
   get deviceorientationabsolute(): DeviceOrientationEvent;
-  set deviceorientationabsolute(value: DeviceOrientationEvent);
   get gamepadconnected(): GamepadEvent;
-  set gamepadconnected(value: GamepadEvent);
   get gamepaddisconnected(): GamepadEvent;
-  set gamepaddisconnected(value: GamepadEvent);
   get orientationchange(): Event;
-  set orientationchange(value: Event);
 }
 
 class Window extends EventTarget implements AnimationFrameProvider, GlobalEventHandlers, WindowEventHandlers, WindowLocalStorage, WindowOrWorkerGlobalScope, WindowSessionStorage {
@@ -46019,49 +45577,27 @@ class Window extends EventTarget implements AnimationFrameProvider, GlobalEventH
   get sessionStorage(): Storage throws;
 }
 
-interface WindowEventHandlersEventMap {
-  @js(object = { afterprint = afterprint, beforeprint = beforeprint, beforeunload = beforeunload, gamepadconnected = gamepadconnected, gamepaddisconnected = gamepaddisconnected, hashchange = hashchange, languagechange = languagechange, message = message, messageerror = messageerror, offline = offline, online = online, pagehide = pagehide, pagereveal = pagereveal, pageshow = pageshow, pageswap = pageswap, popstate = popstate, rejectionhandled = rejectionhandled, storage = storage, unhandledrejection = unhandledrejection, unload = unload })
-  new(afterprint: Event, beforeprint: Event, beforeunload: BeforeUnloadEvent, gamepadconnected: GamepadEvent, gamepaddisconnected: GamepadEvent, hashchange: HashChangeEvent, languagechange: Event, message: MessageEvent<Any>, messageerror: MessageEvent<Any>, offline: Event, online: Event, pagehide: PageTransitionEvent, pagereveal: PageRevealEvent, pageshow: PageTransitionEvent, pageswap: PageSwapEvent, popstate: PopStateEvent, rejectionhandled: PromiseRejectionEvent, storage: StorageEvent, unhandledrejection: PromiseRejectionEvent, unload: Event);
+type interface WindowEventHandlersEventMap {
   get afterprint(): Event;
-  set afterprint(value: Event);
   get beforeprint(): Event;
-  set beforeprint(value: Event);
   get beforeunload(): BeforeUnloadEvent;
-  set beforeunload(value: BeforeUnloadEvent);
   get gamepadconnected(): GamepadEvent;
-  set gamepadconnected(value: GamepadEvent);
   get gamepaddisconnected(): GamepadEvent;
-  set gamepaddisconnected(value: GamepadEvent);
   get hashchange(): HashChangeEvent;
-  set hashchange(value: HashChangeEvent);
   get languagechange(): Event;
-  set languagechange(value: Event);
   get message(): MessageEvent<Any>;
-  set message(value: MessageEvent<Any>);
   get messageerror(): MessageEvent<Any>;
-  set messageerror(value: MessageEvent<Any>);
   get offline(): Event;
-  set offline(value: Event);
   get online(): Event;
-  set online(value: Event);
   get pagehide(): PageTransitionEvent;
-  set pagehide(value: PageTransitionEvent);
   get pagereveal(): PageRevealEvent;
-  set pagereveal(value: PageRevealEvent);
   get pageshow(): PageTransitionEvent;
-  set pageshow(value: PageTransitionEvent);
   get pageswap(): PageSwapEvent;
-  set pageswap(value: PageSwapEvent);
   get popstate(): PopStateEvent;
-  set popstate(value: PopStateEvent);
   get rejectionhandled(): PromiseRejectionEvent;
-  set rejectionhandled(value: PromiseRejectionEvent);
   get storage(): StorageEvent;
-  set storage(value: StorageEvent);
   get unhandledrejection(): PromiseRejectionEvent;
-  set unhandledrejection(value: PromiseRejectionEvent);
   get unload(): Event;
-  set unload(value: Event);
 }
 
 interface WindowEventHandlers {
@@ -46232,10 +45768,7 @@ interface WindowSessionStorage {
   get sessionStorage(): Storage throws;
 }
 
-interface WorkerEventMap extends AbstractWorkerEventMap, MessageEventTargetEventMap {
-  @js(object = { error = error, message = message, messageerror = messageerror })
-  new(error: ErrorEvent, message: MessageEvent<Any>, messageerror: MessageEvent<Any>);
-}
+type interface WorkerEventMap extends AbstractWorkerEventMap, MessageEventTargetEventMap {}
 
 class Worker extends EventTarget implements AbstractWorker, MessageEventTarget<Worker> {
   new(scriptURL: WorkerScriptURL) throws;
@@ -46375,12 +45908,8 @@ class XMLDocument extends Document {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: XMLDocumentRemoveEventListenerOptions);
 }
 
-@js(instance = [readystatechange])
-interface XMLHttpRequestEventMap extends XMLHttpRequestEventTargetEventMap {
-  @js(object = { abort = abort, error = error, load = load, loadend = loadend, loadstart = loadstart, progress = progress, timeout = timeout, readystatechange = readystatechange })
-  new(abort: ProgressEvent<XMLHttpRequestEventTarget>, error: ProgressEvent<XMLHttpRequestEventTarget>, load: ProgressEvent<XMLHttpRequestEventTarget>, loadend: ProgressEvent<XMLHttpRequestEventTarget>, loadstart: ProgressEvent<XMLHttpRequestEventTarget>, progress: ProgressEvent<XMLHttpRequestEventTarget>, timeout: ProgressEvent<XMLHttpRequestEventTarget>, readystatechange: Event);
+type interface XMLHttpRequestEventMap extends XMLHttpRequestEventTargetEventMap {
   get readystatechange(): Event;
-  set readystatechange(value: Event);
 }
 
 class XMLHttpRequest extends XMLHttpRequestEventTarget {
@@ -46495,23 +46024,14 @@ class XMLHttpRequest extends XMLHttpRequestEventTarget {
   removeEventListener(type: str, listener: EventListenerOrEventListenerObject, options: XMLHttpRequestRemoveEventListenerOptions);
 }
 
-interface XMLHttpRequestEventTargetEventMap {
-  @js(object = { abort = abort, error = error, load = load, loadend = loadend, loadstart = loadstart, progress = progress, timeout = timeout })
-  new(abort: ProgressEvent<XMLHttpRequestEventTarget>, error: ProgressEvent<XMLHttpRequestEventTarget>, load: ProgressEvent<XMLHttpRequestEventTarget>, loadend: ProgressEvent<XMLHttpRequestEventTarget>, loadstart: ProgressEvent<XMLHttpRequestEventTarget>, progress: ProgressEvent<XMLHttpRequestEventTarget>, timeout: ProgressEvent<XMLHttpRequestEventTarget>);
+type interface XMLHttpRequestEventTargetEventMap {
   get abort(): ProgressEvent<XMLHttpRequestEventTarget>;
-  set abort(value: ProgressEvent<XMLHttpRequestEventTarget>);
   get error(): ProgressEvent<XMLHttpRequestEventTarget>;
-  set error(value: ProgressEvent<XMLHttpRequestEventTarget>);
   get load(): ProgressEvent<XMLHttpRequestEventTarget>;
-  set load(value: ProgressEvent<XMLHttpRequestEventTarget>);
   get loadend(): ProgressEvent<XMLHttpRequestEventTarget>;
-  set loadend(value: ProgressEvent<XMLHttpRequestEventTarget>);
   get loadstart(): ProgressEvent<XMLHttpRequestEventTarget>;
-  set loadstart(value: ProgressEvent<XMLHttpRequestEventTarget>);
   get progress(): ProgressEvent<XMLHttpRequestEventTarget>;
-  set progress(value: ProgressEvent<XMLHttpRequestEventTarget>);
   get timeout(): ProgressEvent<XMLHttpRequestEventTarget>;
-  set timeout(value: ProgressEvent<XMLHttpRequestEventTarget>);
 }
 
 class XMLHttpRequestEventTarget extends EventTarget {
@@ -47015,19 +46535,13 @@ namespace WebAssembly {
     set parameters(value: arr<ValueType>);
   }
 
-  interface ValueTypeMap {
+  type interface ValueTypeMap {
     get anyfunc(): fn() -> Any;
-    set anyfunc(value: fn() -> Any);
     get externref(): Any;
-    set externref(value: Any);
     get f32(): f64;
-    set f32(value: f64);
     get f64(): f64;
-    set f64(value: f64);
     get i32(): f64;
-    set i32(value: f64);
     get i64(): bigint;
-    set i64(value: bigint);
   }
 
   interface WebAssemblyCompileOptions {
@@ -47498,67 +47012,36 @@ interface HTMLElementTagNameMap {
   set wbr(value: HTMLElement);
 }
 
-interface HTMLElementDeprecatedTagNameMap {
-  @js(object = { acronym = acronym, applet = applet, basefont = basefont, bgsound = bgsound, big = big, blink = blink, center = center, dir = dir, font = font, frame = frame, frameset = frameset, isindex = isindex, keygen = keygen, listing = listing, marquee = marquee, menuitem = menuitem, multicol = multicol, nextid = nextid, nobr = nobr, noembed = noembed, noframes = noframes, param = param, plaintext = plaintext, rb = rb, rtc = rtc, spacer = spacer, strike = strike, tt = tt, xmp = xmp })
-  new(acronym: HTMLElement, applet: HTMLUnknownElement, basefont: HTMLElement, bgsound: HTMLUnknownElement, big: HTMLElement, blink: HTMLUnknownElement, center: HTMLElement, dir: HTMLDirectoryElement, font: HTMLFontElement, frame: HTMLFrameElement, frameset: HTMLFrameSetElement, isindex: HTMLUnknownElement, keygen: HTMLUnknownElement, listing: HTMLPreElement, marquee: HTMLMarqueeElement, menuitem: HTMLElement, multicol: HTMLUnknownElement, nextid: HTMLUnknownElement, nobr: HTMLElement, noembed: HTMLElement, noframes: HTMLElement, param: HTMLParamElement, plaintext: HTMLElement, rb: HTMLElement, rtc: HTMLElement, spacer: HTMLUnknownElement, strike: HTMLElement, tt: HTMLElement, xmp: HTMLPreElement);
+type interface HTMLElementDeprecatedTagNameMap {
   get acronym(): HTMLElement;
-  set acronym(value: HTMLElement);
   get applet(): HTMLUnknownElement;
-  set applet(value: HTMLUnknownElement);
   get basefont(): HTMLElement;
-  set basefont(value: HTMLElement);
   get bgsound(): HTMLUnknownElement;
-  set bgsound(value: HTMLUnknownElement);
   get big(): HTMLElement;
-  set big(value: HTMLElement);
   get blink(): HTMLUnknownElement;
-  set blink(value: HTMLUnknownElement);
   get center(): HTMLElement;
-  set center(value: HTMLElement);
   get dir(): HTMLDirectoryElement;
-  set dir(value: HTMLDirectoryElement);
   get font(): HTMLFontElement;
-  set font(value: HTMLFontElement);
   get frame(): HTMLFrameElement;
-  set frame(value: HTMLFrameElement);
   get frameset(): HTMLFrameSetElement;
-  set frameset(value: HTMLFrameSetElement);
   get isindex(): HTMLUnknownElement;
-  set isindex(value: HTMLUnknownElement);
   get keygen(): HTMLUnknownElement;
-  set keygen(value: HTMLUnknownElement);
   get listing(): HTMLPreElement;
-  set listing(value: HTMLPreElement);
   get marquee(): HTMLMarqueeElement;
-  set marquee(value: HTMLMarqueeElement);
   get menuitem(): HTMLElement;
-  set menuitem(value: HTMLElement);
   get multicol(): HTMLUnknownElement;
-  set multicol(value: HTMLUnknownElement);
   get nextid(): HTMLUnknownElement;
-  set nextid(value: HTMLUnknownElement);
   get nobr(): HTMLElement;
-  set nobr(value: HTMLElement);
   get noembed(): HTMLElement;
-  set noembed(value: HTMLElement);
   get noframes(): HTMLElement;
-  set noframes(value: HTMLElement);
   get param(): HTMLParamElement;
-  set param(value: HTMLParamElement);
   get plaintext(): HTMLElement;
-  set plaintext(value: HTMLElement);
   get rb(): HTMLElement;
-  set rb(value: HTMLElement);
   get rtc(): HTMLElement;
-  set rtc(value: HTMLElement);
   get spacer(): HTMLUnknownElement;
-  set spacer(value: HTMLUnknownElement);
   get strike(): HTMLElement;
-  set strike(value: HTMLElement);
   get tt(): HTMLElement;
-  set tt(value: HTMLElement);
   get xmp(): HTMLPreElement;
-  set xmp(value: HTMLPreElement);
 }
 
 interface SVGElementTagNameMap {
@@ -47692,71 +47175,38 @@ interface SVGElementTagNameMap {
   set view(value: SVGViewElement);
 }
 
-interface MathMLElementTagNameMap {
-  @js(object = { a = a, annotation = annotation, "annotation-xml" = annotationXml, maction = maction, math = math, merror = merror, mfrac = mfrac, mi = mi, mmultiscripts = mmultiscripts, mn = mn, mo = mo, mover = mover, mpadded = mpadded, mphantom = mphantom, mprescripts = mprescripts, mroot = mroot, mrow = mrow, ms = ms, mspace = mspace, msqrt = msqrt, mstyle = mstyle, msub = msub, msubsup = msubsup, msup = msup, mtable = mtable, mtd = mtd, mtext = mtext, mtr = mtr, munder = munder, munderover = munderover, semantics = semantics })
-  new(a: MathMLElement, annotation: MathMLElement, annotationXml: MathMLElement, maction: MathMLElement, math: MathMLElement, merror: MathMLElement, mfrac: MathMLElement, mi: MathMLElement, mmultiscripts: MathMLElement, mn: MathMLElement, mo: MathMLElement, mover: MathMLElement, mpadded: MathMLElement, mphantom: MathMLElement, mprescripts: MathMLElement, mroot: MathMLElement, mrow: MathMLElement, ms: MathMLElement, mspace: MathMLElement, msqrt: MathMLElement, mstyle: MathMLElement, msub: MathMLElement, msubsup: MathMLElement, msup: MathMLElement, mtable: MathMLElement, mtd: MathMLElement, mtext: MathMLElement, mtr: MathMLElement, munder: MathMLElement, munderover: MathMLElement, semantics: MathMLElement);
+type interface MathMLElementTagNameMap {
   get a(): MathMLElement;
-  set a(value: MathMLElement);
   get annotation(): MathMLElement;
-  set annotation(value: MathMLElement);
   get "annotation-xml"(): MathMLElement;
-  set "annotation-xml"(value: MathMLElement);
   get maction(): MathMLElement;
-  set maction(value: MathMLElement);
   get math(): MathMLElement;
-  set math(value: MathMLElement);
   get merror(): MathMLElement;
-  set merror(value: MathMLElement);
   get mfrac(): MathMLElement;
-  set mfrac(value: MathMLElement);
   get mi(): MathMLElement;
-  set mi(value: MathMLElement);
   get mmultiscripts(): MathMLElement;
-  set mmultiscripts(value: MathMLElement);
   get mn(): MathMLElement;
-  set mn(value: MathMLElement);
   get mo(): MathMLElement;
-  set mo(value: MathMLElement);
   get mover(): MathMLElement;
-  set mover(value: MathMLElement);
   get mpadded(): MathMLElement;
-  set mpadded(value: MathMLElement);
   get mphantom(): MathMLElement;
-  set mphantom(value: MathMLElement);
   get mprescripts(): MathMLElement;
-  set mprescripts(value: MathMLElement);
   get mroot(): MathMLElement;
-  set mroot(value: MathMLElement);
   get mrow(): MathMLElement;
-  set mrow(value: MathMLElement);
   get ms(): MathMLElement;
-  set ms(value: MathMLElement);
   get mspace(): MathMLElement;
-  set mspace(value: MathMLElement);
   get msqrt(): MathMLElement;
-  set msqrt(value: MathMLElement);
   get mstyle(): MathMLElement;
-  set mstyle(value: MathMLElement);
   get msub(): MathMLElement;
-  set msub(value: MathMLElement);
   get msubsup(): MathMLElement;
-  set msubsup(value: MathMLElement);
   get msup(): MathMLElement;
-  set msup(value: MathMLElement);
   get mtable(): MathMLElement;
-  set mtable(value: MathMLElement);
   get mtd(): MathMLElement;
-  set mtd(value: MathMLElement);
   get mtext(): MathMLElement;
-  set mtext(value: MathMLElement);
   get mtr(): MathMLElement;
-  set mtr(value: MathMLElement);
   get munder(): MathMLElement;
-  set munder(value: MathMLElement);
   get munderover(): MathMLElement;
-  set munderover(value: MathMLElement);
   get semantics(): MathMLElement;
-  set semantics(value: MathMLElement);
 }
 
 @js(instance = [animate, animateMotion, animateTransform, circle])

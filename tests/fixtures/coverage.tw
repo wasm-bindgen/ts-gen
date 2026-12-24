@@ -161,6 +161,7 @@ interface MultiExtend extends Serializable, GlobalMixin {
 interface EventTarget {
   addEventListener(type: str, listener: fn() -> Any) throws;
   removeEventListener(type: str, listener: fn() -> Any) throws;
+  @js(optional)
   dispatchEvent(event: Object): bool throws;
 }
 

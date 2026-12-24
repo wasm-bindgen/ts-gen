@@ -582,6 +582,8 @@ impl<'a> Keys<'a> {
                     };
                     self.walk(&m.items, &inner, false, Some(&names), out);
                 }
+                // Nothing of a `type interface` binds (§4).
+                Decl::Class(c) if c.type_level => {}
                 Decl::Class(c) => {
                     let mut owner = cx.namespace.clone();
                     owner.push(&c.name);

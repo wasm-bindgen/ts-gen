@@ -250,6 +250,11 @@ enum Utility {
     NonNullable,
 }
 
+/// Whether `name` is a utility type of TypeScript's with an evaluation.
+pub(crate) fn is_utility(name: &str) -> bool {
+    Utility::parse(name).is_some()
+}
+
 impl Utility {
     fn parse(name: &str) -> Option<Self> {
         Some(match name {

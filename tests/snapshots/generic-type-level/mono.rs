@@ -115,26 +115,9 @@ impl<EventMap> EventTarget<EventMap> {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (is_type_of = | _ | false)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SocketEventMap;
-    #[wasm_bindgen(method, getter)]
-    pub fn message(this: &SocketEventMap) -> MessageEvent;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_message(this: &SocketEventMap, val: &MessageEvent);
-    #[wasm_bindgen(method, getter)]
-    pub fn close(this: &SocketEventMap) -> Event;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_close(this: &SocketEventMap, val: &Event);
-}
-impl SocketEventMap {
-    #[doc = " Construct a new [`SocketEventMap`]."]
-    pub fn new(message: &MessageEvent, close: &Event) -> SocketEventMap {
-        let inner: SocketEventMap = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_message(message);
-        inner.set_close(close);
-        inner
-    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -144,31 +127,6 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn last(this: &Socket, r#type: impl ::wasm_bindgen::JsStringLike)
         -> Result<Event, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type SettingMap;
-    #[wasm_bindgen(method, getter)]
-    pub fn retries(this: &SettingMap) -> f64;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_retries(this: &SettingMap, val: f64);
-    #[wasm_bindgen(method, getter)]
-    pub fn label(this: &SettingMap) -> String;
-    #[wasm_bindgen(method, getter, js_name = "label")]
-    pub fn label_js_string(this: &SettingMap) -> JsString;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_label(this: &SettingMap, val: impl ::wasm_bindgen::JsStringLike);
-}
-impl SettingMap {
-    #[doc = " Construct a new [`SettingMap`]."]
-    pub fn new(retries: f64, label: impl ::wasm_bindgen::JsStringLike) -> SettingMap {
-        let inner: SettingMap = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_retries(retries);
-        inner.set_label(label);
-        inner
-    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

@@ -275,6 +275,9 @@ pub(crate) struct Gen<'a> {
     pub(crate) site: RefCell<Option<String>>,
     /// Whether an item of the output is `#[deprecated]`.
     pub(crate) deprecates: std::cell::Cell<bool>,
+    /// The `type interface`s declared, each by the module the output
+    /// declares it in and its name there.
+    pub(crate) maps: RefCell<Vec<(Vec<String>, String)>>,
     diagnostics: RefCell<Diagnostics>,
 }
 
@@ -465,6 +468,7 @@ pub fn generate(
         reads_bytes: Default::default(),
         site: RefCell::default(),
         deprecates: Default::default(),
+        maps: Default::default(),
         diagnostics: RefCell::default(),
     };
     let mut gen = gen;
@@ -495,6 +499,17 @@ pub fn generate(
             "`--export {name}`: no module or declaration named `{name}` in the IR"
         ));
     }
+    // A lib's is declared, for the IRs that name it.
+    let maps = match gen.lib {
+        true => Vec::new(),
+        false => gen.map_roots(&reached, &libs, &roots),
+    };
+    for name in maps.into_iter().filter_map(named) {
+        gen.warn(format!(
+            "`--export {name}`: `{name}` is a `type interface` in the IR, which declares nothing \
+             by itself in Rust; `ts-gen --root {name}` keeps it a dictionary"
+        ));
+    }
     let mut root = decls::Mod::default();
     gen.take_names(&ir.items, &names::At::default());
     gen.declare(&ir.items, &names::At::default(), &mut root);
@@ -522,6 +537,10 @@ pub fn generate(
     let mut file = syn::parse2::<syn::File>(tokens.clone()).map_err(|e| {
         anyhow::anyhow!("generated tokens are not valid syn:\n{e}\n\nTokens:\n{tokens}")
     })?;
+    // A lib's are for the IRs that name them.
+    if !gen.lib {
+        decls::unnamed_maps(&mut file, &gen.maps.borrow());
+    }
     // An output with neither is left as its emitters made it.
     let table = match options.features || gen.deprecates.get() {
         true => gates::apply(&mut file, &gen.features_stated(&ir.items), options.features)?,

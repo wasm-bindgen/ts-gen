@@ -204,6 +204,9 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         declarations: &mut Vec<ir::TypeDeclaration>,
         scope: ScopeId,
     ) {
+        use oxc_span::GetSpan;
+        self.scopes
+            .note_statement(self.file_scope, stmt.span().start, scope);
         let dcx = DeclCtx {
             module_context: ctx,
             export_span_start: None,

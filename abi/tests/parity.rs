@@ -157,6 +157,7 @@ impl<'a, 'j> Walk<'a, 'j> {
                     let Class {
                         meta: m,
                         kind,
+                        type_level,
                         export,
                         name,
                         tparams: ps,
@@ -172,6 +173,7 @@ impl<'a, 'j> Walk<'a, 'j> {
                     meta(m, j);
                     eq(j, "name", Json::Str(name.clone()));
                     eq(j, "export", Json::Bool(exported || *export));
+                    eq(j, "type_level", Json::Bool(*type_level));
                     tparams(ps, j);
                     assert_eq!(arr(get(j, "extends")).len(), extends.len());
                     assert_eq!(arr(get(j, "implements")).len(), implements.len());
@@ -189,7 +191,12 @@ impl<'a, 'j> Walk<'a, 'j> {
                         eq(j, "param", Json::Str(param.clone()));
                         assert_eq!(arr(get(j, "rows")).len(), rows.len());
                     }
-                    self.members.extend(members);
+                    // Nothing of a `type interface` binds: its
+                    // properties are its declaration's.
+                    match type_level {
+                        true => assert_eq!(arr(get(j, "props")).len(), members.len()),
+                        false => self.members.extend(members),
+                    }
                 }
                 Decl::Enum(e) => {
                     let j = self.next("enum");

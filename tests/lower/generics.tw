@@ -173,13 +173,9 @@ class Bus<M: Record<Signal> = Record<Signal>> {
 
 class Halt {}
 
-interface SignalMap {
-  @js(object = { start = start, halt = halt })
-  new(start: Signal, halt: Halt);
+type interface SignalMap {
   get start(): Signal;
-  set start(value: Signal);
   get halt(): Halt;
-  set halt(value: Halt);
 }
 
 listen<K in keyof SignalMap>(type: K, handler: fn(SignalMap[K] = SignalMapKind)) throws;
@@ -204,13 +200,9 @@ interface EventListenerObject<E: Event = Event> {
   handleEvent(event: E) throws;
 }
 
-interface WebSocketEventMap {
-  @js(object = { message = message, close = close })
-  new(message: MessageEvent, close: CloseEvent);
+type interface WebSocketEventMap {
   get message(): MessageEvent;
-  set message(value: MessageEvent);
   get close(): CloseEvent;
-  set close(value: CloseEvent);
 }
 
 class EventTarget<EventMap: Record<Event> = Record<Event>> {
@@ -245,22 +237,14 @@ interface ImageModel {
   set postProcessedOutputs(value: ImageModelPostProcessedOutputs);
 }
 
-interface AiModelList {
-  @js(object = { "text-model" = textModel, "image-model" = imageModel })
-  new(textModel: TextModel, imageModel: ImageModel);
+type interface AiModelList {
   get "text-model"(): TextModel;
-  set "text-model"(value: TextModel);
   get "image-model"(): ImageModel;
-  set "image-model"(value: ImageModel);
 }
 
-interface Sizes {
-  @js(object = { width = width, label = label })
-  new(width: f64, label: str);
+type interface Sizes {
   get width(): f64;
-  set width(value: f64);
   get label(): str;
-  set label(value: str);
 }
 
 class Ai {

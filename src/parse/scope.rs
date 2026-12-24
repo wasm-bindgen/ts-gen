@@ -187,6 +187,9 @@ pub struct ScopeArena {
     /// any file: a query of one of them names it. Only the IR producer
     /// reads them.
     aliases: HashMap<String, Vec<String>>,
+    /// The scope each statement is populated in, by its file's scope and
+    /// where it starts: what its names resolve from ([`crate::parse::maps`]).
+    statements: HashMap<(ScopeId, u32), ScopeId>,
 }
 
 impl ScopeArena {
@@ -202,6 +205,7 @@ impl ScopeArena {
             module_docs: Default::default(),
             queried: Default::default(),
             aliases: HashMap::new(),
+            statements: HashMap::new(),
         }
     }
 
@@ -240,6 +244,28 @@ impl ScopeArena {
                 aliases.push(alias.to_string());
             }
         }
+    }
+
+    /// The names a file imports, exports or aliases as `alias`.
+    pub(crate) fn aliased(&self, alias: &str) -> Vec<&String> {
+        let named = |(_, aliases): &(&String, &Vec<String>)| aliases.iter().any(|a| a == alias);
+        self.aliases
+            .iter()
+            .filter(named)
+            .map(|(name, _)| name)
+            .collect()
+    }
+
+    /// Notes that the statement starting at `start`, in the file whose
+    /// scope is `file`, is populated in `scope`.
+    pub(crate) fn note_statement(&mut self, file: ScopeId, start: u32, scope: ScopeId) {
+        self.statements.insert((file, start), scope);
+    }
+
+    /// The scope the statement starting at `start`, in the file whose
+    /// scope is `file`, is populated in, if it is.
+    pub(crate) fn statement(&self, file: ScopeId, start: u32) -> Option<ScopeId> {
+        self.statements.get(&(file, start)).copied()
     }
 
     /// Takes the queries and the aliases of `other` as its own, as a side
@@ -502,6 +528,14 @@ impl ScopeArena {
             .into_iter()
             .find(|&s| self.get(s).get_binding(name).is_some())?;
         Some((owner, self.erased_bounds.get(&(owner, name.to_string()))?))
+    }
+
+    /// The `keyof` bounds of the erased type parameters `scope` declares.
+    pub fn key_bounds(&self, scope: ScopeId) -> impl Iterator<Item = &crate::ir::TypeRef> {
+        let bounds = self.erased_bounds.iter();
+        let declared = bounds.filter(move |((owner, _), _)| *owner == scope);
+        let bounds = declared.map(|(_, bound)| bound);
+        bounds.filter(|bound| matches!(bound, crate::ir::TypeRef::KeyOf(_)))
     }
 
     /// Bind `type_params` in `scope`. Parameters that erase to a primitive

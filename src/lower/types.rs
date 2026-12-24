@@ -59,6 +59,8 @@ pub(crate) struct Tcx {
     /// (IR.md §4), whose own type parameters are apart from the names its
     /// interface's arguments are written with.
     pub copied: bool,
+    /// Where the IR has the class or interface the use is a type of.
+    pub holder: Option<Location>,
 }
 
 /// What a use is of the declaration holding it.
@@ -102,6 +104,7 @@ impl Tcx {
             arg: false,
             view: false,
             copied: false,
+            holder: None,
         }
     }
 
@@ -127,6 +130,7 @@ impl Tcx {
         Tcx {
             owner: Some(owner.to_string()),
             decl: Some(decl.to_string()),
+            holder: Some(place.location(decl)),
             ..Tcx::new(scope, place, owner)
         }
     }
@@ -537,7 +541,19 @@ impl Lowerer<'_> {
                     TypeRef::StringLiteral(s) => T::Lit(abi::Literal::Str(s.clone())),
                     i => self.ty(i, cx),
                 };
-                T::Index(Box::new(m), Box::new(k), None)
+                // A parameter the parse erased is no key where it is read:
+                // an alias's `K extends keyof M`, unfolded at a use.
+                match k {
+                    T::Lit(_) | T::Named(_) => T::Index(Box::new(m), Box::new(k), None),
+                    _ => {
+                        self.warn(format!(
+                            "{}: `{}` has no IR type and reads as `Any`",
+                            cx.location(),
+                            t.format_ts()
+                        ));
+                        T::Any
+                    }
+                }
             }
             other => {
                 self.warn(format!(
@@ -2487,6 +2503,19 @@ impl Lowerer<'_> {
         Rc::new(subst)
     }
 
+    /// Whether `name` is a global of TypeScript's own lib that the
+    /// producer reads with no declaration of it: a built-in of the model,
+    /// a type [`Self::lib`] has a reading of, a utility type.
+    pub(crate) fn reads_undeclared(name: &str) -> bool {
+        crate::parse::builtins::is_builtin(name)
+            || crate::parse::eval::is_utility(name)
+            || INTERFACE_BUILTINS.contains(&name)
+            || matches!(
+                name,
+                "PromiseLike" | "Record" | "ReadonlySet" | "ReadonlyMap" | "ReadonlyArray"
+            )
+    }
+
     /// A lib type, which the input references but doesn't declare.
     fn lib(&mut self, name: &str, args: &[TypeRef], cx: &Tcx) -> abi::Type {
         match name {
@@ -2640,8 +2669,15 @@ impl Lowerer<'_> {
     fn global_path(&self, segs: Vec<String>, from: &Place) -> abi::Path {
         match self.resolves(&segs, from) {
             Some(key) if key != (None, segs.clone()) => abi::Path::rooted(segs),
+            _ if self.hidden(&segs) => abi::Path::rooted(segs),
             _ => abi::Path::new(segs),
         }
+    }
+
+    /// Whether a type parameter in scope where a copy is written is what
+    /// the path `segs` names there.
+    fn hidden(&self, segs: &[String]) -> bool {
+        matches!(segs, [name] if self.hides.contains(name))
     }
 
     /// The shortest path to `name` at `place` that resolves to it from
@@ -2794,6 +2830,9 @@ impl Lowerer<'_> {
     }
 
     fn resolves(&self, segs: &[String], from: &Place) -> Option<(Option<String>, Vec<String>)> {
+        if self.hidden(segs) {
+            return None;
+        }
         let scopes: Vec<Option<String>> = match &from.module {
             Some(m) => vec![Some(m.clone()), None],
             None => vec![None],

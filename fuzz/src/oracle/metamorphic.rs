@@ -520,6 +520,18 @@ fn unsaid(json: &Json, said: &mut [usize; 2]) -> Json {
     }
 }
 
+/// The properties of each `type interface` of `items`.
+fn properties<'a>(items: &'a [Decl], out: &mut Vec<&'a Member>) {
+    for d in items {
+        match d {
+            Decl::Namespace(n) => properties(&n.items, out),
+            Decl::Module(m) => properties(&m.items, out),
+            Decl::Class(c) if c.type_level => out.extend(&c.members),
+            _ => {}
+        }
+    }
+}
+
 /// `@feature` and `@deprecated` state no ABI (§4): the IR without them
 /// has each member's key, role and signature, and lowers to the same
 /// JSON, which says each where the IR states it and nowhere else.
@@ -541,13 +553,16 @@ fn features(src: &mut Source) -> Result<(), Failure> {
     });
     // The JSON has the members with a JS value, a call's key or a
     // constant: not a static or a constructor of what a module doesn't
-    // export (§5).
+    // export (§5). A `type interface`'s are its properties (§4).
     for declared in Keys::new(&ir).declared() {
         match declared {
             Declared::Call(k) => states(&k.member.meta),
             Declared::Const(c) => states(&c.member.meta),
         }
     }
+    let mut props = Vec::new();
+    properties(&ir.items, &mut props);
+    props.iter().for_each(|m| states(&m.meta));
     let what = "without its features and deprecations";
     same(&ir, &edited, &profile, what)?;
     let fail = |m: String| Failure::new(format!("{what}, the JSON differs\n{m}"), &input);
