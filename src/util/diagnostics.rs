@@ -266,10 +266,11 @@ impl DiagnosticCollector {
             }
         };
         let mut out = String::new();
-        for diag in self.diagnostics.iter().skip(from) {
+        for (at, diag) in self.diagnostics.iter().enumerate() {
             let location = diag.location.as_ref().map(|l| l.to_string());
             let key = format!("{:?}:{location:?}:{}", diag.level, diag.message);
-            if !seen.insert(key) {
+            // One before `from` is printed already, so it is seen.
+            if !seen.insert(key) || at < from {
                 continue;
             }
             let (prefix, accent) = match diag.level {
@@ -380,6 +381,20 @@ mod tests {
         let out = diag.render(true);
         assert!(out.contains("a\x1b[1;33mb\x1b[0m"));
         assert!(out.contains("\x1b[1;33m^\x1b[0m"));
+    }
+
+    #[test]
+    fn what_is_gathered_since_repeats_nothing_printed_before() {
+        let mut diag = collector("a\nb\n");
+        diag.warn_span("Bad", 0, 1, None, None);
+        diag.warn_span("Bad", 0, 1, None, None);
+        diag.warn_span("Worse", 2, 3, None, None);
+        diag.warn_span("Worse", 2, 3, None, None);
+        let out = diag.render_from(1, false, &mut Default::default());
+        assert_eq!(
+            out,
+            "[ts-gen warning]: a.d.ts:2:1: Worse\n  |\n2 | b\n  | ^\n"
+        );
     }
 
     #[test]

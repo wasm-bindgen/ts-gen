@@ -12,7 +12,7 @@ use ts_gen::lower::{lower_with, Options};
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{Declared, Keyed, Keys, Role};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
-use ts_gen_abi::validate::validate;
+use ts_gen_abi::validate::{self, validate, validate_with};
 use ts_gen_abi::{text, union};
 
 use crate::gen::dts::{self, For};
@@ -20,7 +20,7 @@ use crate::{gaps, stage, Failure, Oracle, Source};
 
 pub const LOWER: Oracle = Oracle {
     name: "lower-total",
-    about: "a `.d.ts` lowers, strict or not, to an IR that validates and reads back, with each constant it declares and each map it names where the IR states less an `interface`, and under `--no-type-interfaces` to one that states no `type interface`",
+    about: "a `.d.ts` lowers, strict or not, to an IR that validates and reads back, with each constant it declares and each map it names where the IR states less an `interface`, under `--no-type-interfaces` to one that states no `type interface`, and beside the std lib to the IR of the text without the interfaces that add to the lib's",
     check: lower_total,
     cost: 8,
 };
@@ -51,6 +51,17 @@ pub fn lower(dts: &str, strict: bool) -> Result<Ir, Failure> {
 
 /// [`lower`], or as `--no-type-interfaces` lowers it.
 fn lower_stating(dts: &str, strict: bool, type_interfaces: bool) -> Result<Ir, Failure> {
+    let opts = Options {
+        strict_nullable: strict,
+        type_interfaces,
+        ..Default::default()
+    };
+    Ok(lowered(dts, &opts)?.ir)
+}
+
+/// What `dts` lowers to under `opts`: its IR, and what the lowering
+/// warns of.
+fn lowered(dts: &str, opts: &Options) -> Result<ts_gen::lower::Lowered, Failure> {
     let parsed = ts_gen::parse_source(dts, None);
     let (module, gctx) =
         parsed.map_err(|e| Failure::new(format!("the text doesn't parse\n{e}"), dts))?;
@@ -58,12 +69,13 @@ fn lower_stating(dts: &str, strict: bool, type_interfaces: bool) -> Result<Ir, F
         let errors = gctx.diagnostics.render(false);
         return Err(Failure::new(format!("the text has errors\n{errors}"), dts));
     }
-    let opts = Options {
-        strict_nullable: strict,
-        type_interfaces,
-        ..Default::default()
-    };
-    Ok(lower_with(&module, &gctx, &opts).ir)
+    Ok(lower_with(&module, &gctx, opts))
+}
+
+/// The std lib IR, which `ts-gen --lang` lowers every input beside.
+fn std_ir() -> &'static Ir {
+    static STD: std::sync::OnceLock<Ir> = std::sync::OnceLock::new();
+    STD.get_or_init(|| text::parse(ts_gen_abi::STD_IR).unwrap())
 }
 
 fn mode(strict: bool) -> &'static str {
@@ -297,11 +309,82 @@ fn unstated(dts: &str, strict: bool) -> Result<(), Failure> {
     Err(Failure::new(wrong.join("\n"), input))
 }
 
+/// LOWERING.md, "An interface the lib declares too": beside a lib IR, a
+/// global interface with no value of its own that is named as a generic
+/// of the lib's adds to it. `dts` lowers beside the std lib to the IR of
+/// `beside.unopened`, the text without those interfaces, which validates
+/// and has each map named at such a generic an `interface`, and warns
+/// of what that text does and once of each interface, by the member it
+/// adds.
+fn adds(dts: &str, beside: &dts::Beside, strict: bool) -> Result<(), Failure> {
+    let opts = Options {
+        strict_nullable: strict,
+        with: vec![std_ir().clone()],
+        ..Default::default()
+    };
+    let (with, without) = (lowered(dts, &opts)?, lowered(&beside.unopened, &opts)?);
+    let mut wrong: Vec<String> = Vec::new();
+    let checks = validate::Options {
+        libs: &opts.with,
+        ..Default::default()
+    };
+    if let Err(es) = validate_with(&with.ir, checks) {
+        wrong.push("a lowered IR doesn't validate, beside the std lib".into());
+        wrong.extend(es.iter().map(ToString::to_string));
+    }
+    if with.ir != without.ir {
+        wrong.push("an interface that adds to the lib's changes the IR".into());
+    }
+    let whole = reduced(&with.ir, &beside.whole);
+    wrong.extend(
+        whole
+            .into_iter()
+            .flat_map(|(what, line)| [what.into(), line]),
+    );
+    // The warnings of the text without the interfaces, and one of each.
+    let mut warned = with.diagnostics.clone();
+    for warning in &without.diagnostics {
+        match warned.iter().position(|w| w == warning) {
+            Some(at) => drop(warned.remove(at)),
+            None => wrong.push(format!("no warning of\n{warning}")),
+        }
+    }
+    let mut wanted: Vec<String> = beside
+        .adds
+        .iter()
+        .map(|(lib, member)| {
+            format!(
+                "`{lib}` adds to the lib's `{lib}`, which the IR has no form for: `{member}` is left out"
+            )
+        })
+        .collect();
+    warned.sort();
+    wanted.sort();
+    if warned != wanted {
+        wrong.push(format!(
+            "an interface that adds to the lib's is warned of as\n{}\nand not as\n{}",
+            warned.join("\n"),
+            wanted.join("\n")
+        ));
+    }
+    if wrong.is_empty() {
+        return Ok(());
+    }
+    let input = format!(
+        "{dts}\n// {}, beside the std lib:\n{}\n// without the interfaces that add to the lib's:\n{}",
+        mode(strict),
+        text::print(&with.ir),
+        text::print(&without.ir)
+    );
+    Err(Failure::new(wrong.join("\n"), input))
+}
+
 fn lower_total(src: &mut Source) -> Result<(), Failure> {
     let dts::Reordered {
         text: dts,
         reversed,
         whole,
+        beside,
     } = dts::reordered(src, For::Ir { strict: false });
     stage(&dts);
     dump(&dts);
@@ -312,6 +395,9 @@ fn lower_total(src: &mut Source) -> Result<(), Failure> {
         unsound.extend(reduced(&ir, &whole));
         let Some((what, _)) = unsound.first() else {
             unstated(&dts, strict)?;
+            if let Some(beside) = &beside {
+                adds(&dts, beside, strict)?;
+            }
             stage(&reversed);
             ordered(&ir, &reversed, strict)?;
             continue;
@@ -1150,11 +1236,9 @@ fn fails(e: impl std::fmt::Display, dts: &str) -> Failure {
 
 /// The IR of `dts`, as `ts-gen` hands it to `ts-gen-wasm-bindgen`.
 pub(crate) fn handed(dts: &str) -> Result<Ir, Failure> {
-    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
-    let std = STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
     let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e, dts))?;
     let opts = Options {
-        with: vec![std.clone()],
+        with: vec![std_ir().clone()],
         ..Default::default()
     };
     Ok(lower_with(&module, &gctx, &opts).ir)
@@ -1380,14 +1464,20 @@ struct Looked {
 /// many parameters, or any at all where the member passes constants. A
 /// dictionary's `new` is written in Rust. And the members of a `type
 /// interface` that have one, where "no import is made for it"
-/// (CONVENTIONS.md, "Type interfaces").
+/// (CONVENTIONS.md, "Type interfaces"). The IR is the one the generator
+/// is handed, lowered beside the std lib: what an interface adds to a
+/// declaration of the lib's is no member of it.
 fn looked(dts: &str, bindings: &Bindings) -> Result<Looked, Failure> {
-    let ir = lower(dts, false)?;
+    let ir = handed(dts)?;
     let mut out = Looked::default();
-    if validate(&ir).is_err() {
+    let checks = validate::Options {
+        libs: std::slice::from_ref(std_ir()),
+        ..Default::default()
+    };
+    if validate_with(&ir, checks).is_err() {
         return Ok(out);
     }
-    let keys = Keys::new(&ir);
+    let keys = Keys::with_libs(&ir, &[std_ir()]);
     for k in keys.members() {
         let m = k.member;
         let js = |c: &'_ Class| c.meta.attrs.js.rename().unwrap_or(&c.name).to_string();

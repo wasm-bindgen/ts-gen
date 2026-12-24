@@ -513,8 +513,8 @@ pub fn generate(
     let mut root = decls::Mod::default();
     gen.take_names(&ir.items, &names::At::default());
     gen.declare(&ir.items, &names::At::default(), &mut root);
+    let keyed = gen.keyed_support(&mut root);
     let items = root.tokens();
-    let keyed = gen.keyed_support();
     let error_enum = options.error_enum.as_deref();
     let error_enum = error_enum.map(|name| gen.error_enum(name, &ir.items));
     let lib_enums = gen.lib_enums();

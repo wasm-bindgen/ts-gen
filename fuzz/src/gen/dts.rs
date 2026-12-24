@@ -18,7 +18,11 @@
 //! the map is one all the same. So it is where a name is read as the walk
 //! of the source reads it alone: under a `keyof` in a mapped type's keys,
 //! as an `infer` name past its true branch, as a function type's own
-//! parameter, as `this`, and at a generic TypeScript's lib has too.
+//! parameter, and as `this`. A generic TypeScript's lib has too is
+//! declared again: a global interface that adds to the lib's where the
+//! text is read beside one (LOWERING.md, "An interface the lib declares
+//! too"), and one of the web platform's or of a namespace, which is the
+//! text's own.
 
 use std::fmt::{self, Write as _};
 
@@ -419,8 +423,6 @@ pub struct Dts<'s, 'a> {
     base: [bool; BASE.len()],
     /// The text is one that is grown by a second part.
     pub(crate) grown: bool,
-    /// Writing the erased shapes of that second part.
-    pub(crate) adding: bool,
     /// The type parameter in scope.
     pub(crate) tparam: Option<&'static str>,
     /// The namespace being written, which qualifies its declarations.
@@ -443,8 +445,14 @@ pub struct Dts<'s, 'a> {
     maps: Vec<Keyed>,
     /// The maps an erased shape names, which are values for it.
     whole: Vec<String>,
-    /// The generics of TypeScript's lib the text declares again.
+    /// The generics of TypeScript's lib the text declares again, as
+    /// global interfaces.
     reopened: Vec<&'static str>,
+    /// Those of their blocks that add to a lib's declaration, each with
+    /// the generic and the member it adds, and the maps named at one of
+    /// them, which are values beside a lib.
+    adding: Vec<(String, &'static str, String)>,
+    merged: Vec<String>,
 }
 
 struct Owner {
@@ -468,10 +476,27 @@ pub struct Reordered {
     /// The maps an erased shape names, each by its name: an `interface`
     /// of the IR, and no `type interface`, whatever else names it.
     pub whole: Vec<String>,
+    /// What the text is beside a lib IR, where it adds to a generic of
+    /// the lib's.
+    pub beside: Option<Beside>,
 }
 
-/// A whole `.d.ts`, the same declarations in the reverse order, and the
-/// maps its erased shapes name.
+/// A text with global interfaces that add to a generic of a lib's
+/// (LOWERING.md, "An interface the lib declares too"), as it is read
+/// beside a lib IR.
+pub struct Beside {
+    /// The text without those interfaces, which lowers to the same IR.
+    pub unopened: String,
+    /// The generic each is of, and the member it adds: left out, with a
+    /// warning of the interface that names it.
+    pub adds: Vec<(&'static str, String)>,
+    /// The maps named at such a generic, which is the lib's: an
+    /// `interface` of that IR.
+    pub whole: Vec<String>,
+}
+
+/// A whole `.d.ts`, the same declarations in the reverse order, the maps
+/// its erased shapes name, and what it is beside a lib.
 pub fn reordered(src: &mut Source, target: For) -> Reordered {
     let mut g = Dts::new(src, target);
     for _ in 0..1 + g.src.count(4) {
@@ -480,12 +505,13 @@ pub fn reordered(src: &mut Source, target: For) -> Reordered {
     }
     let to = g.keyed(g.seen(0, [0; 3]), g.items.len());
     g.erased(0, to, 0, true);
-    let reversed = g.reversed();
+    let (reversed, beside) = (g.reversed(), g.beside());
     let whole = std::mem::take(&mut g.whole);
     Reordered {
         text: g.finish(),
         reversed,
         whole,
+        beside,
     }
 }
 
@@ -552,14 +578,12 @@ pub fn grown(src: &mut Source, target: For, extend: bool) -> (String, String) {
         // map that was one alone is a value for it, which adds names and
         // takes none. What the second keys is what the keyed shapes of
         // its part do, and it bounds a type parameter where they do. It
-        // declares no generic of the lib again
-        // (`gaps::reopens_none`).
+        // declares a generic of the lib again where the first didn't.
         let (later, first) = (g.maps.split_off(maps), base);
         let classes = g.classes.split_off(seen.classes);
         base = g.erased(0, base, 0, true);
         g.maps.extend(later);
         g.classes.extend(classes);
-        g.adding = true;
         g.erased(base, to + base - first, added.keyed[2], added.bounded);
     }
     (g.text(base), g.text(g.items.len()))
@@ -581,7 +605,6 @@ impl<'s, 'a> Dts<'s, 'a> {
             nested: false,
             base: [false; BASE.len()],
             grown: false,
-            adding: false,
             tparam: None,
             namespace: None,
             depth: 0,
@@ -593,6 +616,8 @@ impl<'s, 'a> Dts<'s, 'a> {
             maps: Vec::new(),
             whole: Vec::new(),
             reopened: Vec::new(),
+            adding: Vec::new(),
+            merged: Vec::new(),
         }
     }
 
@@ -627,6 +652,22 @@ impl<'s, 'a> Dts<'s, 'a> {
             }
         }
         out
+    }
+
+    /// What the text is beside a lib IR, if a block of it adds to a
+    /// lib's declaration.
+    fn beside(&self) -> Option<Beside> {
+        let adds = |item: &&String| self.adding.iter().any(|(block, ..)| block == *item);
+        let mut unopened = self.head().concat();
+        for item in self.items.iter().filter(|item| !adds(item)) {
+            let _ = writeln!(unopened, "{item}");
+        }
+        let added = |(_, lib, member): &(String, &'static str, String)| (*lib, member.clone());
+        (!self.adding.is_empty()).then(|| Beside {
+            unopened,
+            adds: self.adding.iter().map(added).collect(),
+            whole: self.merged.clone(),
+        })
     }
 
     /// The text with its declarations in the reverse order, `A` last.
@@ -1789,6 +1830,10 @@ const PASSED_ON: usize = 25;
 /// The one that declares the map it names, which a `this` of its own
 /// makes a value.
 const OWN: usize = 34;
+/// The one that names the map at a generic TypeScript's lib has too,
+/// which the text declares again: a value beside a lib, where the
+/// declaration adds to the lib's.
+const AGAIN: usize = 35;
 
 /// The keys of a mapped type over `M` that hold its `keyof` and aren't
 /// one: the evaluator reads the object as `M` through each.
@@ -1798,19 +1843,43 @@ const MAPPED_KEYS: &[&str] = &[
     "keyof M & string",
 ];
 
+/// How a text declares again a generic TypeScript's lib has too
+/// (LOWERING.md, "An interface the lib declares too").
+#[derive(Clone, Copy, PartialEq)]
+enum Again {
+    /// A global interface named as a class or an interface of the std
+    /// lib IR, or as a type the producer reads with no declaration.
+    /// Beside a lib IR it adds to the lib's: every reference lowers as
+    /// it does with no such block, and the block declares nothing.
+    Adds,
+    /// A global interface of the web platform's, which no lib IR
+    /// declares: the text's own.
+    Own,
+    /// An interface of a namespace, which is the namespace's own and
+    /// shadows the lib's there.
+    Local,
+}
+
 /// The generics TypeScript's lib declares that a text declares again:
-/// each with its type parameters, as the lib writes them, and the
-/// arguments before the one a map is. The producer reads each with no
-/// declaration of it, so the lowering holds them shared with no lib IR.
-const LIBS: &[(&str, &str, &str)] = &[
-    ("Promise", "<T>", ""),
-    ("PromiseLike", "<T>", ""),
-    ("Set", "<T>", ""),
-    ("Map", "<K, V>", "string, "),
-    ("WeakMap", "<K extends WeakKey, V>", "object, "),
-    ("Iterable", "<T, TReturn = any, TNext = any>", ""),
-    ("ArrayLike", "<T>", ""),
-    ("ReadableStream", "<R = any>", ""),
+/// each with its type parameters, as the lib writes them, the arguments
+/// before the one a map is, and how it is declared.
+const LIBS: &[(&str, &str, &str, Again)] = &[
+    ("Promise", "<T>", "", Again::Adds),
+    ("PromiseLike", "<T>", "", Again::Adds),
+    ("Set", "<T>", "", Again::Adds),
+    ("Map", "<K, V>", "string, ", Again::Adds),
+    ("WeakMap", "<K extends WeakKey, V>", "object, ", Again::Adds),
+    (
+        "Iterable",
+        "<T, TReturn = any, TNext = any>",
+        "",
+        Again::Adds,
+    ),
+    ("ArrayLike", "<T>", "", Again::Adds),
+    ("ReadableStream", "<R = any>", "", Again::Own),
+    ("Promise", "<T>", "", Again::Local),
+    ("Set", "<T>", "", Again::Local),
+    ("Map", "<K, V>", "string, ", Again::Local),
 ];
 
 /// The erased shapes (LOWERING.md, "Reach"): a function, a class or a
@@ -1818,8 +1887,11 @@ const LIBS: &[(&str, &str, &str)] = &[
 /// only where the lowering reads a type as less than it is written. The
 /// map is a value for it, so an `interface` of the IR however it is
 /// keyed. They are drawn after the keyed shapes, whose maps they name.
-/// The last seven name it where the walk of the source has a reading of
-/// its own, which nothing of the IR shows.
+/// Six of the last seven name it where the walk of the source has a
+/// reading of its own, which nothing of the IR shows. The last names it
+/// at a generic the lib has too: the lib's, where the text is read
+/// beside one and adds to it, and the text's own where it isn't, whose
+/// type parameter nothing of the text reads as a value.
 impl Dts<'_, '_> {
     /// Up to two erased shapes, each of a map declared for a keyed
     /// shape, and each of its declarations put somewhere among those of
@@ -1848,7 +1920,7 @@ impl Dts<'_, '_> {
                 self.items.insert(at, decl);
                 to += 1;
             }
-            if !matches!(shape, PASSED_ON | OWN) {
+            if !matches!(shape, PASSED_ON | OWN | AGAIN) {
                 self.whole.push(map.ty);
             }
         }
@@ -2185,17 +2257,39 @@ impl Dts<'_, '_> {
                 })
             }
             // A generic TypeScript's lib has too, declared again with a
-            // member of the text's, once in a text: the lib's reads its
-            // parameters as the input doesn't write, so its argument is
-            // a value.
+            // member of the text's. A global interface is declared once
+            // in a text, with what names it first. One that adds to a
+            // lib's is the lib's beside one, which reads its parameters
+            // as the text doesn't write, so its argument is a value
+            // there. One of the web platform's, and one of a namespace,
+            // is the text's own, and its argument a map still: the text
+            // is held to an IR that validates.
             _ => {
-                let (lib, tparams, before) = *self.src.pick(LIBS);
-                if !self.reopened.contains(&lib) && !gaps::reopens_none(self) {
+                let (lib, tparams, before, again) = *self.src.pick(LIBS);
+                let result = format!("(): {lib}<{before}{m}>");
+                if again == Again::Local {
+                    let (namespace, member) = (self.fresh("Kn"), self.member("q"));
+                    let name = self.member("h");
+                    let members = [
+                        format!("interface {lib}{tparams} {{ {member}(): void; }}"),
+                        format!("function {name}{result};"),
+                    ];
+                    out.push(block(format!("declare namespace {namespace}"), &members));
+                    return;
+                }
+                if !self.reopened.contains(&lib) {
                     self.reopened.push(lib);
                     let member = self.member("q");
-                    out.push(format!("interface {lib}{tparams} {{ {member}(): void; }}"));
+                    let block = format!("interface {lib}{tparams} {{ {member}(): void; }}");
+                    if again == Again::Adds {
+                        self.adding.push((block.clone(), lib, member));
+                    }
+                    out.push(block);
                 }
-                format!("(): {lib}<{before}{m}>")
+                if again == Again::Adds {
+                    self.merged.push(m.clone());
+                }
+                result
             }
         };
         let name = self.member("h");

@@ -1,3 +1,4 @@
+// `Error` adds to the lib's `Error`, which the IR has no form for: `code` is left out
 ir 1;
 with std;
 
@@ -11,13 +12,13 @@ interface Entry {
   get other(): WeakRef<Entry>;
 }
 
-interface Error {
-  @js(object = { code = code })
-  new(code: f64);
-  get code(): f64;
+fail(reason: str): Error throws;
+
+class DataView {
+  get tag(): str;
 }
 
-fail(reason: str): Error throws;
+view(): DataView throws;
 
 namespace Intl {
   enum LocalesArgument {

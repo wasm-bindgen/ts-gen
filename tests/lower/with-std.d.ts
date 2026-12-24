@@ -3,7 +3,7 @@
 // `--with abi/std.tw` resolves lib types against the `std` lib IR (§5)
 // instead of stubbing them: `with std;`, and no declarations of its own
 // for `Date`, `Map` or `Uint8Array`. A lib type `std` doesn't declare is
-// still stubbed, and the input's own declarations come first.
+// still stubbed.
 
 interface Entry {
   readonly created: Date;
@@ -13,11 +13,20 @@ interface Entry {
   readonly other: WeakRef<Entry>;
 }
 
+// A global interface named as one of the lib's adds to it, as TypeScript
+// merges the two: `fail` returns std's `Error`, and `code` is left out.
 interface Error {
   readonly code: number;
 }
 
 declare function fail(reason: string): Error;
+
+// One with a JS value of its own is the input's, and comes first.
+declare class DataView {
+  readonly tag: string;
+}
+
+declare function view(): DataView;
 
 // The builtin union alias read beside `undefined` or `null` is the alias,
 // as it is alone, declared where it's named.

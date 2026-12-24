@@ -223,14 +223,21 @@ impl<'a> Gen<'a> {
     /// arm after its values, and the first arm of a `T?` takes `Option`,
     /// whose `None` passes `undefined`: all but one naming a type
     /// parameter, which `None` would leave to infer, and `Any`, which
-    /// holds its empties.
+    /// holds its empties. A lookup with its key erased admits those of the
+    /// type it states.
     pub(crate) fn empty_arms(
         &self,
         p: &Param,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Option<Result<Vec<Arm>, Unbound>> {
-        let (core, undefined, null) = self.symbols.empties(&p.ty, cx);
+        let stated = match &p.ty {
+            Type::Index(m, k, _) if self.marker_value(m, k, cx, at).is_none() => {
+                ts_gen_abi::keyed::erased(&self.symbols, &p.ty, cx)
+            }
+            t => t.clone(),
+        };
+        let (core, undefined, null) = self.symbols.empties(&stated, cx);
         if !undefined && !null {
             return None;
         }
@@ -249,7 +256,7 @@ impl<'a> Gen<'a> {
                 }
             }
             if null && !top {
-                arms.push(constant(p.ty.clone(), Literal::Null));
+                arms.push(constant(stated.clone(), Literal::Null));
             }
             Ok(arms)
         };
@@ -437,6 +444,23 @@ mod tests {
             &out,
             "pub fn f_with_null(&self) { self.__f_with_null(&::wasm_bindgen::JsValue::NULL) }",
         );
+    }
+
+    #[test]
+    fn a_lookup_has_the_empties_of_the_type_it_states() {
+        let ir = "ir 1;\nclass A {}\ninterface N { get a(): A!; get b(): A?; }\nput<K in keyof N>(key: K, value: N[K] = A!);\nplain(key: str, value: A!);\nopt<K in keyof N>(key: K, value: N[K] = A?!, last: f64);";
+        let out = rust(ir, &GenerateOptions::new());
+        let warned = crate::warnings(ir, &GenerateOptions::new());
+        assert_eq!(warned, "", "{out}");
+        has(&out, "pub fn plain(key: &str, value: &A);");
+        has(&out, "pub fn put(key: &str, value: &A);");
+        has(&out, "#[wasm_bindgen(js_name = \"put\")] fn __put_with_null(key: &str, value: &::wasm_bindgen::JsValue);");
+        has(
+            &out,
+            "pub fn put_with_null(key: &str) { __put_with_null(key, &::wasm_bindgen::JsValue::NULL) }",
+        );
+        has(&out, "pub fn opt(key: &str, value: Option<&A>, last: f64);");
+        has(&out, "pub fn opt_with_null(key: &str, last: f64)");
     }
 
     #[test]

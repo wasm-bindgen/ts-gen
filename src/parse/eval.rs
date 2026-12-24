@@ -1451,12 +1451,16 @@ impl<'g> Eval<'g> {
         };
         let (kept, tested) = self.filter(utility, &subject, &test, dest, place, 0);
         // Filtering an alias's values keeps the utility, which the lowering
-        // names, and nothing filtered keeps the subject.
+        // names, and nothing filtered keeps the subject. The lowering tests
+        // each value for being one of the test's, so a test by `object` is
+        // settled here.
+        let by_object = union_members(&test).contains(&TypeRef::Object);
         if union_members(&subject).len() < tested {
             if kept.len() == tested {
                 return Some(subject);
             }
-            if kept.len() > 1 && !kept.iter().all(|k| matches!(k, TypeRef::StringLiteral(_))) {
+            let literals = kept.iter().all(|k| matches!(k, TypeRef::StringLiteral(_)));
+            if kept.len() > 1 && !literals && !by_object {
                 return Some(written);
             }
         }
@@ -1974,13 +1978,38 @@ impl<'g> Eval<'g> {
             };
             for m in expanded.unwrap_or_else(|| vec![member.clone()]) {
                 tested += 1;
-                let matched = test.iter().any(|t| assignable(&m, t));
+                let object = test.contains(&TypeRef::Object) && self.object(&m, dest, 0);
+                let matched = object || test.iter().any(|t| assignable(&m, t));
                 if matched == (utility == Utility::Extract) {
                     kept.push(m);
                 }
             }
         }
         (kept, tested)
+    }
+
+    /// Whether `ty` is plainly assignable to `object`: a list, a tuple, a
+    /// function, a class or an interface, or an alias of one. A type
+    /// parameter may be one or not, and is left as any type no test
+    /// equals, as is what an alias with parameters makes of its arguments.
+    fn object(&mut self, ty: &TypeRef, scope: ScopeId, depth: u32) -> bool {
+        match ty {
+            TypeRef::Array(_) | TypeRef::Tuple(_) | TypeRef::Function(_) => true,
+            TypeRef::Reference { segments, .. } => {
+                let Some(id) = self.gctx.resolve_path(scope, &segments.join(".")) else {
+                    return self.synth_props(scope, segments).is_some();
+                };
+                let alias = match &*self.evaluated(id) {
+                    TypeKind::Class(_) | TypeKind::Interface(_) => return true,
+                    TypeKind::TypeAlias(a) if a.type_params.is_empty() && depth < 32 => {
+                        (a.target.clone(), a.body_scope)
+                    }
+                    _ => return false,
+                };
+                self.object(&alias.0, alias.1, depth + 1)
+            }
+            _ => false,
+        }
     }
 
     /// The union an `Exclude` or `Extract` that stays as written keeps of
@@ -2567,7 +2596,8 @@ fn union_members(ty: &TypeRef) -> Vec<TypeRef> {
 }
 
 /// Whether `ty` is assignable to `to` for the purposes of `Exclude` and
-/// `Extract`: equal, or a literal of `to`'s primitive.
+/// `Extract`: equal, or a literal of `to`'s primitive. What is assignable
+/// to `object` takes the declarations to tell: [`Eval::object`].
 fn assignable(ty: &TypeRef, to: &TypeRef) -> bool {
     ty == to
         || matches!(
@@ -2852,6 +2882,69 @@ mod tests {
             &TypeRef::ident("NotHour")
         );
         assert_eq!(param_type(&gctx, &module, "f", 1), &TypeRef::String);
+    }
+
+    #[test]
+    fn exclude_and_extract_test_an_object_against_object() {
+        let (module, gctx) = parse(
+            "interface M { a: string }
+             declare class C {}
+             type Rest = Exclude<M | string, object>;
+             type Maybe = M | string;
+             type Call = () => void;
+             declare function through(
+               x: Extract<Maybe | C, object>,
+               y: Exclude<Maybe | number, object>,
+               z: Exclude<Maybe, object>,
+               w: Exclude<Call | number, object>,
+             ): void;
+             declare function f(
+               x: Extract<M | string, object>,
+               y: Exclude<M | string, object>,
+               every: Extract<M | C | number[] | [string] | (() => void) | Date, object>,
+               none: Extract<\"a\" | 1 | true | string | null | undefined, object>,
+               any: Extract<M | string, unknown>,
+             ): void;",
+        );
+        let param = |i| param_type(&gctx, &module, "f", i);
+        assert_eq!(param(0), &TypeRef::ident("M"));
+        assert_eq!(param(1), &TypeRef::String);
+        let TypeKind::TypeAlias(rest) = kind(&gctx, &module, "Rest") else {
+            panic!("Rest should stay an alias");
+        };
+        assert_eq!(rest.target, TypeRef::String);
+        let TypeRef::Union(every) = param(2) else {
+            panic!("{:?}", param(2));
+        };
+        let [m, c, list, tuple, TypeRef::Function(_), date] = every.members() else {
+            panic!("{every:?}");
+        };
+        let (number, string) = (TypeRef::Number, TypeRef::String);
+        assert_eq!(
+            [m, c, list, tuple, date],
+            [
+                &TypeRef::ident("M"),
+                &TypeRef::ident("C"),
+                &TypeRef::Array(Box::new(number)),
+                &TypeRef::Tuple(vec![string]),
+                &TypeRef::ident("Date"),
+            ]
+        );
+        assert_eq!(param(3), &TypeRef::Never);
+        // Through an alias too, which the lowering is left no test of.
+        let through = |i| param_type(&gctx, &module, "through", i);
+        let (m, c) = (TypeRef::ident("M"), TypeRef::ident("C"));
+        assert_eq!(through(0), &TypeRef::union([m, c]));
+        assert_eq!(
+            through(1),
+            &TypeRef::union([TypeRef::String, TypeRef::Number])
+        );
+        assert_eq!(through(2), &TypeRef::String);
+        assert_eq!(through(3), &TypeRef::Number);
+        assert_eq!(
+            param(4),
+            &TypeRef::union([TypeRef::ident("M"), TypeRef::String])
+        );
     }
 
     #[test]

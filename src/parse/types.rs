@@ -384,6 +384,33 @@ fn convert_type_reference(
     }
 }
 
+/// Whether [`convert_type_reference`] reads a reference to the global
+/// `name` itself, whatever declares it: no declaration of the name is
+/// what such a reference names.
+pub(crate) fn reads_by_name(name: &str) -> bool {
+    matches!(
+        name,
+        "Array"
+            | "ReadonlyArray"
+            | "ArrayBufferView"
+            | "Boolean"
+            | "Number"
+            | "String"
+            | "Object"
+            | "PropertyKey"
+            | "Symbol"
+            | "Function"
+            | "ReturnType"
+            | "Parameters"
+            | "ConstructorParameters"
+            | "InstanceType"
+            | "ThisParameterType"
+            | "OmitThisParameter"
+            | "ThisType"
+            | "Awaited"
+    )
+}
+
 /// Convert a `TSTypeName` into its head identifier and any qualified
 /// path segments (`A.B.C` → `("A", ["B", "C"])`).
 pub(crate) fn collect_type_name_path(type_name: &TSTypeName<'_>) -> (String, Vec<String>) {

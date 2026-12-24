@@ -84,6 +84,8 @@ fn named(path: abi::Path) -> abi::Type {
 
 /// The nearest class or interface every one of `values`, each readable
 /// from any context, is or extends, where one is narrower than `Object`.
+/// A generic one is no type without its arguments, which the values may
+/// not share, so it is passed over.
 fn shared_ancestor(sym: &Symbols<'_>, values: &[abi::Type]) -> Option<abi::Path> {
     let root = Context::default();
     let mut chains = Vec::new();
@@ -101,7 +103,12 @@ fn shared_ancestor(sym: &Symbols<'_>, values: &[abi::Type]) -> Option<abi::Path>
         chains.push(chain);
     }
     let (first, rest) = chains.split_first()?;
-    let shared = |p: &&abi::Path| rest.iter().all(|c| c.contains(p)) && p.segments != ["Object"];
+    let plain = |p: &abi::Path| match sym.resolve(p, &root) {
+        Some(Target::Decl(_, TypeDecl::Class(c))) => c.tparams.is_empty(),
+        _ => true,
+    };
+    let shared =
+        |p: &&abi::Path| rest.iter().all(|c| c.contains(p)) && p.segments != ["Object"] && plain(p);
     first.iter().find(shared).cloned()
 }
 

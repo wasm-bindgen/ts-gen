@@ -2,7 +2,7 @@
 // Compile with `zena build -t js` and link against the tw bridge.
 
 import { Option, Some, None, none, some } from 'zena:core';
-import { Date, ErrArm, ErrException, IteratorObject, Map, RegExp, Symbol, Uint8Array, __tw_await } from "./std.zena";
+import { Date, ErrArm, ErrException, Error2, IteratorObject, Map, RegExp, Symbol, Uint8Array, __tw_await } from "./std.zena";
 import { Future } from 'zena:async';
 
 export sealed class Intl_LocalesArgument {
@@ -44,14 +44,12 @@ export extension class Entry on externref {
   new(created: Date, tags: Map<String, f64>, body: Uint8Array, pattern: RegExp | null, other: WeakRef<Entry>) : super(__Entry_new(created, tags, body, pattern, other));
 }
 
-@spelling("Error")
-export extension class Error2 on externref {
-  code: f64 {
+export extension class DataView on externref {
+  tag: String {
     get {
-      return __Error_code((this as externref));
+      return __DataView_tag((this as externref));
     }
   }
-  new(code: f64) : super(__Error_new(code));
 }
 
 export extension class FormatSettings on externref {
@@ -147,11 +145,8 @@ declare function __Entry_pattern(p0: externref): RegExp | null;
 @external("tw:js/global", "Entry#get:other()", "tw")
 declare function __Entry_other(p0: externref): WeakRef<Entry>;
 
-@external("tw:js/global", "Error.new(f64)", "tw")
-declare function __Error_new(p0: f64): externref;
-
-@external("tw:js/global", "Error#get:code()", "tw")
-declare function __Error_code(p0: externref): f64;
+@external("tw:js/global", "DataView#get:tag()", "tw")
+declare function __DataView_tag(p0: externref): String;
 
 @external("tw:js/global", "FormatSettings.new(Intl.LocalesArgument?,Intl.LocalesArgument?)", "tw")
 declare function __FormatSettings_new(p0: i32, p1: externref | null, p2: array<var externref | null> | null, p3: i32, p4: externref | null, p5: array<var externref | null> | null): externref;
@@ -224,6 +219,9 @@ declare function __FormDataIterator_iterator<T>(p0: externref): FormDataIterator
 
 @external("tw:js/global", "fail(str)", "tw, throws:err")
 declare function __fail(p0: String): Error2;
+
+@external("tw:js/global", "view()", "tw, throws:err")
+declare function __view(): DataView;
 
 @external("tw:js/global", "display(DisplayStyle)", "tw, throws:err")
 declare function __display(p0: DisplayStyle): void;
@@ -305,6 +303,10 @@ export function __Intl_LocalesArgument_decode(arm: i32, s0: externref | null, s1
 
 export function fail(reason: String): Error2 {
   return __fail(reason);
+}
+
+export function view(): DataView {
+  return __view();
 }
 
 export function display(style: DisplayStyle): void {

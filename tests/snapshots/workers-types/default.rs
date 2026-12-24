@@ -4,6 +4,8 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[allow(unused_imports)]
+use JsValue as Disposable;
 #[wasm_bindgen]
 extern "C" {
     #[doc = " The **`DOMException`** interface represents an abnormal event (called an **exception**) that occurs as a result of calling a method or accessing a property of a web API."]
@@ -12346,7 +12348,7 @@ pub mod rpc {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = super :: Disposable , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type StubBase<T: ::wasm_bindgen::JsGeneric = JsValue>;
         #[wasm_bindgen(method, catch)]
@@ -12356,7 +12358,7 @@ pub mod rpc {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Provider , extends = StubBase < T > , extends = super :: Disposable , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Provider , extends = StubBase < T > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Stub<T: ::wasm_bindgen::JsGeneric = JsValue>;
         #[wasm_bindgen(method, catch)]
@@ -50301,12 +50303,6 @@ impl From<D1PreparedStatementRawOptions> for D1PreparedStatementRawOptionsBuilde
     fn from(inner: D1PreparedStatementRawOptions) -> Self {
         Self { inner }
     }
-}
-#[wasm_bindgen]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Disposable;
 }
 #[wasm_bindgen]
 extern "C" {

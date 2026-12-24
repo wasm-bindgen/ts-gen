@@ -92,12 +92,12 @@ interface LinkedList {
 }
 
 // === Computed property names / Symbol methods ===
-interface Iterable {
+interface Walkable {
   [Symbol.iterator](): Iterator;
   [Symbol.toStringTag]: string;
 }
 
-interface AsyncIterable {
+interface AsyncWalkable {
   [Symbol.asyncIterator](): AsyncIterator;
 }
 

@@ -35,6 +35,7 @@ use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use ts_gen_abi::ir as abi;
+use ts_gen_abi::keyed;
 use ts_gen_abi::naming::{self, Used};
 use ts_gen_abi::resolve::{libs_for, Context, Location, Symbols, Target, TypeDecl};
 use ts_gen_abi::text::print_type;
@@ -842,6 +843,19 @@ impl<'a> Pass<'a> {
                             Some(field) => {
                                 site.said.anchor = field.to_string();
                                 site.said.param = false;
+                                // A union inside the type of a parent's
+                                // field is the enum the parent's property
+                                // names: a list of another is no list of
+                                // it. One the type is itself keeps the
+                                // heir's enum, which holds its arms.
+                                let parent = owner
+                                    .filter(|_| !self.whole(&p.ty, &inner))
+                                    .and_then(|o| self.declarer(o, field, &inner));
+                                if let Some((class, wrote, property)) = parent {
+                                    site.owner = Some(names::pascal(class));
+                                    site.anchor = names::pascal(property);
+                                    *of = wrote.to_string();
+                                }
                             }
                             None => *of = format!("new {of}"),
                         }
@@ -861,6 +875,59 @@ impl<'a> Pass<'a> {
         };
         out.result = self.fix(&m.result, &inner, &result);
         out
+    }
+
+    /// Whether `t` is a union itself, under its empties, and not a type
+    /// that holds one.
+    fn whole(&self, t: &abi::Type, cx: &Context<'a>) -> bool {
+        match bare(t) {
+            abi::Type::Union(_) => true,
+            abi::Type::Named(r) => matches!(
+                self.symbols.resolve(&r.path, cx),
+                Some(Target::Decl(_, TypeDecl::Alias(a))) if instantiated(a)
+            ),
+            _ => false,
+        }
+    }
+
+    /// The parent that declares the property `field` of `owner`, which
+    /// declares none itself, with the name the source writes for it and
+    /// the property's in the IR. Only one beside `owner`, whose enums are
+    /// declared where `owner`'s are.
+    fn declarer(
+        &self,
+        owner: &str,
+        field: &str,
+        cx: &Context<'a>,
+    ) -> Option<(&'a str, &'a str, &'a str)> {
+        let sym = self.symbols;
+        let property = |c: &'a abi::Class| {
+            c.members.iter().find_map(|m| match &m.kind {
+                abi::MemberKind::Get(n) if keyed::slot(m).as_deref() == Some(field) => {
+                    Some(n.as_str())
+                }
+                _ => None,
+            })
+        };
+        let own = abi::Path::new([owner.to_string()]);
+        if let Some((_, TypeDecl::Class(c))) = sym.resolve_decl(&own, cx) {
+            if property(c).is_some() {
+                return None;
+            }
+        }
+        let root = Context::default();
+        for path in keyed::ancestors(sym, &own, cx) {
+            let Some((at, TypeDecl::Class(c))) = sym.resolve_decl(&path, &root) else {
+                continue;
+            };
+            let Some(property) = property(c) else {
+                continue;
+            };
+            let beside = sym.lib_of(&path, &root).is_none()
+                && (at.module.clone(), at.path[..at.path.len() - 1].to_vec()) == scope(cx);
+            return beside.then(|| (c.name.as_str(), source(&c.meta, &c.name), property));
+        }
+        None
     }
 
     fn tparams(

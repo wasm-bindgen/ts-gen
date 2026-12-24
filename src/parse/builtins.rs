@@ -29,11 +29,14 @@ impl Module {
 /// is an opaque interface until an input declares it, so a reference to one
 /// names a lib type rather than nothing. The order is the order of their
 /// ids.
-const BUILTINS: &[&str] = &[
+const BUILTINS: [&[&str]; 3] = [STANDARD, JS_SYS, WEB];
+
+/// The globals of TypeScript's own lib, which every input read beside a
+/// lib has.
+const STANDARD: &[&str] = &[
     "AggregateError",
     "Array",
     "ArrayBuffer",
-    "ArrayTuple",
     "AsyncGenerator",
     "AsyncIterator",
     "BigInt",
@@ -48,17 +51,11 @@ const BUILTINS: &[&str] = &[
     "Float64Array",
     "Function",
     "Generator",
-    "Global",
     "Int16Array",
     "Int32Array",
     "Int8Array",
     "Iterator",
-    "IteratorNext",
-    "JsNullable",
-    "JsOption",
-    "JsString",
     "Map",
-    "Nullable",
     "Number",
     "Object",
     "Promise",
@@ -75,11 +72,26 @@ const BUILTINS: &[&str] = &[
     "Uint32Array",
     "Uint8Array",
     "Uint8ClampedArray",
-    "Undefined",
-    "UriError",
     "WeakMap",
     "WeakRef",
     "WeakSet",
+    "URIError",
+];
+
+const JS_SYS: &[&str] = &[
+    "ArrayTuple",
+    "Global",
+    "IteratorNext",
+    "JsNullable",
+    "JsOption",
+    "JsString",
+    "Nullable",
+    "Undefined",
+    "UriError",
+];
+
+/// The web platform's, which an environment's lib declares, or the input.
+const WEB: &[&str] = &[
     "AbortController",
     "AbortSignal",
     "Blob",
@@ -103,17 +115,16 @@ const BUILTINS: &[&str] = &[
     "WebSocket",
     "Worker",
     "WritableStream",
-    "URIError",
 ];
 
-/// Whether `name` is a global the model has built in.
-pub(crate) fn is_builtin(name: &str) -> bool {
-    BUILTINS.contains(&name)
+/// Whether `name` is a built-in of TypeScript's own lib.
+pub(crate) fn is_standard(name: &str) -> bool {
+    STANDARD.contains(&name)
 }
 
 /// Register the built-in names in `scope`, with the lib's `Intl` namespace.
 fn populate_builtin_scope(gctx: &mut GlobalContext, scope: ScopeId) {
-    for &name in BUILTINS {
+    for &name in BUILTINS.iter().copied().flatten() {
         insert_builtin(gctx, scope, name);
     }
     populate_intl_namespace(gctx, scope);

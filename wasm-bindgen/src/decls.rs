@@ -75,6 +75,11 @@ impl Mod {
         path.iter().fold(self, |m, name| m.child(name))
     }
 
+    /// `item`, the last of the module at `path`.
+    pub(crate) fn push(&mut self, path: &[String], item: TokenStream) {
+        self.at(path).entries.push(Entry::Item(item));
+    }
+
     fn is_empty(&self) -> bool {
         self.entries.iter().all(|e| match e {
             Entry::Item(item) => item.is_empty(),
@@ -353,26 +358,42 @@ impl Named {
     }
 
     /// `items`, those of the module `at`, less each `type interface`
-    /// nothing names.
-    fn drop(&self, items: &mut Vec<syn::Item>, at: usize) {
+    /// nothing names, and less each module that leaves with nothing but
+    /// its `use`s: whether any was dropped. A module a `use` of another
+    /// names stays.
+    fn drop(&self, items: &mut Vec<syn::Item>, at: usize) -> bool {
         let unnamed = |name: &syn::Ident| {
             let map = (at, name.to_string());
             self.maps.contains(&map) && !self.named.contains(&map)
         };
-        for item in items.iter_mut() {
-            match item {
-                syn::Item::Mod(m) => {
-                    if let Some((_, items)) = &mut m.content {
-                        self.drop(items, self.modules[at].modules[&m.ident.to_string()]);
-                    }
-                }
-                syn::Item::ForeignMod(block) => block
-                    .items
-                    .retain(|i| !matches!(i, syn::ForeignItem::Type(t) if unnamed(&t.ident))),
-                _ => {}
+        // Its own modules name it by their `use super::*`.
+        let used = |module: usize| {
+            let by = |m: &Declared| m.parent != Some(module) && m.globs.contains(&module);
+            self.modules.iter().any(by)
+        };
+        let mut dropped = false;
+        items.retain_mut(|item| match item {
+            syn::Item::Mod(m) => {
+                let module = self.modules[at].modules[&m.ident.to_string()];
+                let Some((_, items)) = &mut m.content else {
+                    return true;
+                };
+                let less = self.drop(items, module);
+                dropped |= less;
+                let left = items.iter().all(|i| matches!(i, syn::Item::Use(_)));
+                !(less && left) || used(module)
             }
-        }
-        items.retain(|i| !matches!(i, syn::Item::ForeignMod(block) if block.items.is_empty()));
+            syn::Item::ForeignMod(block) => {
+                let declared = block.items.len();
+                block
+                    .items
+                    .retain(|i| !matches!(i, syn::ForeignItem::Type(t) if unnamed(&t.ident)));
+                dropped |= block.items.len() != declared;
+                !block.items.is_empty()
+            }
+            _ => true,
+        });
+        dropped
     }
 }
 
@@ -1599,6 +1620,21 @@ mod tests {
         );
         assert!(!out.contains("M;") && !out.contains("MapKey"), "{out}");
         has(&out, "pub fn make(r#type: &str) -> E;");
+    }
+
+    #[test]
+    fn a_module_of_type_interfaces_nothing_names_is_not_declared() {
+        let ir = "ir 1;\ninterface E { get type(): str; }\n\
+            namespace A { type interface Keys { get a(): E; } namespace Inner { type interface Keys { get i(): E; } } }\n\
+            namespace B { type interface Keys { get b(): E; } f(); }\n\
+            module \"m\" { namespace _N { type interface Keys { get n(): E; } } export { _N as N1, _N as N2 }; }\n\
+            has<K in keyof A.Keys>(key: K): bool;\nhas2<K in keyof A.Inner.Keys>(key: K): bool;";
+        let out = rust(ir, &GenerateOptions::new().roots(vec![crate::Root::Ir]));
+        assert!(!out.contains("Keys") && !out.contains("mod a"), "{out}");
+        assert!(!out.contains("mod inner"), "{out}");
+        // What declares anything else stays, and so does what a `use` names.
+        has(&out, "pub mod b { #[allow(unused_imports)] use super::*; #[wasm_bindgen] extern \"C\" { #[wasm_bindgen(js_namespace = \"B\")] pub fn f(); } }");
+        has(&out, "pub mod n1 { #[allow(unused_imports)] use super::*; } pub mod n2 { pub use super::n1::*; }");
     }
 
     #[test]

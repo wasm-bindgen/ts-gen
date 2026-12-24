@@ -17,6 +17,7 @@ use ts_gen_abi::keyed::{self, Map};
 use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
 use crate::callables::{names, Owner};
+use crate::decls::Mod;
 use crate::generics::substituted;
 use crate::names::{cased, fn_ident, ident, At};
 use crate::naming::{naming_priority, rustify, Kind, LocalScope, Suffix};
@@ -102,6 +103,15 @@ fn root(loc: &Location) -> Type {
     })
 }
 
+/// Where the declaration at `loc` is declared.
+fn beside(loc: &Location) -> At<'_> {
+    let ns = loc.path.split_last().map_or(&[][..], |(_, ns)| ns);
+    At {
+        module: loc.module.as_deref(),
+        ns: ns.iter().map(String::as_str).collect(),
+    }
+}
+
 impl<'a> Gen<'a> {
     /// The class or interface `t` names bare, where the output has it
     /// outside any declared module: what a map and a marker's value are.
@@ -112,6 +122,15 @@ impl<'a> Gen<'a> {
         };
         let has = self.symbols.lib_of(&r.path, cx).is_some() || self.surface.ty(&loc).is_some();
         (r.args.is_empty() && loc.module.is_none() && has).then_some(loc)
+    }
+
+    /// Whether the declared map at `loc` has a marker, a property a
+    /// handle types: a key to call a twin over it with.
+    fn marked(&self, loc: &Location) -> bool {
+        let cx = Context::default();
+        let handle = |p: &(String, Type)| self.handle_of(&p.1, &cx).is_some();
+        let map = keyed::map(&self.symbols, &root(loc), &cx);
+        matches!(map, Some(Map::Closed(props)) if props.iter().any(handle))
     }
 
     /// `m[k]` as the value of the marker `k`: a type parameter that is no
@@ -281,7 +300,7 @@ impl<'a> Gen<'a> {
         };
         let place = class.and_then(|(_, ps)| ps.iter().position(|p| bare(map, &p.name)));
         let over = match (self.handle_of(map, cx), class, place) {
-            (Some(declared), ..) => (declared, None),
+            (Some(declared), ..) if self.marked(&declared) => (declared, None),
             (None, Some((loc, _)), Some(_)) if generic => (loc.clone(), place),
             _ => return None,
         };
@@ -329,7 +348,8 @@ impl<'a> Gen<'a> {
             let own = sub.tparams.is_empty()
                 && self.surface.ty(&loc).is_some()
                 && !self.stands_for_external(sub, &loc);
-            if let (Some(map), true) = (map.and_then(|m| self.handle_of(m, &cx)), own) {
+            let map = map.and_then(|m| self.handle_of(m, &cx));
+            if let (Some(map), true) = (map.filter(|m| self.marked(m)), own) {
                 out.push((loc, root(&map)));
             }
         }
@@ -337,8 +357,9 @@ impl<'a> Gen<'a> {
     }
 
     /// `MapKey`, a module of markers for each declared map a twin can be
-    /// called with, and the twins of the subclasses.
-    pub(crate) fn keyed_support(&self) -> TokenStream {
+    /// called with, and the twins of the subclasses. A namespace's map has
+    /// its module beside it, in `root`.
+    pub(crate) fn keyed_support(&self, root: &mut Mod) -> TokenStream {
         let maps = self.keyed.maps.borrow();
         if maps.is_empty() {
             return quote! {};
@@ -375,7 +396,16 @@ impl<'a> Gen<'a> {
                 types.for_each(|t| t.walk(&mut |t| given(t, &cx)));
             }
         }
-        let modules = declared.iter().filter_map(|loc| self.markers(loc));
+        let mut modules = Vec::new();
+        for loc in &declared {
+            let Some(module) = self.markers(loc) else {
+                continue;
+            };
+            match self.rust_mod_at(&beside(loc)) {
+                path if path.is_empty() => modules.push(module),
+                path => root.push(&path, module),
+            }
+        }
         let mut subs: Vec<(&Location, Vec<&TokenStream>)> = Vec::new();
         let forwards = self.keyed.forwards.borrow();
         for (sub, twin) in forwards.iter() {
@@ -405,12 +435,12 @@ impl<'a> Gen<'a> {
     }
 
     /// The module of the map at `loc`, a marker for each of its
-    /// properties a handle types. An open map has none: any string is a
-    /// key of it.
+    /// properties a handle types, as it stands beside the map. An open map
+    /// has none: any string is a key of it.
     fn markers(&self, loc: &Location) -> Option<TokenStream> {
-        let [_] = &loc.path[..] else { return None };
         let name = self.type_name(loc);
-        let (cx, at, map) = (Context::default(), At::default(), root(loc));
+        let (at, map) = (beside(loc), root(loc));
+        let cx = at.cx();
         let Some(Map::Closed(props)) = keyed::map(&self.symbols, &map, &cx) else {
             return None;
         };
@@ -440,22 +470,34 @@ impl<'a> Gen<'a> {
         for n in order {
             taken[n] = scope.declare(&cased[n], Suffix::Pascal);
         }
+        // A marker of a type's own name stands before it here, and a path
+        // that leaves the map's module leaves this one first.
+        let outer = |t: &TokenStream| {
+            let first = t.clone().into_iter().next().map(|t| t.to_string());
+            let outer = first.as_deref() == Some("super") || taken.contains(&t.to_string());
+            outer.then(|| quote! { super:: })
+        };
+        let (of, link) = (outer(&map), format!("[`{name}`]"));
+        let link = match &of {
+            Some(_) => format!("{link}(super::{map})"),
+            None => link,
+        };
         let keys = keys.iter().zip(&taken).map(|((key, value), marker)| {
-            // A marker of the type's own name stands before it here.
-            let outer = taken
-                .contains(&value.to_string())
-                .then(|| quote! { super:: });
-            let (marker, doc) = (ident(marker), format!(" `{key}` of [`{name}`]."));
+            let outer = outer(value);
+            let (marker, doc) = (ident(marker), format!(" `{key}` of {link}."));
             quote! {
                 #[doc = #doc]
                 pub struct #marker;
-                impl MapKey<#map> for #marker {
+                impl MapKey<#of #map> for #marker {
                     type Value = #outer #value;
                     const KEY: &'static str = #key;
                 }
             }
         });
         let keys: Vec<TokenStream> = keys.collect();
+        if keys.is_empty() {
+            return None;
+        }
         let module = ident(&rustify(Kind::Value, &name));
         let doc = format!(" The keys of [`{name}`].");
         Some(quote! {
@@ -530,6 +572,52 @@ mod tests {
             "impl MapKey<Signals> for Close { type Value = Signal;",
         );
         assert!(!out.contains("for Count"), "{out}");
+    }
+
+    #[test]
+    fn a_map_with_no_marker_has_no_twin() {
+        // A property under an empty has no marker, nor has an open map's.
+        let ir = "ir 1;\nclass Signal {}\ninterface Signals { get close(): Signal!; get open(): Signal?; }\ninterface Open { @js(index) at(key: str): Signal?; }\nput<K in keyof Signals>(key: K, value: Signals[K] = Signal!);\non<K in keyof Signals>(key: K, handler: fn(Signals[K] = Signal?!));\nany<K in keyof Open>(key: K, handler: fn(Open[K] = Signal));\nclass Target<M = Any> { on<T in keyof M>(type: T, handler: fn(M[T] = Any)); }\nclass Port extends Target<Signals> {}";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "pub fn put(key: &str, value: &Signal);");
+        has(
+            &out,
+            "pub fn any(key: &str, handler: &Function<fn(Signal) -> Undefined>);",
+        );
+        // The twin over a class's parameter is for the maps that have one.
+        has(&out, "pub fn on_typed<K: MapKey<M>>(");
+        for gone in ["MapKey<Signals>", "MapKey<Open>", "pub mod", "impl Port"] {
+            assert!(!out.contains(gone), "{gone}:\n{out}");
+        }
+        // One marker is a key to call it with.
+        let ir = ir.replace("get open(): Signal?;", "get open(): Signal;");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn put_typed<K: MapKey<Signals>>(value: &<K as MapKey<Signals>>::Value) {",
+        );
+        has(&out, "impl Port { pub fn on_typed<K: MapKey<Signals>>(");
+        has(&out, "pub mod signals { #[allow(unused_imports)] use super::*; #[doc = \" `open` of [`Signals`].\"] pub struct Open; impl MapKey<Signals> for Open { type Value = Signal; const KEY: &'static str = \"open\"; } }");
+    }
+
+    #[test]
+    fn a_marker_named_as_its_map_stands_before_it() {
+        let ir = "ir 1;\nclass E {}\ntype interface Keys { get keys(): E; get other(): E; }\non<K in keyof Keys>(key: K, handler: fn(Keys[K] = E));";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "pub fn on_typed<K: MapKey<Keys>>(");
+        has(&out, "pub struct Keys; impl MapKey<super::Keys> for Keys { type Value = E; const KEY: &'static str = \"keys\"; }");
+        has(
+            &out,
+            "pub struct Other; impl MapKey<super::Keys> for Other {",
+        );
+    }
+
+    #[test]
+    fn a_namespaced_map_has_its_markers_in_its_namespace() {
+        let ir = "ir 1;\nclass E {}\nnamespace B { class Inner {} type interface Keys { get keys(): .E; get inner(): Inner; get count(): f64; } }\non<K in keyof B.Keys>(key: K, handler: fn(B.Keys[K] = Any));";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "pub fn on_typed<K: MapKey<b::Keys>>(");
+        has(&out, "pub type Keys; } #[doc = \" The keys of [`Keys`].\"] pub mod keys { #[allow(unused_imports)] use super::*; #[doc = \" `keys` of [`Keys`](super::Keys).\"] pub struct Keys; impl MapKey<super::Keys> for Keys { type Value = super::super::E; const KEY: &'static str = \"keys\"; } #[doc = \" `inner` of [`Keys`](super::Keys).\"] pub struct Inner; impl MapKey<super::Keys> for Inner { type Value = super::Inner; const KEY: &'static str = \"inner\"; } } }");
     }
 
     #[test]

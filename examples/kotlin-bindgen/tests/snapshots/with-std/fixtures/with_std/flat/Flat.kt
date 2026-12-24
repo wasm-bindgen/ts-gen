@@ -27,14 +27,6 @@ external fun Entry_get_pattern(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Entry_get_other(p0: JsAny?): JsAny?
 
-/** tw:js/global Error.new(f64) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Error_new_f64(p0: Double): JsAny?
-
-/** tw:js/global Error#get:code() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Error_get_code(p0: JsAny?): Double
-
 /** tw:err err */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun err_err(p0: JsAny?): Int
@@ -46,6 +38,14 @@ external fun ret_externref(): JsAny?
 /** tw:js/global fail(str) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun fail_str(p0: JsAny?): JsAny?
+
+/** tw:js/global DataView#get:tag() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun DataView_get_tag(p0: JsAny?): JsAny?
+
+/** tw:js/global view() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun view(): JsAny?
 
 /** tw:js/global FormatSettings.new(Intl.LocalesArgument?,Intl.LocalesArgument?) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
