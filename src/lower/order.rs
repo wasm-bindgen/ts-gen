@@ -342,7 +342,10 @@ pub(super) fn collect<'a>(
                     e,
                 ));
             }
-            abi::Decl::Class(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+            abi::Decl::Class(_)
+            | abi::Decl::Member(_)
+            | abi::Decl::Alias(_)
+            | abi::Decl::Struct(_) => {}
         }
     }
 }
@@ -373,7 +376,10 @@ pub(super) fn enums(
                 };
                 f(&loc, e)
             }
-            abi::Decl::Class(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+            abi::Decl::Class(_)
+            | abi::Decl::Member(_)
+            | abi::Decl::Alias(_)
+            | abi::Decl::Struct(_) => {}
         }
     }
 }

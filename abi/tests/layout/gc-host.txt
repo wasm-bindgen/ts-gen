@@ -25,6 +25,11 @@ import tw:js/global Response#text(): (externref) -> (externref)
 import tw:js/global Socket#on(Type,fn(SocketEventMap[Type])): (externref, externref, anyref)
   trampoline fn(Event): (anyref, externref)
 
+## Structs
+import tw:js/global Canvas#draw(Point): (externref, f64, f64, externref) -> (f64, f64, externref)
+import tw:js/global Canvas#path(): (externref) -> ((ref (array (mut (ref null (struct (field f64) (field f64) (field externref)))))))
+  elem arr<Point>: gc (ref null (struct (field f64) (field f64) (field externref)))
+
 ## `instance`
 import tw:js/global AbortError#get:name(): (externref) -> (externref)
 import tw:js/global Ok#get:kind(): (externref) -> (externref)
@@ -271,11 +276,22 @@ import tw:js/global Fixture#undef(str?!): (externref, i32, externref) -> (i32, e
   enum str?!: slots (externref); Null=1 Value=2[0]
   enum Request?!: slots (externref); Null=1 Value=2[0]
 import tw:js/global Fixture#view(*u8[],*mut:f64[],*u8[]?,*mut:f64[]?,*buffer): (externref, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32)
+import tw:js/global Fixture#structs(Point,Point?,arr<Point>,Line,(Point,u8),Shape,Arr<Point>): (externref, f64, f64, externref, i32, f64, f64, externref, (ref (array (mut (ref null (struct (field f64) (field f64) (field externref)))))), f64, f64, externref, f64, f64, externref, i32, i32, f64, f64, externref, i32, i32, f64, f64, externref, f64, f64, externref, i32, i32, externref) -> (i32, i32, f64, f64, externref)
+  elem arr<Point>: gc (ref null (struct (field f64) (field f64) (field externref)))
+  enum Shape: slots (f64, f64, externref, f64, f64, externref, i32, i32); Dot=1[0,1,2] Seg=2[0,1,2,3,4,5,6,7] None=3
+  enum Point?!: slots (i32, f64, f64, externref); Null=1 Value=2[0,1,2,3]
+import tw:js/global Fixture#records(fn(Point)->Line,arr<Line>?,Tag): (externref, anyref, (ref null (array (mut (ref null (struct (field f64) (field f64) (field externref) (field f64) (field f64) (field externref) (field i32) (field i32)))))), externref) -> (externref)
+  trampoline fn(Point)->Line: (anyref, f64, f64, externref) -> (f64, f64, externref, f64, f64, externref, i32, i32)
+  elem arr<Line>?: gc (ref null (struct (field f64) (field f64) (field externref) (field f64) (field f64) (field externref) (field i32) (field i32)))
+  enum err: slots (externref); TypeError=1[0] Error=-1[0]
+  future future<Line>: take (f64, f64, externref, f64, f64, externref, i32, i32) error (i32, externref)
 export takeCallback(fn(Event)): (externref) -> (anyref)
   call fn(Event): (externref, externref)
   trampoline fn(u32)->str: (anyref, i32) -> (externref)
+export place(Point,Line?): (f64, f64, externref, i32, f64, f64, externref, f64, f64, externref, i32, i32) -> ((ref (array (mut (ref null (struct (field f64) (field f64) (field externref)))))))
 enum Method: (i32)
 enum Flags: (i32)
 enum Body: (i32, externref, (ref null (array (mut i8))))
 enum Value: (i32, f64, i32, externref)
+enum Shape: (i32, f64, f64, externref, f64, f64, externref, i32, i32)
 

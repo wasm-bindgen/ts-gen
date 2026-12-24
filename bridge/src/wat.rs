@@ -333,7 +333,7 @@ impl<'a, 'b> Wat<'a, 'b> {
                     ));
                 }
                 Kind::Array { elem, carrier: Carrier::Gc, .. } => w.ser_array(&mut fb, &ps[0], &wire[0], elem)?,
-                Kind::Tuple { elems, nullable } => {
+                Kind::Tuple { elems, nullable, .. } => {
                     let mut at = 0;
                     let mut all = Vec::new();
                     if *nullable {
@@ -419,7 +419,9 @@ impl<'a, 'b> Wat<'a, 'b> {
                     carrier: Carrier::Gc,
                     ..
                 } => w.de_array(&mut fb, &ps, &wire[0], elem)?,
-                Kind::Tuple { elems, nullable } => {
+                Kind::Tuple {
+                    elems, nullable, ..
+                } => {
                     let mut at = 0;
                     let mut all = Vec::new();
                     if *nullable {

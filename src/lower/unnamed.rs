@@ -71,6 +71,7 @@ fn retain(
             abi::Decl::Class(c) => &c.name,
             abi::Decl::Enum(e) => &e.name,
             abi::Decl::Alias(a) => &a.name,
+            abi::Decl::Struct(s) => &s.name,
         };
         let mut path = ns.clone();
         path.push(name.clone());
@@ -191,6 +192,7 @@ impl Names<'_> {
                 abi::Decl::Class(c) => &c.name,
                 abi::Decl::Enum(e) => &e.name,
                 abi::Decl::Alias(a) => &a.name,
+                abi::Decl::Struct(s) => &s.name,
             };
             let mut path: Vec<String> = cx.namespace.iter().map(|n| n.to_string()).collect();
             path.push(name.clone());
@@ -231,6 +233,7 @@ impl Names<'_> {
                     self.tparams(&a.tparams, &cx);
                     self.ty(&a.ty, &cx);
                 }
+                abi::Decl::Struct(s) => s.fields.iter().for_each(|f| self.ty(&f.ty, cx)),
                 _ => {}
             }
             if made_up {

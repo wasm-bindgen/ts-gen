@@ -1777,7 +1777,7 @@ fn throwing_accessors(
                     }
                 }
                 Decl::Member(m) => accessor(m, prefix, listed, found),
-                Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) => {}
+                Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) | Decl::Struct(_) => {}
             }
         }
     }

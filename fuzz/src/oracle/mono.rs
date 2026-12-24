@@ -142,12 +142,14 @@ fn refines(erased: &Repr, mono: &Repr) -> bool {
             Kind::Tuple {
                 elems: a,
                 nullable: n,
+                fields: f,
             },
             Kind::Tuple {
                 elems: b,
                 nullable: m,
+                fields: g,
             },
-        ) => n == m && all(a, b),
+        ) => n == m && f == g && all(a, b),
         (
             Kind::Fn {
                 sig: a,

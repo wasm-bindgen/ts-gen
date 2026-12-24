@@ -587,6 +587,9 @@ pub(crate) fn synthesize_inline(
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Option<SynthesizedInline> {
     let body_scope = create_body_scope(&mut type_params, parent_scope, ctx);
+    if !matches!(shape, InlineShape::Literal(_)) {
+        ctx.scopes.mark_joined(body_scope);
+    }
     let (literals, mode, extends, unions) = match shape {
         InlineShape::Literal(lit) => (vec![*lit], MergeMode::Join, Vec::new(), &[][..]),
         InlineShape::Union(lits) => (lits.clone(), MergeMode::Join, Vec::new(), &[][..]),

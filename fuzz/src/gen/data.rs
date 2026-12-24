@@ -9,7 +9,8 @@
 //! ```
 //!
 //! `T` is the type as it's written, or an alias of it: `type A = T`, the
-//! generic `type G<X> = X` as `G<T>`, and an empty over `A` (§9).
+//! generic `type G<X> = X` as `G<T>`, and an empty over `A` (§9). A tuple
+//! in it is a struct of its elements (§4) as often as not.
 //!
 //! One time in four the imports are element access (§6), on a class's
 //! value at the index the language gives:
@@ -39,6 +40,8 @@ pub enum Shape {
     Vec(Scalar),
     Arr(Box<Shape>),
     Tuple(Vec<Shape>),
+    /// A struct (§4): an object of its fields, by their names.
+    Struct(Vec<(String, Shape)>),
     /// A box (§13): its type's JS value, crossing as it is.
     Boxed(Box<Shape>),
     /// `T?`, absent as `undefined`, or `T!`, as `null`.
@@ -73,19 +76,25 @@ enum Takes {
     Array,
     /// An array of this length.
     Tuple(usize),
+    /// Any object, a function too: a struct's test (§4).
+    Object,
     Null,
     Undefined,
     All,
 }
 
 impl Takes {
-    /// Whether some value passes both tests. A literal is tested before
-    /// the strings, so the two are apart; a boolean or a number is tested
-    /// where its arm is declared, so a literal of one meets it.
+    /// Whether some value passes both tests, this one declared after
+    /// `other`. A literal is tested before the strings, so the two are
+    /// apart; a boolean or a number is tested where its arm is declared,
+    /// so a literal of one meets it. An array and a typed array are
+    /// objects, which a struct declared ahead of them takes, and one
+    /// declared after them doesn't.
     fn meets(&self, other: &Takes) -> bool {
         match (self, other) {
             (Takes::All, _) | (_, Takes::All) => true,
             (Takes::Array, Takes::Tuple(_)) | (Takes::Tuple(_), Takes::Array) => true,
+            (Takes::Array | Takes::Tuple(_) | Takes::Vec(_), Takes::Object) => true,
             (Takes::Literal(Literal::Bool(_)), Takes::Bool)
             | (Takes::Bool, Takes::Literal(Literal::Bool(_)))
             | (Takes::Literal(Literal::Int(_)), Takes::Number)
@@ -108,6 +117,14 @@ impl Shape {
             Shape::Vec(s) => of("vec", *s),
             Shape::Arr(e) => format!("{{\"k\":\"arr\",\"e\":{}}}", e.json()),
             Shape::Tuple(es) => format!("{{\"k\":\"tuple\",\"es\":[{}]}}", list(es)),
+            Shape::Struct(fs) => {
+                let quoted = |name: &str| name.replace('\\', "\\\\").replace('"', "\\\"");
+                let fs: Vec<String> = fs
+                    .iter()
+                    .map(|(n, e)| format!("{{\"n\":\"{}\",\"e\":{}}}", quoted(n), e.json()))
+                    .collect();
+                format!("{{\"k\":\"struct\",\"fs\":[{}]}}", fs.join(","))
+            }
             Shape::Boxed(e) => format!("{{\"k\":\"box\",\"e\":{}}}", e.json()),
             Shape::Opt(e, null) => format!("{{\"k\":\"opt\",\"null\":{null},\"e\":{}}}", e.json()),
             Shape::Opt2(e) => format!("{{\"k\":\"opt2\",\"e\":{}}}", e.json()),
@@ -143,6 +160,7 @@ impl Shape {
             Shape::Vec(s) => out.push(Takes::Vec(*s)),
             Shape::Arr(_) => out.push(Takes::Array),
             Shape::Tuple(es) => out.push(Takes::Tuple(es.len())),
+            Shape::Struct(_) => out.push(Takes::Object),
             Shape::Boxed(e) => e.takes(out),
             Shape::Opt(e, null) => {
                 e.takes(out);
@@ -218,6 +236,24 @@ const CARRIERS: [Scalar; 6] = [
 /// How many payload enums a case declares.
 const ENUMS: usize = 3;
 
+/// A struct's property names (§4): an identifier, what the text quotes,
+/// the empty name, an index, which JS enumerates first, the name an
+/// object literal gives its prototype by, and a property of
+/// `Object.prototype`, which a plain object is never without.
+const FIELDS: [&str; 11] = [
+    "x",
+    "y",
+    "label",
+    "content-type",
+    "0",
+    "a b",
+    "__proto__",
+    "say \"hi\"",
+    "constructor",
+    "",
+    "10",
+];
+
 fn arm(at: usize, literal: Option<Literal>, payload: Vec<Type>, fallback: bool) -> Arm {
     Arm {
         meta: Meta {
@@ -245,6 +281,7 @@ struct Gen<'a, 'b> {
     writing: usize,
     /// The carrier enums declared, one a carrier.
     carriers: Vec<Enum>,
+    structs: Vec<Struct>,
 }
 
 impl Gen<'_, '_> {
@@ -328,6 +365,33 @@ impl Gen<'_, '_> {
         (Type::named([name]), Shape::Scalar(s))
     }
 
+    /// A struct of `tys` (§4), each a field by a name of its own.
+    fn record(&mut self, tys: Vec<Type>, shapes: Vec<Shape>) -> (Type, Shape) {
+        let at = self.structs.len();
+        let names = (0..tys.len()).map(|i| FIELDS[(at * 3 + i) % FIELDS.len()]);
+        let fields = names.clone().zip(tys).map(|(name, ty)| Field {
+            meta: Meta {
+                // Stated of no ABI (§4): the field's values echo as they did.
+                attrs: Attrs {
+                    deprecated: (at % 3 == 1).then(Deprecated::default),
+                    ..Attrs::default()
+                },
+                ..Meta::default()
+            },
+            name: name.into(),
+            ty,
+        });
+        let decl = Struct {
+            meta: Meta::default(),
+            name: format!("R{at}"),
+            fields: fields.collect(),
+        };
+        let shape = Shape::Struct(names.map(str::to_string).zip(shapes).collect());
+        let ty = Type::named([decl.name.as_str()]);
+        self.structs.push(decl);
+        (ty, shape)
+    }
+
     /// An enum already declared, or more often a new payload enum.
     fn enumeration(&mut self) -> (Type, Shape) {
         let e = match self.enums.len() + self.writing <= ENUMS && self.src.chance(192) {
@@ -365,7 +429,10 @@ impl Gen<'_, '_> {
         }
         let d = depth - 1;
         let boxed = |s: Shape| Shape::Boxed(Box::new(s));
-        match self.src.below(12) {
+        // A tuple is a struct by what the draw leaves over, so that no
+        // other draw moves.
+        let draw = self.src.byte() as usize;
+        match draw % 12 {
             0..=3 => self.leaf(),
             4 | 5 => {
                 let s = *self.src.pick(&VEC_ELEMS);
@@ -384,11 +451,12 @@ impl Gen<'_, '_> {
                 }
             }
             8 | 9 => {
-                let (tys, shapes) = (0..1 + self.src.count(2)).map(|_| self.nested(d)).unzip();
-                let shape = Shape::Tuple(shapes);
-                match self.src.flip() {
-                    false => (Type::Tuple(tys), shape),
-                    true => (Type::TupleBox(tys), boxed(shape)),
+                let (tys, shapes): (Vec<Type>, Vec<Shape>) =
+                    (0..1 + self.src.count(2)).map(|_| self.nested(d)).unzip();
+                match (draw / 12 % 2 == 1, self.src.flip()) {
+                    (true, _) => self.record(tys, shapes),
+                    (_, false) => (Type::Tuple(tys), Shape::Tuple(shapes)),
+                    (_, true) => (Type::TupleBox(tys), boxed(Shape::Tuple(shapes))),
                 }
             }
             _ => {
@@ -523,6 +591,7 @@ pub fn echo(src: &mut Source) -> Echo {
         enums: Vec::new(),
         writing: 0,
         carriers: Vec::new(),
+        structs: Vec::new(),
     };
     let (arms, shapes) = literals()
         .into_iter()
@@ -571,6 +640,7 @@ pub fn echo(src: &mut Source) -> Echo {
     };
     let mut items: Vec<Decl> = g.enums.into_iter().map(|(e, _)| Decl::Enum(e)).collect();
     items.extend(g.carriers.into_iter().map(Decl::Enum));
+    items.extend(g.structs.into_iter().map(Decl::Struct));
     items.extend(aliases);
     let x = || vec![param("x", &ty)];
     match at {

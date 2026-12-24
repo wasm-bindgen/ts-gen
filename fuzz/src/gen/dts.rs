@@ -1252,15 +1252,28 @@ impl<'s, 'a> Dts<'s, 'a> {
         out
     }
 
-    /// An interface: a dictionary, of properties alone, or class-like.
+    /// An interface: a dictionary, of properties alone, or class-like. A
+    /// dictionary in four is tagged `@tw-struct` (LOWERING.md, "Structs"),
+    /// and half of those are the alias of an object type.
     fn interface_decl(&mut self) -> String {
         let name = self.fresh("I");
-        let dictionary = !self.src.chance(96);
+        // What the draw of a dictionary leaves over says which is tagged.
+        let draw = self.src.byte();
+        let dictionary = draw < 160;
+        let (tagged, aliased) = (dictionary && draw % 4 == 3, draw % 8 == 7);
         let generic = !dictionary && self.src.chance(64);
-        let (doc, parent) = (self.comment(Vec::new()), self.parent(false));
+        let tag = match tagged {
+            true => vec!["@tw-struct".to_string()],
+            false => Vec::new(),
+        };
+        let (doc, parent) = (self.comment(tag), self.parent(false));
         self.classes.push((self.qualified(&name), generic));
         let tparams = if generic { "<T>" } else { "" };
-        let mut out = format!("{doc}interface {name}{tparams}{parent} {{\n");
+        let aliased = tagged && aliased;
+        let mut out = match aliased {
+            true => format!("{doc}type {name} = {{\n"),
+            false => format!("{doc}interface {name}{tparams}{parent} {{\n"),
+        };
         let mut props = Vec::new();
         // A method makes it class-like; an optional one is a property.
         let mut called = false;
@@ -1285,8 +1298,13 @@ impl<'s, 'a> Dts<'s, 'a> {
             }
         }
         out.push('}');
-        self.own(&name, generic, !called, &out);
-        if !generic {
+        // An alias is declared once, and nothing extends it.
+        if aliased {
+            out.push(';');
+        } else {
+            self.own(&name, generic, !called, &out);
+        }
+        if !generic && !aliased {
             self.parents.push((self.qualified(&name), false));
         }
         if dictionary && !props.is_empty() {

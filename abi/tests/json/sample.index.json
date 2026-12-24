@@ -564,6 +564,80 @@
       "doc": null
     },
     {
+      "kind": "struct",
+      "path": "Span",
+      "module": null,
+      "name": "Span",
+      "fields": [
+        {
+          "name": "start",
+          "type": "u32",
+          "doc": null
+        },
+        {
+          "name": "end",
+          "type": "u32?",
+          "doc": "Where it ends, when it does."
+        },
+        {
+          "name": "label",
+          "type": "str?",
+          "doc": null
+        }
+      ],
+      "repr": {
+        "ty": "Span",
+        "wire": ["i32", "i32", "i32", "i32", "i32"],
+        "kind": "tuple",
+        "elems": [
+          {
+            "ty": "u32",
+            "wire": ["i32"],
+            "kind": "scalar",
+            "scalar": "u32"
+          },
+          {
+            "ty": "u32?",
+            "wire": ["i32", "i32"],
+            "kind": "scalar",
+            "scalar": "u32",
+            "nullable": true,
+            "niche": null
+          },
+          {
+            "ty": "str?",
+            "wire": ["i32", "i32"],
+            "kind": "str",
+            "carrier": "linear+utf8",
+            "nullable": true
+          }
+        ],
+        "fields": ["start", "end", "label"],
+        "nullable": false
+      },
+      "doc": "A span of bytes.",
+      "box": {
+        "import": {
+          "module": "tw:box",
+          "name": "Span"
+        },
+        "status": false,
+        "params": ["i32", "i32", "i32", "i32", "i32"],
+        "results": ["i32"],
+        "spill": []
+      },
+      "unbox": {
+        "import": {
+          "module": "tw:unbox",
+          "name": "Span"
+        },
+        "status": false,
+        "params": ["i32"],
+        "results": ["i32", "i32", "i32", "i32", "i32"],
+        "spill": []
+      }
+    },
+    {
       "kind": "class",
       "path": "KVNamespace",
       "module": null,
@@ -4870,6 +4944,154 @@
       "warnings": ["a `Str?!` box is `Str?` under `box-none = null`: its two nones are one"]
     },
     {
+      "key": "span(Span,arr<Span>?)",
+      "role": "import",
+      "module": "tw:js/global",
+      "symbol": "span(Span,arr<Span>?)",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "span",
+      "static": false,
+      "tparams": [],
+      "params": [
+        {
+          "name": "of",
+          "once": false,
+          "rest": false
+        },
+        {
+          "name": "all",
+          "once": false,
+          "rest": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "status": false,
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "Span",
+              "wire": ["i32", "i32", "i32", "i32", "i32"],
+              "kind": "tuple",
+              "elems": [
+                {
+                  "ty": "u32",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "u32"
+                },
+                {
+                  "ty": "u32?",
+                  "wire": ["i32", "i32"],
+                  "kind": "scalar",
+                  "scalar": "u32",
+                  "nullable": true,
+                  "niche": null
+                },
+                {
+                  "ty": "str?",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": true
+                }
+              ],
+              "fields": ["start", "end", "label"],
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "arr<Span>?",
+              "wire": ["i32", "i32"],
+              "kind": "array",
+              "elem": {
+                "ty": "Span",
+                "wire": ["i32", "i32", "i32", "i32", "i32"],
+                "kind": "tuple",
+                "elems": [
+                  {
+                    "ty": "u32",
+                    "wire": ["i32"],
+                    "kind": "scalar",
+                    "scalar": "u32"
+                  },
+                  {
+                    "ty": "u32?",
+                    "wire": ["i32", "i32"],
+                    "kind": "scalar",
+                    "scalar": "u32",
+                    "nullable": true,
+                    "niche": null
+                  },
+                  {
+                    "ty": "str?",
+                    "wire": ["i32", "i32"],
+                    "kind": "str",
+                    "carrier": "linear+utf8",
+                    "nullable": true
+                  }
+                ],
+                "fields": ["start", "end", "label"],
+                "nullable": false
+              },
+              "carrier": "linear",
+              "nullable": true
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Span",
+              "wire": ["i32", "i32", "i32", "i32", "i32"],
+              "kind": "tuple",
+              "elems": [
+                {
+                  "ty": "u32",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "u32"
+                },
+                {
+                  "ty": "u32?",
+                  "wire": ["i32", "i32"],
+                  "kind": "scalar",
+                  "scalar": "u32",
+                  "nullable": true,
+                  "niche": null
+                },
+                {
+                  "ty": "str?",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": true
+                }
+              ],
+              "fields": ["start", "end", "label"],
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32", "i32", "i32", "i32", "i32"],
+          "results": ["i32", "i32", "i32", "i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
       "key": "Counter.new(u32)",
       "role": "export",
       "module": null,
@@ -5070,6 +5292,131 @@
         "core": {
           "params": ["i32", "i32"],
           "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Counter#reset(Span)",
+      "role": "export",
+      "module": null,
+      "symbol": "Counter#reset(Span)",
+      "owner": "Counter",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "reset",
+      "static": false,
+      "tparams": [],
+      "params": [
+        {
+          "name": "to",
+          "once": false,
+          "rest": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "status": false,
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Counter",
+              "lib": null,
+              "nullable": false
+            }
+          },
+          {
+            "role": "handle",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "handle",
+              "class": "Counter",
+              "carrier": "linear",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "Span",
+              "wire": ["i32", "i32", "i32", "i32", "i32"],
+              "kind": "tuple",
+              "elems": [
+                {
+                  "ty": "u32",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "u32"
+                },
+                {
+                  "ty": "u32?",
+                  "wire": ["i32", "i32"],
+                  "kind": "scalar",
+                  "scalar": "u32",
+                  "nullable": true,
+                  "niche": null
+                },
+                {
+                  "ty": "str?",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": true
+                }
+              ],
+              "fields": ["start", "end", "label"],
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Span?",
+              "wire": ["i32", "i32", "i32", "i32", "i32", "i32"],
+              "kind": "tuple",
+              "elems": [
+                {
+                  "ty": "u32",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "u32"
+                },
+                {
+                  "ty": "u32?",
+                  "wire": ["i32", "i32"],
+                  "kind": "scalar",
+                  "scalar": "u32",
+                  "nullable": true,
+                  "niche": null
+                },
+                {
+                  "ty": "str?",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": true
+                }
+              ],
+              "fields": ["start", "end", "label"],
+              "nullable": true
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32", "i32", "i32", "i32", "i32"],
+          "results": ["i32", "i32", "i32", "i32", "i32", "i32"],
           "spill": []
         }
       },

@@ -1442,9 +1442,90 @@ class Fixture<T> {
   erased(a: T, b: T?, c: arr<T>): fn(T) -> T;
   undef(a: str?!): Request?!;
   view(a: *u8[], b: *mut f64[], c: *u8[]?, d: *mut f64[]?, e: *buffer);
+  structs(a: Point, b: Point?, c: arr<Point>, d: Line, e: (Point, u8), f: Shape, g: Arr<Point>): Point?!;
+  records(a: fn(Point) -> Line, b: arr<Line>?, c: Tag): future<Line>;
+}
+struct Point {
+  x: f64;
+  y: f64;
+  label: str?;
+}
+struct Line {
+  from: Point;
+  to: Point;
+  width: (u32, bool);
+}
+struct Tag {
+  none: unit;
+  of: Request;
+}
+enum Shape {
+  Dot(Point);
+  Seg(Line);
+  @js("none") None;
 }
 export takeCallback(cb: fn(Event)): fn(u32) -> str;
+export place(p: Point, l: Line?): arr<Point>;
 "#;
+
+/// Every member and declared enum of `ir` with its wire, and what each
+/// type they reach is laid out as.
+fn render_ir(ir: &Ir, l: &Layouts) -> String {
+    let mut seen = Seen::default();
+    for k in l.keys.members() {
+        let role = match &k.role {
+            Role::Import(m) => format!("import {m}"),
+            Role::Export => "export".into(),
+        };
+        match l.member(&k, &[]) {
+            Ok(s) => {
+                let throws = s
+                    .throws
+                    .as_ref()
+                    .map(|t| format!(" throws {}", t.path))
+                    .unwrap_or_default();
+                let _ = writeln!(seen.out, "{role} {}: {}{throws}", k.key, s.core());
+                for pos in s.params.iter().chain(&s.results) {
+                    walk(l, &pos.repr, &mut seen);
+                }
+                if let Some(t) = &s.throws {
+                    let e = Repr {
+                        ty: t.path.clone(),
+                        erased: None,
+                        kind: Kind::Enum {
+                            layout: t.clone(),
+                            nullable: false,
+                        },
+                        js_null: false,
+                    };
+                    walk(l, &e, &mut seen);
+                }
+            }
+            Err(err) => {
+                let _ = writeln!(seen.out, "{role} {}: error: {err}", k.key);
+            }
+        }
+    }
+    let mut declared = Vec::new();
+    enums(&ir.items, &Context::default(), &mut declared);
+    for (name, cx) in declared {
+        match l.repr(&Type::named([name]), &cx, Flow::ToLang) {
+            Ok(r) => {
+                let _ = writeln!(
+                    seen.out,
+                    "enum {}: {}",
+                    r.ty,
+                    fmt_wire(&l.wire(&r).unwrap())
+                );
+                walk(l, &r, &mut seen);
+            }
+            Err(err) => {
+                let _ = writeln!(seen.out, "enum {name}: error: {err}");
+            }
+        }
+    }
+    seen.out
+}
 
 fn render(p: &Profile) -> String {
     let mut out = String::new();
@@ -1457,60 +1538,7 @@ fn render(p: &Profile) -> String {
         let ir = complete(&e.src, p);
         let l = Layouts::new(&ir, p);
         let _ = writeln!(out, "## {}", e.at);
-        let mut seen = Seen::default();
-        for k in l.keys.members() {
-            let role = match &k.role {
-                Role::Import(m) => format!("import {m}"),
-                Role::Export => "export".into(),
-            };
-            match l.member(&k, &[]) {
-                Ok(s) => {
-                    let throws = s
-                        .throws
-                        .as_ref()
-                        .map(|t| format!(" throws {}", t.path))
-                        .unwrap_or_default();
-                    let _ = writeln!(seen.out, "{role} {}: {}{throws}", k.key, s.core());
-                    for pos in s.params.iter().chain(&s.results) {
-                        walk(&l, &pos.repr, &mut seen);
-                    }
-                    if let Some(t) = &s.throws {
-                        let e = Repr {
-                            ty: t.path.clone(),
-                            erased: None,
-                            kind: Kind::Enum {
-                                layout: t.clone(),
-                                nullable: false,
-                            },
-                            js_null: false,
-                        };
-                        walk(&l, &e, &mut seen);
-                    }
-                }
-                Err(err) => {
-                    let _ = writeln!(seen.out, "{role} {}: error: {err}", k.key);
-                }
-            }
-        }
-        let mut declared = Vec::new();
-        enums(&ir.items, &Context::default(), &mut declared);
-        for (name, cx) in declared {
-            match l.repr(&Type::named([name]), &cx, Flow::ToLang) {
-                Ok(r) => {
-                    let _ = writeln!(
-                        seen.out,
-                        "enum {}: {}",
-                        r.ty,
-                        fmt_wire(&l.wire(&r).unwrap())
-                    );
-                    walk(&l, &r, &mut seen);
-                }
-                Err(err) => {
-                    let _ = writeln!(seen.out, "enum {name}: error: {err}");
-                }
-            }
-        }
-        out.push_str(&seen.out);
+        out.push_str(&render_ir(&ir, &l));
         out.push('\n');
     }
     out
@@ -1695,4 +1723,460 @@ fn a_libs_layouts_are_the_libs() {
         layout.arms[0].payload[0].kind
     );
     assert_eq!(g.results[0].repr.ty, "f64");
+}
+
+const STRUCTS: &str = r#"
+struct Point {
+  x: f64;
+  y: f64;
+  label: str?;
+}
+struct Line {
+  from: Point;
+  to: Point;
+  width: (u32, bool);
+}
+struct Tag {
+  none: unit;
+  of: Request;
+}
+class Request {}
+class Promise<T> {}
+enum Shape {
+  Dot(Point);
+  Seg(Line);
+  Pair(Point, u8);
+  Num(f64);
+  @js("none") None;
+}
+class Canvas {
+  new(at: Point);
+  draw(p: Point): Point;
+  maybe(p: Point?): Point?;
+  three(p: Point?!): Point?!;
+  all(ps: arr<Point>): arr<Point>?;
+  line(l: Line): Line;
+  lines(ls: arr<Line>): arr<(Point, u8)>;
+  pair(t: (Point, u8)): (u8, Point)?;
+  tag(t: Tag, ts: arr<Tag>): Tag?;
+  shape(s: Shape): Shape?;
+  shapes(ss: arr<Shape>);
+  later(): future<Point>;
+  each(f: fn(Point) -> Point): fn(Line?) -> arr<Point>;
+  boxed(a: Arr<Point>, t: Tuple<Point, u8>): Promise<Point>;
+  get origin(): Point;
+  set origin(value: Point);
+  rest(...ps: arr<Point>);
+}
+export place(p: Point, l: Line?): Point;
+export all(ps: arr<Line>): future<Line>;
+export class Counter {
+  new(at: Point);
+  get at(): Point;
+  each(f: fn(Point) -> Line): arr<Point>?;
+}
+"#;
+
+/// [`STRUCTS`] with each struct written as the tuple of its fields.
+fn structs_as_tuples(src: &str) -> String {
+    let decls = src.find("class Request").unwrap();
+    src[decls..]
+        .replace("Line", "(Point, Point, (u32, bool))")
+        .replace("Point", "(f64, f64, str?)")
+        .replace("Tag", "(unit, Request)")
+}
+
+/// A struct is the tuple of its fields in every position and under every
+/// profile (§4): the wire, an array's element, an enum's slots and each
+/// operation's signature are the tuple's, and the key alone spells the
+/// struct.
+#[test]
+fn a_struct_is_laid_out_as_the_tuple_of_its_fields() {
+    let structs = parse(STRUCTS);
+    let tuples = parse(&structs_as_tuples(STRUCTS));
+    for (name, src) in PROFILES {
+        let p = profile(src);
+        let spelled = render_ir(&structs, &Layouts::new(&structs, &p))
+            .replace("Line", "((f64,f64,str?),(f64,f64,str?),(u32,bool))")
+            .replace("Point", "(f64,f64,str?)")
+            .replace("Tag", "(unit,Request)");
+        let want = render_ir(&tuples, &Layouts::new(&tuples, &p));
+        assert!(!want.contains("error: "), "{name}:\n{want}");
+        assert_eq!(spelled, want, "{name}");
+    }
+    let lin = profile("all-linear");
+    let of = |key: &str| sig(&structs, &lin, key);
+    assert_eq!(
+        of("Canvas#draw(Point)"),
+        "(externref, f64, f64, i32, i32) -> (f64, f64, i32, i32)"
+    );
+    assert_eq!(
+        of("Canvas#maybe(Point?)"),
+        "(externref, i32, f64, f64, i32, i32) -> (i32, f64, f64, i32, i32)"
+    );
+    assert_eq!(
+        of("Canvas#three(Point?!)"),
+        "(externref, i32, i32, f64, f64, i32, i32) -> (i32, i32, f64, f64, i32, i32)"
+    );
+    assert_eq!(
+        of("Canvas#all(arr<Point>)"),
+        "(externref, i32, i32) -> (i32, i32)"
+    );
+    assert_eq!(
+        of("Canvas#line(Line)"),
+        "(externref, f64, f64, i32, i32, f64, f64, i32, i32, i32, i32) -> (f64, f64, i32, i32, f64, f64, i32, i32, i32, i32)"
+    );
+    // A `unit` field has no wire value, as a tuple's `unit` element.
+    assert_eq!(
+        of("Canvas#tag(Tag,arr<Tag>)"),
+        "(externref, externref, i32, i32) -> (i32, externref)"
+    );
+    assert_eq!(
+        of("place(Point,Line?)"),
+        "(f64, f64, i32, i32, i32, f64, f64, i32, i32, f64, f64, i32, i32, i32, i32) -> (f64, f64, i32, i32)"
+    );
+    let l = Layouts::new(&structs, &lin);
+    let e = l
+        .elem(
+            &l.repr(&ty("Point"), &Context::default(), Flow::ToJs)
+                .unwrap(),
+        )
+        .unwrap();
+    let fields: Vec<String> = e
+        .fields
+        .iter()
+        .map(|f| format!("{}@{}", field(&f.kind), f.offset))
+        .collect();
+    assert_eq!(
+        (e.size, e.align, fields.join(" ")),
+        (24, 8, "f64@0 f64@8 ptr@16 len@20".to_string())
+    );
+    assert_eq!(
+        sig(&structs, &profile("all-gc"), "Canvas#draw(Point)"),
+        "(externref, f64, f64, (ref null (array (mut i16)))) -> (f64, f64, (ref null (array (mut i16))))"
+    );
+    assert_eq!(
+        sig(&structs, &profile("all-host"), "Canvas#maybe(Point?)"),
+        "(externref, i32, f64, f64, externref) -> (i32, f64, f64, externref)"
+    );
+}
+
+/// The layout names the property each element of a struct is, in the
+/// order declared, and a tuple's elements have none.
+#[test]
+fn a_structs_layout_names_its_fields() {
+    let ir = parse(STRUCTS);
+    let p = profile("all-linear");
+    let l = Layouts::new(&ir, &p);
+    let cx = Context::default();
+    let repr = |t: &str, flow| l.repr(&ty(t), &cx, flow).unwrap();
+    let names = |r: &Repr| match &r.kind {
+        Kind::Tuple { fields, elems, .. } => {
+            let fields = fields.as_ref().map(|f| f.to_vec());
+            assert!(fields.as_ref().is_none_or(|f| f.len() == elems.len()));
+            fields
+        }
+        k => panic!("{k:?}"),
+    };
+    let named = |ns: &[&str]| Some(ns.iter().map(ToString::to_string).collect::<Vec<_>>());
+    for flow in [Flow::ToJs, Flow::ToLang] {
+        let point = repr("Point", flow);
+        assert_eq!(point.ty, "Point");
+        assert_eq!(names(&point), named(&["x", "y", "label"]));
+        assert!(matches!(
+            point.kind,
+            Kind::Tuple {
+                nullable: false,
+                ..
+            }
+        ));
+        let opt = repr("Point?", flow);
+        assert_eq!(opt.ty, "Point?");
+        assert_eq!(names(&opt), named(&["x", "y", "label"]));
+        assert!(matches!(opt.kind, Kind::Tuple { nullable: true, .. }));
+        let line = repr("Line", flow);
+        assert_eq!(names(&line), named(&["from", "to", "width"]));
+        let Kind::Tuple { elems, .. } = &line.kind else {
+            unreachable!()
+        };
+        assert_eq!(elems[0], point);
+        assert_eq!(names(&elems[2]), None);
+        assert_eq!(names(&repr("Tag", flow)), named(&["none", "of"]));
+        assert_eq!(names(&repr("(f64, f64, str?)", flow)), None);
+        let Kind::Array { elem, .. } = repr("arr<Point>", flow).kind else {
+            panic!()
+        };
+        assert_eq!(*elem, point);
+        let Kind::Enum { layout, .. } = repr("Shape", flow).kind else {
+            panic!()
+        };
+        assert_eq!(layout.arms[0].payload, std::slice::from_ref(&point));
+        assert_eq!(layout.arms[2].payload[0], point);
+    }
+}
+
+/// As a type argument a struct is itself, as an enum is (§13): the
+/// position is the erased reference, and `tw:box` and `tw:unbox` convert
+/// the struct's own wire, under its path.
+#[test]
+fn a_struct_is_boxed_as_an_enum_is() {
+    let ir = parse(STRUCTS);
+    let cx = Context::default();
+    for (p, point, shape) in [
+        ("all-linear", "f64, f64, i32, i32", "i32, f64, f64, i32, i32, f64, f64, i32, i32, i32, i32"),
+        (
+            "all-gc",
+            "f64, f64, (ref null (array (mut i16)))",
+            "i32, f64, f64, (ref null (array (mut i16))), f64, f64, (ref null (array (mut i16))), i32, i32",
+        ),
+        ("all-host", "f64, f64, externref", "i32, f64, f64, externref, f64, f64, externref, i32, i32"),
+    ] {
+        let prof = profile(p);
+        let l = Layouts::new(&ir, &prof);
+        for (t, wire) in [("Point", point), ("Shape", shape)] {
+            assert_eq!(
+                l.box_(&ty(t), &cx).unwrap().core().to_string(),
+                format!("({wire}) -> (externref)"),
+                "{p} {t}"
+            );
+            assert_eq!(
+                l.unbox(&ty(t), &cx).unwrap().core().to_string(),
+                format!("(externref) -> ({wire})"),
+                "{p} {t}"
+            );
+        }
+        assert_eq!(
+            l.box_(&ty("Point"), &cx).unwrap().core(),
+            l.box_(&ty("(f64, f64, str?)"), &cx).unwrap().core()
+        );
+        let s = l
+            .member(
+                member(
+                    &l.keys.members(),
+                    "Canvas#boxed(Arr<Point>,Tuple<Point,u8>)",
+                ),
+                &[],
+            )
+            .unwrap();
+        let Kind::Host {
+            of: Host::Class { args, .. },
+            ..
+        } = &s.results[0].repr.kind
+        else {
+            panic!("{:?}", s.results[0].repr.kind)
+        };
+        assert_eq!((&args[0].of, args[0].nullable), (&ArgOf::Other, false));
+        assert_eq!(fmt_wire(&l.wire(&s.results[0].repr).unwrap()), "(externref)");
+    }
+}
+
+/// A mono variant lays its struct argument out by value.
+#[test]
+fn a_mono_variant_substitutes_a_struct() {
+    let ir = parse(
+        "struct Point { x: f64; label: str?; }
+class Map<K, V> {
+  get(key: K): V?;
+  set(key: K, value: V);
+  all(): arr<V>;
+}",
+    );
+    let lin = profile("all-linear");
+    let l = Layouts::new(&ir, &lin);
+    let keys = l.keys.members();
+    let args = [Type::Str, Type::named(["Point"])];
+    let of = |key: &str, args: &[Type]| l.member(member(&keys, key), args).unwrap();
+    assert_eq!(
+        of("Map#get(K)", &[]).core().to_string(),
+        "(externref, externref) -> (externref)"
+    );
+    let get = of("Map#get(K)", &args);
+    assert_eq!(
+        get.core().to_string(),
+        "(externref, i32, i32) -> (i32, f64, i32, i32)"
+    );
+    assert_eq!(get.results[0].repr.ty, "Point?");
+    assert!(matches!(
+        &get.results[0].repr.kind,
+        Kind::Tuple { nullable: true, fields: Some(f), .. } if **f == ["x".to_string(), "label".to_string()]
+    ));
+    assert_eq!(
+        of("Map#set(K,V)", &args).core().to_string(),
+        "(externref, i32, i32, f64, i32, i32)"
+    );
+    assert_eq!(of("Map#all()", &args).results[0].repr.ty, "arr<Point>");
+}
+
+/// A struct's fields are read where it is declared: in its namespace, its
+/// module and its lib (§5).
+#[test]
+fn a_structs_fields_are_read_where_it_is_declared() {
+    let ir = parse(
+        "class P {}
+namespace geo {
+  struct P { x: f64; }
+  struct L { a: P; b: P?; }
+}
+module \"m\" {
+  enum P { @js(\"a\") A; }
+  struct L { p: P; q: geo.P; }
+  g(l: L): L;
+  export { L, g };
+}
+f(l: geo.L, p: P);",
+    );
+    let p = profile("all-linear");
+    assert_eq!(sig(&ir, &p, "f(geo.L,P)"), "(f64, i32, f64, externref)");
+    let l = Layouts::new(&ir, &p);
+    let keys = l.keys.members();
+    let g = keys.iter().find(|k| k.key.contains("g(")).unwrap();
+    assert_eq!(
+        l.member(g, &[]).unwrap().core().to_string(),
+        "(i32, f64) -> (i32, f64)"
+    );
+
+    let lib = parse(
+        "ir 1;\nlib std;\n\nenum Kind { @js(\"a\") A; }\n\nstruct Entry { kind: Kind; at: Pos; }\n\n\
+         struct Pos { line: u32; }\n\nclass Log {\n  last(): Entry;\n}\n",
+    );
+    let ir = parse(
+        "ir 1;\nwith std;\n\nclass Kind {}\n\nstruct Pos { name: str; }\n\n\
+         f(e: Entry): Pos;\n\nstruct Entry2 { e: Entry; p: Pos; }\n\ng(e: Entry2);\n",
+    );
+    let l = Layouts::with_libs(&ir, &[&lib], &p);
+    let keys = l.keys.members();
+    let own = |key: &str| l.member(member(&keys, key), &[]).unwrap();
+    assert_eq!(
+        own("f(Entry)").core().to_string(),
+        "(i32, i32) -> (i32, i32)"
+    );
+    assert_eq!(own("g(Entry2)").core().to_string(), "(i32, i32, i32, i32)");
+    let libs = l.keys.lib_members();
+    let last = l.member(member(&libs, "Log#last()"), &[]).unwrap();
+    assert_eq!(last.core().to_string(), "(externref) -> (i32, i32)");
+}
+
+/// A struct has a layout exactly when validation finds that it doesn't
+/// reach itself (§4).
+#[test]
+fn a_struct_that_validates_has_a_layout() {
+    let decls = "class Box<T> {}
+type L = arr<Node>;
+type Id<T> = T;
+type Drop<T> = str;
+type Cb = fn(Cb?, Node);
+enum E { Leaf(u8); Inner(Node); }
+enum Kid extends E { Text(str); }
+enum Held { Leaf(u8); Inner(Box<Node>); }
+interface M { get node(): Node; get held(): Box<Node>; }
+struct Other { back: (Node,); }
+struct Kept { back: Box<Node>?; own: Box<Kept>; }
+f(n: Node): Node?;
+";
+    let cases = [
+        ("Node", false),
+        ("Node?", false),
+        ("Node?!", false),
+        ("arr<Node>", false),
+        ("Arr<Node>", false),
+        ("(u8, Node)", false),
+        ("Tuple<Node, u8>", false),
+        ("future<Node>", false),
+        ("fn(Node)", false),
+        ("fn() -> Node", false),
+        ("L", false),
+        ("Id<arr<Node>>", false),
+        ("Cb", false),
+        ("E", false),
+        ("Kid", false),
+        ("future<u8, E>", false),
+        ("fn() throws E", false),
+        ("M[\"node\"]", false),
+        ("Other", false),
+        ("Box<Node>", true),
+        ("Box<Node>?", true),
+        ("Box<arr<Node>>", true),
+        ("arr<Box<Node>>", true),
+        ("fn(Box<Node>)", true),
+        ("Drop<Node>", true),
+        ("Held", true),
+        ("M[\"held\"]", true),
+        ("Kept", true),
+        ("str", true),
+    ];
+    for (field, valid) in cases {
+        let ir = parse(&format!("{decls}struct Node {{ v: u8; next: {field}; }}"));
+        let said = match ts_gen_abi::validate::validate(&ir) {
+            Ok(()) => Vec::new(),
+            Err(es) => es.iter().map(ToString::to_string).collect(),
+        };
+        let reaches = said
+            .iter()
+            .any(|e| e.contains("`Node` reaches itself through its field `next`"));
+        assert_eq!(!reaches, valid, "{field}: {said:?}");
+        for (name, src) in PROFILES {
+            let p = profile(src);
+            let l = Layouts::new(&ir, &p);
+            let keys = l.keys.members();
+            let laid = l.member(member(&keys, "f(Node)"), &[]);
+            assert_eq!(laid.is_ok(), valid, "{name} {field}: {laid:?}");
+        }
+    }
+    // An alias being laid out is a function type's back-edge where it is
+    // named again, so structs that meet through one are laid out.
+    let ir = parse("type A<T> = fn(T);\nstruct P { s: A<S>; }\nstruct S { g: A<P>; }\nf(p: P): S;");
+    assert!(ts_gen_abi::validate::validate(&ir).is_ok());
+    assert_eq!(
+        sig(&ir, &profile("all-linear"), "f(P)"),
+        "(i32) -> (externref)"
+    );
+}
+
+/// A `type interface`'s property of a struct is read by value, as any
+/// property is. A struct is no map (§4): one a keyed parameter is given
+/// has no property for a key to pick, and each lookup reads as it does
+/// erased, whatever the key.
+#[test]
+fn a_struct_is_a_maps_property_and_no_map() {
+    let ir = parse(
+        r#"
+struct Point { x: f64; y: f64; }
+interface Record<V> { @js(index) at(key: str): V?; }
+type interface Places {
+  get from(): Point;
+  get to(): Point?;
+}
+class Route {
+  read<K in keyof Places>(key: K): Places[K] = Point?;
+  from(): Places["from"];
+}
+class Store<T: Record<Any> = Record<Any>> {
+  get<K in keyof T>(key: K): T[K] = Any;
+}
+"#,
+    );
+    assert_eq!(ts_gen_abi::validate::validate(&ir), Ok(()));
+    let lin = profile("all-linear");
+    let l = Layouts::new(&ir, &lin);
+    let keys = l.keys.members();
+    let lit = |s: &str| Type::Lit(Literal::Str(s.into()));
+
+    let read = member(&keys, "Route#read(K)");
+    let s = l.member(read, &[]).unwrap();
+    assert_eq!(s.results[0].repr.ty, "Point?");
+    assert_eq!(
+        s.core().to_string(),
+        "(externref, i32, i32) -> (i32, f64, f64)"
+    );
+    let s = l.member(read, &[lit("from")]).unwrap();
+    assert_eq!(s.results[0].repr.ty, "Point");
+    assert_eq!(s.core().to_string(), "(externref) -> (f64, f64)");
+    let from = member(&keys, "Route#from()");
+    assert_eq!(l.member(from, &[]).unwrap().results[0].repr.ty, "Point");
+
+    let get = member(&keys, "Store#get(K)");
+    for key in ["x", "anything"] {
+        let s = l.member(get, &[ty("Point"), lit(key)]).unwrap();
+        assert_eq!(s.results[0].repr.ty, "Any");
+    }
 }

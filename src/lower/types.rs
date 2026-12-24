@@ -537,6 +537,21 @@ impl Lowerer<'_> {
             TypeRef::Unresolved(s) if s == "this" => cx.this.clone().unwrap_or(T::Any),
             TypeRef::IndexedAccess(o, i) if self.key_index(o, i) => {
                 let m = self.ty(o, cx);
+                // A struct has no property for a lookup to read (IR.md
+                // §4), itself or through an alias.
+                if self.is_struct(&m, &cx.place) || self.names_struct(o, cx) {
+                    self.warn(format!(
+                        "{}: `{}` indexes the struct `{}`, which is no map, so it reads as `Any`",
+                        cx.location(),
+                        t.format_ts(),
+                        o.format_ts()
+                    ));
+                    return T::Any;
+                }
+                // A lookup into one that reads as `Any` is `Any` too.
+                if m == T::Any {
+                    return T::Any;
+                }
                 let k = match &**i {
                     TypeRef::StringLiteral(s) => T::Lit(abi::Literal::Str(s.clone())),
                     i => self.ty(i, cx),
@@ -1712,12 +1727,13 @@ impl Lowerer<'_> {
         if !generic_args.iter().all(|a| self.plain(a)) {
             return false;
         }
+        // A struct is no map, and bounds no parameter that is one.
         let declared = |segments: &[String]| {
             self.resolve_id(segments, cx).is_some_and(|id| {
                 matches!(
                     self.gctx.get_type(id).kind,
                     TypeKind::Interface(_) | TypeKind::Class(_)
-                )
+                ) && !self.is_struct_decl(id)
             })
         };
         if declared(segments) {
@@ -2898,6 +2914,21 @@ pub(crate) fn boxed(t: abi::Type) -> abi::Type {
         T::Array(e) => T::ArrBox(e),
         T::Tuple(ts) => T::TupleBox(ts),
         T::Nullable(t, n) => T::Nullable(Box::new(boxed(*t)), n),
+        t => t,
+    }
+}
+
+/// What a type argument is the box of: [`boxed`], undone.
+pub(crate) fn unboxed(t: abi::Type) -> abi::Type {
+    use abi::Type as T;
+    match t {
+        T::ScalarBox(s) => T::Scalar(s),
+        T::StrBox => T::Str,
+        T::BigIntBox => T::BigInt,
+        T::VecBox(e) => T::Vec(e),
+        T::ArrBox(e) => T::Array(e),
+        T::TupleBox(ts) => T::Tuple(ts),
+        T::Nullable(t, n) => T::Nullable(Box::new(unboxed(*t)), n),
         t => t,
     }
 }

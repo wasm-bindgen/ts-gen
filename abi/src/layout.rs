@@ -311,8 +311,13 @@ pub enum Kind {
         nullable: bool,
     },
     /// A tuple in a direct position, flattened; nullable adds a leading
-    /// `i32 present`.
-    Tuple { elems: Vec<Repr>, nullable: bool },
+    /// `i32 present`. A struct is the tuple of its fields (§4), and
+    /// `fields` names the property of the JS object each element is.
+    Tuple {
+        elems: Vec<Repr>,
+        nullable: bool,
+        fields: Option<Rc<[String]>>,
+    },
     /// An enum, `err`, or `T?!`.
     Enum {
         layout: Rc<EnumLayout>,
@@ -797,6 +802,8 @@ pub struct Layouts<'a> {
     /// The aliases being laid out, each with the function depth it began
     /// at.
     unfolding: RefCell<Vec<(Path, usize)>>,
+    /// The structs being laid out, each with the lib that declares it.
+    structs: RefCell<Vec<(Location, Option<usize>)>>,
     fns: Cell<usize>,
     /// Approximations met since the last [`Layouts::take_warnings`].
     warnings: RefCell<Vec<String>>,
@@ -830,6 +837,7 @@ impl<'a> Layouts<'a> {
             enums: RefCell::new(HashMap::new()),
             pending: RefCell::new(Vec::new()),
             unfolding: RefCell::new(Vec::new()),
+            structs: RefCell::new(Vec::new()),
             fns: Cell::new(0),
             warnings: RefCell::new(Vec::new()),
         }
@@ -1026,6 +1034,7 @@ impl<'a> Layouts<'a> {
                     .map(|t| self.lower(t, cx, flow))
                     .collect::<Result<_>>()?,
                 nullable,
+                fields: None,
             },
             Type::Any => host(Host::Any),
             Type::ScalarBox(_)
@@ -1136,6 +1145,24 @@ impl<'a> Layouts<'a> {
                     layout: self.enum_path(&r.path, cx, flow)?,
                     nullable,
                 },
+                Some(Target::Decl(loc, TypeDecl::Struct(s))) => {
+                    let inside = self.keys.symbols.inside(&r.path, cx).unwrap_or_default();
+                    let at = (loc.clone(), inside.lib);
+                    // A valid struct doesn't reach itself (§4).
+                    if self.structs.borrow().contains(&at) {
+                        return invalid(format!("`{}` reaches itself", location(loc)));
+                    }
+                    self.structs.borrow_mut().push(at);
+                    let elems = (s.fields.iter())
+                        .map(|f| self.lower(&f.ty, &inside, flow))
+                        .collect::<Result<_>>();
+                    self.structs.borrow_mut().pop();
+                    Kind::Tuple {
+                        elems: elems?,
+                        nullable,
+                        fields: Some(s.fields.iter().map(|f| f.name.clone()).collect()),
+                    }
+                }
                 Some(Target::Decl(loc, TypeDecl::Class(c))) => {
                     if self.is_exported(&r.path, cx) {
                         Kind::Handle {
@@ -1496,7 +1523,9 @@ impl<'a> Layouts<'a> {
                 Carrier::Gc => out.push(gc_ref(*nullable, Def::Array(self.gc_elem(elem)?))),
                 Carrier::Host => out.push(ValType::EXTERNREF),
             },
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 if *nullable {
                     out.push(ValType::I32);
                 }
@@ -1626,7 +1655,9 @@ impl<'a> Layouts<'a> {
                 }
                 Self::field(e, p, FieldKind::Len);
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 if *nullable {
                     Self::field(e, 1, FieldKind::Present);
                 }
@@ -2129,6 +2160,7 @@ impl<'a> Layouts<'a> {
             kind: Kind::Tuple {
                 elems,
                 nullable: true,
+                fields: None,
             },
             js_null: false,
         };

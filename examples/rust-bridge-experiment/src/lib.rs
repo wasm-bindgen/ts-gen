@@ -736,6 +736,35 @@ mod tests {
         assert_eq!(skipped, ["A#later()"]);
     }
 
+    /// A struct crosses as the tuple of its fields, which isn't bound: a
+    /// member that names one is skipped, and nothing is declared for it.
+    #[test]
+    fn skips_a_struct() {
+        let ir = ts_gen_abi::text::parse(
+            "ir 1;\nstruct Point { x: f64; y: f64; }\n\
+             class A { at(): Point; put(to: Point?); get n(): u32; }\n\
+             export origin(): Point;\n",
+        )
+        .unwrap();
+        ts_gen_abi::validate::validate(&ir).unwrap();
+        let out = generate(&ir, &[]);
+        assert!(out.rust.contains("pub fn n(&self) -> u32"));
+        assert!(!out.rust[..out.rust.find("pub mod rt").unwrap()].contains("Point"));
+        let skipped: Vec<(&str, &str)> = out
+            .skipped
+            .iter()
+            .map(|s| (s.key.as_str(), s.reason.as_str()))
+            .collect();
+        assert_eq!(
+            skipped,
+            [
+                ("A#at()", "`Point` isn't bound"),
+                ("A#put(Point?)", "`Point?` isn't bound"),
+                ("origin()", "`Point` isn't bound"),
+            ]
+        );
+    }
+
     /// A constant is a `pub const` holding its value: nothing is imported
     /// for it, and one of what isn't bound is skipped by its path.
     #[test]

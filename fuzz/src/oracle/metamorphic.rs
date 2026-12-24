@@ -271,6 +271,7 @@ fn types(items: &mut [Decl], f: &mut dyn FnMut(&mut Type, &[String])) {
                 tparams(&mut a.tparams, &scope, f);
                 f(&mut a.ty, &scope);
             }
+            Decl::Struct(s) => s.fields.iter_mut().for_each(|field| f(&mut field.ty, &[])),
         }
     }
 }
@@ -421,7 +422,7 @@ fn transparent(ir: &Ir, profile: &Profile) -> Result<(), Failure> {
 }
 
 /// A declaration of another kind where each of `items`' types is declared:
-/// an enum for a class, an interface for an enum or an alias. A namespace
+/// an enum for a class, an interface for an enum, an alias or a struct. A namespace
 /// or module is one of those among its own.
 fn shadows(items: &[Decl], class: &Class, enum_: &Enum) -> Vec<Decl> {
     let shadow = |d: &Decl| match d {
@@ -430,12 +431,12 @@ fn shadows(items: &[Decl], class: &Class, enum_: &Enum) -> Vec<Decl> {
             name: c.name.clone(),
             ..enum_.clone()
         })),
-        Decl::Enum(Enum { name, .. }) | Decl::Alias(Alias { name, .. }) => {
-            Some(Decl::Class(Class {
-                name: name.clone(),
-                ..class.clone()
-            }))
-        }
+        Decl::Enum(Enum { name, .. })
+        | Decl::Alias(Alias { name, .. })
+        | Decl::Struct(Struct { name, .. }) => Some(Decl::Class(Class {
+            name: name.clone(),
+            ..class.clone()
+        })),
         Decl::Namespace(n) => {
             let items = shadows(&n.items, class, enum_);
             (!items.is_empty()).then(|| {

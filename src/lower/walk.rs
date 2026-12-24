@@ -11,7 +11,7 @@ pub(super) fn retain_members(items: &mut Vec<abi::Decl>, f: &mut impl FnMut(&abi
             abi::Decl::Module(m) => retain_members(&mut m.items, f),
             abi::Decl::Class(c) => c.members.retain(|m| f(m)),
             abi::Decl::Enum(e) => e.members.retain(|m| f(m)),
-            abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+            abi::Decl::Member(_) | abi::Decl::Alias(_) | abi::Decl::Struct(_) => {}
         }
     }
 }
@@ -23,13 +23,16 @@ pub(super) fn classes(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Clas
             abi::Decl::Namespace(n) => classes(&mut n.items, f),
             abi::Decl::Module(m) => classes(&mut m.items, f),
             abi::Decl::Class(c) => f(c),
-            abi::Decl::Enum(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+            abi::Decl::Enum(_)
+            | abi::Decl::Member(_)
+            | abi::Decl::Alias(_)
+            | abi::Decl::Struct(_) => {}
         }
     }
 }
 
-/// The meta of each declaration and member, and of each enum arm, for
-/// which the flag is set.
+/// The meta of each declaration, member and struct field, and of each
+/// enum arm, for which the flag is set.
 pub(super) fn metas(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Meta, bool)) {
     for d in items {
         match d {
@@ -52,6 +55,10 @@ pub(super) fn metas(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Meta, 
             }
             abi::Decl::Member(m) => f(&mut m.meta, false),
             abi::Decl::Alias(a) => f(&mut a.meta, false),
+            abi::Decl::Struct(s) => {
+                f(&mut s.meta, false);
+                s.fields.iter_mut().for_each(|x| f(&mut x.meta, false));
+            }
         }
     }
 }
@@ -85,6 +92,7 @@ pub(super) fn decls(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::TypeRe
                 tparams(&mut a.tparams, f);
                 ty(&mut a.ty, f);
             }
+            abi::Decl::Struct(s) => s.fields.iter_mut().for_each(|x| ty(&mut x.ty, f)),
         }
     }
 }

@@ -11975,3 +11975,1371 @@ fn a_reference_is_to_the_declaration_the_parse_merges() {
          declare const s: S<M>;"
     )));
 }
+
+/// The IR of `src` and what lowering it warns of.
+fn warned(src: &str) -> (String, Vec<String>) {
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    (printed(&lowered), lowered.diagnostics)
+}
+
+/// The struct `name` of `text`.
+fn struct_of<'t>(text: &'t str, name: &str) -> &'t str {
+    let at = text
+        .find(&format!("struct {name} {{"))
+        .unwrap_or_else(|| panic!("no struct {name} in\n{text}"));
+    let end = text[at..].find("\n}").unwrap();
+    &text[at..at + end + 2]
+}
+
+/// `src` is lowered as it is without its `@tw-struct` tags, with the
+/// one warning that `name` stays `kind`, as `why`.
+#[track_caller]
+fn assert_no_struct(src: &str, name: &str, kind: &str, why: &str) {
+    let (text, warnings) = warned(src);
+    let untagged = src.replace("@tw-struct", "");
+    assert_ne!(untagged, src);
+    let (plain, expected) = warned(&untagged);
+    assert_eq!(text, plain);
+    let own: Vec<&String> = (warnings.iter())
+        .filter(|w| !expected.contains(w))
+        .collect();
+    let want = format!("`{name}`: `@tw-struct` leaves it {kind}, as {why}");
+    assert_eq!(own, [&want], "\n{text}");
+}
+
+#[test]
+fn a_tagged_dictionary_is_a_struct_wherever_it_is_named() {
+    let (text, warnings) = warned(
+        "/**
+          * A point.
+          * @tw-struct
+          */
+         interface Point { x: number; y: number; label?: string; }
+         /** @tw-struct */
+         interface Segment { from: Point; to: Point; tags: string[]; }
+         interface Shape { origin: Point; outline?: Point[]; }
+         type PointOrName = Point | string;
+         type Origin = Point;
+         declare class Canvas {
+           constructor();
+           draw(p: Point): Point;
+           path(): Point[];
+           segment(s?: Segment): Segment | undefined;
+           measure(): Promise<Segment>;
+           each(cb: (p: Point) => void): void;
+           byName(): Map<string, Point>;
+           find(at: PointOrName): PointOrName;
+           pair(): [Point, Origin];
+           at: Point | null;
+         }",
+    );
+    assert_eq!(
+        struct_of(&text, "Point"),
+        "struct Point {\n  x: f64;\n  y: f64;\n  label: str?;\n}"
+    );
+    assert_eq!(
+        struct_of(&text, "Segment"),
+        "struct Segment {\n  from: Point;\n  to: Point;\n  tags: arr<str>;\n}"
+    );
+    assert_lines(
+        &text,
+        &[
+            "/// A point.",
+            "  draw(p: Point): Point throws;",
+            "  path(): arr<Point> throws;",
+            "  segment(): Segment? throws;",
+            "  segment(s: Segment): Segment? throws;",
+            "  measure(): future<Segment>;",
+            "  each(cb: fn(Point)) throws;",
+            "  byName(): Map<Str, Point> throws;",
+            "  find(at: PointOrName): PointOrName throws;",
+            "  pair(): (Point, Point) throws;",
+            "  get at(): Point!;",
+            "  set at(value: Point!);",
+            // A property of a dictionary that is none.
+            "  new(origin: Point);",
+            "  get origin(): Point;",
+            "  get outline(): arr<Point>?;",
+            "  Point(Point);",
+            "type Origin = Point;",
+        ],
+    );
+    // It is a type alone: no constructor, getter or setter of its own.
+    assert_no_line(&text, "interface Point");
+    assert_no_line(&text, "get x()");
+    assert_no_line(&text, "set x(");
+    assert_eq!(warnings, [""; 0]);
+
+    // A field is nullable as its getter is.
+    let src = "/** @tw-struct */
+         interface Gap { width?: number | null; end: number | null; start?: number; }";
+    assert_eq!(
+        struct_of(&ir(src), "Gap"),
+        "struct Gap {\n  width: f64?;\n  end: f64!;\n  start: f64?;\n}"
+    );
+    assert_eq!(
+        struct_of(&strict_ir(src), "Gap"),
+        "struct Gap {\n  width: f64?!;\n  end: f64!;\n  start: f64?;\n}"
+    );
+}
+
+#[test]
+fn a_structs_fields_are_its_properties_a_parents_before_its_own() {
+    let src = "interface Named { /** Its name. */ name: string; id?: number; }
+         interface Held<T> { value: T; all: T[]; }
+         /**
+          * @deprecated Use `Account`.
+          * @tw-feature users
+          * @tw-struct
+          */
+         interface User extends Named, Held<number> {
+           /**
+            * Its age.
+            * @tw-abi u8
+            * @deprecated Use `born`.
+            */
+           age: number;
+           id: string;
+           \"content-type\"?: string | null;
+           new: boolean;
+           get total(): number;
+           set total(value: number);
+           readonly tags: readonly string[];
+           kind: \"guest\" | \"member\";
+           role: number | string;
+           /** @tw-nullish */
+           note: string | null;
+         }
+         declare function load(): User;";
+    let (text, warnings) = warned(src);
+    assert_eq!(
+        struct_of(&text, "User"),
+        "struct User {
+  /// Its name.
+  name: str;
+  value: f64;
+  all: arr<F64>;
+  /// Its age.
+  @deprecated(\"Use `born`.\")
+  age: u8;
+  id: str;
+  \"content-type\": str?;
+  new: bool;
+  total: f64;
+  tags: arr<str>;
+  kind: UserKind;
+  role: UserRole;
+  note: str?;
+}"
+    );
+    assert_lines(
+        &text,
+        &[
+            "@feature(\"users\")",
+            "@deprecated(\"Use `Account`.\")",
+            // Its parents stay what they are, and it extends neither.
+            "interface Named {",
+            "interface Held<T> {",
+            "/// A value of `User.kind`.",
+            "enum UserKind {",
+            "/// A value of `User.role`.",
+            "enum UserRole {",
+        ],
+    );
+    assert_eq!(warnings, [""; 0]);
+
+    // Three states are kept where they're asked for.
+    let strict = strict_ir(src);
+    assert_lines(&strict, &["  \"content-type\": str?!;", "  note: str?;"]);
+}
+
+#[test]
+fn an_alias_of_one_object_type_is_a_struct() {
+    let (text, warnings) = warned(
+        "interface Options { name: string; size?: number; readonly fixed: boolean; }
+         /** @tw-struct */
+         type Size = { readonly width: number; height: number | null; };
+         /** @tw-struct */
+         type Sized = Pick<Options, \"name\" | \"size\">;
+         declare function resize(to: Size, of: Sized): Size;",
+    );
+    assert_eq!(
+        struct_of(&text, "Size"),
+        "struct Size {\n  width: f64;\n  height: f64!;\n}"
+    );
+    assert_eq!(
+        struct_of(&text, "Sized"),
+        "struct Sized {\n  name: str;\n  size: f64?;\n}"
+    );
+    assert_lines(&text, &["resize(to: Size, of: Sized): Size throws;"]);
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn a_struct_is_declared_where_its_interface_would_be() {
+    let (text, warnings) = warned(
+        "declare namespace Geo {
+           /** @tw-struct */
+           interface Rect { min: number; max: number; }
+           function area(r: Rect): number;
+         }
+         declare module \"shapes\" {
+           /** @tw-struct */
+           export interface Circle { r: number; }
+           export function make(r: Geo.Rect): Circle;
+         }
+         /** @tw-struct */
+         interface Any { a: number; }
+         declare function use(r: Geo.Rect, a: Any): void;",
+    );
+    assert_lines(
+        &text,
+        &[
+            "  struct Rect {",
+            "  area(r: Rect): f64 throws;",
+            "  struct Circle {",
+            "  make(r: Geo.Rect): Circle throws;",
+            // A type export, as an interface's is.
+            "  export { make, Circle };",
+            "struct Any_ {",
+            "use(r: Geo.Rect, a: Any_) throws;",
+        ],
+    );
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn a_declaration_that_is_no_dictionary_is_no_struct() {
+    let alone = "a struct has properties alone";
+    for (src, name, kind, why) in [
+        (
+            "/** @tw-struct */ declare class Shape { area: number; }",
+            "Shape",
+            "a class",
+            "a struct is an interface, or an alias of one object type".to_string(),
+        ),
+        (
+            "/** @tw-struct */ type Name = string; declare function f(n: Name): void;",
+            "Name",
+            "an alias",
+            "a struct is an interface, or an alias of one object type".to_string(),
+        ),
+        (
+            "/** @tw-struct */ type Level = \"low\" | \"high\"; declare function f(l: Level): void;",
+            "Level",
+            "an enum",
+            "a struct is an interface, or an alias of one object type".to_string(),
+        ),
+        (
+            "/** @tw-struct */ declare function f(): void;",
+            "f",
+            "a function",
+            "a struct is an interface, or an alias of one object type".to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Box<T> { value: T; }",
+            "Box",
+            "an interface",
+            "a struct has no type parameters".to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Api { name: string; fetch(): void; }",
+            "Api",
+            "an interface",
+            format!("its `fetch` is a method, and {alone}"),
+        ),
+        (
+            "/** @tw-struct */ interface Call { (x: number): void; }
+             declare function on(call: Call): void;",
+            "Call",
+            "an alias",
+            "a struct is an interface, or an alias of one object type".to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Thing { size: number; }
+             declare var Thing: { prototype: Thing; new (): Thing; readonly count: number; };",
+            "Thing",
+            "a class",
+            "a struct is an interface, or an alias of one object type".to_string(),
+        ),
+        (
+            "declare class Resource { id: string; }
+             /** @tw-struct */ interface Handle extends Resource { label: string; }",
+            "Handle",
+            "an interface",
+            "its parent `Resource` isn't a dictionary of the input, whose properties a struct \
+             has as its own"
+                .to_string(),
+        ),
+        (
+            "interface Fetcher { fetch(): void; }
+             /** @tw-struct */ interface Stub extends Fetcher { id: string; }",
+            "Stub",
+            "an interface",
+            "its parent `Fetcher` isn't a dictionary of the input, whose properties a struct \
+             has as its own"
+                .to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Failure extends Error { code: number; }",
+            "Failure",
+            "an interface",
+            "its parent `Error` isn't a dictionary of the input, whose properties a struct has \
+             as its own"
+                .to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Bag { [key: string]: number; a: number; }",
+            "Bag",
+            "an interface",
+            "it has an index signature, and a struct has the fields it declares alone".to_string(),
+        ),
+        (
+            "interface Open { [key: string]: number; }
+             /** @tw-struct */ interface Closed extends Open { a: number; }",
+            "Closed",
+            "an interface",
+            "its parent `Open` has an index signature, and a struct has the fields it declares \
+             alone"
+                .to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Keyed { a: number; [Symbol.iterator](): Iterator<number>; }",
+            "Keyed",
+            "an interface",
+            "it has `[Symbol.iterator]`, keyed by a symbol, and a field is named by a string"
+                .to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Sink { a: number; set level(value: number); }",
+            "Sink",
+            "an interface",
+            "it writes `level` and never reads it, and a field is read".to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Empty {}",
+            "Empty",
+            "an interface",
+            "it has no properties".to_string(),
+        ),
+        (
+            "/** @tw-struct */ interface Sealed { seal: never; gone?: undefined; }",
+            "Sealed",
+            "an interface",
+            "none of its properties holds a value".to_string(),
+        ),
+        (
+            "/** @tw-struct */ type Either = { a: number } | { b: string };",
+            "Either",
+            "an interface",
+            "it is a union or an intersection of object types, and a struct is one".to_string(),
+        ),
+        (
+            "interface Base { id: string; }
+             /** @tw-struct */ type Both = Base & { w: number };",
+            "Both",
+            "an interface",
+            "it is a union or an intersection of object types, and a struct is one".to_string(),
+        ),
+        (
+            "/** @tw-struct */
+             type Outcome = { ok: true; value: number } | { ok: false; error: string };",
+            "Outcome",
+            "an interface",
+            "it is a discriminated union, and a struct is one object type".to_string(),
+        ),
+    ] {
+        assert_no_struct(src, name, kind, &why);
+    }
+
+    // The parse drops a call signature beside properties, with a warning of
+    // its own, so what is left is a dictionary.
+    let (text, warnings) =
+        warned("/** @tw-struct */ interface Call { name: string; (x: number): void; }");
+    assert_eq!(struct_of(&text, "Call"), "struct Call {\n  name: str;\n}");
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn a_struct_that_reaches_itself_is_an_interface() {
+    for (src, name, field) in [
+        (
+            "/** @tw-struct */ interface Node { value: number; next?: Node; }",
+            "Node",
+            "next",
+        ),
+        (
+            "/** @tw-struct */ interface Tree { children: Tree[]; }",
+            "Tree",
+            "children",
+        ),
+        (
+            "/** @tw-struct */ interface Pair { both: [number, Pair] | null; }",
+            "Pair",
+            "both",
+        ),
+        (
+            "/** @tw-struct */ interface Later { then?: Promise<Later>; }",
+            "Later",
+            "then",
+        ),
+        (
+            "/** @tw-struct */ interface Step { next: (from: Step) => void; }",
+            "Step",
+            "next",
+        ),
+        (
+            "/** @tw-struct */ interface Make { make: () => Make; }",
+            "Make",
+            "make",
+        ),
+        (
+            "/** @tw-struct */ interface Leaf { or: Leaf | string; }",
+            "Leaf",
+            "or",
+        ),
+        (
+            "type Rest = Chain[]; /** @tw-struct */ interface Chain { rest: Rest; }",
+            "Chain",
+            "rest",
+        ),
+        (
+            "type Choice = Pick | number; /** @tw-struct */ interface Pick { of?: Choice; }",
+            "Pick",
+            "of",
+        ),
+        // An alias is read at each use's arguments.
+        (
+            "type Two<T> = [T, T];
+             /** @tw-struct */ interface Twice { a: Two<number>; b: Two<Twice>; }",
+            "Twice",
+            "b",
+        ),
+        // What is read inside an alias is read again outside it.
+        (
+            "type Call<T> = (of: T) => void; type Either = Call<Loop> | number;
+             /** @tw-struct */ interface Loop { a: Call<Either>; b: Either; }",
+            "Loop",
+            "b",
+        ),
+    ] {
+        let why = format!("its `{field}` reaches `{name}` itself, which has no layout");
+        assert_no_struct(src, name, "an interface", &why);
+    }
+
+    // Through another struct, each is one that does.
+    let (text, warnings) = warned(
+        "/** @tw-struct */ interface A { b?: B; }
+         /** @tw-struct */ interface B { a?: A; }
+         /** @tw-struct */ interface Holds { node: Looped; n: number; }
+         /** @tw-struct */ interface Looped { again: Looped[]; }
+         declare function f(a: A, h: Holds): void;",
+    );
+    let reaches = |name: &str, field: &str| {
+        format!(
+            "`{name}`: `@tw-struct` leaves it an interface, as its `{field}` reaches `{name}` \
+             itself, which has no layout"
+        )
+    };
+    assert_eq!(
+        warnings,
+        [
+            reaches("A", "b"),
+            reaches("B", "a"),
+            reaches("Looped", "again")
+        ]
+    );
+    // What holds one that is an interface after all holds a reference.
+    assert_eq!(
+        struct_of(&text, "Holds"),
+        "struct Holds {\n  node: Looped;\n  n: f64;\n}"
+    );
+    assert_lines(
+        &text,
+        &["interface A {", "interface B {", "interface Looped {"],
+    );
+
+    // An argument of a class or an interface is never laid out.
+    let (text, warnings) = warned(
+        "interface Cell<T> { get(): T; }
+         /** @tw-struct */
+         interface Linked { next: Cell<Linked> | null; all: Map<string, Linked>; }
+         declare function head(): Linked;",
+    );
+    assert_eq!(
+        struct_of(&text, "Linked"),
+        "struct Linked {\n  next: Cell<Linked>!;\n  all: Map<Str, Linked>;\n}"
+    );
+    assert_eq!(warnings, [""; 0]);
+    let (text, warnings) = warned(
+        "interface Cell<T> { get(): T; }
+         type Held<T> = Cell<T[]>;
+         /** @tw-struct */ interface Linked { next: Held<Linked>; }",
+    );
+    assert_eq!(
+        struct_of(&text, "Linked"),
+        "struct Linked {\n  next: Cell<Arr<Linked>>;\n}"
+    );
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn what_another_declaration_extends_is_a_struct_only_under_a_struct() {
+    // A struct's fields are its parents' and its own.
+    let (text, warnings) = warned(
+        "/** @tw-struct */ interface Point { x: number; y: number; }
+         /** @tw-struct */ interface Point3 extends Point { z: number; }
+         declare function lift(p: Point): Point3;",
+    );
+    assert_eq!(
+        struct_of(&text, "Point"),
+        "struct Point {\n  x: f64;\n  y: f64;\n}"
+    );
+    assert_eq!(
+        struct_of(&text, "Point3"),
+        "struct Point3 {\n  x: f64;\n  y: f64;\n  z: f64;\n}"
+    );
+    assert_eq!(warnings, [""; 0]);
+
+    // An interface of the IR extends no struct.
+    let extended = |by: &str| format!("`{by}` extends it, and is no struct");
+    assert_no_struct(
+        "/** @tw-struct */ interface Point { x: number; }
+         interface Point3 extends Point { z: number; }",
+        "Point",
+        "an interface",
+        &extended("Point3"),
+    );
+    assert_no_struct(
+        "/** @tw-struct */ interface Point { x: number; }
+         type Named = Point & { name: string };",
+        "Point",
+        "an interface",
+        &extended("Named"),
+    );
+    assert_no_struct(
+        "/** @tw-struct */ interface Point { x: number; }
+         declare class Dot implements Point { x: number; }
+         interface Dot extends Point {}",
+        "Point",
+        "an interface",
+        &extended("Dot"),
+    );
+
+    // One that is no struct after all leaves what it extends none.
+    let (text, warnings) = warned(
+        "/** @tw-struct */ interface Base { id: string; }
+         /** @tw-struct */ interface Mid extends Base { m: number; }
+         /** @tw-struct */ interface Api extends Mid { call(): void; }
+         /** @tw-struct */ interface Root { r: number; }
+         /** @tw-struct */ interface Looped extends Root { again: Looped[]; }",
+    );
+    let left =
+        |name: &str, why: &str| format!("`{name}`: `@tw-struct` leaves it an interface, as {why}");
+    assert_eq!(
+        warnings,
+        [
+            left("Base", &extended("Mid")),
+            left("Mid", &extended("Api")),
+            left(
+                "Api",
+                "its `call` is a method, and a struct has properties alone"
+            ),
+            left("Root", &extended("Looped")),
+            left(
+                "Looped",
+                "its `again` reaches `Looped` itself, which has no layout"
+            ),
+        ]
+    );
+    assert_no_line(&text, "struct ");
+}
+
+#[test]
+fn a_struct_is_passed_as_it_is() {
+    let src = "/** @tw-struct */
+         interface Init { kind: \"fast\"; signal?: AbortSignal; }
+         declare class AbortSignal { static any(signals: AbortSignal[]): AbortSignal; }
+         declare class AbortController { constructor(); readonly signal: AbortSignal; abort(): void; }
+         declare function load(init: Init): Promise<void>;
+         declare function pick<T extends Init>(from: T): T;
+         declare class Holder<T extends Init = Init> { get(): T; }";
+    let (text, warnings) = warned(src);
+    assert_lines(
+        &text,
+        &[
+            // The call fills none of its fields, and takes no `signal` of it.
+            "load(init: Init): future<unit>;",
+            // It has no subtypes to bound a parameter by.
+            "pick<T>(from: T): T throws;",
+            "class Holder<T = Init> {",
+        ],
+    );
+    assert_no_line(&text, "@js(args");
+    assert_eq!(
+        warnings,
+        [
+            "`load`: `init` is a struct, which is passed as it is, so the call isn't \
+             cancellable through its `signal`",
+            "`pick.T extends Init`: only a class, interface or enum bounds a type parameter, \
+             so it is unbounded",
+            "`Holder.T extends Init`: only a class, interface or enum bounds a type parameter, \
+             so it is unbounded",
+        ]
+    );
+    // The dictionary it is untagged is filled, and cancels.
+    let plain = ir(&src.replace("@tw-struct", ""));
+    assert!(
+        plain.contains("@js(args = (init? { kind = \"fast\", signal ="),
+        "{plain}"
+    );
+}
+
+#[test]
+fn a_struct_tag_is_a_declarations() {
+    let (text, warnings) = warned(
+        "/** @tw-struct */
+         interface Point {
+           /** @tw-struct */
+           x: number;
+           /**
+            * Its height.
+            * @tw-feature tall
+            */
+           y: number;
+         }
+         declare class Canvas {
+           /** @tw-struct */
+           draw(p: Point): void;
+         }",
+    );
+    assert_eq!(
+        struct_of(&text, "Point"),
+        "struct Point {\n  x: f64;\n  /// Its height.\n  @feature(\"tall\")\n  y: f64;\n}"
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`Point.x`: `@tw-struct` is a declaration's, and states nothing of a member",
+            "`Canvas.draw`: `@tw-struct` is a declaration's, and states nothing of a member",
+        ]
+    );
+    assert_no_line(&text, "@tw-struct");
+}
+
+#[test]
+fn a_property_that_holds_no_value_is_no_field() {
+    let (text, warnings) = warned(
+        "/** @tw-struct */
+         interface Sealed { a: number; seal: never; gone?: undefined; }
+         declare function f(s: Sealed): void;",
+    );
+    assert_eq!(struct_of(&text, "Sealed"), "struct Sealed {\n  a: f64;\n}");
+    assert_eq!(
+        warnings,
+        [
+            "`Sealed.seal: never` holds no value, so it is not lowered",
+            "`Sealed.gone: undefined` holds no value, so it is not lowered",
+        ]
+    );
+}
+
+#[test]
+fn a_union_a_struct_holds_is_read_with_it() {
+    let (_, warnings) = warned(
+        "interface A { a: number; }
+         interface B { b: number; }
+         /** @tw-struct */
+         interface Holds { either: A | B; }
+         declare function take(h: Holds): void;
+         declare function give(): Holds[];
+         declare function either(): Holds | A;",
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`give()`: the result reads `A | B`, whose arms `A` and `B` can't be told apart (an \
+             object): each reads as `A`",
+            "`either()`: the result reads `Holds | A`, whose arms `Holds` and `A` can't be told \
+             apart (an object): each reads as `Holds`",
+            "`either()`: the result reads `A | B`, whose arms `A` and `B` can't be told apart (an \
+             object): each reads as `A`",
+        ]
+    );
+}
+
+/// A `with` lib's struct is a struct to what names it: no bound, no
+/// parent, and an object like any other to a union.
+#[test]
+fn a_with_libs_struct_is_a_struct() {
+    let decls = "/** @tw-struct */ interface Point { x: number; y: number; }
+declare class Canvas { draw(p: Point): void; }
+";
+    let (module, gctx) = crate::parse_source(decls, None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: ["Canvas", "Point"].map(String::from).to_vec(),
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    ts_gen_abi::validate::validate(&lib.ir).unwrap();
+    assert_lines(&printed(&lib), &["struct Point {"]);
+    // Outside the roots it is declared as any type a root names is.
+    let canvas = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: vec!["Canvas".to_string()],
+        }),
+        ..Options::default()
+    };
+    let alone = lower_with(&module, &gctx, &canvas);
+    assert_lines(&printed(&alone), &["interface Point {}"]);
+    assert_eq!(alone.diagnostics, [""; 0]);
+    let uses = "declare function at(p: Point): Point[];
+declare function pick<T extends Point>(p: T): T;
+declare function either(p: Point | string): void;
+interface Point3 extends Point { z: number; }
+";
+    let (module, gctx) = crate::parse_source(uses, None).unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let checks = ts_gen_abi::validate::Options {
+        libs: &opts.with,
+        ..Default::default()
+    };
+    ts_gen_abi::validate::validate_with(&lowered.ir, checks).unwrap();
+    assert_lines(
+        &ts_gen_abi::text::print(&lowered.ir),
+        &[
+            "at(p: Point): arr<Point> throws;",
+            "pick<T>(p: T): T throws;",
+            "interface Point3 {",
+            "  Point(Point);",
+        ],
+    );
+    assert_eq!(
+        lowered.diagnostics,
+        [
+            "`pick.T extends Point`: only a class, interface or enum bounds a type parameter, so it is unbounded",
+            "`extends Point`: a lib declares it a struct, which nothing extends, so it is left out",
+            "`Point3`: its parent `Point` isn't an interface of the input, so `new()` builds the empty object and requires nothing",
+        ]
+    );
+}
+
+/// `src` lowers every `@tw-struct` declaration of `structs` to that
+/// struct, with `lines`, and warns of `own` beyond what it warns of
+/// without its tags.
+#[track_caller]
+fn assert_structs(src: &str, structs: &[&str], lines: &[&str], own: &[String]) {
+    let (text, warnings) = warned(src);
+    for s in structs {
+        let name = s.split(' ').nth(1).unwrap();
+        assert_eq!(struct_of(&text, name), *s, "\n{text}");
+    }
+    assert_lines(&text, lines);
+    let (_, expected) = warned(&src.replace("@tw-struct", ""));
+    let found: Vec<&String> = (warnings.iter())
+        .filter(|w| !expected.contains(w))
+        .collect();
+    assert_eq!(found, own.iter().collect::<Vec<_>>(), "\n{text}");
+}
+
+/// The warning of a signature whose `k` is bounded by the keys of the
+/// struct `of`.
+fn keys_a_struct(at: &str, k: &str, of: &str) -> String {
+    format!(
+        "`{at}`: `{k} extends keyof {of}` keys the struct `{of}`, which is no map, so it is \
+         read with `{k}` erased"
+    )
+}
+
+/// What the source keys or indexes is the struct its shape makes it: the
+/// IR states no lookup into one, so a key of it is erased and a lookup is
+/// what the parse evaluates it to, or `Any`.
+#[test]
+fn a_struct_the_source_keys_or_indexes_is_a_struct() {
+    let s = "declare class A {}
+         /** @tw-struct */ interface S { p: A; q: number; }
+         interface M { p: A; q: number; }";
+    let it = "struct S {\n  p: A;\n  q: f64;\n}";
+    let store = "declare class Store<T extends Record<string, unknown>> {
+           get<K extends keyof T>(key: K): T[K];
+         }";
+    let indexes = |at: &str| {
+        format!("`{at}`: `S[K]` indexes the struct `S`, which is no map, so it reads as `Any`")
+    };
+    for (uses, lines, own) in [
+        // The key reads as a string, and the lookup as each field it reads.
+        (
+            "declare function key<K extends keyof S>(k: K): S[K];".to_string(),
+            &["key(k: str): KeyResult throws;", "enum KeyResult {"][..],
+            vec![keys_a_struct("key", "K", "S")],
+        ),
+        (
+            "declare function key<K extends keyof S>(k: K): S[K];
+             declare function all(): S;"
+                .to_string(),
+            &["key(k: str): KeyResult throws;", "all(): S throws;"][..],
+            vec![keys_a_struct("key", "K", "S")],
+        ),
+        (
+            "interface Uses { on<K extends keyof S>(k: K): void; }
+             declare function uses(): Uses;"
+                .to_string(),
+            &["  on(k: str) throws;"][..],
+            vec![keys_a_struct("Uses.on", "K", "S")],
+        ),
+        // What the parse evaluates whole loses nothing.
+        (
+            "declare function key(k: keyof S): void;".to_string(),
+            &["key(k: KeyK) throws;", "  @js(\"p\") P;", "  @js(\"q\") Q;"][..],
+            vec![],
+        ),
+        (
+            "declare function at(): S[\"p\"];".to_string(),
+            &["at(): A throws;"][..],
+            vec![],
+        ),
+        (
+            "declare function copy(x: { [K in keyof S]: S[K] }): void;".to_string(),
+            &["copy(x: S) throws;"][..],
+            vec![],
+        ),
+        // A lookup by another map's key, and one at the head of a chain.
+        (
+            "declare function at<K extends keyof M>(k: K): S[K];".to_string(),
+            &["at<K in keyof M>(k: K): Any throws;"][..],
+            vec![indexes("at")],
+        ),
+        (
+            "declare function deep<K extends keyof M>(k: K): S[K][\"z\"];".to_string(),
+            &["deep<K in keyof M>(k: K): Any throws;"][..],
+            vec![indexes("deep")],
+        ),
+        // An argument at a parameter that is keyed is the struct.
+        (
+            format!("{store}\ndeclare const s: Store<S>;"),
+            &[
+                "  get<K in keyof T>(key: K): T[K] = Any throws;",
+                "get s(): Store<S>;",
+            ][..],
+            vec![],
+        ),
+        (
+            "declare class Store<T> { get<K extends keyof T>(key: K): T[K]; all(): T; }
+             declare const s: Store<S>;"
+                .to_string(),
+            &["get s(): Store<S>;"][..],
+            vec![],
+        ),
+        (
+            "declare class Store<T = S> { keys(): (keyof T)[]; }
+             declare const s: Store;"
+                .to_string(),
+            &["class Store<T = S> {", "get s(): Store<S>;"][..],
+            vec![],
+        ),
+        (
+            "interface Keyed<X> { at<K extends keyof X>(key: K): X[K]; }
+             declare class Held<T> { keyed: Keyed<T>; }
+             declare const h: Held<S>;"
+                .to_string(),
+            &["get h(): Held<S>;"][..],
+            vec![],
+        ),
+    ] {
+        assert_structs(&format!("{s}\n{uses}"), &[it], lines, &own);
+    }
+    assert_structs(
+        "declare namespace Geo { /** @tw-struct */ interface Rect { min: number; } }
+         declare function key<K extends keyof Geo.Rect>(k: K): Geo.Rect[K];",
+        &[],
+        &["  struct Rect {", "key(k: str): f64 throws;"],
+        &[keys_a_struct("key", "K", "Geo.Rect")],
+    );
+
+    // What extends it, and what it extends, are the structs they were.
+    assert_structs(
+        "/** @tw-struct */ interface Base { id: string; }
+         /** @tw-struct */ interface Mid extends Base { m: number; }
+         /** @tw-struct */ interface Leaf extends Mid { l: number; }
+         declare function key<K extends keyof Mid>(k: K): Mid[K];
+         declare function leaf(): Leaf;",
+        &[
+            "struct Base {\n  id: str;\n}",
+            "struct Mid {\n  id: str;\n  m: f64;\n}",
+            "struct Leaf {\n  id: str;\n  m: f64;\n  l: f64;\n}",
+        ],
+        &["key(k: str): KeyResult throws;"],
+        &[keys_a_struct("key", "K", "Mid")],
+    );
+
+    // An argument a generic reads as a value, and a utility type's.
+    assert_structs(
+        &format!(
+            "{s}
+             interface Box<T> {{ value: T; }}
+             declare function boxed(): Box<S>;
+             declare function part(x: Partial<S>): Pick<S, \"p\">;"
+        ),
+        &[it],
+        &["boxed(): Box<S> throws;"],
+        &[],
+    );
+}
+
+/// A declaration is the struct it is whatever is declared after it: a
+/// `@throws` that names it, a key of it and a lookup into it retype
+/// nothing declared before them.
+#[test]
+fn what_names_a_struct_leaves_it_and_its_uses_as_they_were() {
+    let first = "/** @tw-struct */ interface Point { x: number; }
+         declare function at(): Point;";
+    let (alone, warnings) = warned(first);
+    let point = "struct Point {\n  x: f64;\n}";
+    assert_eq!(struct_of(&alone, "Point"), point);
+    assert_lines(&alone, &["at(): Point throws;"]);
+    assert_eq!(warnings, [""; 0]);
+    for (added, lines, own) in [
+        (
+            "/** @throws {Point} */ declare function later(): void;",
+            &["later() throws ErrorErr;"][..],
+            "`@throws {Point}`: it is a struct, which has no `instance` test, so it is left out"
+                .to_string(),
+        ),
+        (
+            "declare function read<K extends keyof Point>(key: K): Point[K];",
+            &["read(key: str): f64 throws;"][..],
+            keys_a_struct("read", "K", "Point"),
+        ),
+    ] {
+        let (text, warnings) = warned(&format!("{first}\n{added}"));
+        assert_eq!(struct_of(&text, "Point"), point, "\n{text}");
+        assert_lines(&text, &["at(): Point throws;"]);
+        assert_lines(&text, lines);
+        assert_eq!(warnings, [own]);
+        // Each line of the first is a line of the whole.
+        let kept: Vec<&str> = alone.lines().filter(|l| !l.is_empty()).collect();
+        assert_lines(&text, &kept);
+    }
+}
+
+/// To reach, a struct that is keyed is the interface it would be: what
+/// it extends and what its fields name are what they are untagged.
+#[test]
+fn a_keyed_struct_reaches_what_its_interface_would() {
+    let maps = |text: &str| -> Vec<String> {
+        let stated = text.lines().filter(|l| l.contains("type interface "));
+        stated.map(|l| l.trim().to_string()).collect()
+    };
+    for src in [
+        "interface Base { a: number; }
+         /** @tw-struct */ interface S extends Base { d: number; }
+         declare function key<K extends keyof S>(k: K): S[K];",
+        "interface Inner { n: number; }
+         /** @tw-struct */ interface S { inner: Inner; d: number; }
+         declare function key<K extends keyof S>(k: K): S[K];
+         declare function inner<K extends keyof Inner>(k: K): Inner[K];",
+        "interface M { a: number; }
+         /** @tw-struct */ interface S { k: keyof M; d: number; }
+         declare function key<K extends keyof S>(k: K): S[K];",
+        "interface Other { o: number; }
+         /** @tw-struct */ interface S { d: number; }
+         declare class Store<T> { get<K extends keyof T>(key: K): T[K]; }
+         declare const s: Store<S>;
+         declare const o: Store<Other>;",
+    ] {
+        let text = ir(src);
+        let untagged = ir(&src.replace("@tw-struct", ""));
+        assert_lines(&text, &["struct S {"]);
+        assert_no_line(&text, "interface S ");
+        let mut plain = maps(&untagged);
+        let own = |l: &String| l.starts_with("type interface S ");
+        assert!(plain.iter().any(own), "{untagged}");
+        plain.retain(|l| !own(l));
+        assert_eq!(maps(&text), plain, "\n{text}");
+    }
+}
+
+/// To reach a struct is the interface it would be, but never a `type
+/// interface` itself: what its fields name are values.
+#[test]
+fn a_struct_and_what_its_fields_name_are_values() {
+    let src = "declare class A {}
+         interface I { a: number; }
+         interface Parent { i: I; }
+         interface Inner { n: number; }
+         /** @tw-struct */ interface S extends Parent { p: A; all: Inner[]; }
+         /** @tw-struct */ interface Unused { p: A; }
+         declare function i<K extends keyof I>(k: K): I[K];
+         declare function parent<K extends keyof Parent>(k: K): Parent[K];
+         declare function inner<K extends keyof Inner>(k: K): Inner[K];";
+    let (text, warnings) = warned(src);
+    assert_eq!(
+        struct_of(&text, "S"),
+        "struct S {\n  i: I;\n  p: A;\n  all: arr<Inner>;\n}"
+    );
+    // One nothing names is a struct still.
+    assert_eq!(struct_of(&text, "Unused"), "struct Unused {\n  p: A;\n}");
+    assert_lines(
+        &text,
+        &["interface I {", "interface Parent {", "interface Inner {"],
+    );
+    assert_no_line(&text, "type interface");
+    assert_eq!(warnings, [""; 0]);
+    // As under the interface it is untagged, whose properties are values.
+    assert_no_line(&ir(&src.replace("@tw-struct", "")), "type interface");
+
+    // It is reached as that interface is: what its properties key is a
+    // map where something reached names the struct.
+    let keys = "interface M { a: number; b: string; }
+         /** @tw-struct */ interface Keys { k: keyof M; v: M[\"a\"]; }";
+    assert_lines(&ir(keys), &["interface M {", "struct Keys {"]);
+    let reached = format!("{keys}\ndeclare function f(): Keys;");
+    assert_lines(&ir(&reached), &["type interface M {", "struct Keys {"]);
+    let untagged = ir(&reached.replace("@tw-struct", ""));
+    assert_lines(&untagged, &["type interface M {", "interface Keys {"]);
+}
+
+/// `--root`, `--no-type-interfaces` and a lib's roots keep an interface
+/// whole, and a struct the source keys is a struct under each.
+#[test]
+fn a_keyed_struct_is_a_struct_whatever_keeps_an_interface_whole() {
+    let src = "declare class A {}
+         /** @tw-struct */ interface S { p: A; }
+         /** @tw-struct */ interface V { p: A; }
+         interface M { a: number; }
+         declare function key<K extends keyof S>(k: K): S[K];
+         declare function m<K extends keyof M>(k: K): M[K];
+         declare function v(): V;";
+    let keyed = keys_a_struct("key", "K", "S");
+    let lowered = |opts: &Options| {
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        let lowered = lower_with(&module, &gctx, opts);
+        (printed(&lowered), lowered.diagnostics)
+    };
+    let (text, warnings) = lowered(&Options::default());
+    assert_lines(&text, &["struct S {", "struct V {", "type interface M {"]);
+    assert_eq!(warnings, [keyed.clone()]);
+
+    let none = Options {
+        type_interfaces: false,
+        ..Default::default()
+    };
+    let (text, warnings) = lowered(&none);
+    assert_lines(&text, &["struct S {", "struct V {", "interface M {"]);
+    assert_no_line(&text, "type interface");
+    assert_eq!(warnings, [keyed.clone()]);
+
+    // A struct named a root is the struct it was.
+    let roots = Options {
+        roots: ["S", "V"].map(String::from).to_vec(),
+        ..Default::default()
+    };
+    let (text, warnings) = lowered(&roots);
+    assert_lines(&text, &["struct S {", "struct V {", "type interface M {"]);
+    assert_eq!(warnings, [keyed]);
+
+    // A lib states no key.
+    let lib = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: ["S", "V", "M", "key", "m", "v"].map(String::from).to_vec(),
+        }),
+        ..Options::default()
+    };
+    let (text, warnings) = lowered(&lib);
+    assert_lines(&text, &["struct S {", "struct V {", "interface M {"]);
+    assert_eq!(warnings, [""; 0]);
+}
+
+/// What is thrown is told from another error by an `instance` test, and
+/// caught as the object it is: a struct has neither, so it is no arm of
+/// what a `@throws` names, and is the struct it was.
+#[test]
+fn a_struct_is_no_arm_of_a_throws() {
+    let left = |name: &str| {
+        format!(
+            "`@throws {{{name}}}`: it is a struct, which has no `instance` test, so it is left out"
+        )
+    };
+    let s = "declare class A {}
+         /** @tw-struct */ interface S { p: A; }";
+    let it = "struct S {\n  p: A;\n}";
+    for (uses, lines) in [
+        (
+            "/** @throws {S} */ declare function f(): A;",
+            &["f(): A throws ErrorErr;"][..],
+        ),
+        (
+            "declare class C { /** @throws {S} */ m(): void; }",
+            &["  m() throws ErrorErr;"][..],
+        ),
+        (
+            "declare class C { /** @throws {S} */ static m(): void; }",
+            &["  static m() throws ErrorErr;"][..],
+        ),
+        (
+            "declare class C { /** @throws {S} */ readonly g: number; }",
+            &["  get g(): f64 throws ErrorErr;"][..],
+        ),
+        (
+            "declare class C { /** @throws {S} */ constructor(); }",
+            &["  new() throws ErrorErr;"][..],
+        ),
+        (
+            "interface I { /** @throws {S} */ m(): void; }",
+            &["  m() throws ErrorErr;"][..],
+        ),
+        // A promise's rejection.
+        (
+            "/** @throws {S} */ declare function f(): Promise<A>;",
+            &["f(): future<A, ErrorErr>;"][..],
+        ),
+        // The other arms are the enum's.
+        (
+            "/** @throws {RangeError | S} */ declare function f(): void;",
+            &[
+                "f() throws RangeErr;",
+                "  @js(instance = RangeError) RangeError(Str);",
+            ][..],
+        ),
+        (
+            "declare class Refused extends Error {}
+             /** @throws {Refused | S} */ declare function f(): Promise<void>;",
+            &[
+                "f(): future<unit, RefusedErr>;",
+                "  @js(instance = Refused) Refused(Str);",
+            ][..],
+        ),
+        // Through an alias of it.
+        (
+            "type Al = S; /** @throws {Al} */ declare function f(): void;",
+            &["f() throws ErrorErr;"][..],
+        ),
+        (
+            "/** @throws {S} */ declare const v: number;",
+            &["get v(): f64 throws ErrorErr;"][..],
+        ),
+        // A value of it besides is the copy it was.
+        (
+            "/** @throws {S} */ declare function f(s: S): S[];",
+            &["f(s: S): arr<S> throws ErrorErr;"][..],
+        ),
+    ] {
+        let (text, warnings) = warned(&format!("{s}\n{uses}"));
+        assert_eq!(struct_of(&text, "S"), it, "\n{text}");
+        assert_lines(&text, lines);
+        assert_no_line(&text, "instance = S");
+        assert_eq!(warnings, [left("S")], "\n{text}");
+    }
+    let (text, warnings) = warned(
+        "declare namespace Geo { /** @tw-struct */ interface Rect { min: number; } }
+         /** @throws {Geo.Rect} */ declare function f(): void;",
+    );
+    assert_lines(&text, &["  struct Rect {", "f() throws ErrorErr;"]);
+    assert_eq!(warnings, [left("Geo.Rect")]);
+    // By its path from the top, where it is thrown beside it.
+    let (text, warnings) = warned(
+        "declare namespace Geo {
+           /** @tw-struct */ interface Rect { min: number; }
+           /** @throws {Rect} */ function f(): void;
+         }",
+    );
+    assert_lines(&text, &["  struct Rect {", "  f() throws ErrorErr;"]);
+    assert_eq!(warnings, [left("Geo.Rect")]);
+    // Untagged it is the interface an `instance` test names.
+    let (text, _) = warned(
+        &format!("{s}\n/** @throws {{S}} */ declare function f(): A;").replace("@tw-struct", ""),
+    );
+    assert_lines(
+        &text,
+        &["f(): A throws SErr;", "  @js(instance = S) S(Str);"],
+    );
+
+    // What it extends, and what its fields name, are the structs they were.
+    let (text, warnings) = warned(
+        "/** @tw-struct */ interface Base { id: string; }
+         /** @tw-struct */ interface Detail { line: number; }
+         /** @tw-struct */ interface Failure extends Base { detail: Detail; }
+         /** @throws {Failure} */ declare function f(): void;",
+    );
+    assert_eq!(warnings, [left("Failure")]);
+    assert_eq!(struct_of(&text, "Base"), "struct Base {\n  id: str;\n}");
+    assert_eq!(
+        struct_of(&text, "Failure"),
+        "struct Failure {\n  id: str;\n  detail: Detail;\n}"
+    );
+
+    // One that is no struct after all is the arm it is untagged.
+    let (text, warnings) = warned(
+        "/** @tw-struct */ interface Chain { next: Chain[]; }
+         /** @throws {Chain} */ declare function f(): void;",
+    );
+    assert_lines(
+        &text,
+        &[
+            "f() throws ChainErr;",
+            "  @js(instance = Chain) Chain(Str);",
+        ],
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`Chain`: `@tw-struct` leaves it an interface, as its `next` reaches `Chain` itself, \
+          which has no layout"
+        ]
+    );
+
+    // A field's `@throws` is its doc's alone: a copy's field is no read.
+    let (text, warnings) = warned(&format!(
+        "{s}\n/** @tw-struct */ interface Holds {{ /** @throws {{S}} */ s: S; }}"
+    ));
+    assert_eq!(struct_of(&text, "S"), it);
+    assert_lines(&text, &["struct Holds {", "  s: S;"]);
+    assert_eq!(warnings, [""; 0]);
+}
+
+/// The IR of `uses`, and what lowering it warns of, against a lib whose
+/// `Point` is a struct.
+fn against_a_libs_struct(uses: &str) -> (String, Vec<String>) {
+    let decls = "/** @tw-struct */ interface Point { x: number; y: number; }\n";
+    let (module, gctx) = crate::parse_source(decls, None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: vec!["Point".to_string()],
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    assert_lines(&printed(&lib), &["struct Point {"]);
+    let (module, gctx) = crate::parse_source(uses, None).unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let checks = ts_gen_abi::validate::Options {
+        libs: &opts.with,
+        ..Default::default()
+    };
+    let text = ts_gen_abi::text::print(&lowered.ir);
+    if let Err(errors) = ts_gen_abi::validate::validate_with(&lowered.ir, checks) {
+        let errors: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
+        panic!("{}\n{text}", errors.join("\n"));
+    }
+    (text, lowered.diagnostics)
+}
+
+/// A lib's struct stays the struct the lib declares, so a `@throws` of
+/// the input names none.
+#[test]
+fn a_with_libs_struct_is_no_arm_of_a_throws() {
+    let (text, warnings) = against_a_libs_struct(
+        "/** @throws {Point} */ declare function f(): void;
+/** @throws {Point | RangeError} */ declare function g(): Promise<void>;
+",
+    );
+    assert_lines(
+        &text,
+        &[
+            "f() throws ErrorErr;",
+            "g(): future<unit, RangeErr>;",
+            "enum ErrorErr extends err {}",
+        ],
+    );
+    assert_no_line(&text, "  @js(instance = Point) Point(Str);");
+    assert_eq!(
+        warnings,
+        ["`@throws {Point}`: a lib declares it a struct, which has no `instance` test, so it is left out"]
+    );
+}
+
+/// Nor is it a map: a lookup of the input into it reads as it does with
+/// its key erased, and a type argument is the struct it names.
+#[test]
+fn a_with_libs_struct_is_keyed_and_indexed_by_nothing() {
+    let (text, warnings) = against_a_libs_struct(
+        "interface M { x: number; y: number; }
+declare function key<K extends keyof Point>(k: K): Point[K];
+declare function of(k: keyof Point): Point[\"x\"];
+declare function at<K extends keyof M>(k: K): Point[K];
+declare function deep<K extends keyof M>(k: K): Point[K][\"z\"];
+declare class Bound<T extends Point> { get<K extends keyof T>(key: K): T[K]; }
+declare class Store<T extends Record<string, unknown>> { get<K extends keyof T>(key: K): T[K]; }
+declare const s: Store<Point>;
+",
+    );
+    assert_lines(
+        &text,
+        &[
+            "key(k: str): Any throws;",
+            "of(k: Any): Any throws;",
+            "at<K in keyof M>(k: K): Any throws;",
+            "deep<K in keyof M>(k: K): Any throws;",
+            "class Bound<T> {",
+            "  get(key: str): Any throws;",
+            "  get<K in keyof T>(key: K): T[K] = Any throws;",
+            "get s(): Store<Point>;",
+        ],
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`key`: `K extends keyof Point` keys the struct `Point`, which is no map, so it is read with `K` erased",
+            "`key`: `indexed access type` has no IR type and reads as `Any`",
+            "`of`: `indexed access type` has no IR type and reads as `Any`",
+            "`of.k`: `keyof` has no IR type and reads as `Any`",
+            "`at`: `Point[K]` indexes the struct `Point`, which is no map, so it reads as `Any`",
+            "`deep`: `Point[K]` indexes the struct `Point`, which is no map, so it reads as `Any`",
+            "`Bound.T extends Point`: only a class, interface or enum bounds a type parameter, so it is unbounded",
+            "`Bound.get`: `indexed access type` has no IR type and reads as `Any`",
+        ]
+    );
+}
+
+/// The IR states no lookup into a struct through what names it either:
+/// the bound of a keyed type parameter, and a key or an index through an
+/// alias.
+#[test]
+fn a_lookup_into_a_struct_reads_as_its_key_erased() {
+    let (text, warnings) = warned(
+        "declare class A {}
+         /** @tw-struct */ interface S { p: A; q: number; }
+         interface M { p: A; q: number; }
+         type Al = S;
+         declare class Bound<T extends S> { get<K extends keyof T>(key: K): T[K]; }
+         declare function at<K extends keyof M>(k: K): Al[K];
+         declare function deep<K extends keyof M>(k: K): Al[K][\"z\"];
+         declare function key<K extends keyof Al>(k: K): Al[K];",
+    );
+    assert_eq!(struct_of(&text, "S"), "struct S {\n  p: A;\n  q: f64;\n}");
+    assert_lines(
+        &text,
+        &[
+            "class Bound<T> {",
+            "  get(key: str): Any throws;",
+            "at<K in keyof M>(k: K): Any throws;",
+            "deep<K in keyof M>(k: K): Any throws;",
+            "key(k: str): KeyResult throws;",
+        ],
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`Bound.T extends S`: only a class, interface or enum bounds a type parameter, so it is unbounded",
+            "`Bound.get`: `indexed access type` has no IR type and reads as `Any`",
+            "`at`: `Al[K]` indexes the struct `Al`, which is no map, so it reads as `Any`",
+            "`deep`: `Al[K]` indexes the struct `Al`, which is no map, so it reads as `Any`",
+            "`key`: `K extends keyof Al` keys the struct `Al`, which is no map, so it is read with `K` erased",
+        ]
+    );
+}

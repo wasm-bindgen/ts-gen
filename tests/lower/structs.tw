@@ -1,0 +1,269 @@
+// `Tagged`: `@tw-struct` leaves it a class, as a struct is an interface, or an alias of one object type
+// `Api`: `@tw-struct` leaves it an interface, as its `fetch` is a method, and a struct has properties alone
+// `Held`: `@tw-struct` leaves it an interface, as a struct has no type parameters
+// `Open`: `@tw-struct` leaves it an interface, as it has an index signature, and a struct has the fields it declares alone
+// `Empty`: `@tw-struct` leaves it an interface, as it has no properties
+// `Outcome`: `@tw-struct` leaves it an interface, as it is a discriminated union, and a struct is one object type
+// `Either`: `@tw-struct` leaves it an interface, as it is a union or an intersection of object types, and a struct is one
+// `Tree`: `@tw-struct` leaves it an interface, as its `children` reaches `Tree` itself, which has no layout
+// `Base`: `@tw-struct` leaves it an interface, as `Derived` extends it, and is no struct
+// `Shape.pick.T extends Point`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `setting`: `K extends keyof Settings` keys the struct `Settings`, which is no map, so it is read with `K` erased
+// `@throws {Failure}`: it is a struct, which has no `instance` test, so it is left out
+// `@throws {Refusal}`: it is a struct, which has no `instance` test, so it is left out
+ir 1;
+
+/// A point.
+struct Point {
+  x: f64;
+  y: f64;
+  /// What it is called.
+  label: str?;
+}
+
+interface Named {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+}
+
+struct Sized {
+  name: str;
+  width: f64;
+  height: f64;
+}
+
+struct Box {
+  width: f64;
+  height: f64;
+  depth: f64?;
+  name: BoxName;
+}
+
+struct Range {
+  start: f64;
+  end: f64!;
+}
+
+struct Margin {
+  "margin-top": f64;
+  "margin-bottom": f64?;
+}
+
+struct Style {
+  weight: u8;
+  @deprecated("Use `weight`.")
+  bold: bool?;
+  width: StyleWidth;
+  /// The lengths of its dashes.
+  @feature("dashes")
+  dash: arr<f64>!;
+  origin: Point;
+  owner: Shape;
+  on: fn(Point)?;
+}
+
+class Shape {
+  box(): Box throws;
+  fit(range: Range): Sized throws;
+  fit(range: Range, margin: Margin): Sized throws;
+  get style(): Style;
+  set style(value: Style);
+  either(of: ShapeOf) throws;
+  pick<T>(of: T): T throws;
+}
+
+namespace Geo {
+  struct Rect {
+    min: Point;
+    max: Point;
+  }
+
+  bounds(points: arr<Point>): Rect throws;
+}
+
+interface Cell<T> {
+  get(): T throws;
+}
+
+struct Linked {
+  value: f64;
+  next: Cell<Linked>!;
+}
+
+class Tagged {
+  get size(): f64;
+  set size(value: f64);
+}
+
+interface Api {
+  get name(): str;
+  set name(value: str);
+  fetch() throws;
+}
+
+interface Held<T> {
+  @js(object = { value = value })
+  new(value: T);
+  get value(): T;
+  set value(value: T);
+}
+
+interface Open {
+  @js(object = { id = id })
+  new(id: str);
+  get id(): str;
+  set id(value: str);
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str);
+}
+
+interface Empty {}
+
+@js(instance = [ok = true] | [ok = false])
+interface Outcome {
+  @js(object = { ok = true, value = value })
+  new true(value: f64);
+  @js(object = { ok = false, error = error })
+  new false(error: str);
+  get ok(): bool;
+  set ok(value: bool);
+  get value(): f64?;
+  set value(value: f64);
+  get error(): str?;
+  set error(value: str);
+}
+
+interface Either {
+  @js(object)
+  new();
+  get left(): f64?;
+  set left(value: f64);
+  get right(): str?;
+  set right(value: str);
+}
+
+interface Tree {
+  @js(object = { value = value, children = children })
+  new(value: f64, children: arr<Tree>);
+  get value(): f64;
+  set value(value: f64);
+  get children(): arr<Tree>;
+  set children(value: arr<Tree>);
+}
+
+interface Base {
+  @js(object = { id = id })
+  new(id: str);
+  get id(): str;
+  set id(value: str);
+}
+
+@js(instance = [extra])
+interface Derived extends Base {
+  @js(object = { id = id, extra = extra })
+  new(id: str, extra: f64);
+  get extra(): f64;
+  set extra(value: f64);
+}
+
+left(api: Api, held: Held<F64>, open: Open, empty: Empty, outcome: Outcome, either: Either, tree: Tree, derived: Derived): Tagged throws;
+
+struct Settings {
+  depth: f64;
+  label: str;
+}
+
+setting(key: str): SettingResult throws;
+
+struct Limits {
+  low: f64;
+  high: f64;
+}
+
+limits(): Limits throws;
+limit(of: LimitOf): f64 throws;
+
+struct State {
+  count: f64;
+}
+
+class Store<T: Record<Any>> {
+  get<K in keyof T>(key: K): T[K] = Any throws;
+}
+
+get state(): Store<State>;
+
+struct Failure {
+  code: f64;
+}
+
+struct Refusal {
+  reason: str;
+}
+
+/// ## Errors
+///
+/// * `Failure`
+attempt(): Point throws ErrorErr;
+
+class Attempts {
+  /// ## Errors
+  ///
+  /// * `Failure | RangeError`
+  new() throws RangeErr;
+  /// ## Errors
+  ///
+  /// * `Refusal`
+  next(): future<Point, ErrorErr>;
+  /// ## Errors
+  ///
+  /// * `Refusal`
+  get last(): Point throws ErrorErr;
+}
+
+enum ErrorErr extends err {}
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+/// A value of `Box.name`.
+enum BoxName {
+  @js("box") Box;
+}
+
+/// A value of `Style.width`.
+enum StyleWidth {
+  F64(f64);
+  Str(str);
+}
+
+/// The `of` argument of `Shape.either`.
+enum ShapeOf {
+  Point(Point);
+  Str(str);
+}
+
+/// What `setting` returns.
+enum SettingResult {
+  F64(f64);
+  Str(str);
+}
+
+/// The `of` argument of `limit`.
+enum LimitOf {
+  @js("low") Low;
+  @js("high") High;
+}

@@ -305,7 +305,9 @@ impl Forms {
                 }
                 out.push(self.ptr(s));
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 if *nullable {
                     out.push(Jv::I32);
                 }
@@ -430,7 +432,9 @@ impl Forms {
                 Forms::flag(e);
                 Forms::num(e, scalar(*s));
             }
-            Kind::Tuple { elems, nullable } => {
+            Kind::Tuple {
+                elems, nullable, ..
+            } => {
                 if *nullable {
                     Forms::flag(e);
                 }

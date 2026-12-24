@@ -116,7 +116,7 @@ copies the string into the language's carrier.
 * Number literals are decimal, optionally negative. One with a fraction
   or an exponent (`0.5`, `-2.5e-7`, `1e21`) is a number that is no safe
   integer, and any other is an integer: `1.0` is an error, written `1`.
-* Keywords are contextual: `ir lib with namespace class interface enum
+* Keywords are contextual: `ir lib with namespace class interface struct enum
   extends implements static get set new const export module throws mut fn as in`. A keyword is still a name
   where a name is expected: `get(name: str)` is a method named `get`.
 * **Built-in type names** are reserved: `unit`, `never`, `bool`, `i8`, `u8`,
@@ -162,6 +162,7 @@ an opaque value the bridge hasn't converted
 | `enum` path | itself, as a type argument | per arm | the box is the arm's host value ([§13](#13-boxes-reference-wire-types-and-generics)) |
 | `A \| B \| …` | itself, as a type argument | per arm | a union: an enum without a declaration ([§8](#unions)) |
 | class or interface path | itself | the object | always a reference |
+| struct path | itself, as a type argument | plain object | its fields, by value ([§4](#structs)) |
 | `Any` | — | any JS value, `null` and `undefined` included ([§9](#9-nullability)) | |
 | std `Symbol` | itself | symbol | a class the bridge tests with `typeof === "symbol"`, not `instanceof` |
 | `future<T>`, `future<T, E>`, `future<T, never>` | — | Promise | [§16](#16-async) |
@@ -620,9 +621,10 @@ class Socket {
   own parameter as a value's besides: a value of what a call infers it
   to be crosses.
 * Named where a value crosses, it is a validation error: a parameter, a
-  result, a property, an element, a payload, a parent of a class or of an
-  interface a value is one of, and the type an index states (`M[K] =
-  T`), in a member of any declaration but a `type interface`. What an
+  result, a property, an element, a payload, a struct's field, a parent
+  of a class or of an interface a value is one of, and the type an index
+  states (`M[K] = T`), in a member of any declaration but a `type
+  interface`. What an
   index reads are values, so the types of a `type interface`'s
   properties are held to this where an index names it.
 * A lib's `type interface` is one to every IR that names it
@@ -647,6 +649,91 @@ class Socket {
   maps(): SocketEventMap;
 }
 ```
+
+### Structs
+
+`struct Name { field: T; … }` declares a **record**: a plain JS object
+that crosses by value, as a tuple does. A class or interface path is a
+reference to the object, and a struct path is a copy of its fields, each
+converted into the language's own representation.
+
+```ts
+struct Point {
+  x: f64;
+  y: f64;
+  label: str?;
+}
+class Canvas {
+  draw(p: Point): Point;
+  path(): arr<Point>;
+}
+```
+
+* **A field is a property, by its JS name**, quoted where that is no
+  identifier (`"content-type": str;`). The fields are ordered, each name
+  is declared once, and a struct has at least one.
+* **On the wire a struct is the tuple of its fields' types**, in the order
+  declared ([§11](#tuples-in-direct-positions)): `Point` is laid out as
+  `(f64, f64, str?)` in every position and under every profile, so
+  `draw` takes `(f64, f64, ptr, len)` in linear memory, `Point?` leads
+  with an `i32 present`, and `arr<Point>` is strided as `arr<(f64, f64,
+  str?)>` is. Only the JS value differs: an object of the fields, where a
+  tuple's is an array of the elements.
+* **Language → JS** the bridge makes a new plain object and sets each
+  field, in order, as a property of its own. A field whose value is
+  `undefined` isn't created, so an absent `label` leaves the property
+  out, and an absent `T!` is the `null` its field holds
+  ([§9](#9-nullability)). JS enumerates a property named by an integer
+  before the others, whatever order they are set in.
+* **JS → language** the value is an object, and each field is read once,
+  in order (`v.x`, `v.y`, `v.label`), and converted as its type is.
+  Validated (§10), a value that is no object, or `null`, is a
+  `TypeError`, as is a field its type doesn't take. A property the
+  struct doesn't declare isn't read.
+  * A field is read as any property is, an inherited one too, so one
+    named for a property of `Object.prototype` (`constructor`,
+    `toString`) is never absent on a plain object.
+  * Trusted (§10), nothing is tested: a value that is no object reads
+    each field as `undefined`, and `null` or `undefined` throws as the
+    read does.
+* **Under the `host` array carrier an element's fields are JS values**,
+  as a tuple's are ([§12](#12-profiles)): each element is a fresh object
+  of the declared fields alone, and an empty stays the one it is, so a
+  `label` read as `null` is `null` in the language's array, and where
+  it's written back.
+* **A struct has no identity.** Each crossing is a fresh copy, at every
+  depth, so what the language writes to a field never reaches the JS
+  object it was read from. A value read through a getter is read then,
+  once.
+* **It is nominal in the IR and structural in JS.** A key and a protocol
+  name spell it by its path, as an enum's (`Canvas#draw(Point)`), and two
+  structs of the same fields are two types. JS has no check for it: any
+  object with the fields is one.
+* **A field's type is any type a tuple's element is**: not `never`, a
+  view or a literal type.
+* **A struct doesn't reach itself.** A field's type that reaches the
+  struct has no layout, and is a validation error, through whatever is
+  laid out with it: an `arr<T>` or a tuple, their boxes `Arr<T>` and
+  `Tuple<…>`, a `future`, a function type, an alias, an enum's payload
+  or another struct. Only an argument of a class or interface, which is
+  never laid out, names it freely: `struct Node { next: Box<Node>?; }`.
+* **It is a type alone**, as an alias is: it has no type parameters, no
+  parents, no members and no JS value, and a `module` block's export
+  list names it as a type export (§5). It and each field take a doc
+  comment, `@feature` and `@deprecated`
+  ([§4](#features-and-deprecation)), and no `@js(...)`: a field's name
+  is its JS property, and a struct has no JS name to state, so none is
+  declared under a built-in type's name.
+* **It is no map and has no test.** `K in keyof` it and an index of it
+  (`Point["x"]`) are validation errors, itself or through an alias, and
+  so is an `instance` test's path, or an error arm's `new`, that names
+  one: it has no JS value to test or to construct.
+* **As a type argument it is itself**, as an enum is: `Promise<Point>`,
+  `Map<Str, Point>`. The box is the object, converted by
+  `("tw:box", Point)` and `("tw:unbox", Point)`
+  ([§13](#13-boxes-reference-wire-types-and-generics)).
+* **As an arm's payload it is tested as an interface is** (§8): any
+  object. It is read by value once the arm is taken.
 
 ### `instance`
 
@@ -836,7 +923,7 @@ module "cloudflare:workers" {
   its values.
 * An entry names what the block declares at its top level under that
   name, all of it:
-  * the class, interface, enum, alias or namespace of that IR name;
+  * the class, interface, enum, alias, struct or namespace of that IR name;
   * the members of that JS name: a function, the functions renamed apart
     from its overloads ([§6](#6-members-and-keys)), which that name names
     all of, and a value renamed beside a type of its name (§4);
@@ -856,8 +943,8 @@ module "cloudflare:workers" {
   through one: a class, a function, a getter or setter, a namespace with
   such a member, and an interface or enum with a static or a constructor
   (other than `@js(object ...)` and `@js(new = ...)` ones). Anything else
-  is a **type export**: an interface, an enum, an alias, or a namespace
-  of those alone. A type export has no JS value, so
+  is a **type export**: an interface, an enum, an alias, a struct, or a
+  namespace of those alone. A type export has no JS value, so
   it adds no key and no import, and the bridge never reads it. It says
   only that the module exports the type, and under which name.
 
@@ -2448,6 +2535,10 @@ For `size(): u53`, a JS result of `2 ** 53` is a `TypeError`. For
 A tuple parameter or result flattens into multiple values, recursively.
 A nullable tuple adds a leading `i32 present`. So `f(p: (u32, (f64, bool)))`
 has the wire parameters `(i32, f64, i32)`.
+
+A struct ([§4](#structs)) is the tuple of its fields here and in every
+layout below: `struct P { a: u32; b: (f64, bool); }` gives `f(p: P)` the
+same wire parameters.
 
 ### Linear-profile layout
 
@@ -4702,11 +4793,12 @@ item        = doc* attr* decl
 attr        = "@js" "(" jsentry ("," jsentry)* ","? ")" | "@fallback" | "@once"
             | "@feature" "(" string ("," string)* ","? ")"
             | "@deprecated" ("(" string ")")?
-decl        = namespace | class | interface | enum | alias | module | member
+decl        = namespace | class | interface | struct | enum | alias | module | member
 alias       = "type" name tparams? "=" type ";"
 namespace   = "export"? "namespace" name "{" item* "}"
 class       = "export"? "class" name tparams? extends? implements? "{" (doc* attr* (assoc | member))* "}"
 interface   = "type"? "interface" name tparams? extends? "{" (doc* attr* (assoc | member))* "}"
+struct      = "struct" name "{" (doc* attr* name ":" type ";")* "}"
 assoc       = "type" name "=" "match" ident "{" row ("," row)* ","? "}" ";"
 row         = type "=>" type
 extends     = "extends" typeref ("," typeref)*

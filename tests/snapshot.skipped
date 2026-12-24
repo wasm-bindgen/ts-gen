@@ -2,3 +2,15 @@
 // skips, by configuration, with its warning. A binding the generator can't
 // state from the IR is dropped, so a skip not listed here fails the snapshot
 // test, as does a listed one that no longer occurs.
+structs (default): `Canvas.each`: no binding for the struct `Point` where no wrapper converts it; skipped
+structs (default): `Linked`: no binding for the struct `Linked` where no wrapper converts it, of its field `rest`; skipped
+structs (default): `Shapes.linked`: no binding for the struct `Linked`, which has no binding; skipped
+structs (default): `Shapes.style` (Get): no binding for the struct `Style`, which has no binding; skipped
+structs (default): `Shapes.style` (Set): no binding for the struct `Style`, which has no binding; skipped
+structs (default): `Style`: no binding for the struct `Point` where no wrapper converts it, of its field `on`; skipped
+structs (mono): `Canvas.each`: no binding for the struct `Point` where no wrapper converts it; skipped
+structs (mono): `Linked`: no binding for the struct `Linked` where no wrapper converts it, of its field `rest`; skipped
+structs (mono): `Shapes.linked`: no binding for the struct `Linked`, which has no binding; skipped
+structs (mono): `Shapes.style` (Get): no binding for the struct `Style`, which has no binding; skipped
+structs (mono): `Shapes.style` (Set): no binding for the struct `Style`, which has no binding; skipped
+structs (mono): `Style`: no binding for the struct `Point` where no wrapper converts it, of its field `on`; skipped

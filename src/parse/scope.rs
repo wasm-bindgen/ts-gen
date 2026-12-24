@@ -163,6 +163,10 @@ pub struct ScopeArena {
     /// scope, a property's declaration's) and JS name, so `--annotate` can
     /// carry the tag from a side file.
     nullish: std::collections::HashSet<(ScopeId, String)>,
+    /// The interfaces a union or an intersection of object types promotes
+    /// to, which are more than one object type, by their body scope. Only
+    /// the IR producer reads them.
+    joined: std::collections::HashSet<ScopeId>,
     /// Instance methods keyed by a well-known symbol (`[Symbol.iterator]`),
     /// by the scope their declaration is declared in and its name. Only the
     /// IR producer reads them.
@@ -199,6 +203,7 @@ impl ScopeArena {
             erased_positions: HashMap::new(),
             erased_bounds: HashMap::new(),
             nullish: Default::default(),
+            joined: Default::default(),
             symbol_members: HashMap::new(),
             key_params: HashMap::new(),
             keyed: HashMap::new(),
@@ -401,6 +406,14 @@ impl ScopeArena {
 
     pub fn is_nullish(&self, scope: ScopeId, name: &str) -> bool {
         self.nullish.contains(&(scope, name.to_string()))
+    }
+
+    pub(crate) fn mark_joined(&mut self, body: ScopeId) {
+        self.joined.insert(body);
+    }
+
+    pub(crate) fn is_joined(&self, body: ScopeId) -> bool {
+        self.joined.contains(&body)
     }
 
     /// Create a root scope (no parent).

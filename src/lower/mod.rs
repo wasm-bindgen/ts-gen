@@ -14,6 +14,7 @@ mod names;
 mod order;
 mod pad;
 mod refine;
+mod structs;
 mod tops;
 mod types;
 mod unnamed;
@@ -183,6 +184,7 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
     let mut left_out = LeftOut::default();
     loop {
         let mut l = Lowerer::new(module, gctx, opts, &left_out);
+        l.index_structs();
         l.index();
         // A use written before its declaration reads these too.
         for &id in &module.types {
@@ -201,11 +203,18 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
         l.emit_pulled();
         l.provide();
         let shadowing = l.state_aliases();
-        if shadowing.aliases.is_empty() && shadowing.renames.is_empty() {
-            return l.finish();
+        if !shadowing.aliases.is_empty() || !shadowing.renames.is_empty() {
+            left_out.aliases.extend(shadowing.aliases);
+            left_out.renames.extend(shadowing.renames);
+            continue;
         }
-        left_out.aliases.extend(shadowing.aliases);
-        left_out.renames.extend(shadowing.renames);
+        // A struct the IR has no layout for is an interface after all,
+        // which every use of it reads.
+        let (lowered, unfit) = l.finish();
+        if unfit.is_empty() {
+            return lowered;
+        }
+        left_out.structs.extend(unfit);
     }
 }
 
@@ -314,7 +323,10 @@ fn settle_heritage(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
                     classes(&m.items, &inner, each);
                 }
                 abi::Decl::Class(c) => each(c, cx),
-                abi::Decl::Enum(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+                abi::Decl::Enum(_)
+                | abi::Decl::Member(_)
+                | abi::Decl::Alias(_)
+                | abi::Decl::Struct(_) => {}
             }
         }
     }
@@ -474,7 +486,10 @@ fn state_maps(
                     }
                     at.path.pop();
                 }
-                abi::Decl::Enum(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+                abi::Decl::Enum(_)
+                | abi::Decl::Member(_)
+                | abi::Decl::Alias(_)
+                | abi::Decl::Struct(_) => {}
             }
         }
     }
@@ -659,6 +674,12 @@ impl Reads<'_> {
                 if matches!(decl, TypeDecl::Class(_)) || !self.seen.insert(at.clone()) {
                     return;
                 }
+                // A struct's fields cross with it.
+                if let TypeDecl::Struct(s) = decl {
+                    let inside = self.symbols.inside(&r.path, cx).unwrap_or_default();
+                    (s.fields.iter()).for_each(|f| self.ty(&f.ty, &inside, incoming));
+                    return;
+                }
                 let own = self.symbols.lib_of(&r.path, cx).is_none();
                 let this = match self.written.get(&at.0).filter(|_| own) {
                     Some(written) => written.clone(),
@@ -736,6 +757,8 @@ fn lib_types(libs: &[abi::Ir]) -> HashMap<String, LibType> {
             let (ty, arity, kind) = match d {
                 abi::Decl::Class(c) => (&c.name, c.tparams.len(), Some(c.kind)),
                 abi::Decl::Enum(e) => (&e.name, 0, None),
+                // A value of a struct is any object, as an interface's is.
+                abi::Decl::Struct(s) => (&s.name, 0, Some(abi::ClassKind::Interface)),
                 abi::Decl::Namespace(n) => {
                     walk(lib, &format!("{prefix}{}.", n.name), &n.items, out);
                     continue;
@@ -916,11 +939,13 @@ impl Rename {
 
 /// The aliases an earlier lowering left out after writing paths around
 /// them, each with its warning: one the input writes by its id, and a
-/// [`Rename`]'s by its full path.
+/// [`Rename`]'s by its full path. And the `@tw-struct` declarations an
+/// earlier lowering found to be no structs, each with why.
 #[derive(Default)]
 pub(crate) struct LeftOut {
     pub aliases: HashMap<TypeId, String>,
     pub renames: HashMap<(Option<String>, Vec<String>), String>,
+    pub structs: HashMap<TypeId, String>,
 }
 
 /// A type declaration's IR identity.
@@ -1006,6 +1031,15 @@ pub(crate) struct Lowerer<'a> {
     /// The full path of every interface with an `instance` (IR.md §4),
     /// which the bridge tells from another object as it does a class.
     tested: HashSet<(Option<String>, Vec<String>)>,
+    /// The declarations that are structs (IR.md §4), each an interface
+    /// tagged `@tw-struct`.
+    structs: HashSet<TypeId>,
+    /// Each by its full path.
+    struct_keys: HashMap<(Option<String>, Vec<String>), TypeId>,
+    /// The structs of the `with` libs, by dotted path.
+    lib_structs: HashSet<String>,
+    /// Those lowering finds to be no structs after all, each with why.
+    unfit: Vec<(TypeId, String)>,
     /// Whether each interface has an `instance` ([`Self::is_tested`]),
     /// `None` while it's being decided.
     decided: std::cell::RefCell<HashMap<TypeId, Option<bool>>>,
@@ -1142,6 +1176,10 @@ impl<'a> Lowerer<'a> {
             exported_names: HashMap::new(),
             classes: HashSet::new(),
             tested: HashSet::new(),
+            structs: HashSet::new(),
+            struct_keys: HashMap::new(),
+            lib_structs: structs::of_libs(&opts.with),
+            unfit: Vec::new(),
             decided: Default::default(),
             // A synthesized name mustn't shadow a lib's global (`Object`).
             taken: opts
@@ -1368,6 +1406,10 @@ impl<'a> Lowerer<'a> {
             TypeKind::Class(_) => {
                 self.classes.insert((place.module.clone(), path.clone()));
             }
+            TypeKind::Interface(_) if self.structs.contains(&id) => {
+                self.struct_keys
+                    .insert((place.module.clone(), path.clone()), id);
+            }
             TypeKind::Interface(_) | TypeKind::DiscriminatedUnion(_) if self.is_tested(id) => {
                 self.tested.insert((place.module.clone(), path.clone()));
             }
@@ -1474,6 +1516,13 @@ impl<'a> Lowerer<'a> {
             TypeKind::Class(c) => {
                 let class = self.class(id, c, doc);
                 self.push(place, abi::Decl::Class(class));
+            }
+            TypeKind::Interface(i) if self.structs.contains(&id) => {
+                let decl = match self.struct_decl(id, i, doc.clone()) {
+                    Some(s) => abi::Decl::Struct(s),
+                    None => abi::Decl::Class(self.interface(id, i, doc)),
+                };
+                self.push(place, decl);
             }
             TypeKind::Interface(i) => {
                 let class = self.interface(id, i, doc);
@@ -1808,7 +1857,9 @@ impl<'a> Lowerer<'a> {
         })
     }
 
-    fn finish(mut self) -> Lowered {
+    /// The IR, and the structs of it that are none after all
+    /// ([`LeftOut::structs`]).
+    fn finish(mut self) -> (Lowered, Vec<(TypeId, String)>) {
         for (key, _) in &self.opts.bounds {
             if !self.bounds_used.contains(key) {
                 self.diagnostics.push(format!(
@@ -2001,7 +2052,9 @@ impl<'a> Lowerer<'a> {
             self.warn(warning);
         }
         walk::metas(&mut ir.items, &mut state);
-        Lowered {
+        let mut unfit = std::mem::take(&mut self.unfit);
+        unfit.extend(self.reaching_structs(&ir));
+        let lowered = Lowered {
             ir,
             diagnostics: self.diagnostics,
             // A redeclared `var` is left out again.
@@ -2010,7 +2063,8 @@ impl<'a> Lowerer<'a> {
                 .collect(),
             stray_tags: self.stray_tags,
             redeclared: self.redeclared,
-        }
+        };
+        (lowered, unfit)
     }
 
     /// The interfaces of `ir` the source reads as a map alone
@@ -2057,7 +2111,9 @@ impl<'a> Lowerer<'a> {
             }
             let whole = match (&decl.kind, stated.get(&loc)) {
                 (TypeKind::Interface(_), Some(c)) => reach::is_real(c) || named.contains(&loc),
-                (TypeKind::Interface(_), None) | (TypeKind::Class(_), _) => true,
+                // A struct is reached as the interface it would be.
+                (TypeKind::Interface(_), None) => !self.structs.contains(&id),
+                (TypeKind::Class(_), _) => true,
                 _ => named.contains(&loc),
             };
             if whole {
@@ -2443,6 +2499,7 @@ impl<'a> Lowerer<'a> {
             abi::Decl::Alias(a) => alias && a.name == name,
             abi::Decl::Class(c) => !alias && c.name == name,
             abi::Decl::Enum(e) => !alias && e.name == name,
+            abi::Decl::Struct(s) => !alias && s.name == name,
             abi::Decl::Member(_) | abi::Decl::Module(_) => false,
         });
         declared.then_some(name)
@@ -2522,7 +2579,10 @@ fn name_values_apart(items: &mut Vec<abi::Decl>) {
     let mut namespaces = HashSet::new();
     for d in items.iter() {
         match d {
-            abi::Decl::Class(_) | abi::Decl::Enum(_) | abi::Decl::Alias(_) => {
+            abi::Decl::Class(_)
+            | abi::Decl::Enum(_)
+            | abi::Decl::Alias(_)
+            | abi::Decl::Struct(_) => {
                 types.extend(d.name().map(String::from));
             }
             abi::Decl::Namespace(n) => {
@@ -2574,11 +2634,11 @@ fn js_names(d: &abi::Decl) -> impl Iterator<Item = &str> {
     d.name().into_iter().chain(js)
 }
 
-/// Whether `d` is more than aliases, which are types alone: an export
-/// names a declaration with a value.
+/// Whether `d` is more than aliases and structs, which are types alone:
+/// an export names a declaration with a value.
 fn has_value(d: &abi::Decl) -> bool {
     match d {
-        abi::Decl::Alias(_) => false,
+        abi::Decl::Alias(_) | abi::Decl::Struct(_) => false,
         abi::Decl::Namespace(n) => n.items.iter().any(has_value),
         _ => true,
     }
@@ -2600,7 +2660,7 @@ fn binds_value(d: &abi::Decl) -> bool {
         }
         abi::Decl::Enum(e) => !e.members.is_empty(),
         abi::Decl::Namespace(n) => n.items.iter().any(binds_value),
-        abi::Decl::Alias(_) | abi::Decl::Module(_) => false,
+        abi::Decl::Alias(_) | abi::Decl::Struct(_) | abi::Decl::Module(_) => false,
     }
 }
 
@@ -2630,7 +2690,10 @@ fn type_only(items: &mut Vec<abi::Decl>, exports: &[abi::ExportName]) {
                 true
             }
             abi::Decl::Member(_) => false,
-            abi::Decl::Enum(_) | abi::Decl::Module(_) | abi::Decl::Alias(_) => true,
+            abi::Decl::Enum(_)
+            | abi::Decl::Module(_)
+            | abi::Decl::Alias(_)
+            | abi::Decl::Struct(_) => true,
         }
     }
     items.retain_mut(|d| reached(d) || strip(d));

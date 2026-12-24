@@ -679,3 +679,69 @@ fn a_root_is_named() {
         Root::Decl(Path::rooted(["Request"]))
     );
 }
+
+/// A struct is a type alone (§4): held, it holds what its fields name, as
+/// an alias holds what it is, and it is reached wherever it is named.
+#[test]
+fn a_struct_reaches_its_fields() {
+    let src = "class A {}
+class B { static make(): B; }
+class Unused {}
+class Box<T> {}
+struct Point { a: A; next: Box<Point>?; }
+struct Line { from: Point; tags: arr<(B, u8)>; }
+enum Shape { Dot(Point); Num(f64); }
+type Pts = arr<Point>;
+root(l: Line);
+";
+    assert_eq!(held(src, &[decl("Point")]), ["type A", "type Box", "Point"]);
+    assert_eq!(
+        held(src, &[decl("Line")]),
+        ["type A", "type B", "type Box", "Line", "type Point"]
+    );
+    assert_eq!(
+        held(src, &[decl("root")]),
+        [
+            "type A",
+            "type B",
+            "type Box",
+            "type Line",
+            "type Point",
+            "root()"
+        ]
+    );
+    let reached = |member: &str| {
+        let mut held = held(&format!("{src}{member}"), &[decl("at")]);
+        held.retain(|h| h.starts_with("type ") && h != "type A" && h != "type Box");
+        held
+    };
+    for member in [
+        "at(p: Point);",
+        "at(): Point?;",
+        "at(ps: arr<Point>);",
+        "at(t: (u8, Point));",
+        "at(): future<Point>;",
+        "at(f: fn(Point));",
+        "at(): Box<Point>;",
+        "at<T = Point>(t: T);",
+        "interface at { get p(): Point; }",
+    ] {
+        assert_eq!(reached(member), ["type Point"], "{member}");
+    }
+    assert_eq!(reached("at(s: Shape);"), ["type Point", "type Shape"]);
+    assert_eq!(reached("at(ps: Pts);"), ["type Point", "type Pts"]);
+    // A module exports it as a type, and holds a local one it reaches.
+    let src = r#"class A {}
+module "m" {
+  struct Size { w: u32; of: A; }
+  struct Local { s: Size; }
+  struct Unused { n: u8; }
+  resize(l: Local): Size;
+  export { Size, resize };
+}
+"#;
+    assert_eq!(
+        held(src, &[Root::Module("m".into())]),
+        ["type A", "type \"m\".Local", "\"m\".Size", "\"m\".resize()"]
+    );
+}

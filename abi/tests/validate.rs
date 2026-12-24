@@ -2394,3 +2394,575 @@ fn a_libs_type_interface_is_held_to_by_the_ir_that_names_it() {
         ["the lib `maps` declares `M` a `type interface`, which no value is, and `take` names it where a value crosses: the lib keeps it whole as one of its roots (`ts-gen --root M`)"]
     );
 }
+
+#[test]
+fn a_struct_has_fields_each_declared_once() {
+    ok("struct Point { x: f64; y: f64; label: str?; }");
+    ok("struct One { x: f64; }");
+    bad("struct Empty {}", "`Empty` has no fields");
+    bad("struct P { x: f64; x: u8; }", "`P.x` is declared twice");
+    bad(
+        "struct P { \"a-b\": f64; \"a-b\": u8; }",
+        "`P.a-b` is declared twice",
+    );
+    // A field's name is a property's, and any string.
+    ok("struct P { struct: u8; class: u8; str: u8; Str: u8; \"\": u8; \"a b\": u8; }");
+}
+
+#[test]
+fn a_struct_is_a_type_wherever_a_tuple_is() {
+    ok("struct Point { x: f64; y: f64; label: str?; }
+class Promise<T> {}
+class Canvas {
+  new(at: Point);
+  draw(p: Point): Point;
+  maybe(p: Point?): Point?;
+  three(p: Point?!): Point?!;
+  all(ps: arr<Point>): arr<Point>?;
+  boxed(ps: Arr<Point>, t: Tuple<Point, u8>): (Point, u8);
+  later(): future<Point>;
+  each(f: fn(Point) -> Point);
+  get origin(): Point;
+  set origin(value: Point);
+  wait(): Promise<Point>;
+  rest(...ps: arr<Point>);
+  @js(index) at(key: str): Point?;
+}
+type Pts = arr<Point>;
+type Opt = Point?;
+enum Shape { Dot(Point); @js(\"none\") None; }
+f<T = Point>(t: T): T;
+g<T in (Point, str)>(t: T): T;
+interface M { get a(): Point; get b(): Point?; }
+h(x: M[\"a\"]): M[\"b\"];
+export place(p: Point): Point;
+export class K { new(p: Point); get p(): Point; m(ps: arr<Point>): Point?; }");
+    // A typed array's element is a scalar, and a struct an `arr`'s.
+    bad(
+        "struct Point { x: f64; }\nf(p: Point[]);",
+        "`Point[]`: the element must be a typed-array type; use `arr<Point>`",
+    );
+    bad(
+        "struct Point { x: f64; }\nf(p: Vec<Point>);",
+        "`Vec<Point>`: the element must be a typed-array type; use `Arr<Point>`",
+    );
+    bad(
+        "struct Point { x: f64; }\nf(p: Point | str);",
+        "a union is a declared enum",
+    );
+    bad(
+        "struct Point { x: f64; }\nf(p: Point<u8>);",
+        "`Point` takes 0 type arguments, not 1",
+    );
+    // It is nominal: a property holds its own struct, through an alias too.
+    ok("struct Point { x: f64; }
+type P = Point;
+interface Opts { @js(object = { at = at, to = to }) new(at: P, to: Point?); get at(): Point; get to(): Point?; }");
+    bad(
+        "struct Point { x: f64; }
+struct Other { x: f64; }
+interface Opts { @js(object = { at = at }) new(at: Other); get at(): Point; }",
+        "the property `at` is `Point`, which doesn't hold `at: Other`",
+    );
+    bad(
+        "struct Point { x: f64; }
+interface Opts { @js(object = { at = at }) new(at: (f64,)); get at(): Point; }",
+        "the property `at` is `Point`, which doesn't hold `at: (f64,)`",
+    );
+    // The key spells the path, so a tuple of the same wire is another member.
+    ok("struct Point { x: f64; }\nf(p: Point);\nf(p: (f64,));");
+    bad(
+        "struct Point { x: f64; }\ntype P = Point;\nf(p: Point);\nf(p: P);",
+        "f(Point)",
+    );
+}
+
+#[test]
+fn a_field_is_typed_as_a_tuples_element() {
+    let decls = "interface I {}\nclass Box<T> {}\nenum E { @js(\"a\") A; }\ntype A = arr<str>;\n";
+    let both = |ty: &str| {
+        let field = check(&format!("{decls}struct S {{ a: {ty}; }}"));
+        let elem = check(&format!("{decls}f(a: ({ty}, u8));"));
+        (field, elem)
+    };
+    for ty in [
+        "f64",
+        "bool",
+        "bigint",
+        "str",
+        "str?",
+        "str!",
+        "str?!",
+        "unit",
+        "Any",
+        "err",
+        "u8[]",
+        "arr<str>",
+        "Arr<str>",
+        "(u8, str)",
+        "(u8, str)?",
+        "Tuple<u8, str>",
+        "future<u8>",
+        "fn(u8) -> u8",
+        "I",
+        "I?",
+        "Box<I>",
+        "E",
+        "A",
+    ] {
+        let (field, elem) = both(ty);
+        assert_eq!(field, Ok(()), "a field of {ty}");
+        assert_eq!(elem, Ok(()), "an element of {ty}");
+    }
+    // And refused with the element's error.
+    let said = |got: Result<(), Vec<String>>| -> Vec<String> {
+        let es = got.expect_err("expected an error");
+        es.iter()
+            .map(|e| e.split_once(": ").unwrap().1.to_string())
+            .collect()
+    };
+    for ty in [
+        "never",
+        "Box<never>",
+        "*u8[]",
+        "*mut u8[]",
+        "\"a\"",
+        "1",
+        "unit?",
+        "arr<unit>",
+        "str | u8",
+        "Missing",
+        "I<u8>",
+    ] {
+        let (field, elem) = both(ty);
+        assert_eq!(said(field), said(elem), "{ty}");
+    }
+    bad("struct S { a: \"a\"; }", "`\"a\"` is a literal type");
+    bad("struct S { a: never; }", "`never` is only a result");
+    bad(
+        "struct S { a: *u8[]; }",
+        "`*u8[]` is only an import parameter type",
+    );
+}
+
+#[test]
+fn a_struct_and_its_fields_take_docs_a_feature_and_a_deprecation() {
+    ok("/// A point.
+@feature(\"geo\") @deprecated(\"Use `Q`.\")
+struct Point {
+  /// Across.
+  @feature(\"x\") @deprecated x: f64;
+}");
+    bad(
+        "@feature(\"\") struct Point { x: f64; }",
+        "`@feature(\"\")` names no feature",
+    );
+    bad(
+        "struct Point { @feature(\"\") x: f64; }",
+        "`@feature(\"\")` names no feature",
+    );
+    // It has no JS value, so there is nothing for an entry to name or test.
+    for entry in ["name = \"P\"", "instance = [x]", "\"P\""] {
+        bad(
+            &format!("@js({entry}) struct Point {{ x: f64; }}"),
+            "a struct takes no `@js(...)`: it is any object of its fields, and has no JS value",
+        );
+    }
+    bad(
+        "struct Point { @js(name = \"ex\") x: f64; }",
+        "the field `Point.x` takes no `@js(...)`: its name is its JS property",
+    );
+    bad(
+        "@fallback struct Point { x: f64; }",
+        "`@fallback` goes on an enum arm",
+    );
+    bad(
+        "struct Point { @fallback x: f64; }",
+        "`@fallback` goes on an enum arm",
+    );
+    bad(
+        "@once struct Point { x: f64; }",
+        "`@once` goes inline on a callback parameter",
+    );
+    bad(
+        "struct Point { @once x: f64; }",
+        "`@once` goes inline on a callback parameter",
+    );
+}
+
+#[test]
+fn a_struct_is_the_one_type_of_its_name() {
+    for other in [
+        "class Point {}",
+        "interface Point {}",
+        "enum Point { @js(\"a\") A; }",
+        "type Point = str;",
+        "struct Point { y: f64; }",
+    ] {
+        bad(
+            &format!("struct Point {{ x: f64; }}\n{other}"),
+            "`Point` is declared twice",
+        );
+        bad(
+            &format!("{other}\nstruct Point {{ x: f64; }}"),
+            "`Point` is declared twice",
+        );
+    }
+    for value in ["Point(): u8;", "get Point(): u8;"] {
+        bad(
+            &format!("struct Point {{ x: f64; }}\n{value}"),
+            "`Point` is both a type and a value here; the value takes another name, with `@js(name = \"Point\")`",
+        );
+    }
+    ok("struct Point { x: f64; }\n@js(name = \"Point\") point(): u8;");
+    bad(
+        "struct Point { x: f64; }\nconst Point: u8 = 1;",
+        "`Point` is both a type and a value here",
+    );
+    // As an alias or an enum, it shares its name with a namespace, and
+    // another scope's struct is another type.
+    ok("struct Point { x: f64; }\nnamespace Point { f(p: Point); }");
+    ok("struct Point { x: f64; }\nnamespace geo { struct Point { y: f64; } f(p: Point); }\nf(p: geo.Point): Point;");
+    // A built-in's name is escaped by `@js(name = ...)`, which a struct
+    // doesn't take.
+    for name in ["Str", "str", "arr", "future", "unit"] {
+        bad(
+            &format!("struct {name} {{ x: f64; }}"),
+            &format!("`{name}` is a built-in type name; a struct has no JS name to escape it with, so it's declared under another"),
+        );
+    }
+    ok("struct Promise { x: f64; }");
+}
+
+#[test]
+fn a_struct_is_a_type_alone() {
+    let point = "struct Point { x: f64; }\n";
+    let cases = [
+        ("class C extends Point {}", "`C` extends the struct `Point`"),
+        (
+            "type P = Point;\nclass C extends P {}",
+            "`C` extends the struct `P`",
+        ),
+        (
+            "interface I extends Point {}",
+            "`I` extends the struct `Point`",
+        ),
+        (
+            "class C implements Point {}",
+            "`class C` implements `Point`, which is no interface",
+        ),
+        (
+            "enum E extends Point { @js(\"a\") A; }",
+            "`E` extends `Point`, which isn't an enum",
+        ),
+        ("f() throws Point;", "`throws Point`: `Point` isn't an enum"),
+        ("f(): future<u8, Point>;", "`Point` isn't an enum"),
+        (
+            "f(g: fn() -> u8 throws Point);",
+            "`throws Point`: `Point` isn't an enum",
+        ),
+        (
+            "f<T: Point>(t: T);",
+            "`T` bounds `Point` by a struct; use `in (..)`",
+        ),
+        (
+            "f<K in keyof Point>(k: K);",
+            "`K in keyof Point`: `Point` isn't a class or an interface, or a type parameter bounded by one",
+        ),
+        ("f(p: Point<u8>);", "`Point` takes 0 type arguments, not 1"),
+        // It has no static side for a path to read.
+        (
+            "@js(args = (Point.x)) f();",
+            "`Point.x` names nothing in scope",
+        ),
+        (
+            "@js(args = (Point)) f();",
+            "`Point` isn't a parameter of `f` or a `let`",
+        ),
+        (
+            "@js(instance = [at: Point]) interface I { get at(): u8; }",
+            "asks `at` to be a `Point`, which is no class",
+        ),
+    ];
+    for (src, needle) in cases {
+        bad(&format!("{point}{src}"), needle);
+    }
+    // A module exports it as a type, by any name, and holds it unexported.
+    ok("module \"m\" {
+  struct Point { x: f64; }
+  struct Local { p: Point; }
+  f(p: Point, l: Local): Point;
+  export { Point, Point as default, Point as Pt, f };
+}");
+}
+
+#[test]
+fn a_struct_does_not_reach_itself() {
+    let reaches = |name: &str, field: &str| {
+        format!("`{name}` reaches itself through its field `{field}`, so it has no layout")
+    };
+    // Every type that is laid out with its element, value or position.
+    for ty in [
+        "Node",
+        "Node?",
+        "Node?!",
+        "arr<Node>",
+        "arr<Node>?",
+        "Arr<Node>",
+        "(u8, Node)",
+        "Tuple<Node, u8>",
+        "future<Node>",
+        "fn(Node)",
+        "fn() -> Node",
+        "fn(arr<(u8, Node?)>)",
+        "L",
+        "Id<Node>",
+        "Opt<Id<Node>>",
+        "E",
+        "Kid",
+        "future<u8, E>",
+        "fn() throws E",
+        "M[\"node\"]",
+        "Other",
+    ] {
+        bad(
+            &format!(
+                "struct Node {{ v: u8; next: {ty}; }}
+type L = arr<Node>;
+type Id<T> = T;
+type Opt<T> = T?;
+enum E {{ Leaf(u8); Inner(Node); }}
+enum Kid extends E {{ Text(str); }}
+interface M {{ get node(): Node; }}
+struct Other {{ back: (Node,); }}"
+            ),
+            &reaches("Node", "next"),
+        );
+    }
+    // A type argument of a class or an interface is erased, and an alias
+    // that drops its argument lays none out.
+    for ty in [
+        "Box<Node>",
+        "Box<Node>?",
+        "Box<arr<Node>>",
+        "arr<Box<Node>>",
+        "fn(Box<Node>)",
+        "Drop<Node>",
+        "Held",
+        "M[\"node\"]",
+        "Other",
+    ] {
+        ok(&format!(
+            "struct Node {{ v: u8; next: {ty}; }}
+class Box<T> {{}}
+type Drop<T> = str;
+enum Held {{ Leaf(u8); Inner(Box<Node>); }}
+interface M {{ get node(): Box<Node>; }}
+struct Other {{ back: (Box<Node>,); own: Box<Other>?; }}"
+        ));
+    }
+    // Each struct on the cycle is named at its own field, and one that only
+    // holds the cycle isn't.
+    let es =
+        check("struct A { b: B; }\nstruct B { n: u8; a: A?; }\nstruct C { a: A; }").unwrap_err();
+    assert_eq!(
+        es,
+        [
+            format!("2:12: {}: a struct is a copy of its fields, and only a type argument of a class or an interface names it inside itself (`Box<A>`)", reaches("A", "b")),
+            format!("3:19: {}: a struct is a copy of its fields, and only a type argument of a class or an interface names it inside itself (`Box<B>`)", reaches("B", "a")),
+        ]
+    );
+    // An alias that recurses through a struct is the struct's cycle.
+    bad("type T = arr<S>;\nstruct S { t: T; }", &reaches("S", "t"));
+    ok("class Box<T> {}\ntype T = Box<S>;\nstruct S { t: T; }\nf(s: S): T;");
+    // An alias's own recursion is laid out where the alias is, and so
+    // comes back to no struct.
+    ok("type Cb = fn(Cb?, P);\nstruct P { x: f64; }\nstruct S { cb: Cb; }\nf(s: S): P;");
+    bad(
+        "type F = fn(F?, S);\nstruct S { f: F; }",
+        &reaches("S", "f"),
+    );
+    // So two structs that hold each other through one alias of a function
+    // type have a layout, which the function type written out hasn't.
+    ok("type A<T> = fn(T);\nstruct P { s: A<S>; }\nstruct S { g: A<P>; }\nf(p: P): S;");
+    bad(
+        "struct P { s: fn(S); }\nstruct S { g: fn(P); }",
+        &reaches("P", "s"),
+    );
+}
+
+#[test]
+fn a_template_reads_a_struct_parameter_as_a_tuple() {
+    // A path through a by-value parameter is unchecked, a tuple's and a
+    // struct's alike.
+    for p in ["Point", "(f64, u8)"] {
+        let point = "struct Point { x: f64; }\n";
+        ok(&format!("{point}@js(args = (p.x, p)) f(p: {p});"));
+        ok(&format!("{point}@js(args = (p.nope.deeper, p)) f(p: {p});"));
+        ok(&format!("{point}@js(args = ({{ at = p }})) f(p: {p});"));
+        ok(&format!("{point}@js(args = (p? {{ x = 1 }})) f(p: {p}?);"));
+        ok(&format!(
+            "{point}interface Opts {{ @js(object = {{ x = p.x }}) new(p: {p}); get x(): f64; }}"
+        ));
+        bad(
+            &format!("{point}@js(args = (...p)) f(p: {p});"),
+            "`...p` spreads a rest parameter, which `p` isn't declared as (`...p: T`)",
+        );
+    }
+}
+
+/// A struct is named where a value crosses and a `type interface` where
+/// none does (§4), so a field names no `type interface`, and a map's
+/// property is a struct as it is any value.
+#[test]
+fn a_structs_field_names_no_type_interface() {
+    let m = "type interface M { get open(): Str; }";
+    let crosses =
+        "`M` is a `type interface`, which no value is, and `S` names it where a value crosses";
+    for field in ["M", "M?", "arr<M>", "(M, u8)", "fn(M)", "future<M>"] {
+        bad(&format!("{m} struct S {{ m: {field}; }}"), crosses);
+    }
+    bad(
+        &format!("{m} type A = M; struct S {{ m: A; }}"),
+        "and `A` names it where a value crosses",
+    );
+    // A type argument is named as its parameter is, and an index reads
+    // the map's property.
+    bad(
+        &format!("{m} class Box<T> {{ get held(): T; }} struct S {{ m: Box<M>; }}"),
+        crosses,
+    );
+    ok(&format!("{m} class Tag<T> {{}} struct S {{ m: Tag<M>; }}"));
+    ok(&format!("{m} struct S {{ m: M[\"open\"]; }}"));
+    // A lib's `type interface` is one to the struct that names it.
+    let lib = text::parse("ir 1;\nlib maps;\ntype interface M { get open(): Str; }\n").unwrap();
+    let ir = text::parse("ir 1;\nwith maps;\nstruct S { m: M; }\n").unwrap();
+    let opts = Options {
+        libs: std::slice::from_ref(&lib),
+        ..Default::default()
+    };
+    let errors = validate::validate_with(&ir, opts).unwrap_err();
+    assert!(
+        errors[0].message.starts_with(
+            "the lib `maps` declares `M` a `type interface`, which no value is, and `S` names it"
+        ),
+        "{errors:?}"
+    );
+
+    let point = "struct Point { x: f64; }
+        enum Place { Point(Point); Str(str); }
+        type interface Places { get from(): Point; get to(): Point?; }";
+    ok(&format!("{point} on<K in keyof Places>(k: K);"));
+    ok(&format!(
+        "{point} on<K in keyof Places>(k: K, f: fn(Places[K] = Point?));
+         any<K in keyof Places>(k: K): Places[K] = Any;
+         arm<K in keyof Places>(k: K): Places[K] = Place?;
+         from(): Places[\"from\"];"
+    ));
+    bad(
+        &format!("{point} on<K in keyof Places>(k: K): Places[K] = Point;"),
+        "a property is `Point?`, which `Point` isn't, nor has as an arm",
+    );
+    bad(
+        &format!("{point} on<K in keyof Places>(k: K): Places[K] = f64?;"),
+        "a property is `Point`, which `f64?` isn't, nor has as an arm",
+    );
+}
+
+/// A struct has fields and no properties (§4): it is the map of no
+/// `keyof` and of no index, itself or through an alias.
+#[test]
+fn a_struct_is_no_map() {
+    let p = "struct Point { x: f64; y: f64; }
+        type P = Point;
+        interface M { get x(): f64; get at(): Point; }
+        interface Rec { @js(index) at(key: str): Any?; }";
+    let keyof = |m: &str| {
+        format!("`K in keyof {m}`: `{m}` isn't a class or an interface, or a type parameter bounded by one")
+    };
+    bad(&format!("{p} f<K in keyof Point>(k: K);"), &keyof("Point"));
+    bad(&format!("{p} f<K in keyof P>(k: K);"), &keyof("P"));
+    let index = |t: &str, m: &str| {
+        format!("`{t}`: `{m}` is a struct, which is no map: an index reads a property of a class or an interface")
+    };
+    bad(
+        &format!("{p} f(): Point[\"x\"];"),
+        &index("Point[\"x\"]", "Point"),
+    );
+    bad(&format!("{p} f(): P[\"x\"];"), &index("P[\"x\"]", "P"));
+    bad(
+        &format!("{p} f(): Point[\"none\"];"),
+        &index("Point[\"none\"]", "Point"),
+    );
+    bad(
+        &format!("{p} f<K in keyof M>(k: K): Point[K] = Any;"),
+        &index("Point[K] = Any", "Point"),
+    );
+    bad(
+        &format!("{p} f<K in keyof M>(k: K, at: fn(arr<Point[K][\"x\"] = f64>));"),
+        &index("Point[K][\"x\"] = f64", "Point"),
+    );
+    bad(
+        &format!("{p} struct Line {{ from: Point[\"x\"]; }}"),
+        &index("Point[\"x\"]", "Point"),
+    );
+    // A property a lookup reads is a value, a struct among them, and an
+    // argument is no more held to its parameter's bound than any is.
+    ok(&format!(
+        "{p} f<K in keyof M>(k: K): M[K] = Any; g(): M[\"at\"];
+         class Store<T: Rec> {{ get<K in keyof T>(k: K): T[K] = Any; }}
+         get points(): Store<Point>;"
+    ));
+}
+
+/// A struct has no JS value (§4): no `instance` tests for one, and no
+/// error arm constructs one.
+#[test]
+fn a_struct_is_no_class_of_a_test_or_of_a_new() {
+    let p = "struct Point { x: f64; }\ntype P = Point;\nclass C {}\n";
+    let names = |what: &str, s: &str| {
+        format!("the `instance` of {what} names the struct `{s}`, which has no JS value to test")
+    };
+    bad(
+        &format!("{p}enum E {{ @js(instance = Point) A(C); B(str); }}"),
+        &names("arm `A`", "Point"),
+    );
+    bad(
+        &format!("{p}enum E {{ @js(instance = Point) A(Point); B(str); }}"),
+        &names("arm `A`", "Point"),
+    );
+    bad(
+        &format!("{p}enum E {{ @js(instance = [x] | Point[x = 1]) A(C); B(str); }}"),
+        &names("arm `A`", "Point"),
+    );
+    bad(
+        &format!("{p}enum E {{ @js(instance = P) A(C); B(str); }}"),
+        &names("arm `A`", "P"),
+    );
+    bad(
+        &format!("{p}@js(instance = Point[kind = \"dot\"]) interface Dot {{ get kind(): str; }}"),
+        &names("`Dot`", "Point"),
+    );
+    bad(
+        &format!("{p}@js(instance = Point) class Dot {{}}"),
+        &names("`Dot`", "Point"),
+    );
+    bad(
+        &format!("{p}enum E extends err {{ @js(instance = Point) A(Str); }}"),
+        &names("arm `A`", "Point"),
+    );
+    bad(
+        &format!("{p}enum E extends err {{ @js(instance = TypeError, new = Point) A(Str); }}"),
+        "the `new` of arm `A` names the struct `Point`, which has no constructor",
+    );
+    bad(
+        &format!("{p}enum E extends err {{ @js(instance = TypeError, new = P) A(Str); }}"),
+        "the `new` of arm `A` names the struct `P`, which has no constructor",
+    );
+    // An arm that holds a struct is told by its properties, as any object.
+    ok(&format!(
+        "{p}enum E {{ @js(instance = [x]) A(Point); @js(instance = [x: f64, y]) B(Point); C(str); }}"
+    ));
+    // A constructor's `new` is a path of JS names, and no IR path (§6).
+    ok(&format!("{p}interface I {{ @js(new = Point) new(); }}"));
+}

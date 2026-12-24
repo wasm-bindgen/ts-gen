@@ -130,6 +130,7 @@ const WORDS: &[&str] = &[
     "namespace",
     "class",
     "interface",
+    "struct",
     "enum",
     "extends",
     "implements",

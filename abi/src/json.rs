@@ -20,10 +20,10 @@
 //!
 //! A module's `"exports"` are its export list's entries (§5): `"name"`
 //! and `"alias"` as written, and what the entry names of the block's
-//! declarations, by `"path"`: its `"type"` (a class, interface, enum or
-//! alias) and its `"namespace"`, each null where it names none. A type
-//! export has no member: the entry exports no member of the module's
-//! `"scope"`.
+//! declarations, by `"path"`: its `"type"` (a class, interface, enum,
+//! alias or struct) and its `"namespace"`, each null where it names none.
+//! A type export has no member: the entry exports no member of the
+//! module's `"scope"`.
 //!
 //! A member whose layout can't be computed under the profile carries
 //! `"error"` in place of `"sig"`, and its approximations under `"warnings"`.
@@ -37,6 +37,18 @@
 //! of any member, and its `"features"` and `"deprecated"`. It is no call,
 //! and has nothing of one: no `"key"`, `"role"`, `"module"`, `"params"`
 //! or `"sig"`.
+//!
+//! A struct (§4) is among the `"decls"` as `"kind": "struct"`: its
+//! `"fields"` in the order declared, each with its `"name"`, the JS
+//! property, its `"type"` and its `"doc"`, `"features"` and
+//! `"deprecated"`, and its `"repr"`, the layout of one JS gives, null
+//! where it has none under the profile. A struct is laid out as the tuple
+//! of its fields' types wherever it is named: a `"kind": "tuple"` whose
+//! `"fields"` name the property each of its `"elems"` is, in order, under
+//! the struct's path as its `"ty"`. A tuple's own layout has no
+//! `"fields"`: its JS value is an array of the elements. The declaration
+//! carries `"box"` and `"unbox"` as an enum's does, and `"boxed"` where a
+//! field holds a function (below).
 //!
 //! A rest parameter (`...rest: T`, §7) has `"rest"`: the call takes the
 //! sequence's elements as its remaining arguments.
@@ -68,8 +80,9 @@
 //! open map, which any key reads.
 //!
 //! A function flowing to JS is the language's, and one flowing back is
-//! JS's (§18). So where a box's `"inner"`, a future's `"value"` or an enum
-//! declaration's `"layout"` holds a function, what `tw:box` or `resolve`
+//! JS's (§18). So where a box's `"inner"`, a future's `"value"`, an enum
+//! declaration's `"layout"` or a struct declaration's `"repr"` holds a
+//! function, what `tw:box` or `resolve`
 //! takes is beside it, under `"boxed"` or `"resolved"`: the same type
 //! with each function the language's, and the `"trampoline"` the bridge
 //! calls it through. A recursive function type has both under `"recs"`,
@@ -107,9 +120,10 @@
 //! declares it and its own arguments. Its `"implements"` are the
 //! interfaces a class conforms to, in the same form.
 //!
-//! An exported class, an enum and a function type the language provides
-//! carry `"box"` and `"unbox"`: the `tw:box` and `tw:unbox` imports of the
-//! type and their core types, for a generator's box helpers (§13).
+//! An exported class, an enum, a struct and a function type the language
+//! provides carry `"box"` and `"unbox"`: the `tw:box` and `tw:unbox`
+//! imports of the type and their core types, for a generator's box
+//! helpers (§13).
 //!
 //! An enum's layout says what it is the enum of, under `"origin"`: `decl`
 //! (a declared enum, by its `"path"`), `err` (the built-in `err`, §15) or
@@ -619,7 +633,10 @@ fn walk_decls<'a>(
                                 let named = |ns: bool| {
                                     let kind = |d: &&Decl| match d {
                                         Decl::Namespace(_) => ns,
-                                        Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => !ns,
+                                        Decl::Class(_)
+                                        | Decl::Enum(_)
+                                        | Decl::Alias(_)
+                                        | Decl::Struct(_) => !ns,
                                         Decl::Module(_) | Decl::Member(_) => false,
                                     };
                                     let named = m.items.iter().filter(kind).find(|d| e.names(d));
@@ -813,6 +830,36 @@ fn walk_decls<'a>(
                             },
                         )
                         .meta(&a.meta)
+                        .done(),
+                );
+            }
+            Decl::Struct(s) => {
+                let this = Type::named([s.name.as_str()]);
+                let path = key::location(&loc(&s.name));
+                let (box_, unbox) = boxing(l, &path, l.box_(&this, cx), l.unbox(&this, cx));
+                let from_js = l.repr(&this, cx, Flow::ToLang).ok();
+                let boxed = from_js
+                    .as_ref()
+                    .map_or(Json::Null, |r| given(l, r, |t, cx| l.box_(t, cx)));
+                let fields = s.fields.iter().map(|f| {
+                    Json::obj()
+                        .set("name", Json::str(&f.name))
+                        .set("type", Json::str(l.keys.ty(&f.ty, cx)))
+                        .meta(&f.meta)
+                        .done()
+                });
+                out.push(
+                    Json::obj()
+                        .set("kind", Json::str("struct"))
+                        .set("path", Json::str(path))
+                        .set("module", Json::opt_str(cx.module))
+                        .set("name", Json::str(&s.name))
+                        .set("fields", Json::Arr(fields.collect()))
+                        .set("repr", from_js.map_or(Json::Null, |r| repr(l, &r)))
+                        .meta(&s.meta)
+                        .some("boxed", boxed)
+                        .some("box", box_)
+                        .some("unbox", unbox)
                         .done(),
                 );
             }
@@ -1182,13 +1229,24 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                 .set("carrier", Json::str(carrier(*c))),
             *n,
         ),
-        Kind::Tuple { elems, nullable: n } => nullable(
-            o.set("kind", Json::str("tuple")).set(
+        Kind::Tuple {
+            elems,
+            nullable: n,
+            fields,
+        } => {
+            let o = o.set("kind", Json::str("tuple")).set(
                 "elems",
                 Json::Arr(elems.iter().map(|e| repr(l, e)).collect()),
-            ),
-            *n,
-        ),
+            );
+            let o = match fields {
+                Some(names) => o.set(
+                    "fields",
+                    Json::Arr(names.iter().map(|n| Json::str(n.as_str())).collect()),
+                ),
+                None => o,
+            };
+            nullable(o, *n)
+        }
         Kind::Enum {
             layout,
             nullable: n,

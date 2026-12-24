@@ -259,6 +259,10 @@ external fun big_i64_u64(p0: Long, p1: Long): Long
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun maybe(): JsAny?
 
+/** tw:js/global span(Span,arr<Span>?) */
+@JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
+external fun span_Span_arr_Span(p0: Int, p1: Int, p2: Int, p3: JsAny?, p4: JsAny?): Int
+
 /** tw:future new */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun future_new(): JsAny?

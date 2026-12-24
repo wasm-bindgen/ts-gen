@@ -198,6 +198,20 @@ fn decl(out: &mut String, indent: &str, d: &Decl) {
                 ty(&a.ty)
             );
         }
+        Decl::Struct(st) => {
+            let _ = write!(out, "{indent}struct {} {{", name(&st.name));
+            block(
+                out,
+                indent,
+                |out| {
+                    for f in &st.fields {
+                        meta(out, &inner, &f.meta);
+                        let _ = writeln!(out, "{inner}{}: {};", name(&f.name), ty(&f.ty));
+                    }
+                },
+                st.fields.is_empty(),
+            );
+        }
     }
 }
 

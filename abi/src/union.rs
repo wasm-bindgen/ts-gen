@@ -246,7 +246,8 @@ const TUPLE: &str = "an array of ";
 /// order. The bridge can't tell them apart: reading, the first takes
 /// every value of the others. Fallbacks and nested enums aren't compared.
 /// A tuple's test is also its length, and a tuple tested after an array
-/// is also in the array's set. So is an interface tested as any object
+/// is also in the array's set. A struct is tested as any object, as an
+/// interface with no `instance` is. So is an interface tested as any object
 /// in the set of a class it extends, whichever of the two is tested
 /// first: each of its values is the class's ([`crate::instance::held`]).
 /// Two `instance` tests are the same where each passes every value the
@@ -471,6 +472,9 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Test> {
                     },
                 });
             }
+            // A struct is any object of its fields (§4), which no test
+            // tells from another plain object.
+            Some((_, TypeDecl::Struct(_))) => OBJECT.into(),
             // An enum with no carrier is discriminated by its own arms.
             _ => return None,
         },

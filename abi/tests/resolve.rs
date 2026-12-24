@@ -86,6 +86,7 @@ fn names(s: &Symbols<'_>, src: &str, cx: &Context<'_>) -> String {
                 TypeDecl::Class(_) => "class",
                 TypeDecl::Enum(_) => "enum",
                 TypeDecl::Alias(_) => "type",
+                TypeDecl::Struct(_) => "struct",
             };
             format!("{kind} {}", text::print_path(&loc.absolute()))
         }
@@ -1082,4 +1083,44 @@ fn a_js_name_is_its_own_irs() {
     assert_eq!(js(&["Temporal", "Now"], None), "Mine.Now");
     assert_eq!(js(&["Temporal", "Now"], Some(0)), "TEMPORAL.Now");
     assert_eq!(js(&["Temporal", "Own"], Some(0)), "TEMPORAL.Own");
+}
+
+/// A struct is a type of its scope, named as a class or an enum is, and
+/// an alias of one unfolds to its path.
+#[test]
+fn a_struct_is_named_where_it_is_declared() {
+    let ir = parse(
+        "struct Point { x: f64; }
+type P = Point;
+namespace geo {
+  struct Point { lat: f64; }
+  struct Line { from: Point; to: .Point; }
+  type Ends = (Point, P);
+}
+module \"m\" {
+  struct Point { z: f64; }
+}",
+    );
+    let s = Symbols::new(&ir);
+    assert_eq!(names(&s, "Point", &top()), "struct .Point");
+    assert_eq!(names(&s, "geo.Point", &top()), "struct .geo.Point");
+    assert_eq!(names(&s, "geo.Line", &top()), "struct .geo.Line");
+    assert_eq!(names(&s, "P", &top()), "type .P");
+    // A field is no declaration, and a struct no scope.
+    assert_eq!(names(&s, "Point.x", &top()), "nothing");
+    let geo = at(None, &["geo"]);
+    assert_eq!(names(&s, "Point", &geo), "struct .geo.Point");
+    assert_eq!(names(&s, ".Point", &geo), "struct .Point");
+    let m = at(Some("m"), &[]);
+    assert_eq!(names(&s, "Point", &m), "struct \"m\".Point");
+    assert_eq!(names(&s, ".Point", &m), "struct .Point");
+    assert_eq!(declared_by(&s, "Point", &top()), "the IR");
+
+    // Its fields are read in its own scope.
+    let inside = s.inside(&path("geo.Line"), &top()).unwrap();
+    assert_eq!(names(&s, "Point", &inside), "struct .geo.Point");
+    let head = |src: &str, cx: &Context<'_>| text::print_type(&s.head(&ty(src), cx));
+    assert_eq!(head("P", &top()), ".Point");
+    assert_eq!(head("P", &geo), ".Point");
+    assert_eq!(head("geo.Ends", &top()), "(.geo.Point, .P)");
 }

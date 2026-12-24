@@ -324,6 +324,29 @@ impl<'a> Parser<'a> {
         if named && self.eat_kw("enum") {
             return self.enumeration(meta).map(Decl::Enum);
         }
+        let after = self.peek_at(2);
+        let heads = is_p(after, "{") || is_p(after, "<") || is_kw(after, "extends");
+        if named && self.is_kw("struct") && heads {
+            self.bump();
+            let name = self.name("a struct name")?;
+            if self.is("<") || self.is_kw("extends") {
+                return self.err_at(
+                    meta.span,
+                    "a struct has no type parameters and no parents (§4)",
+                );
+            }
+            self.expect("{")?;
+            let mut fields = Vec::new();
+            while !self.eat("}") {
+                let meta = self.meta()?;
+                let name = self.name("a field name")?;
+                self.expect(":")?;
+                let ty = self.ty()?;
+                self.expect(";")?;
+                fields.push(Field { meta, name, ty });
+            }
+            return Ok(Decl::Struct(Struct { meta, name, fields }));
+        }
         if named && self.is_kw("type") && ["=", "<"].iter().any(|p| is_p(self.peek_at(2), p)) {
             self.bump();
             let name = self.name("an alias name")?;

@@ -216,6 +216,37 @@ impl<'a, 'j> Walk<'a, 'j> {
                     tparams(ps, j);
                     str_of(get(j, "type"));
                 }
+                Decl::Struct(s) => {
+                    let Struct {
+                        meta: m,
+                        name,
+                        fields,
+                    } = s;
+                    let j = self.next("struct");
+                    meta(m, j);
+                    eq(j, "name", Json::Str(name.clone()));
+                    let js = arr(get(j, "fields"));
+                    assert_eq!(fields.len(), js.len(), "{}", j.pretty());
+                    for (f, j) in fields.iter().zip(js) {
+                        let Field {
+                            meta: m,
+                            name,
+                            ty: _,
+                        } = f;
+                        meta(m, j);
+                        eq(j, "name", Json::Str(name.clone()));
+                        str_of(get(j, "type"));
+                    }
+                    // A struct that has no layout under the profile still
+                    // has its fields.
+                    let repr = get(j, "repr");
+                    if *repr != Json::Null {
+                        let names = fields.iter().map(|f| Json::Str(f.name.clone()));
+                        eq(repr, "kind", Json::Str("tuple".into()));
+                        eq(repr, "fields", Json::Arr(names.collect()));
+                        assert_eq!(arr(get(repr, "elems")).len(), fields.len());
+                    }
+                }
                 Decl::Member(m) => self.members.push(m),
             }
         }
@@ -450,6 +481,22 @@ fn every_declared_fact_is_in_the_json() {
         .map(|m| str_of(get(m, "kind")))
         .collect();
     for kind in ["method", "get", "set", "new", "const"] {
+        assert!(kinds.contains(&kind), "no `{kind}` in parity.tw");
+    }
+    // And each kind of declaration.
+    let kinds: Vec<&str> = (arr(get(&out, "decls")).iter())
+        .map(|d| str_of(get(d, "kind")))
+        .collect();
+    let declared = [
+        "namespace",
+        "module",
+        "class",
+        "interface",
+        "enum",
+        "alias",
+        "struct",
+    ];
+    for kind in declared {
         assert!(kinds.contains(&kind), "no `{kind}` in parity.tw");
     }
     let src = std::fs::read_to_string(root().join("abi/tests/json/sample.tw")).unwrap();

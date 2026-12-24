@@ -46,11 +46,12 @@ pub(crate) fn dump(text: &str) {
 
 /// The IR of `dts`, as `ts-gen --ir` lowers it.
 pub fn lower(dts: &str, strict: bool) -> Result<Ir, Failure> {
-    lower_stating(dts, strict, true)
+    lowered(dts, strict, true).map(|(ir, _)| ir)
 }
 
-/// [`lower`], or as `--no-type-interfaces` lowers it.
-fn lower_stating(dts: &str, strict: bool, type_interfaces: bool) -> Result<Ir, Failure> {
+/// [`lower`], or as `--no-type-interfaces` lowers it, with what the
+/// lowering warns of.
+fn lowered(dts: &str, strict: bool, type_interfaces: bool) -> Result<(Ir, Vec<String>), Failure> {
     let parsed = ts_gen::parse_source(dts, None);
     let (module, gctx) =
         parsed.map_err(|e| Failure::new(format!("the text doesn't parse\n{e}"), dts))?;
@@ -63,7 +64,8 @@ fn lower_stating(dts: &str, strict: bool, type_interfaces: bool) -> Result<Ir, F
         type_interfaces,
         ..Default::default()
     };
-    Ok(lower_with(&module, &gctx, &opts).ir)
+    let lowered = lower_with(&module, &gctx, &opts);
+    Ok((lowered.ir, lowered.diagnostics))
 }
 
 fn mode(strict: bool) -> &'static str {
@@ -82,6 +84,7 @@ fn nameless(items: &[Decl]) -> bool {
         Decl::Class(c) => c.name.is_empty(),
         Decl::Enum(e) => e.name.is_empty(),
         Decl::Alias(a) => a.name.is_empty(),
+        Decl::Struct(s) => s.name.is_empty(),
         Decl::Member(_) => false,
     })
 }
@@ -164,7 +167,7 @@ fn unread(dts: &str, ir: &Ir) -> Vec<(&'static str, String)> {
                 Decl::Class(c) => out.extend(c.members.iter().map(|m| (m, true))),
                 Decl::Enum(e) => out.extend(e.members.iter().map(|m| (m, true))),
                 Decl::Member(m) => out.push((m, false)),
-                Decl::Alias(_) => {}
+                Decl::Alias(_) | Decl::Struct(_) => {}
             }
         }
     }
@@ -189,6 +192,262 @@ fn unread(dts: &str, ir: &Ir) -> Vec<(&'static str, String)> {
                 "a constant isn't lowered as one",
                 format!("`const {name}: {scalar} = {wanted};` is {:?}", members),
             ));
+        }
+    }
+    out
+}
+
+/// The declarations `dts` tags `@tw-struct`, as `gen::dts` writes one:
+/// its name from the top, and the lines of every block that declares it.
+pub fn tagged(dts: &str) -> Vec<(String, Vec<&str>)> {
+    let mut out: Vec<(String, Vec<&str>)> = Vec::new();
+    let (mut namespace, mut tag, mut open) = (None, false, None);
+    for line in dts.lines() {
+        let nested = line.starts_with("  ");
+        let text = line.trim_start();
+        if !nested {
+            namespace = text.split_once("declare namespace ").map(|(_, n)| n);
+            namespace = namespace.and_then(|n| n.split(' ').next());
+        }
+        // A declaration starts a line, or follows its one-line comment.
+        let decl = text.rsplit_once("*/ ").map_or(text, |(_, decl)| decl);
+        let named = ["interface ", "type "].iter().find_map(|k| {
+            let name = decl.strip_prefix(k)?.split([' ', '<']).next()?;
+            Some(match namespace.filter(|_| nested) {
+                Some(ns) => format!("{ns}.{name}"),
+                None => name.to_string(),
+            })
+        });
+        let closes = text.starts_with('}') && nested == namespace.is_some();
+        match named {
+            Some(name) => {
+                let known = out.iter().position(|(n, _)| *n == name);
+                let block = tag || text.contains("@tw-struct");
+                open = known.or_else(|| {
+                    block.then(|| {
+                        out.push((name, Vec::new()));
+                        out.len() - 1
+                    })
+                });
+                tag = false;
+            }
+            None if open.is_some() && !closes => {
+                let (_, lines) = &mut out[open.unwrap()];
+                lines.push(text);
+            }
+            None => {
+                tag |= text.contains("@tw-struct");
+                open = None;
+            }
+        }
+    }
+    out
+}
+
+/// LOWERING.md, "Structs": "a declaration is a struct by its tag", "in
+/// the interface's place", and one that can't be "lowers as it does
+/// untagged, and is warned of, by its name", for a reason that is "its
+/// own declaration"'s or names what extends it. A use the IR has no form
+/// for leaves it a struct, and its warning names one. Gives the ways
+/// `ir` and the `warnings` of its lowering aren't so of `dts`.
+fn untagged(dts: &str, ir: &Ir, warnings: &[String]) -> Vec<(&'static str, String)> {
+    fn declared<'a>(items: &'a [Decl], prefix: &str, out: &mut Vec<(String, &'a Decl)>) {
+        for d in items {
+            match d {
+                Decl::Namespace(n) => declared(&n.items, &format!("{prefix}{}.", n.name), out),
+                Decl::Module(m) => declared(&m.items, prefix, out),
+                Decl::Class(c) => out.push((format!("{prefix}{}", source(&c.name)), d)),
+                Decl::Struct(s) => out.push((format!("{prefix}{}", source(&s.name)), d)),
+                Decl::Alias(a) => out.push((format!("{prefix}{}", source(&a.name)), d)),
+                Decl::Enum(_) | Decl::Member(_) => {}
+            }
+        }
+    }
+    // The name the source declares: an `I8` is `I8_` in the IR (§2).
+    fn source(name: &str) -> &str {
+        let escaped = name.strip_suffix('_').filter(|n| is_builtin_name(n));
+        escaped.unwrap_or(name)
+    }
+    let mut all = Vec::new();
+    declared(&ir.items, "", &mut all);
+    let tagged = tagged(dts);
+    let mut out = Vec::new();
+    for (name, decl) in &all {
+        let source = tagged.iter().find(|(n, _)| n == name);
+        let left = format!("`{name}`: `@tw-struct` leaves it ");
+        let warned: Vec<&String> = warnings.iter().filter(|w| w.starts_with(&left)).collect();
+        match (decl, source) {
+            (Decl::Struct(_), None) => {
+                out.push(("a struct is declared that no tag states", name.clone()))
+            }
+            (Decl::Struct(s), Some((_, lines))) => {
+                if let Some(w) = warned.first() {
+                    out.push(("a struct is warned of as left what it is", w.to_string()));
+                }
+                // A field is a property the source writes, by its name.
+                let written = |f: &&Field| {
+                    let starts = [format!("{}: ", f.name), format!("{}?: ", f.name)];
+                    lines.iter().any(|l| {
+                        let l = l.rsplit_once("*/ ").map_or(*l, |(_, l)| l);
+                        let l = l.strip_prefix("readonly ").unwrap_or(l);
+                        starts.iter().any(|s| l.starts_with(s))
+                    })
+                };
+                // A parent's are its own too, which the text of one block
+                // doesn't have.
+                let own = name.rsplit('.').next().unwrap_or(name);
+                let alone = !dts.contains(&format!("{own} extends "));
+                if let Some(f) = s.fields.iter().find(|f| alone && !written(f)) {
+                    let detail = format!("`{name}` has `{}`", f.name);
+                    out.push(("a struct has a field its source has no property of", detail));
+                }
+            }
+            (_, Some(_)) if warned.len() != 1 => {
+                let detail = format!("`{name}`, with {} warnings that say why", warned.len());
+                out.push(("a tagged declaration is no struct, unwarned", detail));
+            }
+            (_, Some(_)) => {
+                // What names it is no reason, but for what extends it.
+                let why = warned[0].split_once(", as ").map_or("", |(_, why)| why);
+                let named = [
+                    "a `keyof` or an index names it",
+                    "it is an argument of",
+                    "a `@throws` names it",
+                ];
+                if named.iter().any(|n| why.starts_with(n)) {
+                    let what = "a tagged declaration is no struct by what names it";
+                    out.push((what, warned[0].to_string()));
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut made = BTreeSet::new();
+    structs(&ir.items, "", &mut made);
+    for (how, name) in warnings.iter().filter_map(|w| struct_use(w)) {
+        if how != USES[0] || made.contains(name) {
+            continue;
+        }
+        let detail = format!("`{name}`, which is no struct of the IR");
+        out.push(("a `@throws` is warned of as naming a struct", detail));
+    }
+    for (name, _) in &tagged {
+        if !all.iter().any(|(n, _)| n == name) {
+            let detail = format!("`{name}`");
+            out.push(("a tagged declaration is left out of the IR", detail));
+        }
+    }
+    out
+}
+
+/// How many declarations `dts` tags a struct, and how many of them its
+/// IR declares as one. The smoke test holds that both happen.
+pub fn structs_of(dts: &str) -> (usize, usize) {
+    let Ok(ir) = lower(dts, false) else {
+        return (0, 0);
+    };
+    fn made(items: &[Decl]) -> usize {
+        let made = |d: &Decl| match d {
+            Decl::Namespace(n) => made(&n.items),
+            Decl::Module(m) => made(&m.items),
+            Decl::Struct(_) => 1,
+            _ => 0,
+        };
+        items.iter().map(made).sum()
+    }
+    (tagged(dts).len(), made(&ir.items))
+}
+
+/// Why the lowering leaves each tagged declaration of `dts` that is no
+/// struct what it is, as its warning says. The smoke test holds that the
+/// one reason the rest of a text gives, a declaration that extends it,
+/// is among them.
+pub fn left_as(dts: &str) -> Vec<String> {
+    let warnings = lowered(dts, false, true).map_or(Vec::new(), |(_, warnings)| warnings);
+    let why = |w: &String| {
+        let (_, left) = w.split_once("`@tw-struct` leaves it ")?;
+        Some(left.split_once(", as ")?.1.to_string())
+    };
+    warnings.iter().filter_map(why).collect()
+}
+
+/// The uses of a struct the IR has no form for, or reads as a map's
+/// (LOWERING.md, "A use the IR has no form for"): each leaves the struct
+/// one.
+pub const USES: [&str; 3] = [
+    "a `@throws`",
+    "a `keyof` or index",
+    "an argument of a keying generic",
+];
+
+/// The use of a struct a warning of the lowering is of, and the struct
+/// as the source names it.
+fn struct_use(warning: &str) -> Option<(&'static str, &str)> {
+    let thrown = "}`: it is a struct, which has no `instance` test, so it is left out";
+    if let Some(name) = warning.strip_prefix("`@throws {") {
+        return Some((USES[0], name.strip_suffix(thrown)?));
+    }
+    let keyed = [" keys the struct `", " indexes the struct `"];
+    let (_, rest) = keyed.iter().find_map(|k| warning.split_once(k))?;
+    Some((USES[1], rest.split_once("`, which is no map")?.0))
+}
+
+/// The generics of `dts` whose first type parameter a member keys, as
+/// `gen::dts` writes one: `declare class Kt1<M> { q1<K extends keyof M>(…`.
+fn keying(dts: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut open: Option<(&str, String)> = None;
+    for line in dts.lines() {
+        let text = line.trim_start();
+        let decl = text.rsplit_once("*/ ").map_or(text, |(_, decl)| decl);
+        let head = ["declare class ", "interface "]
+            .iter()
+            .find_map(|k| decl.strip_prefix(k)?.split_once('<'));
+        if let Some((name, rest)) = head {
+            let param = rest.split([' ', '>', ',']).next().unwrap_or_default();
+            open = Some((name, format!("keyof {param}>")));
+        }
+        if let Some((name, keys)) = &open {
+            if text.contains(keys.as_str()) && !out.contains(name) {
+                out.push(*name);
+            }
+        }
+        if text.ends_with('}') {
+            open = None;
+        }
+    }
+    out
+}
+
+/// How `dts` names each struct of its IR among [`USES`]: by the warning
+/// of a `@throws` arm left out and of a key or an index erased, and as
+/// the argument of a generic whose members key that type parameter.
+/// The smoke test holds that the texts reach each.
+pub fn struct_uses(dts: &str) -> Vec<&'static str> {
+    let Ok((ir, warnings)) = lowered(dts, false, true) else {
+        return Vec::new();
+    };
+    let mut made = BTreeSet::new();
+    structs(&ir.items, "", &mut made);
+    let warned = warnings.iter().filter_map(|w| struct_use(w));
+    let mut out: Vec<&str> = warned
+        .filter(|(_, name)| made.contains(*name))
+        .map(|(how, _)| how)
+        .collect();
+    let keying = keying(dts);
+    let given = |t: &Type| match t {
+        Type::Named(r) => {
+            let generic = r.path.segments.last().map(String::as_str);
+            generic.is_some_and(|g| keying.contains(&g))
+                && matches!(r.args.first(), Some(Type::Named(a)) if made.contains(&a.path.segments.join(".")))
+        }
+        _ => false,
+    };
+    let keys = Keys::new(&ir);
+    for k in keys.members() {
+        let types = k.member.params.iter().map(|p| &p.ty);
+        for t in types.chain([&k.member.result]) {
+            t.walk(&mut |t| out.extend(given(t).then_some(USES[2])));
         }
     }
     out
@@ -221,11 +480,40 @@ fn maps(items: &[Decl], at: &str, out: &mut BTreeSet<String>) {
     }
 }
 
+/// The structs of `items`, each by its path.
+fn structs(items: &[Decl], at: &str, out: &mut BTreeSet<String>) {
+    for d in items {
+        match d {
+            Decl::Namespace(n) => structs(&n.items, &format!("{at}{}.", n.name), out),
+            Decl::Module(m) => structs(&m.items, &format!("{at}{:?}.", m.spec), out),
+            Decl::Struct(s) => drop(out.insert(format!("{at}{}", s.name))),
+            _ => {}
+        }
+    }
+}
+
+/// LOWERING.md, "Structs": a tagged declaration is a struct by "its own
+/// declaration", and by a declaration that extends it, so by nothing of
+/// the order it is declared in, of what the lowering states a `type
+/// interface` or of what a `@throws` names. Gives each declaration that
+/// is a struct in one of `ir` and `other` alone, which is `how` it was
+/// lowered.
+fn restructured(ir: &Ir, other: &Ir, how: &str) -> Vec<String> {
+    let (mut written, mut turned) = (BTreeSet::new(), BTreeSet::new());
+    structs(&ir.items, "", &mut written);
+    structs(&other.items, "", &mut turned);
+    let one = |name: &String| match written.contains(name) {
+        true => format!("`{name}` is a struct, and none {how}"),
+        false => format!("`{name}` is no struct, and one {how}"),
+    };
+    written.symmetric_difference(&turned).map(one).collect()
+}
+
 /// LOWERING.md, "Reach": an interface is a `type interface` by how the
 /// source names it, which the order its text declares it and what names
 /// it in doesn't change. `reversed` is the text of `ir`
 /// with its declarations in the reverse order: it lowers to an IR that
-/// validates, with the same `type interface`s.
+/// validates, with the same `type interface`s and the same structs.
 fn ordered(ir: &Ir, reversed: &str, strict: bool) -> Result<(), Failure> {
     let back = lower(reversed, strict)?;
     let input = |back: &Ir| format!("{reversed}\n// {}:\n{}", mode(strict), text::print(back));
@@ -235,6 +523,14 @@ fn ordered(ir: &Ir, reversed: &str, strict: bool) -> Result<(), Failure> {
         return Err(Failure::new(
             format!("{what}\n{}", errors.join("\n")),
             input(&back),
+        ));
+    }
+    let moved = restructured(ir, &back, "in the reverse order");
+    if !moved.is_empty() {
+        let what = "a tagged declaration is a struct by the order of the declarations";
+        return Err(Failure::new(
+            format!("{what}\n{}\n\n{}", mode(strict), moved.join("\n")),
+            format!("{}\n// as written:\n{}", input(&back), text::print(ir)),
         ));
     }
     let (mut written, mut turned) = (BTreeSet::new(), BTreeSet::new());
@@ -273,9 +569,11 @@ fn reduced(ir: &Ir, whole: &[String]) -> Vec<(&'static str, String)> {
 }
 
 /// LOWERING.md, "Reach": under `--no-type-interfaces` the lowering
-/// states none, and the IR validates as it does with them.
-fn unstated(dts: &str, strict: bool) -> Result<(), Failure> {
-    let ir = lower_stating(dts, strict, false)?;
+/// states none, and the IR validates as it does with them. It "makes no
+/// struct" of what `stating`, the IR with them, has none of, and has
+/// each of its structs.
+fn unstated(dts: &str, stating: &Ir, strict: bool) -> Result<(), Failure> {
+    let (ir, _) = lowered(dts, strict, false)?;
     let mut stated = BTreeSet::new();
     maps(&ir.items, "", &mut stated);
     let mut wrong: Vec<String> = stated
@@ -286,6 +584,7 @@ fn unstated(dts: &str, strict: bool) -> Result<(), Failure> {
         wrong.push("a lowered IR doesn't validate, under `--no-type-interfaces`".into());
         wrong.extend(es.iter().map(ToString::to_string));
     }
+    wrong.extend(restructured(stating, &ir, "under `--no-type-interfaces`"));
     if wrong.is_empty() {
         return Ok(());
     }
@@ -297,6 +596,26 @@ fn unstated(dts: &str, strict: bool) -> Result<(), Failure> {
     Err(Failure::new(wrong.join("\n"), input))
 }
 
+/// LOWERING.md, "A use the IR has no form for": "a `@throws` that names
+/// it leaves it out", so `dts` without its `@throws` tags lowers to the
+/// structs of `ir`.
+fn unthrown(dts: &str, ir: &Ir, strict: bool) -> Result<(), Failure> {
+    if !dts.contains("@throws") || !dts.contains("@tw-struct") {
+        return Ok(());
+    }
+    let plain = dts.replace("@throws", "@remarks");
+    let without = lower(&plain, strict)?;
+    let turned = restructured(ir, &without, "without the `@throws` tags");
+    if turned.is_empty() {
+        return Ok(());
+    }
+    let what = "a tagged declaration is a struct by what a `@throws` names";
+    Err(Failure::new(
+        format!("{what}\n{}\n\n{}", mode(strict), turned.join("\n")),
+        format!("{dts}\n// {}:\n{}", mode(strict), text::print(ir)),
+    ))
+}
+
 fn lower_total(src: &mut Source) -> Result<(), Failure> {
     let dts::Reordered {
         text: dts,
@@ -306,12 +625,14 @@ fn lower_total(src: &mut Source) -> Result<(), Failure> {
     stage(&dts);
     dump(&dts);
     for strict in [false, true] {
-        let ir = lower(&dts, strict)?;
+        let (ir, warnings) = lowered(&dts, strict, true)?;
         let mut unsound = unsound(&ir);
         unsound.extend(unread(&dts, &ir));
         unsound.extend(reduced(&ir, &whole));
+        unsound.extend(untagged(&dts, &ir, &warnings));
         let Some((what, _)) = unsound.first() else {
-            unstated(&dts, strict)?;
+            unstated(&dts, &ir, strict)?;
+            unthrown(&dts, &ir, strict)?;
             stage(&reversed);
             ordered(&ir, &reversed, strict)?;
             continue;
@@ -1206,6 +1527,108 @@ fn skipped(warnings: &[String]) -> impl Iterator<Item = &String> {
         .filter(move |w| w.contains("skipped") && !listed(w))
 }
 
+/// The warning of a binding that names a struct "where no wrapper
+/// converts it" (CONVENTIONS.md, "Structs"), which is the generator's to
+/// skip where [`unconverted`] holds.
+const UNCONVERTED: &str = "where no wrapper converts it";
+
+/// Whether `t` names a struct, through its aliases.
+fn names_struct(keys: &Keys<'_>, t: &Type, cx: &Context<'_>, depth: u32) -> bool {
+    let mut found = false;
+    t.walk(&mut |t| {
+        let Type::Named(r) = t else { return };
+        found |= match keys.symbols.unfold(r, cx) {
+            Some((_, body)) => depth < 8 && names_struct(keys, &body, cx, depth + 1),
+            None => matches!(
+                keys.symbols.resolve(&r.path, cx),
+                Some(Target::Decl(_, TypeDecl::Struct(_)))
+            ),
+        };
+    });
+    found
+}
+
+/// CONVENTIONS.md, "Structs": a wrapper converts a struct that is a
+/// parameter, a result, either with an empty, the element of a list, a
+/// promise that a call awaits, and a field of a struct that is one of
+/// these. "Anywhere else a struct has no binding": in a function type, a
+/// type argument, a tuple, a list of anything but the struct itself, and
+/// a promise that is no result (`awaited`). Whether `t` names one there.
+fn unconverted(keys: &Keys<'_>, t: &Type, cx: &Context<'_>, awaited: bool, depth: u32) -> bool {
+    let named = |t: &Type| names_struct(keys, t, cx, 0);
+    let under = |t: &Type| unconverted(keys, t, cx, false, depth + 1);
+    match t {
+        _ if depth > 8 => false,
+        Type::Named(r) => {
+            if let Some((_, body)) = keys.symbols.unfold(r, cx) {
+                return unconverted(keys, &body, cx, awaited, depth + 1);
+            }
+            match keys.symbols.resolve(&r.path, cx) {
+                Some(Target::Decl(_, TypeDecl::Struct(s))) => {
+                    let inside = keys.symbols.inside(&r.path, cx);
+                    let field =
+                        |f: &Field| unconverted(keys, &f.ty, cx_of(&inside, cx), false, depth + 1);
+                    s.fields.iter().any(field)
+                }
+                // An enum with an arm of a struct is any value.
+                Some(Target::Decl(_, TypeDecl::Enum(_))) => false,
+                _ => r.args.iter().any(named),
+            }
+        }
+        Type::Nullable(inner, _) => unconverted(keys, inner, cx, awaited, depth),
+        Type::Array(elem) => match &**elem {
+            Type::Named(_) => under(elem),
+            elem => named(elem),
+        },
+        Type::Future(value, _) if awaited => under(value),
+        t => named(t),
+    }
+}
+
+fn cx_of<'a, 'b>(inside: &'a Option<Context<'b>>, cx: &'a Context<'b>) -> &'a Context<'b> {
+    inside.as_ref().unwrap_or(cx)
+}
+
+/// Whether a binding of `k` has a struct where no wrapper converts it.
+fn skips(keys: &Keys<'_>, k: &Keyed<'_>) -> bool {
+    let m = k.member;
+    let awaited = !matches!(m.kind, MemberKind::Get(_));
+    m.params
+        .iter()
+        .any(|p| unconverted(keys, &p.ty, &k.cx, false, 0))
+        || unconverted(keys, &m.result, &k.cx, awaited, 0)
+}
+
+/// Whether `ir` has a member of the JS name `name` that [`skips`], or a
+/// struct or an alias of the name with a struct no wrapper converts,
+/// which a warning of [`UNCONVERTED`] is then about.
+fn skips_named(ir: &Ir, name: &str) -> bool {
+    fn types<'a>(items: &'a [Decl], name: &str, out: &mut Vec<&'a Type>) {
+        for d in items {
+            match d {
+                Decl::Namespace(n) => types(&n.items, name, out),
+                Decl::Module(m) => types(&m.items, name, out),
+                Decl::Struct(s) if s.name == name => out.extend(s.fields.iter().map(|f| &f.ty)),
+                Decl::Alias(a) if a.name == name => out.push(&a.ty),
+                _ => {}
+            }
+        }
+    }
+    let keys = Keys::new(ir);
+    let member = keys.members().iter().any(|k| {
+        // A constructor is warned of by its class's name.
+        let named = match (&k.member.kind, k.class()) {
+            (MemberKind::New(None), Some(c)) => c.name == name,
+            _ => js_name(k.member) == name,
+        };
+        named && skips(&keys, k)
+    });
+    let mut all = Vec::new();
+    types(&ir.items, name, &mut all);
+    let cx = Context::default();
+    member || all.iter().any(|t| unconverted(&keys, t, &cx, false, 0))
+}
+
 /// The lines of `dts` that declare `name`.
 fn declaring<'a>(dts: &'a str, name: &str) -> Vec<&'a str> {
     let declares = |l: &&str| {
@@ -1428,6 +1851,9 @@ fn looked(dts: &str, bindings: &Bindings) -> Result<Looked, Failure> {
             out.bound.extend((!named.is_empty()).then(line));
             continue;
         }
+        if skips(&keys, &k) {
+            continue;
+        }
         out.members += 1;
         if !named.iter().any(arity) {
             out.unbound.push(line());
@@ -1458,13 +1884,23 @@ fn rust_total(src: &mut Source) -> Result<(), Failure> {
         let fail = |m: String| Failure::new(m, &input);
         let file = syn::parse_file(&generated.rust)
             .map_err(|e| fail(format!("the Rust doesn't parse\n{e}")))?;
-        if let Some(w) = skipped(&generated.warnings).next() {
-            // `Owner.member` (form): what was skipped.
+        let ir = lower(&dts, false)?;
+        // `Owner.member` (form): what was skipped.
+        let about = |w: &String| {
             let (at, what) = w
                 .split_once("`: ")
                 .or(w.split_once("` "))
                 .unwrap_or(("", w));
             let name = at.rsplit(['.', ':', '`']).next().unwrap_or_default();
+            (name.to_string(), what.to_string())
+        };
+        let own = |w: &&String| {
+            let (name, what) = about(w);
+            what.contains(UNCONVERTED) && skips_named(&ir, &name)
+        };
+        if let Some(w) = skipped(&generated.warnings).find(|w| !own(w)) {
+            let (name, what) = about(w);
+            let name = name.as_str();
             let lines = declaring(&dts, name).join("\n");
             return Err(fail(format!(
                 "a binding is skipped\n{what}\n\n{w}\n{lines}"

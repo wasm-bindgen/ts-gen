@@ -9,6 +9,7 @@ use indexmap::IndexMap;
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{AbiScalar, Member, Module, Param, SliceModeHint, TypeKind};
 use crate::parse::annotate::{self, Space};
+use crate::parse::docs::STRUCT_TAG;
 
 /// One `path=attr` pair.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,10 +38,12 @@ pub enum AttrKind {
     /// `feature(<names>)`: `@tw-feature`, one of these for each name of
     /// the list.
     Feature(String),
+    /// `struct`: `@tw-struct`.
+    Struct,
 }
 
 const NAMES: &str =
-    "once, readonly, abi(<scalar>), throws(<types>), slice(<mode>), retype(<type>), feature(<names>)";
+    "once, readonly, struct, abi(<scalar>), throws(<types>), slice(<mode>), retype(<type>), feature(<names>)";
 
 impl AttrKind {
     fn name(&self) -> &'static str {
@@ -52,6 +55,7 @@ impl AttrKind {
             AttrKind::Slice(_) => "slice",
             AttrKind::Retype(_) => "retype",
             AttrKind::Feature(_) => "feature",
+            AttrKind::Struct => "struct",
         }
     }
 }
@@ -112,6 +116,7 @@ fn pair(s: &str) -> Result<Vec<Attr>, String> {
     let kind = match (name, value) {
         ("once", None) => AttrKind::Once,
         ("readonly", None) => AttrKind::Readonly,
+        ("struct", None) => AttrKind::Struct,
         ("abi", Some(v)) => AttrKind::Abi(AbiScalar::parse(v).ok_or_else(|| {
             format!("`{s}`: `{v}` is not a scalar (i8, u8, i16, u16, i32, u32, i53, u53, i64, u64, f16, f32, f64)")
         })?),
@@ -141,7 +146,9 @@ fn pair(s: &str) -> Result<Vec<Attr>, String> {
             }
             return Ok(features);
         }
-        ("once" | "readonly", Some(_)) => return Err(format!("`{s}`: `{name}` takes no value")),
+        ("once" | "readonly" | "struct", Some(_)) => {
+            return Err(format!("`{s}`: `{name}` takes no value"))
+        }
         ("abi" | "throws" | "slice" | "retype" | "feature", None) => {
             return Err(format!("`{s}`: `{name}` takes a value, `{name}(…)`"))
         }
@@ -225,12 +232,27 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
     let mut errors = Vec::new();
     let mut functions: IndexMap<&str, Site> = IndexMap::new();
     let mut owners: IndexMap<&str, IndexMap<(Kind, &str), Site>> = IndexMap::new();
-    // The features of each declaration that isn't a function: `functions`
+    // The tags of each declaration that isn't a function: `functions`
     // has those.
-    let mut features: IndexMap<(Space, &str), Vec<&str>> = IndexMap::new();
+    let mut tags: IndexMap<(Space, &str), Vec<String>> = IndexMap::new();
     for a in attrs {
         let spec = format!("{}={}", a.path.join("."), a.kind.name());
         let mut err = |e: String| errors.push(format!("`{spec}`: {e}"));
+        // A struct is the type of its name, of whatever kind: the lowering
+        // says which it can't be.
+        if a.kind == AttrKind::Struct {
+            match a.path.as_slice() {
+                [name] => match annotate::find_type(gctx, module, name) {
+                    Ok(_) => tags
+                        .entry((Space::Type, name))
+                        .or_default()
+                        .push(STRUCT_TAG.to_string()),
+                    Err(e) => err(e),
+                },
+                _ => err("`struct` applies to a declaration, an interface or a type alias".into()),
+            }
+            continue;
+        }
         // A feature is every declaration's of the name: a class and the
         // namespace merged with it.
         if let (AttrKind::Feature(feature), [name]) = (&a.kind, a.path.as_slice()) {
@@ -241,7 +263,10 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
                             Space::Function => {
                                 functions.entry(name).or_default().own.push(a.kind.clone())
                             }
-                            space => features.entry((space, name)).or_default().push(feature),
+                            space => tags
+                                .entry((space, name))
+                                .or_default()
+                                .push(format!("@tw-feature {feature}")),
                         }
                     }
                 }
@@ -355,11 +380,7 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
         }
     }
     let mut src = String::new();
-    for ((space, name), features) in &features {
-        let tags: Vec<String> = features
-            .iter()
-            .map(|f| format!("@tw-feature {f}"))
-            .collect();
+    for ((space, name), tags) in &tags {
         let decl = match space {
             Space::Variable => format!("declare const {name}: any;"),
             Space::Namespace => format!("declare namespace {name} {{}}"),
@@ -777,6 +798,65 @@ mod tests {
             let e = parse(spec).unwrap_err();
             assert!(e.contains(want), "{spec}: {e}");
         }
+    }
+
+    #[test]
+    fn a_struct_is_a_type_s() {
+        let input = "
+            interface Point { x: number; y: number; }
+            type Size = { width: number; };
+            interface Thing { size: number; get(key: string): number; }
+            declare function draw(p: Point, s: Size): void;
+        ";
+        assert_eq!(
+            parse("Point=struct, Size=struct").unwrap(),
+            ["Point", "Size"].map(|name| Attr {
+                path: vec![name.into()],
+                kind: AttrKind::Struct,
+            })
+        );
+        let (module, mut gctx) = crate::parse_source(input, None).unwrap();
+        let attrs = parse("Point=struct,Size=struct,Size=feature(sizes),Thing=struct").unwrap();
+        assert_eq!(apply(&mut gctx, &module, &attrs, None), [""; 0]);
+        let lowered = crate::lower::lower(&module, &gctx);
+        let out = ts_gen_abi::text::print(&lowered.ir);
+        for stated in [
+            "struct Point {\n  x: f64;\n  y: f64;\n}",
+            "@feature(\"sizes\")\nstruct Size {\n  width: f64;\n}",
+            "interface Thing {",
+            "draw(p: Point, s: Size) throws;",
+        ] {
+            assert!(out.contains(stated), "no\n{stated}\nin\n{out}");
+        }
+        // The lowering says what a struct can't be.
+        assert_eq!(
+            lowered.diagnostics,
+            [
+                "`Thing`: `@tw-struct` leaves it an interface, as its `get` is a method, and a \
+              struct has properties alone"
+            ]
+        );
+
+        for (spec, want) in [
+            ("Nope=struct", "no declaration named `Nope`"),
+            ("draw=struct", "no declaration named `draw`"),
+            (
+                "Thing.size=struct",
+                "`struct` applies to a declaration, an interface or a type alias",
+            ),
+            (
+                "draw.p=struct",
+                "`struct` applies to a declaration, an interface or a type alias",
+            ),
+        ] {
+            let errs = errors(input, &[spec]);
+            assert!(
+                errs.len() == 1 && errs[0].contains(want),
+                "{spec}: {errs:?}"
+            );
+        }
+        let e = parse("Point=struct(x)").unwrap_err();
+        assert!(e.contains("`struct` takes no value"), "{e}");
     }
 
     #[test]

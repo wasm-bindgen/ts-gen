@@ -196,6 +196,12 @@ function $tuple(v, n, what) {
   return v;
 }
 
+// A struct's value (IR.md §4): any object, whose fields are then read.
+function $struct(v, what) {
+  if (!$isObject(v)) $fail(what, v);
+  return v;
+}
+
 function $typed(v, C, what) {
   if (!(v instanceof C)) $fail(what, v);
   return v;

@@ -293,7 +293,9 @@ fn decl_paths(
             }
             Decl::Enum(e) if enums => &e.name,
             Decl::Class(c) if !enums => &c.name,
-            Decl::Enum(_) | Decl::Class(_) | Decl::Member(_) | Decl::Alias(_) => continue,
+            Decl::Enum(_) | Decl::Class(_) | Decl::Member(_) | Decl::Alias(_) | Decl::Struct(_) => {
+                continue
+            }
         };
         let mut segments = ns.clone();
         segments.push(name.clone());

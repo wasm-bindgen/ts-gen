@@ -9,8 +9,9 @@
 //! declaration with its kind and type parameters, so the second can refer
 //! to any of them, forwards included, while it writes members, arms and
 //! alias bodies for the position each type stands in. Constants (§6) are
-//! put last, beside every member a constant's name is held against, and
-//! `type interface`s (§4) after them, with what names each.
+//! put last, beside every member a constant's name is held against, then
+//! the structs (§4), of the tuples those passes wrote, and `type
+//! interface`s (§4) after them, with what names each.
 
 use std::collections::BTreeMap;
 
@@ -73,9 +74,13 @@ pub fn ir(src: &mut Source) -> Ir {
     };
     g.declare();
     let mut ir = g.fill();
+    // The structs are of what the IR's source wrote, so no field names a
+    // `type interface`.
+    let bytes = seed_bytes(u64::MAX - g.next as u64);
+    let structs = Structs::new(&mut Source::new(&bytes), &g.world).declare(&mut ir);
     let bytes = seed_bytes(g.next as u64);
     annotate(&mut Source::new(&bytes), &mut ir.items);
-    g.type_level(&mut ir);
+    g.type_level(&mut ir, &structs);
     let drawn = ir.clone();
     let gapped = gapped(&drawn);
     let stating = (&Symbols::new(&drawn), &gapped[..]);
@@ -127,6 +132,12 @@ fn annotate(src: &mut Source, items: &mut [Decl]) {
                 }
             }
             Decl::Alias(a) => stated(src, &mut a.meta, 64),
+            Decl::Struct(s) => {
+                stated(src, &mut s.meta, 64);
+                for f in &mut s.fields {
+                    stated(src, &mut f.meta, 48);
+                }
+            }
             Decl::Member(m) => stated(src, &mut m.meta, 48),
         }
     }
@@ -1579,6 +1590,7 @@ impl Valid<'_, '_> {
                     Decl::Class(c) => types.push(c.name.as_str()),
                     Decl::Enum(e) => types.push(e.name.as_str()),
                     Decl::Alias(a) => types.push(a.name.as_str()),
+                    Decl::Struct(s) => types.push(s.name.as_str()),
                     Decl::Namespace(_) | Decl::Module(_) => {}
                 }
             }
@@ -2261,16 +2273,18 @@ impl Valid<'_, '_> {
         }
     }
 
-    /// Pass 4: the `type interface`s (§4), each a map of getters, or of an
+    /// Pass 5: the `type interface`s (§4), each a map of getters, or of an
     /// `@js(index)` reader, that extends those before it and the maps a
     /// value is, and what names one where no value of it crosses: a
     /// function keyed by its properties, and a class or an interface that
     /// reads its type parameter as a map alone, bounded by one and given
     /// it or one that extends it, as a parent's argument and a
     /// signature's. Its properties are of what the IR's source declared,
-    /// so none is a `type interface`. They are after what that source
-    /// wrote, and state a feature and a deprecation as it does.
-    fn type_level(&mut self, ir: &mut Ir) {
+    /// so none is a `type interface`, or of one of `structs` at times: a
+    /// property is a value, which a lookup reads. They are after what
+    /// that source wrote, and state a feature and a deprecation as it
+    /// does.
+    fn type_level(&mut self, ir: &mut Ir, structs: &[Type]) {
         if !self.src.chance(96) {
             return;
         }
@@ -2322,6 +2336,17 @@ impl Valid<'_, '_> {
             }
             let least = usize::from(members.is_empty() && extends.is_empty());
             members.extend(self.properties(least));
+            if !structs.is_empty() && self.src.chance(64) {
+                let read = self.src.below(3);
+                if let Some(m) = members.last_mut() {
+                    let of = self.src.pick(structs).clone();
+                    m.result = match read {
+                        0 => of,
+                        1 => Type::Nullable(Box::new(of), false),
+                        _ => Type::Array(Box::new(of)),
+                    };
+                }
+            }
             let map = Class {
                 type_level: true,
                 extends,
@@ -2509,6 +2534,687 @@ impl Valid<'_, '_> {
             result,
             throws,
         }))
+    }
+}
+
+/// A struct's property names (§4): an identifier, what the text quotes,
+/// the empty name, an index, which JS enumerates first, the name an
+/// object literal gives its prototype by, and a property of
+/// `Object.prototype`.
+const FIELDS: [&str; 13] = [
+    "x",
+    "y",
+    "label",
+    "content-type",
+    "a b",
+    "say \"hi\"",
+    "",
+    "0",
+    "10",
+    "__proto__",
+    "constructor",
+    "struct",
+    "été",
+];
+
+/// A struct declared (§4).
+struct Record {
+    name: String,
+    home: Home,
+    /// Whether every position takes it: it holds no `unit`, and names no
+    /// alias and no enum with a payload, at any depth.
+    plain: bool,
+}
+
+/// What a declaration is laid out with (§4): an alias's type, an enum's
+/// payloads and bases, a struct's fields.
+struct Laid {
+    scope: Vec<String>,
+    types: Vec<Type>,
+    alias: bool,
+}
+
+fn laid(items: &[Decl], out: &mut BTreeMap<String, Laid>) {
+    for d in items {
+        let (name, scope, types, alias) = match d {
+            Decl::Namespace(n) => {
+                laid(&n.items, out);
+                continue;
+            }
+            Decl::Module(m) => {
+                laid(&m.items, out);
+                continue;
+            }
+            Decl::Alias(a) => {
+                let scope = a.tparams.iter().map(|p| p.name.clone()).collect();
+                (&a.name, scope, vec![a.ty.clone()], true)
+            }
+            Decl::Enum(e) => {
+                let payloads = e.arms.iter().flat_map(|a| a.payload.iter().cloned());
+                let bases = e.extends.iter().map(|b| named(b.clone(), Vec::new()));
+                (&e.name, Vec::new(), payloads.chain(bases).collect(), false)
+            }
+            Decl::Struct(s) => {
+                let fields = s.fields.iter().map(|f| f.ty.clone()).collect();
+                (&s.name, Vec::new(), fields, false)
+            }
+            Decl::Class(_) | Decl::Member(_) => continue,
+        };
+        let laid = Laid {
+            scope,
+            types,
+            alias,
+        };
+        out.insert(name.clone(), laid);
+    }
+}
+
+/// Whether `r` names a type parameter of `scope` (§4).
+fn names_param(r: &TypeRef, scope: &[String]) -> bool {
+    match r.path.segments.as_slice() {
+        [name] => r.path.base == Base::Lexical && scope.contains(name),
+        _ => false,
+    }
+}
+
+/// Whether the layout of `t`, written under `scope`, comes to the
+/// declaration `to` (§4): through an element, a tuple, a box of either, a
+/// future, a function type, an alias, an enum's payloads or a struct's
+/// fields, and not through an argument of a class, which is laid out
+/// nowhere. Each declaration has a name of its own.
+fn reaches(
+    index: &BTreeMap<String, Laid>,
+    t: &Type,
+    scope: &[String],
+    to: &str,
+    seen: &mut Vec<String>,
+) -> bool {
+    let any =
+        |ts: &[Type], seen: &mut Vec<String>| ts.iter().any(|t| reaches(index, t, scope, to, seen));
+    match t {
+        Type::Nullable(t, _) | Type::Array(t) | Type::ArrBox(t) => {
+            reaches(index, t, scope, to, seen)
+        }
+        Type::Tuple(ts) | Type::TupleBox(ts) => any(ts, seen),
+        Type::Future(value, error) => {
+            reaches(index, value, scope, to, seen) || reaches_through(index, error, to, seen)
+        }
+        Type::Fn(f) => {
+            let thrown = f.throws.as_ref();
+            any(&f.params, seen)
+                || reaches(index, &f.result, scope, to, seen)
+                || thrown.is_some_and(|e| reaches_through(index, e, to, seen))
+        }
+        Type::Named(r) if names_param(r, scope) => false,
+        Type::Named(r) => {
+            // An alias's arguments are laid out where its type writes them.
+            let name = r.path.segments.last();
+            let alias = name.and_then(|n| index.get(n)).is_some_and(|l| l.alias);
+            reaches_through(index, &r.path, to, seen) || alias && any(&r.args, seen)
+        }
+        Type::Index(..) => true,
+        _ => false,
+    }
+}
+
+/// [`reaches`], of what the declaration `path` names is laid out with.
+fn reaches_through(
+    index: &BTreeMap<String, Laid>,
+    path: &Path,
+    to: &str,
+    seen: &mut Vec<String>,
+) -> bool {
+    let Some(name) = path.segments.last() else {
+        return false;
+    };
+    if name == to {
+        return true;
+    }
+    let Some(laid) = index.get(name).filter(|_| !seen.contains(name)) else {
+        return false;
+    };
+    seen.push(name.clone());
+    let mut inner = |t: &Type| reaches(index, t, &laid.scope, to, seen);
+    laid.types.iter().any(&mut inner)
+}
+
+/// A type a value has, with the type parameters in scope where it's
+/// written and the declaration it's laid out with: an alias, an enum or
+/// a struct.
+type Site<'f> = &'f mut dyn FnMut(&mut Type, &[String], Option<&str>);
+
+/// Each parameter, result, payload, alias type and field of `items`. A
+/// bound, a default and a parent's arguments are repeated where their
+/// class is named, so they stand as they are.
+fn sites(items: &mut [Decl], f: Site<'_>) {
+    fn member(m: &mut Member, scope: &[String], f: Site<'_>) {
+        if matches!(m.kind, MemberKind::Const(..)) {
+            return;
+        }
+        let own = m.tparams.iter().map(|p| p.name.clone());
+        let scope: Vec<String> = scope.iter().cloned().chain(own).collect();
+        for p in &mut m.params {
+            f(&mut p.ty, &scope, None);
+        }
+        f(&mut m.result, &scope, None);
+    }
+    for d in items {
+        match d {
+            Decl::Namespace(n) => sites(&mut n.items, f),
+            Decl::Module(m) => sites(&mut m.items, f),
+            Decl::Class(c) => {
+                let scope: Vec<String> = c.tparams.iter().map(|p| p.name.clone()).collect();
+                for m in &mut c.members {
+                    member(m, &scope, f);
+                }
+            }
+            Decl::Enum(e) => {
+                let payloads = e.arms.iter_mut().flat_map(|a| &mut a.payload);
+                payloads.for_each(|t| f(t, &[], Some(&e.name)));
+                e.members.iter_mut().for_each(|m| member(m, &[], f));
+            }
+            Decl::Alias(a) => {
+                let scope: Vec<String> = a.tparams.iter().map(|p| p.name.clone()).collect();
+                f(&mut a.ty, &scope, Some(&a.name));
+            }
+            Decl::Struct(s) => {
+                let fields = s.fields.iter_mut();
+                fields.for_each(|field| f(&mut field.ty, &[], Some(&s.name)));
+            }
+            Decl::Member(m) => member(m, &[], f),
+        }
+    }
+}
+
+/// Each tuple of `t`, outermost first, and of what `f` leaves of it. A
+/// type argument is looked into where `open` takes it.
+fn tuples(t: &mut Type, open: &dyn Fn(&TypeRef, usize) -> bool, f: &mut dyn FnMut(&mut Type)) {
+    if matches!(t, Type::Tuple(_)) {
+        f(t);
+    }
+    match t {
+        Type::Nullable(t, _) | Type::Array(t) | Type::ArrBox(t) | Type::Future(t, _) => {
+            tuples(t, open, f)
+        }
+        Type::Tuple(ts) | Type::TupleBox(ts) => ts.iter_mut().for_each(|t| tuples(t, open, f)),
+        Type::Fn(fun) => {
+            fun.params.iter_mut().for_each(|t| tuples(t, open, f));
+            tuples(&mut fun.result, open, f);
+        }
+        Type::Named(r) => {
+            let opens: Vec<bool> = (0..r.args.len()).map(|i| open(r, i)).collect();
+            for (arg, _) in r.args.iter_mut().zip(opens).filter(|(_, open)| *open) {
+                tuples(arg, open, f);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// `t` written inside a declaration of `tparams`: a path one of them
+/// would take is from the root, past the parameter (§4).
+fn past(t: &Type, tparams: &[TypeParam]) -> Type {
+    t.map(&|t| {
+        let Type::Named(r) = t else {
+            return None;
+        };
+        let first = r.path.segments.first();
+        let taken = r.path.base == Base::Lexical && tparams.iter().any(|p| Some(&p.name) == first);
+        let path = match taken {
+            true => Path::rooted(r.path.segments.clone()),
+            false => r.path.clone(),
+        };
+        let args = r.args.iter().map(|a| past(a, tparams)).collect();
+        Some(Type::Named(TypeRef { path, args }))
+    })
+}
+
+fn class_named<'i>(items: &'i mut [Decl], name: &str) -> Option<&'i mut Class> {
+    for d in items {
+        let found = match d {
+            Decl::Class(c) if c.name == name => Some(c),
+            Decl::Namespace(n) => class_named(&mut n.items, name),
+            Decl::Module(m) => class_named(&mut m.items, name),
+            _ => None,
+        };
+        if found.is_some() {
+            return found;
+        }
+    }
+    None
+}
+
+fn enum_named<'i>(items: &'i mut [Decl], name: &str) -> Option<&'i mut Enum> {
+    for d in items {
+        let found = match d {
+            Decl::Enum(e) if e.name == name => Some(e),
+            Decl::Namespace(n) => enum_named(&mut n.items, name),
+            Decl::Module(m) => enum_named(&mut m.items, name),
+            _ => None,
+        };
+        if found.is_some() {
+            return found;
+        }
+    }
+    None
+}
+
+/// Pass 4: the structs (§4). A struct is the tuple of its fields
+/// wherever it's named, so a tuple the passes before wrote is made one
+/// of its elements where it stands, with fields more at times: in a
+/// parameter and a result, an export's too, an element, a tuple, a
+/// future, a function type, a type argument, a payload, an alias's type
+/// and another struct's field. A tuple that names a type parameter stays
+/// one, as a struct has none, and so does one whose struct would reach
+/// what it's laid out with. Those any position takes are then named by
+/// members of their own.
+struct Structs<'s, 'a, 'w> {
+    src: &'s mut Source<'a>,
+    world: &'w World,
+    made: Vec<Record>,
+    /// How many members name one.
+    members: usize,
+}
+
+impl<'s, 'a, 'w> Structs<'s, 'a, 'w> {
+    fn new(src: &'s mut Source<'a>, world: &'w World) -> Self {
+        Structs {
+            src,
+            world,
+            made: Vec::new(),
+            members: 0,
+        }
+    }
+
+    fn path(&self, home: Home, name: &str) -> Path {
+        match home {
+            Home::Top => Path::new([name]),
+            Home::Namespace => Path::new([NAMESPACE, name]),
+            Home::Module => Path::in_module(self.world.module, [name]),
+        }
+    }
+
+    fn reference(&self, s: usize) -> Type {
+        let s = &self.made[s];
+        named(self.path(s.home, &s.name), Vec::new())
+    }
+
+    /// The structs any position takes.
+    fn plain(&self) -> Vec<usize> {
+        (0..self.made.len())
+            .filter(|&s| self.made[s].plain)
+            .collect()
+    }
+
+    /// One of [`Structs::plain`], which there is.
+    fn one(&mut self) -> Type {
+        let s = *self.src.pick(&self.plain());
+        self.reference(s)
+    }
+
+    /// A class whose every type parameter takes any argument, at `arg`
+    /// and strings.
+    fn class_of(&mut self, arg: &Type) -> Option<Type> {
+        let free = |c: &&ClassSig| {
+            !c.map && !c.tparams.is_empty() && c.tparams.iter().all(|p| p.bound.is_none())
+        };
+        let classes: Vec<&ClassSig> = self.world.classes.iter().filter(free).collect();
+        if classes.is_empty() {
+            return None;
+        }
+        let c = *self.src.pick(&classes);
+        let mut args = vec![Type::Str; c.tparams.len()];
+        args[0] = arg.clone();
+        Some(named(self.path(c.home, &c.name), args))
+    }
+
+    /// Gives the structs any position takes.
+    fn declare(mut self, ir: &mut Ir) -> Vec<Type> {
+        self.declare_in(ir);
+        let plain = self.plain();
+        plain.into_iter().map(|s| self.reference(s)).collect()
+    }
+
+    fn declare_in(&mut self, ir: &mut Ir) {
+        if !self.src.chance(208) {
+            return;
+        }
+        for _ in 0..1 + self.src.count(3) {
+            if !self.of_a_tuple(ir) {
+                break;
+            }
+        }
+        if self.made.is_empty() || self.src.chance(64) {
+            let fields = (0..1 + self.src.count(2)).map(|_| self.field()).collect();
+            self.put(ir, fields);
+        }
+        if self.plain().is_empty() {
+            return;
+        }
+        for _ in 0..self.src.count(2) {
+            let m = self.member(false);
+            ir.items.push(Decl::Member(m));
+        }
+        if self.src.chance(96) {
+            let m = self.member(true);
+            ir.items.push(Decl::Member(m));
+        }
+        // A class's own member, an exported class's too. A class
+        // implementing an interface declares the interface's, and those
+        // of what it extends, so it's one nothing extends.
+        let above = |c: usize| {
+            self.world
+                .filled
+                .iter()
+                .any(|(_, bases)| bases.contains(&c))
+        };
+        let classes: Vec<&ClassSig> = (self.world.classes.iter().enumerate())
+            .filter(|(i, c)| c.kind == ClassKind::Class && !above(*i))
+            .map(|(_, c)| c)
+            .collect();
+        if !classes.is_empty() && self.src.chance(96) {
+            let c = *self.src.pick(&classes);
+            let mut m = self.member(false);
+            for t in m
+                .params
+                .iter_mut()
+                .map(|p| &mut p.ty)
+                .chain([&mut m.result])
+            {
+                *t = past(t, &c.tparams);
+            }
+            if let Some(class) = class_named(&mut ir.items, &c.name) {
+                class.members.push(m);
+            }
+        }
+        // An arm of one, tested as any object (§8): after the arms that
+        // test for an object of a kind, and ahead of the `@fallback`.
+        if !self.world.apart.is_empty() && self.src.chance(96) {
+            let e = &self.world.enums[*self.src.pick(&self.world.apart)];
+            let payload = vec![self.one()];
+            if let Some(e) = enum_named(&mut ir.items, &e.name) {
+                let fallback = e.arms.iter().position(|a| a.meta.attrs.fallback);
+                let arm = Arm {
+                    meta: meta(),
+                    name: "Record".into(),
+                    payload,
+                    value: None,
+                };
+                e.arms.insert(fallback.unwrap_or(e.arms.len()), arm);
+            }
+        }
+    }
+
+    /// Makes a struct of one tuple of `ir`, if it has one a struct can
+    /// stand for.
+    fn of_a_tuple(&mut self, ir: &mut Ir) -> bool {
+        let mut index = BTreeMap::new();
+        laid(&ir.items, &mut index);
+        let world = self.world;
+        let fits = |t: &Type, scope: &[String], holder: Option<&str>| {
+            let Type::Tuple(elems) = t else {
+                return false;
+            };
+            let mut own = true;
+            for e in elems {
+                e.walk(&mut |t| {
+                    own &= match t {
+                        Type::Named(r) => !names_param(r, scope),
+                        Type::Index(..) | Type::Lit(_) => false,
+                        _ => true,
+                    }
+                });
+            }
+            let reached = |h: &str| {
+                let mut seen = Vec::new();
+                elems.iter().any(|e| reaches(&index, e, &[], h, &mut seen))
+            };
+            own && !holder.is_some_and(reached)
+        };
+        // An argument a bound holds repeats it, and stays as it is.
+        let open = |r: &TypeRef, i: usize, scope: &[String]| {
+            let name = r.path.segments.last();
+            let class = world.classes.iter().find(|c| Some(&c.name) == name);
+            match class {
+                _ if names_param(r, scope) => false,
+                Some(c) => c.tparams.get(i).is_some_and(|p| p.bound.is_none()),
+                None => world.aliases.iter().any(|a| Some(&a.name) == name),
+            }
+        };
+        let mut count = 0;
+        sites(&mut ir.items, &mut |t, scope, holder| {
+            tuples(t, &|r, i| open(r, i, scope), &mut |t| {
+                count += usize::from(fits(t, scope, holder))
+            })
+        });
+        if count == 0 {
+            return false;
+        }
+        let (pick, mut at) = (self.src.below(count), 0);
+        let home = self.home();
+        let name = format!("S{}", self.made.len() + 1);
+        let me = named(self.path(home, &name), Vec::new());
+        let mut found = None;
+        sites(&mut ir.items, &mut |t, scope, holder| {
+            tuples(t, &|r, i| open(r, i, scope), &mut |t| {
+                if !fits(t, scope, holder) {
+                    return;
+                }
+                if at == pick {
+                    let tuple = std::mem::replace(t, me.clone());
+                    found = Some((tuple, holder.map(str::to_string)));
+                }
+                at += 1;
+            })
+        });
+        let Some((Type::Tuple(mut fields), holder)) = found else {
+            return false;
+        };
+        let own = fields.len();
+        for _ in 0..self.src.count(2) {
+            fields.push(self.field());
+        }
+        // A field more that comes back to where the tuple stood is left
+        // out.
+        let back = |t: &Type| {
+            let holder = holder.as_deref();
+            holder.is_some_and(|h| reaches(&index, t, &[], h, &mut Vec::new()))
+        };
+        if fields[own..].iter().any(back) {
+            fields.truncate(own);
+        }
+        self.declared(ir, home, name, fields);
+        true
+    }
+
+    fn home(&mut self) -> Home {
+        match self.src.below(6) {
+            0..=3 => Home::Top,
+            4 => Home::Namespace,
+            _ => Home::Module,
+        }
+    }
+
+    /// A field's type that every position takes.
+    fn field(&mut self) -> Type {
+        let under = |t, null| Type::Nullable(Box::new(t), null);
+        let plain = self.plain();
+        match self.src.below(11) {
+            0 => Type::Str,
+            1 | 2 => Type::Scalar(*self.src.pick(&Scalar::ALL)),
+            3 => under(Type::Str, self.src.flip()),
+            4 => Type::Any,
+            5 => Type::Buffer,
+            6 => Type::Vec(Box::new(Type::Scalar(*self.src.pick(&VEC_ELEMS)))),
+            7 => Type::BigInt,
+            n if !plain.is_empty() => {
+                let other = self.one();
+                match n {
+                    8 => other,
+                    9 => under(other, self.src.flip()),
+                    _ => Type::Array(Box::new(other)),
+                }
+            }
+            _ => Type::StrBox,
+        }
+    }
+
+    fn put(&mut self, ir: &mut Ir, fields: Vec<Type>) {
+        let home = self.home();
+        let name = format!("S{}", self.made.len() + 1);
+        self.declared(ir, home, name, fields)
+    }
+
+    /// Whether every position takes `t`: [`Record::plain`].
+    fn takes(&self, t: &Type) -> bool {
+        let named = |r: &TypeRef| {
+            let name = r.path.segments.last();
+            let flat = |e: &EnumSig| {
+                Some(&e.name) == name && matches!(e.shape, Shape::Literal | Shape::Carrier(_))
+            };
+            self.world.classes.iter().any(|c| Some(&c.name) == name)
+                || self.world.enums.iter().any(flat)
+                || self.made.iter().any(|s| Some(&s.name) == name && s.plain)
+        };
+        let mut takes = true;
+        t.walk(&mut |t| {
+            takes &= match t {
+                Type::Unit | Type::Fn(_) | Type::Future(..) | Type::Index(..) | Type::Lit(_) => {
+                    false
+                }
+                Type::Named(r) => named(r),
+                _ => true,
+            }
+        });
+        takes
+    }
+
+    /// Declares the struct `name` of `fields` at `home`, each a property
+    /// of a name of its own, and at times one more of a class of the
+    /// struct itself, which only a type argument names (§4).
+    fn declared(&mut self, ir: &mut Ir, home: Home, name: String, fields: Vec<Type>) {
+        let plain = fields.iter().all(|t| self.takes(t));
+        let mut fields = fields;
+        let me = named(self.path(home, &name), Vec::new());
+        if self.src.chance(48) {
+            if let Some(holds) = self.class_of(&me) {
+                fields.push(Type::Nullable(Box::new(holds), false));
+            }
+        }
+        let mut names = FIELDS;
+        for i in (1..names.len()).rev() {
+            names.swap(i, self.src.below(i + 1));
+        }
+        let documented = |g: &mut Self| {
+            let mut meta = meta();
+            if g.src.chance(24) {
+                meta.doc = Some(g.src.pick(DOCS).to_string());
+            }
+            meta
+        };
+        let fields = fields
+            .into_iter()
+            .zip(names)
+            .map(|(ty, name)| Field {
+                meta: documented(self),
+                name: name.into(),
+                ty,
+            })
+            .collect();
+        let decl = Decl::Struct(Struct {
+            meta: documented(self),
+            name: name.clone(),
+            fields,
+        });
+        let block = |d: &Decl| match (d, home) {
+            (Decl::Namespace(n), Home::Namespace) => n.name == NAMESPACE && !n.export,
+            (Decl::Module(m), Home::Module) => m.spec == self.world.module,
+            _ => false,
+        };
+        // A module names it as a type export, at times (§5).
+        let listed = self.src.chance(96);
+        match (home, ir.items.iter().position(block)) {
+            (Home::Top, _) => ir.items.push(decl),
+            (_, Some(at)) => match &mut ir.items[at] {
+                Decl::Namespace(n) => n.items.push(decl),
+                Decl::Module(m) => {
+                    m.items.push(decl);
+                    if listed {
+                        let export = ExportName {
+                            name: name.clone(),
+                            alias: self.src.flip().then(|| format!("{name}Type")),
+                        };
+                        m.exports.get_or_insert_with(Vec::new).push(export);
+                    }
+                }
+                _ => unreachable!(),
+            },
+            (Home::Namespace, None) => ir.items.push(Decl::Namespace(Namespace {
+                meta: meta(),
+                export: false,
+                name: NAMESPACE.into(),
+                items: vec![decl],
+            })),
+            (Home::Module, None) => ir.items.push(Decl::Module(Module {
+                meta: meta(),
+                spec: self.world.module.into(),
+                items: vec![decl],
+                exports: None,
+            })),
+        }
+        self.made.push(Record { name, home, plain });
+    }
+
+    /// A struct where a value of it stands (§4): as it is, under an
+    /// empty, an element, in a tuple, a future's value, a function type's
+    /// parameter and result, and a type argument.
+    fn used(&mut self) -> Type {
+        let me = self.one();
+        let under = |t, null| Type::Nullable(Box::new(t), null);
+        let boxed = |t: Type| Box::new(t);
+        match self.src.below(12) {
+            0 | 1 => me,
+            2 => under(me, false),
+            3 => under(me, true),
+            4 => under(under(me, false), true),
+            5 => Type::Array(boxed(me)),
+            6 => Type::ArrBox(boxed(under(me, false))),
+            7 => Type::Tuple(vec![me, Type::Scalar(Scalar::U8)]),
+            8 => Type::TupleBox(vec![Type::Str, me]),
+            9 => Type::Future(boxed(me), Path::err()),
+            10 => Type::Fn(Box::new(FnType {
+                params: vec![me.clone()],
+                rest: false,
+                result: me,
+                throws: None,
+            })),
+            _ => match self.class_of(&me) {
+                Some(class) => class,
+                None => under(Type::Array(boxed(me)), false),
+            },
+        }
+    }
+
+    /// A method that takes and gives structs.
+    fn member(&mut self, export: bool) -> Member {
+        self.members += 1;
+        let params = (0..1 + self.src.count(1))
+            .map(|i| param(&format!("p{i}"), self.used()))
+            .collect();
+        let result = match self.src.below(4) {
+            0 => Type::Unit,
+            _ => self.used(),
+        };
+        Member {
+            meta: meta(),
+            export,
+            is_static: false,
+            kind: MemberKind::Method(format!("s{}", self.members)),
+            tparams: Vec::new(),
+            params,
+            result,
+            throws: None,
+        }
     }
 }
 

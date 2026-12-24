@@ -113,7 +113,7 @@ impl<'a> Gen<'a> {
         if let Some(arms) = self.buffer_arms(t, cx, at) {
             return arms;
         }
-        Ok(vec![self.arm(t, self.ty(t, cx, at, Pos::Arg)?, cx)])
+        Ok(vec![self.arm(t, self.direct(t, cx, at, Pos::Arg)?, cx)])
     }
 
     /// The constructors `c`, declared at `at`, runs on another value
@@ -243,7 +243,7 @@ impl<'a> Gen<'a> {
             let first = first.filter(|a| !self.open(&a.ty, cx));
             if let Some(Arm { ty, given, .. }) = first {
                 if let Given::Param(_) = given {
-                    let inner = self.ty(ty, cx, at, Pos::Opt)?;
+                    let inner = self.direct(ty, cx, at, Pos::Opt)?;
                     *given = Given::Param(quote! { Option<#inner> });
                     *ty = Type::optional(ty.clone(), false);
                 }

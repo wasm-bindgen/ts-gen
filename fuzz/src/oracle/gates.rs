@@ -1628,7 +1628,7 @@ fn declared(items: &[Decl], within: &BTreeSet<String>, out: &mut Vec<Constant>) 
             Decl::Class(c) => (&c.members[..], with(&c.meta)),
             Decl::Enum(e) => (&e.members[..], with(&e.meta)),
             Decl::Member(m) => (std::slice::from_ref(m), within.clone()),
-            Decl::Alias(_) => continue,
+            Decl::Alias(_) | Decl::Struct(_) => continue,
         };
         out.extend(members.iter().filter_map(|m| constant(m, &within)));
     }
@@ -1759,6 +1759,10 @@ fn stated(items: &[Decl], out: &mut BTreeSet<String>) {
             }
             Decl::Member(m) => state(&m.meta),
             Decl::Alias(a) => state(&a.meta),
+            Decl::Struct(s) => {
+                state(&s.meta);
+                s.fields.iter().for_each(|f| state(&f.meta));
+            }
         }
     }
     for d in items {

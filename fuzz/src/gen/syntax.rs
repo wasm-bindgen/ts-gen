@@ -9,6 +9,7 @@
 //! * an enum's members are `static` and not `export`, and it has a carrier
 //!   or bases, not both;
 //! * only an interface is a `type` one (§4);
+//! * a struct has fields alone, any number of them;
 //! * a tuple, a `Tuple<...>`, a concrete bound, an export list and a `match`
 //!   have at least one element, and only a non-empty function parameter
 //!   list has a rest;
@@ -92,11 +93,23 @@ impl Syntax<'_, '_> {
 
     fn decl(&mut self, depth: u32) -> Decl {
         let meta = self.meta();
-        let nested = if depth == 0 { 0 } else { self.src.below(8) };
-        match nested {
+        // A struct is one alias in four, by what the draw leaves over.
+        let draw = if depth == 0 { 0 } else { self.src.byte() };
+        match draw % 8 {
             0..=2 => Decl::Member(self.member(meta, Scope::Free)),
             3 => Decl::Class(self.class(meta)),
             4 => Decl::Enum(self.enumeration(meta)),
+            5 if draw / 8 % 4 == 3 => Decl::Struct(Struct {
+                meta,
+                name: name(self.src),
+                fields: (0..self.src.count(3))
+                    .map(|_| Field {
+                        meta: self.meta(),
+                        name: name(self.src),
+                        ty: self.ty(DEPTH),
+                    })
+                    .collect(),
+            }),
             5 => Decl::Alias(Alias {
                 meta,
                 name: name(self.src),

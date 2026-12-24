@@ -39,10 +39,16 @@ private val reserved = setOf(
  * but in a lib's bindings. A keyed member reads erased, its key a
  * `String`, and names no map.
  *
+ * A struct (IR.md §4) is a `data class` of its fields, each of the type
+ * JS gives it, and crosses as its tuple does: a field per wire value of
+ * the tuple's, in order ([structK]). A nullable one has no layout here,
+ * as a nullable tuple has none, and as a type argument or an array's
+ * element it is the JS object, a `JsAny?`.
+ *
  * What the IR states `@deprecated` is `@Deprecated` in the typed API, with
  * its note or `"Deprecated"` where it has none: an interface, an enum and
- * its arms, a `typealias`, a namespace's object and a member, a `var`'s
- * accessors each by their own (`@get:`, `@set:`). The bindings suppress
+ * its arms, a struct and its fields, a `typealias`, a namespace's object
+ * and a member, a `var`'s accessors each by their own (`@get:`, `@set:`). The bindings suppress
  * the warnings of their own uses. A module block has no Kotlin declaration,
  * what the app provides is the app's to deprecate, and `@feature` is not
  * read: every declaration is written, whatever its features.
@@ -96,9 +102,13 @@ class Gen(
     private val warnings = LinkedHashSet<String>()
     private var at = ""
 
+    /** The structs by path, a lib's among them. */
+    private val structs = HashMap<String, DeclL>()
+
     init {
         names += declNames(low.decls)
         for (d in low.decls) if (d.kind == "class" || d.kind == "interface") classes[d.path] = d
+        for (d in low.decls) if (d.kind == "struct") structs[d.path] = d
         for (d in low.decls) {
             val e = d.enum ?: continue
             if (e.path in enumDecls) continue
@@ -111,6 +121,7 @@ class Gen(
             val declared = declNames(lib.decls)
             for ((path, n) in declared) if (path !in names) libNames.putIfAbsent(path, "$lp.$n")
             for (d in lib.decls) if (d.kind == "class" || d.kind == "interface") classes.putIfAbsent(d.path, d)
+            for (d in lib.decls) if (d.kind == "struct") structs.putIfAbsent(d.path, d)
             for (d in lib.decls) {
                 val e = d.enum ?: continue
                 if (e.path !in names) libNames.putIfAbsent(e.path, "$lp.${declared.getValue(d.path)}")
@@ -127,7 +138,7 @@ class Gen(
 
     /** Kotlin names for declarations: simple, or by path where simple names collide. */
     private fun declNames(decls: List<DeclL>): Map<String, String> {
-        val typed = decls.filter { it.kind in setOf("class", "interface", "enum", "alias") }
+        val typed = decls.filter { it.kind in setOf("class", "interface", "enum", "alias", "struct") }
         val count = typed.groupingBy { sanitize(it.name) }.eachCount()
         return typed.associate { d ->
             val simple = sanitize(d.name)
@@ -509,7 +520,7 @@ class Gen(
         "tuple" -> {
             if (r.nullable) unsupported("a nullable tuple")
             val e = r.elems.map { kt(it) }
-            "${tupleClass(e.size)}<${e.joinToString()}>"
+            if (structOf(r) != null) typeRef(r.bare) else "${tupleClass(e.size)}<${e.joinToString()}>"
         }
         "enum" -> {
             val k = enumKt(r.enum)
@@ -632,7 +643,8 @@ class Gen(
             }
             "tuple" -> {
                 if (n) unsupported("a nullable tuple")
-                val parts = r.elems.mapIndexed { i, t -> toWire(t, "$e.${tupleField(i)}") }
+                val fields = structOf(r)?.fields
+                val parts = r.elems.mapIndexed { i, t -> toWire(t, "$e.${fields?.get(i)?.let(::q) ?: tupleField(i)}") }
                 Conv(parts.flatMap { it.pre }, parts.flatMap { it.exprs }, parts.flatMap { it.post })
             }
             "enum" -> {
@@ -714,7 +726,7 @@ class Gen(
                     val k = t.wire.size
                     fromWire(t, ws.subList(i, i + k)).also { i += k }
                 }
-                tupleClass(parts.size) + "(${parts.joinToString()})"
+                (if (structOf(r) != null) typeRef(r.bare) else tupleClass(parts.size)) + "(${parts.joinToString()})"
             }
             "enum" -> {
                 val l = r.enum
@@ -1446,6 +1458,70 @@ class Gen(
         return kt(getter) == kt(value) && foldedExportSetters.add(owner.path to m.name)
     }
 
+    /** A struct's `data class`: each field's Kotlin name and type, in the order its tuple lays them out. */
+    private class StructK(val fields: List<String>, val types: List<String>)
+
+    /** Each struct's `data class`, or why it has none. */
+    private val structKs = HashMap<String, Pair<StructK?, String?>>()
+
+    /** Types as a declaration of the package's top level writes them. */
+    private fun <R> declared(f: () -> R): R {
+        val outer = qual
+        qual = ""
+        try {
+            return projected(false, f)
+        } finally {
+            qual = outer
+        }
+    }
+
+    /**
+     * A struct (IR.md §4) as the `data class` of its fields. It crosses
+     * as its tuple does, so one with no class is bound as that tuple:
+     * where a field has no Kotlin type, or two have one Kotlin name.
+     */
+    private fun structK(path: String): Pair<StructK?, String?> = structKs.getOrPut(path) {
+        val r = structs[path]?.repr ?: return@getOrPut null to "no layout here"
+        val fields = r.m.strs("fields").map { sanitize(it) }
+        if (fields.distinct().size != fields.size) return@getOrPut null to "two fields have one Kotlin name"
+        try {
+            StructK(fields, declared { r.elems.map { kt(it) } }) to null
+        } catch (e: Unsupported) {
+            null to e.message
+        }
+    }
+
+    /**
+     * The `data class` of a struct's layout. A position whose fields
+     * have other Kotlin types than JS gives, as one that passes a
+     * `suspend` function does, takes the tuple instead.
+     */
+    private fun structOf(r: Repr): StructK? {
+        if (r.kind != "tuple" || r.m["fields"] == null) return null
+        val k = structK(r.bare).first ?: return null
+        return k.takeIf { it.types == declared { r.elems.map { e -> kt(e) } } }
+    }
+
+    private fun structText(): String {
+        val out = StringBuilder()
+        for (d in low.decls) {
+            if (d.kind != "struct") continue
+            val (k, why) = structK(d.path)
+            if (k == null) {
+                warnings += "struct ${d.path}: bound as its tuple: $why"
+                continue
+            }
+            val fields = d.raw.list("fields").map { it.obj("field") }
+            val props = k.fields.indices.map { i ->
+                kdoc("    ", fields[i].strOrNull("doc")) + deprecated("    ", DeprecatedL.of(fields[i])) +
+                    "    val ${q(k.fields[i])}: ${k.types[i]},\n"
+            }
+            out.append(kdoc("", d.doc)).append(deprecated("", d.deprecated))
+            out.append("data class ${typeName(d.path)}(\n${props.joinToString("")})\n\n")
+        }
+        return out.toString()
+    }
+
     /** Arities of the generated `TupleN` classes: Kotlin has only `Pair` and `Triple`. */
     private val tuples = sortedSetOf<Int>()
 
@@ -1822,7 +1898,7 @@ class Gen(
             flatOut
         val errorOut = errorTypes.values.joinToString("") { it.text.toString() }
         val aliases = aliasText()
-        val typed = aliases + typedText() + futureOut + enumOut + errorOut
+        val typed = aliases + structText() + typedText() + futureOut + enumOut + errorOut
         val quiet = if (deprecates) "@file:Suppress(\"DEPRECATION\")\n" else ""
         files["$pdir/Bindings.kt"] = header + quiet + "@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)\n\npackage $pkg\n\n" + typed
         if (tuples.isNotEmpty()) {
