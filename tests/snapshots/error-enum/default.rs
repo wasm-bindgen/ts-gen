@@ -44,29 +44,15 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError | RangeError` — on bad input"]
-    #[wasm_bindgen(method)]
-    pub fn put(this: &Store, key: &str, value: &str);
-    #[doc = " A union keeps both classes instead of collapsing to `Error`."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError | RangeError` — on bad input"]
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put(this: &Store, key: &str, value: &str) -> Result<(), JsException>;
+    #[wasm_bindgen(method, catch)]
+    pub fn put(this: &Store, key: &str, value: &str) -> Result<(), JsException>;
     #[doc = " A single type routes through the enum too."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `DOMException` — when the store is closed"]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Store, key: &str) -> Option<String>;
-    #[doc = " A single type routes through the enum too."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `DOMException` — when the store is closed"]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Store, key: &str) -> Result<Option<String>, JsException>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Store, key: &str) -> Result<Option<String>, JsException>;
     #[doc = " Multiple `@throws` lines aggregate; a user subclass sorts before its"]
     #[doc = " parents."]
     #[doc = ""]
@@ -83,7 +69,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `QuotaError` — when over quota"]
     #[doc = " * `Error` — otherwise"]
-    #[wasm_bindgen(method, js_name = "grow")]
+    #[wasm_bindgen(method, catch, js_name = "grow")]
     pub fn grow_promise(this: &Store, bytes: f64) -> Promise<Undefined, JsException>;
     #[doc = " A qualified name resolves through its namespace; the variant is named"]
     #[doc = " by its Rust path."]
@@ -91,22 +77,11 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `Lock.HeldError` — when another writer holds the lock"]
-    #[wasm_bindgen(method)]
-    pub fn lock(this: &Store);
-    #[doc = " A qualified name resolves through its namespace; the variant is named"]
-    #[doc = " by its Rust path."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `Lock.HeldError` — when another writer holds the lock"]
-    #[wasm_bindgen(method, catch, js_name = "lock")]
-    pub fn try_lock(this: &Store) -> Result<(), JsException>;
+    #[wasm_bindgen(method, catch)]
+    pub fn lock(this: &Store) -> Result<(), JsException>;
     #[doc = " Untyped — `crate::Error`, not the enum."]
-    #[wasm_bindgen(method)]
-    pub fn size(this: &Store) -> f64;
-    #[doc = " Untyped — `crate::Error`, not the enum."]
-    #[wasm_bindgen(method, catch, js_name = "size")]
-    pub fn try_size(this: &Store) -> Result<f64, crate::Error>;
+    #[wasm_bindgen(method, catch)]
+    pub fn size(this: &Store) -> Result<f64, crate::Error>;
     #[doc = " Typed getter."]
     #[doc = ""]
     #[doc = " ## Errors"]
@@ -119,15 +94,8 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `AbortError` — when the signal fires"]
-    #[wasm_bindgen(method)]
-    pub fn abortable(this: &Store);
-    #[doc = " An external class: ancestry unknown to ts-gen, so it is tested first."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `AbortError` — when the signal fires"]
-    #[wasm_bindgen(method, catch, js_name = "abortable")]
-    pub fn try_abortable(this: &Store) -> Result<(), JsException>;
+    #[wasm_bindgen(method, catch)]
+    pub fn abortable(this: &Store) -> Result<(), JsException>;
 }
 #[doc = " Every JS error class named by a `@throws` in these bindings; `Other` is any other thrown value. `Display` is the error's `message`."]
 #[derive(Debug, Clone)]

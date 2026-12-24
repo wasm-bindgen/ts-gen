@@ -32,6 +32,6 @@ fn signatures_compile(
 ) {
     let handlers = Handlers::builder().chunk(chunk).build();
     handlers.set_chunk(chunk);
-    let _: Rewriter = rewriter.on("p", &handlers);
-    rewriter.flush();
+    let _: Rewriter = rewriter.on("p", &handlers).unwrap();
+    rewriter.flush().unwrap();
 }

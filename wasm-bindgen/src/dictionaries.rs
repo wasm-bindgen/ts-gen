@@ -771,7 +771,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
     ) -> Result<syn::Ident, Unbound> {
         let m = setter.variant.member;
         let failure = (self.gen).asked(|| self.gen.fails_after_result(m, &self.cx, self.at));
-        if !failure.is_ok_and(|f| self.gen.catches(&f)) {
+        if !failure.is_ok_and(|f| f.is_some()) {
             return Ok(ident(&setter.name));
         }
         let key = (field.js.to_string(), setter.name.clone());
@@ -1554,7 +1554,7 @@ mod tests {
 
     fn mono(ir: &str) -> String {
         let options = GenerateOptions::new().experimental_generic_mono(true);
-        rust(&format!("ir 1;\n{ir}"), &options.fallible(true))
+        rust(&format!("ir 1;\n{ir}"), &options)
     }
 
     #[track_caller]
@@ -1670,16 +1670,18 @@ mod tests {
                 &private("id", "&str"),
                 "inner.set_kind_uncaught(\"user\"); inner.set_name_uncaught(name); InitBuilder { inner }",
                 "pub fn id(self, val: &str) -> Self { self.inner.set_id_uncaught(val); self }",
-                "pub fn text(self, val: &str) -> Self { self.inner.set_text(val); self }",
-                "pub fn held_with_null(self) -> Self { self.inner.set_held_with_null(); self }",
+                "pub fn set_text(this: &Init, val: &str) -> Result<(), JsValue>;",
+                &private("text", "&str"),
+                "pub fn text(self, val: &str) -> Self { self.inner.set_text_uncaught(val); self }",
+                "pub fn set_held_with_null(&self) -> Result<(), JsValue> {",
+                "pub fn held_with_null(self) -> Self { self.inner.set_held_with_null_uncaught(); self }",
             ],
         );
         assert_eq!(out.matches("fn set_name_uncaught").count(), 1, "{out}");
-        assert!(!out.contains("set_text_uncaught"), "{out}");
         assert!(!out.contains("throw_val"), "{out}");
         // No error is made of what a write throws: `E` is only ever
         // `From<JsValue>`.
-        let options = GenerateOptions::new().fallible(true);
+        let options = GenerateOptions::new();
         let out = rust(
             &format!("ir 1;\n{ir}"),
             &options.error_type("crate::CaughtError"),
@@ -1704,7 +1706,7 @@ mod tests {
 
     #[test]
     fn a_private_setter_is_named_apart_from_the_type_s_own() {
-        let options = GenerateOptions::new().fallible(true);
+        let options = GenerateOptions::new();
         let out = rust(
             "ir 1;\ninterface Init { @js(object = { a_uncaught = a }) new(a: f64);
              get a_uncaught(): f64; get a(): f64?; set a(value: f64) throws;

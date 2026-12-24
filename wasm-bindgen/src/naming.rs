@@ -84,8 +84,8 @@ pub fn module_path(specifier: &str) -> Vec<String> {
 /// `to_iso_string` and `Float32Array` `float32_array`.
 ///
 /// Keywords are not escaped: `ident` does that where a name is emitted,
-/// after a prefix like `try_` or `set_` and a suffix like `_with_foo`
-/// are composed.
+/// after a prefix like `set_` and a suffix like `_with_foo` are
+/// composed.
 fn snake(name: &str) -> String {
     match symbol_words(name) {
         Some(words) => words.join("_"),
@@ -229,9 +229,9 @@ pub enum Suffix {
 /// The names claimed in one Rust scope.
 ///
 /// Every identifier ts-gen invents, whether a type moved aside from the
-/// `js_sys` glob, an overload or `try_` sibling inside an extern block, a
-/// synthesised interface or dynamic-union enum, an enum variant or a
-/// static, resolves collisions the same way: the first free candidate
+/// `js_sys` glob, an overload or `_promise` sibling inside an extern
+/// block, a synthesised interface or dynamic-union enum, an enum variant
+/// or a static, resolves collisions the same way: the first free candidate
 /// against the scope's claimed set. Only the fallback spelling depends on
 /// what kind of name is being claimed, which is the [`Suffix`].
 #[derive(Debug, Default, Clone)]
@@ -253,7 +253,7 @@ impl LocalScope {
 
     /// Claim `name` for a declaration emitted later, which frees it again
     /// with [`Self::unreserve`] just before declaring it. Until then no
-    /// other name, a derived `try_` one included, can take it.
+    /// other name, a derived one included, can take it.
     pub fn reserve(&mut self, name: impl Into<String>) {
         let name = name.into();
         self.claimed.insert(name.clone());

@@ -4,7 +4,7 @@ ir 1;
 module "fallible" {
   /// Throws when `n` is negative.
   checkedSqrt(n: f64): f64 throws;
-  /// Pure arithmetic — stays a plain `f64` return under `--fallible`.
+  /// Pure arithmetic — a plain `f64` return.
   double(n: f64): f64;
   /// ## Errors
   ///

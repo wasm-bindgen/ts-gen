@@ -13,14 +13,10 @@ extern "C" {
     pub fn new() -> Result<DomTokenList, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn length(this: &DomTokenList) -> f64;
-    #[wasm_bindgen(method)]
-    pub fn item(this: &DomTokenList, index: f64) -> Option<String>;
-    #[wasm_bindgen(method, catch, js_name = "item")]
-    pub fn try_item(this: &DomTokenList, index: f64) -> Result<Option<String>, JsValue>;
-    # [wasm_bindgen (static_method_of = DomTokenList , js_class = "DOMTokenList")]
-    pub fn supports(token: &str) -> bool;
-    # [wasm_bindgen (static_method_of = DomTokenList , js_class = "DOMTokenList" , catch , js_name = "supports")]
-    pub fn try_supports(token: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn item(this: &DomTokenList, index: f64) -> Result<Option<String>, JsValue>;
+    # [wasm_bindgen (static_method_of = DomTokenList , js_class = "DOMTokenList" , catch)]
+    pub fn supports(token: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -49,10 +45,8 @@ extern "C" {
     pub fn response_xml(this: &XmlHttpRequest) -> String;
     #[wasm_bindgen(method, setter, js_name = "responseXML")]
     pub fn set_response_xml(this: &XmlHttpRequest, val: &str);
-    #[wasm_bindgen(method)]
-    pub fn open(this: &XmlHttpRequest, method: &str, url: &Url2);
-    #[wasm_bindgen(method, catch, js_name = "open")]
-    pub fn try_open(this: &XmlHttpRequest, method: &str, url: &Url2) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn open(this: &XmlHttpRequest, method: &str, url: &Url2) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -61,17 +55,10 @@ extern "C" {
     pub type WebGl2RenderingContext;
     #[wasm_bindgen(method, getter, js_name = "MAX_3D_TEXTURE_SIZE")]
     pub fn max_3d_texture_size(this: &WebGl2RenderingContext) -> f64;
-    #[wasm_bindgen(method, js_name = "texImage3D")]
-    pub fn tex_image_3d(this: &WebGl2RenderingContext, target: f64);
     #[wasm_bindgen(method, catch, js_name = "texImage3D")]
-    pub fn try_tex_image_3d(this: &WebGl2RenderingContext, target: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "getParameter")]
-    pub fn get_parameter(
-        this: &WebGl2RenderingContext,
-        pname: f64,
-    ) -> WebGl2RenderingContextGetParameterResult;
+    pub fn tex_image_3d(this: &WebGl2RenderingContext, target: f64) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "getParameter")]
-    pub fn try_get_parameter(
+    pub fn get_parameter(
         this: &WebGl2RenderingContext,
         pname: f64,
     ) -> Result<WebGl2RenderingContextGetParameterResult, JsValue>;
@@ -81,21 +68,15 @@ extern "C" {
     # [wasm_bindgen (extends = Object , js_name = "CanvasRenderingContext2D")]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CanvasRenderingContext2d;
-    #[wasm_bindgen(method)]
-    pub fn scale3d(this: &CanvasRenderingContext2d, x: f64);
-    #[wasm_bindgen(method, catch, js_name = "scale3d")]
-    pub fn try_scale3d(this: &CanvasRenderingContext2d, x: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "drawImage")]
-    pub fn draw_image(this: &CanvasRenderingContext2d, image: &HtmlHrElement);
+    #[wasm_bindgen(method, catch)]
+    pub fn scale3d(this: &CanvasRenderingContext2d, x: f64) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "drawImage")]
-    pub fn try_draw_image(
+    pub fn draw_image(
         this: &CanvasRenderingContext2d,
         image: &HtmlHrElement,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "drawImage")]
-    pub fn draw_image_with_svgg_element(this: &CanvasRenderingContext2d, image: &SvggElement);
     #[wasm_bindgen(method, catch, js_name = "drawImage")]
-    pub fn try_draw_image_with_svgg_element(
+    pub fn draw_image_with_svgg_element(
         this: &CanvasRenderingContext2d,
         image: &SvggElement,
     ) -> Result<(), JsValue>;
@@ -107,13 +88,8 @@ extern "C" {
     pub type WebglDrawBuffers;
     #[wasm_bindgen(method, getter, js_name = "MAX_DRAW_BUFFERS_WEBGL")]
     pub fn max_draw_buffers_webgl(this: &WebglDrawBuffers) -> f64;
-    #[wasm_bindgen(method, js_name = "drawBuffersWEBGL")]
-    pub fn draw_buffers_webgl(
-        this: &WebglDrawBuffers,
-        #[wasm_bindgen(slice = "array")] buffers: &[f64],
-    );
     #[wasm_bindgen(method, catch, js_name = "drawBuffersWEBGL")]
-    pub fn try_draw_buffers_webgl(
+    pub fn draw_buffers_webgl(
         this: &WebglDrawBuffers,
         #[wasm_bindgen(slice = "array")] buffers: &[f64],
     ) -> Result<(), JsValue>;
@@ -207,10 +183,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Element;
-    #[wasm_bindgen(method, js_name = "getElementById")]
-    pub fn get_element_by_id(this: &Element, id: &str) -> Option<Element>;
     #[wasm_bindgen(method, catch, js_name = "getElementById")]
-    pub fn try_get_element_by_id(this: &Element, id: &str) -> Result<Option<Element>, JsValue>;
+    pub fn get_element_by_id(this: &Element, id: &str) -> Result<Option<Element>, JsValue>;
     #[wasm_bindgen(method, getter, js_name = "classList")]
     pub fn class_list(this: &Element) -> DomTokenList;
     #[wasm_bindgen(method, setter, js_name = "classList")]
@@ -227,10 +201,8 @@ extern "C" {
     pub type Url2;
     #[wasm_bindgen(constructor, js_class = "URL", catch)]
     pub fn new(url: &str) -> Result<Url2, JsValue>;
-    # [wasm_bindgen (static_method_of = Url2 , js_class = "URL" , js_name = "canParse")]
-    pub fn can_parse(url: &str) -> bool;
     # [wasm_bindgen (static_method_of = Url2 , js_class = "URL" , catch , js_name = "canParse")]
-    pub fn try_can_parse(url: &str) -> Result<bool, JsValue>;
+    pub fn can_parse(url: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -244,43 +216,28 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "requestLimits")]
-    pub fn request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Url2;
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "requestLimits")]
-    pub fn try_request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Result<Url2, JsValue>;
+    pub fn request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Result<Url2, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn on(h: &Function<fn(JsString) -> Undefined>) -> ArrayTuple<(JsString, Number)>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "on")]
-    pub fn try_on(
+    #[wasm_bindgen(catch)]
+    pub fn on(
         h: &Function<fn(JsString) -> Undefined>,
     ) -> Result<ArrayTuple<(JsString, Number)>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn maybe() -> Option<String>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybe")]
-    pub fn try_maybe() -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn maybe() -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Bag<Array2: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn items<Array2: ::wasm_bindgen::JsGeneric>(this: &Bag<Array2>) -> Vec<Array2>;
-    #[wasm_bindgen(method, catch, js_name = "items")]
-    pub fn try_items<Array2: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn items<Array2: ::wasm_bindgen::JsGeneric>(
         this: &Bag<Array2>,
     ) -> Result<Vec<Array2>, JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -291,7 +248,7 @@ extern "C" {
         this: &Bag<Array2>,
         x: &Promise2,
     ) -> Result<Promise2, JsValue>;
-    #[wasm_bindgen(method, js_name = "pick")]
+    #[wasm_bindgen(method, catch, js_name = "pick")]
     pub fn pick_promise<Array2: ::wasm_bindgen::JsGeneric, Promise2: ::wasm_bindgen::JsGeneric>(
         this: &Bag<Array2>,
         x: &Promise2,

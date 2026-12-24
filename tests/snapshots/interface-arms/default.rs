@@ -27,10 +27,8 @@ extern "C" {
     pub fn note(this: &ParcelBody) -> Option<String>;
     #[wasm_bindgen(method, getter)]
     pub fn range(this: &ParcelBody) -> Option<String>;
-    #[wasm_bindgen(method)]
-    pub fn text(this: &ParcelBody) -> String;
-    #[wasm_bindgen(method, catch, js_name = "text")]
-    pub fn try_text(this: &ParcelBody) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn text(this: &ParcelBody) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -67,10 +65,8 @@ extern "C" {
     pub fn body(this: &PalletBody) -> String;
     #[wasm_bindgen(method, getter, js_name = "bodyUsed")]
     pub fn body_used(this: &PalletBody) -> bool;
-    #[wasm_bindgen(method)]
-    pub fn text(this: &PalletBody) -> String;
-    #[wasm_bindgen(method, catch, js_name = "text")]
-    pub fn try_text(this: &PalletBody) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn text(this: &PalletBody) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -367,123 +363,69 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Depot;
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Depot, key: &str) -> Option<DepotGetResult>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Depot, key: &str) -> Result<Option<DepotGetResult>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn head(this: &Depot, key: &str) -> DepotHeadResult;
-    #[wasm_bindgen(method, catch, js_name = "head")]
-    pub fn try_head(this: &Depot, key: &str) -> Result<DepotHeadResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Depot, key: &str) -> Result<Option<DepotGetResult>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn head(this: &Depot, key: &str) -> Result<DepotHeadResult, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn fetch(this: &Depot, key: &str) -> Result<Option<DepotFetchResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise(this: &Depot, key: &str) -> Promise;
-    #[wasm_bindgen(method)]
-    pub fn find(this: &Depot, key: &str) -> DepotFindResult;
-    #[wasm_bindgen(method, catch, js_name = "find")]
-    pub fn try_find(this: &Depot, key: &str) -> Result<DepotFindResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn find(this: &Depot, key: &str) -> Result<DepotFindResult, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn load(this: &Depot, key: &str) -> Result<Option<DepotLoadResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "load")]
+    #[wasm_bindgen(method, catch, js_name = "load")]
     pub fn load_promise(this: &Depot, key: &str) -> Promise;
-    #[wasm_bindgen(method)]
-    pub fn peek(this: &Depot, key: &str) -> DepotPeekResult;
-    #[wasm_bindgen(method, catch, js_name = "peek")]
-    pub fn try_peek(this: &Depot, key: &str) -> Result<DepotPeekResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn note(this: &Depot, key: &str) -> DepotNoteResult;
-    #[wasm_bindgen(method, catch, js_name = "note")]
-    pub fn try_note(this: &Depot, key: &str) -> Result<DepotNoteResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn track(this: &Depot, key: &str) -> DepotTrackResult;
-    #[wasm_bindgen(method, catch, js_name = "track")]
-    pub fn try_track(this: &Depot, key: &str) -> Result<DepotTrackResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn trace(this: &Depot, key: &str) -> DepotTraceResult;
-    #[wasm_bindgen(method, catch, js_name = "trace")]
-    pub fn try_trace(this: &Depot, key: &str) -> Result<DepotTraceResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn reply(this: &Depot, key: &str) -> DepotReplyResult;
-    #[wasm_bindgen(method, catch, js_name = "reply")]
-    pub fn try_reply(this: &Depot, key: &str) -> Result<DepotReplyResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn row(this: &Depot, key: &str) -> DepotRowResult;
-    #[wasm_bindgen(method, catch, js_name = "row")]
-    pub fn try_row(this: &Depot, key: &str) -> Result<DepotRowResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn call(this: &Depot, key: &str) -> DepotCallResult;
-    #[wasm_bindgen(method, catch, js_name = "call")]
-    pub fn try_call(this: &Depot, key: &str) -> Result<DepotCallResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn later(this: &Depot, key: &str) -> DepotLaterResult;
-    #[wasm_bindgen(method, catch, js_name = "later")]
-    pub fn try_later(this: &Depot, key: &str) -> Result<DepotLaterResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn bytes(this: &Depot, key: &str) -> DepotBytesResult;
-    #[wasm_bindgen(method, catch, js_name = "bytes")]
-    pub fn try_bytes(this: &Depot, key: &str) -> Result<DepotBytesResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn buffer(this: &Depot, key: &str) -> DepotBufferResult;
-    #[wasm_bindgen(method, catch, js_name = "buffer")]
-    pub fn try_buffer(this: &Depot, key: &str) -> Result<DepotBufferResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn flag(this: &Depot, key: &str) -> DepotFlagResult;
-    #[wasm_bindgen(method, catch, js_name = "flag")]
-    pub fn try_flag(this: &Depot, key: &str) -> Result<DepotFlagResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn failed(this: &Depot, key: &str) -> DepotFailedResult;
-    #[wasm_bindgen(method, catch, js_name = "failed")]
-    pub fn try_failed(this: &Depot, key: &str) -> Result<DepotFailedResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn signed(this: &Depot, key: &str) -> DepotSignedResult;
-    #[wasm_bindgen(method, catch, js_name = "signed")]
-    pub fn try_signed(this: &Depot, key: &str) -> Result<DepotSignedResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn stamped(this: &Depot, key: &str) -> DepotStampedResult;
-    #[wasm_bindgen(method, catch, js_name = "stamped")]
-    pub fn try_stamped(this: &Depot, key: &str) -> Result<DepotStampedResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn view(this: &Depot, key: &str) -> DepotViewResult;
-    #[wasm_bindgen(method, catch, js_name = "view")]
-    pub fn try_view(this: &Depot, key: &str) -> Result<DepotViewResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn window(this: &Depot, key: &str) -> DepotWindowResult;
-    #[wasm_bindgen(method, catch, js_name = "window")]
-    pub fn try_window(this: &Depot, key: &str) -> Result<DepotWindowResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn chunk(this: &Depot, key: &str) -> DepotChunkResult;
-    #[wasm_bindgen(method, catch, js_name = "chunk")]
-    pub fn try_chunk(this: &Depot, key: &str) -> Result<DepotChunkResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn verdict(this: &Depot, key: &str) -> DepotVerdictResult;
-    #[wasm_bindgen(method, catch, js_name = "verdict")]
-    pub fn try_verdict(this: &Depot, key: &str) -> Result<DepotVerdictResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn sealed(this: &Depot, key: &str) -> DepotSealedResult;
-    #[wasm_bindgen(method, catch, js_name = "sealed")]
-    pub fn try_sealed(this: &Depot, key: &str) -> Result<DepotSealedResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn listed(this: &Depot, key: &str) -> DepotListedResult;
-    #[wasm_bindgen(method, catch, js_name = "listed")]
-    pub fn try_listed(this: &Depot, key: &str) -> Result<DepotListedResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn tagged(this: &Depot, key: &str) -> DepotTaggedResult;
-    #[wasm_bindgen(method, catch, js_name = "tagged")]
-    pub fn try_tagged(this: &Depot, key: &str) -> Result<DepotTaggedResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn graded(this: &Depot, key: &str) -> DepotGradedResult;
-    #[wasm_bindgen(method, catch, js_name = "graded")]
-    pub fn try_graded(this: &Depot, key: &str) -> Result<DepotGradedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn peek(this: &Depot, key: &str) -> Result<DepotPeekResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn note(this: &Depot, key: &str) -> Result<DepotNoteResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn track(this: &Depot, key: &str) -> Result<DepotTrackResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn trace(this: &Depot, key: &str) -> Result<DepotTraceResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn reply(this: &Depot, key: &str) -> Result<DepotReplyResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn row(this: &Depot, key: &str) -> Result<DepotRowResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn call(this: &Depot, key: &str) -> Result<DepotCallResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn later(this: &Depot, key: &str) -> Result<DepotLaterResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn bytes(this: &Depot, key: &str) -> Result<DepotBytesResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn buffer(this: &Depot, key: &str) -> Result<DepotBufferResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn flag(this: &Depot, key: &str) -> Result<DepotFlagResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn failed(this: &Depot, key: &str) -> Result<DepotFailedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn signed(this: &Depot, key: &str) -> Result<DepotSignedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn stamped(this: &Depot, key: &str) -> Result<DepotStampedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn view(this: &Depot, key: &str) -> Result<DepotViewResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn window(this: &Depot, key: &str) -> Result<DepotWindowResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn chunk(this: &Depot, key: &str) -> Result<DepotChunkResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn verdict(this: &Depot, key: &str) -> Result<DepotVerdictResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn sealed(this: &Depot, key: &str) -> Result<DepotSealedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn listed(this: &Depot, key: &str) -> Result<DepotListedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn tagged(this: &Depot, key: &str) -> Result<DepotTaggedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn graded(this: &Depot, key: &str) -> Result<DepotGradedResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn depot() -> Depot;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "depot")]
-    pub fn try_depot() -> Result<Depot, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn depot() -> Result<Depot, JsValue>;
 }
 #[doc = " A value of `Sent.status`."]
 #[wasm_bindgen(private)]

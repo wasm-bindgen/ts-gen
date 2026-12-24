@@ -22,13 +22,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
-    #[wasm_bindgen(js_name = "byAlias")]
-    pub fn by_alias(id: &str) -> String;
-}
-#[wasm_bindgen(module = "generic-mono-review")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "byAlias")]
-    pub fn try_by_alias(id: &str) -> Result<String, JsValue>;
+    pub fn by_alias(id: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
@@ -37,18 +32,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
-    #[wasm_bindgen(js_name = "asyncByAlias")]
+    #[wasm_bindgen(catch, js_name = "asyncByAlias")]
     pub fn async_by_alias_promise(id: &str) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
-    #[wasm_bindgen(js_name = "withS")]
-    pub fn with_s(s: &S, s2: &S2, name: &str);
-}
-#[wasm_bindgen(module = "generic-mono-review")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "withS")]
-    pub fn try_with_s(s: &S, s2: &S2, name: &str) -> Result<(), JsValue>;
+    pub fn with_s(s: &S, s2: &S2, name: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
@@ -57,60 +47,33 @@ extern "C" {
     pub type Holder<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<Holder<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
-}
-#[wasm_bindgen(module = "generic-mono-review")]
-extern "C" {
-    #[wasm_bindgen(js_name = "takesHolder")]
-    pub fn takes_holder(h: &Holder<JsString>, g: &Holder<JsString>);
+    #[wasm_bindgen(method, catch)]
+    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "takesHolder")]
-    pub fn try_takes_holder(h: &Holder<JsString>, g: &Holder<JsString>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "generic-mono-review")]
-extern "C" {
-    #[wasm_bindgen(js_name = "holderOfId")]
-    pub fn holder_of_id() -> Holder<JsString>;
+    pub fn takes_holder(h: &Holder<JsString>, g: &Holder<JsString>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "holderOfId")]
-    pub fn try_holder_of_id() -> Result<Holder<JsString>, JsValue>;
-}
-#[wasm_bindgen(module = "generic-mono-review")]
-extern "C" {
-    #[wasm_bindgen(js_name = "literalHolder")]
-    pub fn literal_holder() -> Holder<JsString>;
+    pub fn holder_of_id() -> Result<Holder<JsString>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "literalHolder")]
-    pub fn try_literal_holder() -> Result<Holder<JsString>, JsValue>;
-}
-#[wasm_bindgen(module = "generic-mono-review")]
-extern "C" {
-    #[wasm_bindgen(js_name = "literalUnion")]
-    pub fn literal_union() -> LiteralUnionResult;
+    pub fn literal_holder() -> Result<Holder<JsString>, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "literalUnion")]
-    pub fn try_literal_union() -> Result<LiteralUnionResult, JsValue>;
-}
-#[wasm_bindgen(module = "generic-mono-review")]
-extern "C" {
-    #[wasm_bindgen(js_name = "shadowsAlias")]
-    pub fn shadows_alias<Id: ::wasm_bindgen::JsGeneric>(h: &Holder<Id>) -> Holder<Id>;
+    pub fn literal_union() -> Result<LiteralUnionResult, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "shadowsAlias")]
-    pub fn try_shadows_alias<Id: ::wasm_bindgen::JsGeneric>(
+    pub fn shadows_alias<Id: ::wasm_bindgen::JsGeneric>(
         h: &Holder<Id>,
     ) -> Result<Holder<Id>, JsValue>;
 }

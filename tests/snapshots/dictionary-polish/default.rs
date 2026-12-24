@@ -1233,10 +1233,8 @@ pub mod polish {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Clock<U: ::wasm_bindgen::JsGeneric = JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn now<U: ::wasm_bindgen::JsGeneric>(this: &Clock<U>) -> HourOrMinuteOrHoursOrMinutes;
-        #[wasm_bindgen(method, catch, js_name = "now")]
-        pub fn try_now<U: ::wasm_bindgen::JsGeneric>(
+        #[wasm_bindgen(method, catch)]
+        pub fn now<U: ::wasm_bindgen::JsGeneric>(
             this: &Clock<U>,
         ) -> Result<HourOrMinuteOrHoursOrMinutes, JsValue>;
     }
@@ -1245,43 +1243,24 @@ pub mod polish {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Rounder;
-        #[wasm_bindgen(method)]
-        pub fn round(this: &Rounder, options: &Rounding<JsString>);
-        #[wasm_bindgen(method, catch, js_name = "round")]
-        pub fn try_round(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
-        #[wasm_bindgen(method, js_name = "roundTime")]
-        pub fn round_time(this: &Rounder, options: &Rounding<JsString>);
+        #[wasm_bindgen(method, catch)]
+        pub fn round(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "roundTime")]
-        pub fn try_round_time(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
-        #[wasm_bindgen(method, js_name = "roundAgain")]
-        pub fn round_again(this: &Rounder, options: &Rounding<JsString>);
+        pub fn round_time(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "roundAgain")]
-        pub fn try_round_again(this: &Rounder, options: &Rounding<JsString>)
-            -> Result<(), JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn step(this: &Rounder, options: &Stepped<JsString>);
-        #[wasm_bindgen(method, catch, js_name = "step")]
-        pub fn try_step(this: &Rounder, options: &Stepped<JsString>) -> Result<(), JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn bound(this: &Rounder, options: &Bounded<JsString>);
-        #[wasm_bindgen(method, catch, js_name = "bound")]
-        pub fn try_bound(this: &Rounder, options: &Bounded<JsString>) -> Result<(), JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn clock(this: &Rounder) -> Clock<JsString>;
-        #[wasm_bindgen(method, catch, js_name = "clock")]
-        pub fn try_clock(this: &Rounder) -> Result<Clock<JsString>, JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn snap(this: &Rounder, to: RounderTo);
+        pub fn round_again(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn step(this: &Rounder, options: &Stepped<JsString>) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn bound(this: &Rounder, options: &Bounded<JsString>) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn clock(this: &Rounder) -> Result<Clock<JsString>, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn snap(this: &Rounder, to: RounderTo) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "snap")]
-        pub fn try_snap(this: &Rounder, to: RounderTo) -> Result<(), JsValue>;
-        #[wasm_bindgen(method, js_name = "snap")]
-        pub fn snap_with_to(this: &Rounder, to: &Rounding<JsString>);
-        #[wasm_bindgen(method, catch, js_name = "snap")]
-        pub fn try_snap_with_to(this: &Rounder, to: &Rounding<JsString>) -> Result<(), JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn nudge(this: &Rounder, options: &Rounding<JsString>);
-        #[wasm_bindgen(method, catch, js_name = "nudge")]
-        pub fn try_nudge(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
+        pub fn snap_with_to(this: &Rounder, to: &Rounding<JsString>) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn nudge(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -1290,10 +1269,8 @@ pub mod polish {
         pub type Gauge;
         #[wasm_bindgen(constructor, js_namespace = "Polish", catch)]
         pub fn new() -> Result<Gauge, JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn level(this: &Gauge) -> String;
-        #[wasm_bindgen(method, catch, js_name = "level")]
-        pub fn try_level(this: &Gauge) -> Result<String, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn level(this: &Gauge) -> Result<String, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -1379,28 +1356,14 @@ pub mod polish {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Approximate;
-        #[wasm_bindgen(method)]
-        pub fn fuzzy(this: &Approximate, options: &Rounding<JsString>);
+        #[wasm_bindgen(method, catch)]
+        pub fn fuzzy(this: &Approximate, options: &Rounding<JsString>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "fuzzy")]
-        pub fn try_fuzzy(this: &Approximate, options: &Rounding<JsString>) -> Result<(), JsValue>;
-        #[wasm_bindgen(method, js_name = "fuzzy")]
-        pub fn fuzzy_with_js_value(this: &Approximate, options: &JsValue);
-        #[wasm_bindgen(method, catch, js_name = "fuzzy")]
-        pub fn try_fuzzy_with_js_value(
-            this: &Approximate,
-            options: &JsValue,
-        ) -> Result<(), JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn defaulted(this: &Approximate, options: &Defaulted<JsString>);
+        pub fn fuzzy_with_js_value(this: &Approximate, options: &JsValue) -> Result<(), JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn defaulted(this: &Approximate, options: &Defaulted<JsString>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "defaulted")]
-        pub fn try_defaulted(
-            this: &Approximate,
-            options: &Defaulted<JsString>,
-        ) -> Result<(), JsValue>;
-        #[wasm_bindgen(method, js_name = "defaulted")]
-        pub fn defaulted_with_js_value(this: &Approximate, options: &JsValue);
-        #[wasm_bindgen(method, catch, js_name = "defaulted")]
-        pub fn try_defaulted_with_js_value(
+        pub fn defaulted_with_js_value(
             this: &Approximate,
             options: &JsValue,
         ) -> Result<(), JsValue>;

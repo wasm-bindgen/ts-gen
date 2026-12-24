@@ -39,7 +39,7 @@ module "promise-returns" {
   ///
   /// * `RangeError` — on a negative value
   sqrt(value: f64): future<f64, RangeErr>;
-  /// Plain under every policy.
+  /// Plain in both forms.
   ready(): future<bool, never>;
   /// Declared `async`, which changes nothing.
   size(): future<f64>;

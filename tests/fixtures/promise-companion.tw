@@ -16,7 +16,7 @@ class State {
   /// * `TypeError` — on an invalid key
   delete(key: str): future<bool, TypeErr>;
   /// `@throws {never}` drops `catch` from the async form; the promise
-  /// form is plain under every policy.
+  /// form is plain too.
   ready(): future<bool, never>;
   /// Sync methods are untouched.
   id(): str throws;

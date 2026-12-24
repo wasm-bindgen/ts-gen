@@ -14,8 +14,8 @@ fn unchased_instantiations_name_emitted_aliases(
     triple: &hidden::Triple<js_sys::Number, JsString>,
     hidden: &hidden::Hidden,
 ) {
-    uses::triple(triple);
-    uses::either(1.0);
-    uses::either_with_e(hidden);
+    uses::triple(triple).unwrap();
+    uses::either(1.0).unwrap();
+    uses::either_with_e(hidden).unwrap();
     let _: uses::EitherE = hidden.into();
 }

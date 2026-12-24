@@ -121,7 +121,7 @@ extern "C" {
     pub type Store;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &Store, key: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &Store, key: &str) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_conditional(
@@ -129,7 +129,7 @@ extern "C" {
         key: &str,
         options: &Conditional,
     ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_conditional_promise(
         this: &Store,
         key: &str,
@@ -141,7 +141,7 @@ extern "C" {
         key: &str,
         options: &GetOptions,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_get_options_promise(
         this: &Store,
         key: &str,
@@ -149,15 +149,15 @@ extern "C" {
     ) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub async fn first(this: &Store) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_promise(this: &Store) -> Promise<JsNullable<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "first")]
     pub async fn first_with_column(this: &Store, column: &str) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_with_column_promise(this: &Store, column: &str) -> Promise<JsNullable<JsString>>;
     #[wasm_bindgen(method, catch)]
     pub async fn put(this: &Store, key: &str, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(this: &Store, key: &str, value: &str) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_options(
@@ -166,7 +166,7 @@ extern "C" {
         value: &str,
         options: &GetOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_options_promise(
         this: &Store,
         key: &str,
@@ -175,7 +175,7 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_entries(this: &Store, entries: &Object<JsString>) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_promise(this: &Store, entries: &Object<JsString>)
         -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
@@ -184,7 +184,7 @@ extern "C" {
         entries: &Object<JsString>,
         options: &GetOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_and_options_promise(
         this: &Store,
         entries: &Object<JsString>,
@@ -192,51 +192,39 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn find(this: &Store, key: &str, options: &GetOptions) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "find")]
+    #[wasm_bindgen(method, catch, js_name = "find")]
     pub fn find_promise(this: &Store, key: &str, options: &GetOptions) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "find")]
     pub async fn find_with_f64(this: &Store, key: f64) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "find")]
+    #[wasm_bindgen(method, catch, js_name = "find")]
     pub fn find_with_f64_promise(this: &Store, key: f64) -> Promise<JsString>;
-    #[wasm_bindgen(method)]
-    pub fn until(this: &Store, other: &Store) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn until(this: &Store, other: &Store) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "until")]
-    pub fn try_until(this: &Store, other: &Store) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "until")]
-    pub fn until_with_str(this: &Store, other: &str) -> f64;
+    pub fn until_with_str(this: &Store, other: &str) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "until")]
-    pub fn try_until_with_str(this: &Store, other: &str) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "until")]
-    pub fn until_with_options(this: &Store, other: &Store, options: &GetOptions) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "until")]
-    pub fn try_until_with_options(
+    pub fn until_with_options(
         this: &Store,
         other: &Store,
         options: &GetOptions,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "until")]
-    pub fn until_with_str_and_options(this: &Store, other: &str, options: &GetOptions) -> f64;
     #[wasm_bindgen(method, catch, js_name = "until")]
-    pub fn try_until_with_str_and_options(
+    pub fn until_with_str_and_options(
         this: &Store,
         other: &str,
         options: &GetOptions,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn with(this: &Store, fields: &Conditional) -> Store;
+    #[wasm_bindgen(method, catch)]
+    pub fn with(this: &Store, fields: &Conditional) -> Result<Store, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "with")]
-    pub fn try_with(this: &Store, fields: &Conditional) -> Result<Store, JsValue>;
-    #[wasm_bindgen(method, js_name = "with")]
-    pub fn with_and_options(this: &Store, fields: &Conditional, options: &GetOptions) -> Store;
-    #[wasm_bindgen(method, catch, js_name = "with")]
-    pub fn try_with_and_options(
+    pub fn with_and_options(
         this: &Store,
         fields: &Conditional,
         options: &GetOptions,
     ) -> Result<Store, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn decrypt(this: &Store, algorithm: &str, data: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_promise(this: &Store, algorithm: &str, data: &str) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub async fn decrypt_with_algorithm(
@@ -244,28 +232,22 @@ extern "C" {
         algorithm: &Algorithm,
         data: &str,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_with_algorithm_promise(
         this: &Store,
         algorithm: &Algorithm,
         data: &str,
     ) -> Promise<JsString>;
-    #[wasm_bindgen(method)]
-    pub fn listen(this: &Store, r#type: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn listen(this: &Store, r#type: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "listen")]
-    pub fn try_listen(this: &Store, r#type: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "listen")]
-    pub fn listen_with_options(this: &Store, r#type: &str, options: &GetOptions);
-    #[wasm_bindgen(method, catch, js_name = "listen")]
-    pub fn try_listen_with_options(
+    pub fn listen_with_options(
         this: &Store,
         r#type: &str,
         options: &GetOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "listen")]
-    pub fn listen_with_bool(this: &Store, r#type: &str, options: bool);
     #[wasm_bindgen(method, catch, js_name = "listen")]
-    pub fn try_listen_with_bool(this: &Store, r#type: &str, options: bool) -> Result<(), JsValue>;
+    pub fn listen_with_bool(this: &Store, r#type: &str, options: bool) -> Result<(), JsValue>;
 }
 #[doc = " The `other` argument of `Store.until`."]
 #[wasm_bindgen(private, fallback)]

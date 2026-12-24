@@ -13,9 +13,9 @@ use wasm_bindgen::JsValue;
 // parameters they keep.
 #[allow(dead_code)]
 fn alias_unused_params_compile(holder: &Holder<JsString>, local: Local) {
-    let _: fn(&Branded<Local>) = brand;
-    let _: fn(&JsValue) -> Partly = erase;
-    let _: fn(&Skip<JsString, Boolean>) = skip;
+    let _: fn(&Branded<Local>) -> Result<(), JsValue> = brand;
+    let _: fn(&JsValue) -> Result<Partly, JsValue> = erase;
+    let _: fn(&Skip<JsString, Boolean>) -> Result<(), JsValue> = skip;
     let _: fn(
         &WithDefault<Number>,
         &Chained<Number>,
@@ -23,17 +23,23 @@ fn alias_unused_params_compile(holder: &Holder<JsString>, local: Local) {
         &Fetcher<JsString>,
         &ns::WithInner<JsString>,
         &Pair<Undefined, Undefined>,
-    ) = defaults;
-    let _: fn() -> WithDefault<Number> = default_return;
-    let _: fn() -> Skip<Number, Boolean> = skip_return;
-    let _: fn(&Handler, Color, Color, Color, &Pair<Chosen<Number>, JsString>) = misc;
-    let _: fn() -> ns::WithInner<JsString> = qualified_return;
+    ) -> Result<(), JsValue> = defaults;
+    let _: fn() -> Result<WithDefault<Number>, JsValue> = default_return;
+    let _: fn() -> Result<Skip<Number, Boolean>, JsValue> = skip_return;
+    let _: fn(
+        &Handler,
+        Color,
+        Color,
+        Color,
+        &Pair<Chosen<Number>, JsString>,
+    ) -> Result<(), JsValue> = misc;
+    let _: fn() -> Result<ns::WithInner<JsString>, JsValue> = qualified_return;
     let _: Option<WithDefault<Number>> = None::<Pair<Number, JsString>>;
     let _: Option<ns::WithInner<JsString>> = None::<Pair<JsString, ns::Inner>>;
     let _: Option<Fetcher> = None::<Pair<Undefined, Undefined>>;
     let _: Branded<Local> = local;
-    let _: JsValue = holder.get();
-    let _: JsValue = holder.entry();
+    let _: JsValue = holder.get().unwrap();
+    let _: JsValue = holder.entry().unwrap();
     let pair: Pair<JsString, JsString> = Pair::new(&JsString::from("a"), &JsString::from("b"));
-    holder.take(&pair);
+    holder.take(&pair).unwrap();
 }

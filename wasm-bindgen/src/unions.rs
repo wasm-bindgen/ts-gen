@@ -1096,9 +1096,7 @@ mod tests {
     }
 
     fn mono() -> GenerateOptions {
-        GenerateOptions::new()
-            .experimental_generic_mono(true)
-            .fallible(true)
+        GenerateOptions::new().experimental_generic_mono(true)
     }
 
     #[test]

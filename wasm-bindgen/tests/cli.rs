@@ -25,7 +25,10 @@ fn an_ir_input_generates() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stderr}");
     let rust = rust.unwrap();
-    assert!(rust.contains("pub fn f() -> Date;"), "{rust}");
+    assert!(
+        rust.contains("pub fn f() -> Result<Date, JsValue>;"),
+        "{rust}"
+    );
     assert!(!rust.contains("pub fn h()"), "{rust}");
 
     // A root is a module, or a declaration path: rooted, a global's.

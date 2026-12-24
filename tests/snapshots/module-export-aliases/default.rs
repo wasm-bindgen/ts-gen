@@ -9,28 +9,18 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Foo;
-    #[wasm_bindgen(method)]
-    pub fn bar(this: &Foo);
-    #[wasm_bindgen(method, catch, js_name = "bar")]
-    pub fn try_bar(this: &Foo) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn bar(this: &Foo) -> Result<(), JsValue>;
 }
 #[allow(dead_code)]
 pub type Bar = Foo;
 #[wasm_bindgen(module = "module-export-aliases")]
 extern "C" {
-    pub fn a();
+    #[wasm_bindgen(catch)]
+    pub fn a() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "module-export-aliases")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "a")]
-    pub fn try_a() -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "module-export-aliases")]
-extern "C" {
-    pub fn b();
-}
-#[wasm_bindgen(module = "module-export-aliases")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "b")]
-    pub fn try_b() -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn b() -> Result<(), JsValue>;
 }

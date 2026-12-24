@@ -97,9 +97,11 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Counter;
     #[wasm_bindgen(method, catch)]
-    pub fn count(this: &Counter) -> Result<f64, JsValue>;
+    pub async fn load(this: &Counter) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    pub fn load_promise_2(this: &Counter) -> Promise<Number>;
     #[wasm_bindgen(method, catch)]
-    pub fn try_count(this: &Counter) -> Result<f64, JsValue>;
+    pub fn load_promise(this: &Counter) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn reset(this: &Counter) -> Result<(), JsValue>;
 }

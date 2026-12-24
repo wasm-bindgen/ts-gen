@@ -1304,16 +1304,15 @@ pub struct NumericEnumVariant {
 /// The three states are mutually exclusive and drive different codegen
 /// decisions:
 ///
-/// * [`Throws::None`] — no `@throws` annotation. Sync callables get a
-///   `try_<name>` companion returning `Result<T, JsValue>`; async ones
-///   wrap as `Result<T, JsValue>` directly.
-/// * [`Throws::Type`] — typed throws. Sync gets `try_<name>` returning
-///   `Result<T, ErrTy>`; async wraps as `Result<T, ErrTy>`. The carried
-///   `TypeRef` runs through the regular type pipeline, so subtyping
-///   LUB rules (see `lub_types`) apply when multiple types are listed.
+/// * [`Throws::None`] — no `@throws` annotation. A callable catches,
+///   and returns `Result<T, JsValue>`.
+/// * [`Throws::Type`] — typed throws. A callable returns
+///   `Result<T, ErrTy>`. The carried `TypeRef` runs through the regular
+///   type pipeline, so subtyping LUB rules (see `lub_types`) apply when
+///   multiple types are listed.
 /// * [`Throws::Never`] — `@throws {never}`. The callable is declared
-///   never to throw. Sync gets *no* `try_` companion; async drops
-///   `catch` and returns `T` directly (no `Result` wrapper).
+///   never to throw: it drops `catch` and returns `T` directly (no
+///   `Result` wrapper).
 ///
 /// `Throws::Never` only fires when `never` is the *sole* type listed
 /// across all `@throws` lines — `@throws {never | OtherError}` is
@@ -1481,7 +1480,7 @@ pub struct GetterMember {
     pub optional: bool,
     pub doc: Option<String>,
     /// `@throws {X}` makes the getter fallible (`Result<R, X>`); getters
-    /// are otherwise infallible under every policy. See [`Throws`].
+    /// are otherwise infallible. See [`Throws`].
     pub throws: Throws,
 }
 

@@ -30,34 +30,24 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Client;
-    #[wasm_bindgen(method)]
-    pub fn send(this: &Client, input: &Request<Request>);
+    #[wasm_bindgen(method, catch)]
+    pub fn send(this: &Client, input: &Request<Request>) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send(this: &Client, input: &Request<Request>) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
-    pub fn send_with_str(this: &Client, input: &str);
-    #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send_with_str(this: &Client, input: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "sendDefault")]
-    pub fn send_default(this: &Client, input: &Request);
+    pub fn send_with_str(this: &Client, input: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "sendDefault")]
-    pub fn try_send_default(this: &Client, input: &Request) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "sendDefault")]
-    pub fn send_default_with_str(this: &Client, input: &str);
+    pub fn send_default(this: &Client, input: &Request) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "sendDefault")]
-    pub fn try_send_default_with_str(this: &Client, input: &str) -> Result<(), JsValue>;
+    pub fn send_default_with_str(this: &Client, input: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn pairs(this: &Client) -> Result<ArrayTuple<(Number, JsString)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "pairs")]
+    #[wasm_bindgen(method, catch, js_name = "pairs")]
     pub fn pairs_promise(this: &Client) -> Promise<ArrayTuple<(Number, JsString)>>;
     #[wasm_bindgen(method, catch)]
     pub async fn same(this: &Client) -> Result<ArrayTuple<(Number, Number)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "same")]
+    #[wasm_bindgen(method, catch, js_name = "same")]
     pub fn same_promise(this: &Client) -> Promise<ArrayTuple<(Number, Number)>>;
-    #[wasm_bindgen(method)]
-    pub fn boxed(this: &Client, items: &[String]);
-    #[wasm_bindgen(method, catch, js_name = "boxed")]
-    pub fn try_boxed(this: &Client, items: &[String]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn boxed(this: &Client, items: &[String]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -152,51 +142,30 @@ pub mod uses {
     use super::*;
     #[wasm_bindgen(module = "uses")]
     extern "C" {
-        pub fn part(p: &PartialLabelledShape);
+        #[wasm_bindgen(catch)]
+        pub fn part(p: &PartialLabelledShape) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "part")]
-        pub fn try_part(p: &PartialLabelledShape) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch)]
+        pub fn tag(t: &ArrayTuple<(JsString, super::shapes::Shape)>) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
-        pub fn tag(t: &ArrayTuple<(JsString, super::shapes::Shape)>);
-    }
-    #[wasm_bindgen(module = "uses")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "tag")]
-        pub fn try_tag(t: &ArrayTuple<(JsString, super::shapes::Shape)>) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(module = "uses")]
-    extern "C" {
-        pub fn triple(t: &ArrayTuple<(Number, JsString, super::hidden::Hidden)>);
-    }
-    #[wasm_bindgen(module = "uses")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "triple")]
-        pub fn try_triple(
+        #[wasm_bindgen(catch)]
+        pub fn triple(
             t: &ArrayTuple<(Number, JsString, super::hidden::Hidden)>,
         ) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
-        pub fn either(e: f64);
+        #[wasm_bindgen(catch)]
+        pub fn either(e: f64) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either")]
-        pub fn try_either(e: f64) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(module = "uses")]
-    extern "C" {
-        #[wasm_bindgen(js_name = "either")]
-        pub fn either_with_e(e: &super::hidden::Hidden);
-    }
-    #[wasm_bindgen(module = "uses")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "either")]
-        pub fn try_either_with_e(e: &super::hidden::Hidden) -> Result<(), JsValue>;
+        pub fn either_with_e(e: &super::hidden::Hidden) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {

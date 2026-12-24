@@ -1,4 +1,3 @@
-//! @ts-gen --fallible
 #![cfg(target_arch = "wasm32")]
 
 // Element access no `.d.ts` lowers to, from the IR written by hand in

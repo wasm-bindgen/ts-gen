@@ -12,19 +12,11 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn k1(cb: &Function<fn(JsOption<A>) -> Undefined>);
+    #[wasm_bindgen(catch)]
+    pub fn k1(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "k1")]
-    pub fn try_k1(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn k3(cb: &Function<fn(JsOption<A>) -> Undefined>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "k3")]
-    pub fn try_k3(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn k3(cb: &Function<fn(JsOption<A>) -> Undefined>) -> Result<(), JsValue>;
 }

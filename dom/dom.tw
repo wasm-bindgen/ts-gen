@@ -1,4 +1,4 @@
-// ts-gen-wasm-bindgen --fallible
+// ts-gen-wasm-bindgen
 // What tests/dom.rs states on lib.dom.d.ts before it is lowered.
 // Interfaces TypeScript declares a `new` of:
 //    470  the WebIDL gives no constructor, or `[HTMLConstructor]`'s: not bound

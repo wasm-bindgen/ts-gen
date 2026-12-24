@@ -90,29 +90,16 @@ extern "C" {
 }
 #[wasm_bindgen(module = "prelude-collision")]
 extern "C" {
-    pub fn take(r: &Result_, o: &Option_) -> Vec_;
+    #[wasm_bindgen(catch)]
+    pub fn take(r: &Result_, o: &Option_) -> Result<Vec_, JsValue>;
 }
 #[wasm_bindgen(module = "prelude-collision")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "take")]
-    pub fn try_take(r: &Result_, o: &Option_) -> Result<Vec_, JsValue>;
+    pub fn take_with_d(r: &Result_, o: &Option_, d: &Default_) -> Result<Vec_, JsValue>;
 }
 #[wasm_bindgen(module = "prelude-collision")]
 extern "C" {
-    #[wasm_bindgen(js_name = "take")]
-    pub fn take_with_d(r: &Result_, o: &Option_, d: &Default_) -> Vec_;
-}
-#[wasm_bindgen(module = "prelude-collision")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "take")]
-    pub fn try_take_with_d(r: &Result_, o: &Option_, d: &Default_) -> Result<Vec_, JsValue>;
-}
-#[wasm_bindgen(module = "prelude-collision")]
-extern "C" {
-    pub fn label(s: &str) -> String;
-}
-#[wasm_bindgen(module = "prelude-collision")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "label")]
-    pub fn try_label(s: &str) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn label(s: &str) -> Result<String, JsValue>;
 }

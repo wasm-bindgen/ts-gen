@@ -15,20 +15,13 @@ pub mod outer {
             # [wasm_bindgen (extends = Object , js_namespace = ["Outer" , "Inner"])]
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type Thing;
-            # [wasm_bindgen (static_method_of = Thing , js_namespace = ["Outer" , "Inner"])]
-            pub fn make() -> Thing;
-            # [wasm_bindgen (static_method_of = Thing , js_namespace = ["Outer" , "Inner"] , catch , js_name = "make")]
-            pub fn try_make() -> Result<Thing, JsValue>;
+            # [wasm_bindgen (static_method_of = Thing , js_namespace = ["Outer" , "Inner"] , catch)]
+            pub fn make() -> Result<Thing, JsValue>;
         }
         #[wasm_bindgen]
         extern "C" {
-            # [wasm_bindgen (js_namespace = ["Outer" , "Inner"])]
-            pub fn run();
-        }
-        #[wasm_bindgen]
-        extern "C" {
-            # [wasm_bindgen (catch , js_name = "run" , js_namespace = ["Outer" , "Inner"])]
-            pub fn try_run() -> Result<(), JsValue>;
+            # [wasm_bindgen (catch , js_namespace = ["Outer" , "Inner"])]
+            pub fn run() -> Result<(), JsValue>;
         }
         #[wasm_bindgen]
         extern "C" {
@@ -68,23 +61,13 @@ pub mod renamed {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Renamed")]
-        pub fn shown() -> String;
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn shown() -> Result<String, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "shown", js_namespace = "Renamed")]
-        pub fn try_shown() -> Result<String, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_namespace = "Renamed")]
-        pub fn also() -> String;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "also", js_namespace = "Renamed")]
-        pub fn try_also() -> Result<String, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn also() -> Result<String, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -98,30 +81,18 @@ pub mod renamed {
         pub type Hidden;
         #[wasm_bindgen(constructor, js_class = "Shown", js_namespace = "Renamed", catch)]
         pub fn new() -> Result<Hidden, JsValue>;
-        # [wasm_bindgen (static_method_of = Hidden , js_class = "Shown" , js_namespace = "Renamed")]
-        pub fn make() -> Hidden;
-        # [wasm_bindgen (static_method_of = Hidden , js_class = "Shown" , js_namespace = "Renamed" , catch , js_name = "make")]
-        pub fn try_make() -> Result<Hidden, JsValue>;
+        # [wasm_bindgen (static_method_of = Hidden , js_class = "Shown" , js_namespace = "Renamed" , catch)]
+        pub fn make() -> Result<Hidden, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Renamed")]
-        pub fn kept() -> String;
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn kept() -> Result<String, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "kept", js_namespace = "Renamed")]
-        pub fn try_kept() -> Result<String, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_namespace = "Renamed")]
-        pub fn held() -> String;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "held", js_namespace = "Renamed")]
-        pub fn try_held() -> Result<String, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn held() -> Result<String, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -138,24 +109,14 @@ pub mod renamed {
         use super::*;
         #[wasm_bindgen]
         extern "C" {
-            # [wasm_bindgen (js_namespace = ["Renamed" , "Outer"])]
-            pub fn run() -> String;
-        }
-        #[wasm_bindgen]
-        extern "C" {
-            # [wasm_bindgen (catch , js_name = "run" , js_namespace = ["Renamed" , "Outer"])]
-            pub fn try_run() -> Result<String, JsValue>;
+            # [wasm_bindgen (catch , js_namespace = ["Renamed" , "Outer"])]
+            pub fn run() -> Result<String, JsValue>;
         }
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Renamed")]
-        pub fn create() -> String;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "create", js_namespace = "Renamed")]
-        pub fn try_create() -> Result<String, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn create() -> Result<String, JsValue>;
     }
     pub mod create {
         #[allow(unused_imports)]
@@ -195,22 +156,13 @@ pub mod shop {
         }
         #[wasm_bindgen]
         extern "C" {
-            # [wasm_bindgen (js_namespace = ["Shop" , "Stock"])]
-            pub fn find(id: &str) -> Item;
-        }
-        #[wasm_bindgen]
-        extern "C" {
-            # [wasm_bindgen (catch , js_name = "find" , js_namespace = ["Shop" , "Stock"])]
-            pub fn try_find(id: &str) -> Result<Item, JsValue>;
+            # [wasm_bindgen (catch , js_namespace = ["Shop" , "Stock"])]
+            pub fn find(id: &str) -> Result<Item, JsValue>;
         }
     }
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn restock(item: &shop::stock::Item);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "restock")]
-    pub fn try_restock(item: &shop::stock::Item) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn restock(item: &shop::stock::Item) -> Result<(), JsValue>;
 }

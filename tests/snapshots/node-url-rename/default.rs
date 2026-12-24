@@ -13,18 +13,11 @@ extern "C" {
     pub fn new(input: &str) -> Result<Url, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn href(this: &Url) -> String;
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "canParse")]
-    pub fn can_parse(input: &str) -> bool;
     # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "canParse")]
-    pub fn try_can_parse(input: &str) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "node:url")]
-extern "C" {
-    #[wasm_bindgen(js_name = "fileURLToPath")]
-    pub fn file_url_to_path(url: &str) -> String;
+    pub fn can_parse(input: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "node:url")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fileURLToPath")]
-    pub fn try_file_url_to_path(url: &str) -> Result<String, JsValue>;
+    pub fn file_url_to_path(url: &str) -> Result<String, JsValue>;
 }

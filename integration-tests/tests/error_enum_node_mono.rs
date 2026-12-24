@@ -1,4 +1,4 @@
-//! @ts-gen --experimental-generic-mono --fallible
+//! @ts-gen --experimental-generic-mono
 
 #![cfg(target_arch = "wasm32")]
 

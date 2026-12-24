@@ -15,7 +15,7 @@ fn moment(v: impl Into<JsValue>) -> Moment {
 
 #[wasm_bindgen_test]
 fn absent_fields_read_as_none() {
-    let settings = settings("empty");
+    let settings = settings("empty").unwrap();
     assert_eq!(settings.stamp(), None);
     assert_eq!(settings.cleared(), None);
     assert_eq!(settings.maybe(), None);
@@ -24,24 +24,24 @@ fn absent_fields_read_as_none() {
 
 #[wasm_bindgen_test]
 fn top_type_keeps_both_empties_in_band() {
-    let empty = settings("empty");
+    let empty = settings("empty").unwrap();
     assert!(empty.data().is_undefined());
     assert!(empty.detail().is_undefined());
-    let null = settings("null");
+    let null = settings("null").unwrap();
     assert_eq!(null.data(), JsValue::NULL);
     assert_eq!(null.detail(), JsValue::NULL);
 }
 
 #[wasm_bindgen_test]
 fn written_null_reads_as_none() {
-    let settings = settings("null");
+    let settings = settings("null").unwrap();
     assert_eq!(settings.cleared(), None);
     assert_eq!(settings.value(), moment(JsValue::NULL));
 }
 
 #[wasm_bindgen_test]
 fn set_fields_read_as_some() {
-    let settings = settings("full");
+    let settings = settings("full").unwrap();
     assert_eq!(settings.data(), JsValue::from(1));
     assert_eq!(settings.detail(), JsValue::from("detail"));
     assert_eq!(settings.stamp(), Some(moment(2)));

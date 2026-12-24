@@ -11,20 +11,16 @@ extern "C" {
     pub type Foo;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Foo, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn bar(this: &Foo);
-    #[wasm_bindgen(method, catch, js_name = "bar")]
-    pub fn try_bar(this: &Foo) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn bar(this: &Foo) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Server;
-    #[wasm_bindgen(method)]
-    pub fn listen(this: &Server);
-    #[wasm_bindgen(method, catch, js_name = "listen")]
-    pub fn try_listen(this: &Server) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn listen(this: &Server) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
@@ -46,40 +42,26 @@ impl Options {
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
-    pub fn configure(o: &Options) -> Foo;
+    #[wasm_bindgen(catch)]
+    pub fn configure(o: &Options) -> Result<Foo, JsValue>;
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "configure")]
-    pub fn try_configure(o: &Options) -> Result<Foo, JsValue>;
-}
-#[wasm_bindgen(module = "module-file-locals")]
-extern "C" {
-    pub fn ren();
-}
-#[wasm_bindgen(module = "module-file-locals")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "ren")]
-    pub fn try_ren() -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn ren() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Hidden;
-    #[wasm_bindgen(method)]
-    pub fn m(this: &Hidden);
-    #[wasm_bindgen(method, catch, js_name = "m")]
-    pub fn try_m(this: &Hidden) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn m(this: &Hidden) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
-    pub fn reveal() -> Hidden;
-}
-#[wasm_bindgen(module = "module-file-locals")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "reveal")]
-    pub fn try_reveal() -> Result<Hidden, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn reveal() -> Result<Hidden, JsValue>;
 }
 #[allow(dead_code)]
 pub type Alias = Foo;

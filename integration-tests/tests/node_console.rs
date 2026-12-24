@@ -31,18 +31,20 @@ fn test_console_log() {
     let console = make_console();
 
     // Variadic always takes a slice — pass empty for no args
-    console.log(&[]);
-    console.log(&[JsValue::from("hello"), JsValue::from(42)]);
+    console.log(&[]).unwrap();
+    console
+        .log(&[JsValue::from("hello"), JsValue::from(42)])
+        .unwrap();
 }
 
 #[wasm_bindgen_test]
 fn test_console_warn_error_debug_info() {
     let console = make_console();
 
-    console.warn(&[JsValue::from("warning!")]);
-    console.error(&[JsValue::from("error!")]);
-    console.debug(&[JsValue::from("debug!")]);
-    console.info(&[JsValue::from("info!")]);
+    console.warn(&[JsValue::from("warning!")]).unwrap();
+    console.error(&[JsValue::from("error!")]).unwrap();
+    console.debug(&[JsValue::from("debug!")]).unwrap();
+    console.info(&[JsValue::from("info!")]).unwrap();
 }
 
 #[wasm_bindgen_test]
@@ -50,24 +52,24 @@ fn test_console_count() {
     let console = make_console();
 
     // No-arg: uses default label
-    console.count();
+    console.count().unwrap();
 
     // With label
-    console.count_with_label("my-counter");
+    console.count_with_label("my-counter").unwrap();
 
     // Reset
-    console.count_reset();
-    console.count_reset_with_label("my-counter");
+    console.count_reset().unwrap();
+    console.count_reset_with_label("my-counter").unwrap();
 }
 
 #[wasm_bindgen_test]
 fn test_console_time() {
     let console = make_console();
 
-    console.time();
-    console.time_with_label("my-timer");
-    console.time_end();
-    console.time_end_with_label("my-timer");
+    console.time().unwrap();
+    console.time_with_label("my-timer").unwrap();
+    console.time_end().unwrap();
+    console.time_end_with_label("my-timer").unwrap();
 }
 
 #[wasm_bindgen_test]
@@ -75,21 +77,25 @@ fn test_console_time_log() {
     let console = make_console();
 
     // The data follows the label, so only the call with a label takes it.
-    console.time_log();
-    console.time_log_with_label_and_data(Some("my-timer"), &[JsValue::from("extra data")]);
+    console.time_log().unwrap();
+    console
+        .time_log_with_label_and_data(Some("my-timer"), &[JsValue::from("extra data")])
+        .unwrap();
 }
 
 #[wasm_bindgen_test]
 fn test_console_group() {
     let console = make_console();
 
-    console.group(&[]);
-    console.group(&[JsValue::from("group label")]);
-    console.group_end();
+    console.group(&[]).unwrap();
+    console.group(&[JsValue::from("group label")]).unwrap();
+    console.group_end().unwrap();
 
-    console.group_collapsed(&[]);
-    console.group_collapsed(&[JsValue::from("collapsed")]);
-    console.group_end();
+    console.group_collapsed(&[]).unwrap();
+    console
+        .group_collapsed(&[JsValue::from("collapsed")])
+        .unwrap();
+    console.group_end().unwrap();
 }
 
 #[wasm_bindgen_test]
@@ -97,22 +103,26 @@ fn test_console_assert() {
     let console = make_console();
 
     // The data follows the condition, so only the call with one takes it.
-    console.assert();
-    console.assert_with_condition_and_data(Some(true), &[]);
-    console.assert_with_condition_and_data(Some(false), &[JsValue::from("assertion failed")]);
+    console.assert().unwrap();
+    console
+        .assert_with_condition_and_data(Some(true), &[])
+        .unwrap();
+    console
+        .assert_with_condition_and_data(Some(false), &[JsValue::from("assertion failed")])
+        .unwrap();
 }
 
 #[wasm_bindgen_test]
 fn test_console_clear() {
     let console = make_console();
-    console.clear();
+    console.clear().unwrap();
 }
 
 #[wasm_bindgen_test]
 fn test_console_trace() {
     let console = make_console();
-    console.trace(&[]);
-    console.trace(&[JsValue::from("stack trace")]);
+    console.trace(&[]).unwrap();
+    console.trace(&[JsValue::from("stack trace")]).unwrap();
 }
 
 #[wasm_bindgen_test]
@@ -120,10 +130,12 @@ fn test_console_table() {
     let console = make_console();
 
     // No-arg
-    console.table();
+    console.table().unwrap();
 
     // With data
-    console.table_with_tabular_data(&JsValue::from(js_sys::Array::<JsValue>::new()));
+    console
+        .table_with_tabular_data(&JsValue::from(js_sys::Array::<JsValue>::new()))
+        .unwrap();
 }
 
 // Note: profile(), profileEnd(), and timeStamp() are inspector-only APIs
@@ -131,14 +143,15 @@ fn test_console_table() {
 // The bindings are generated and compile-checked, but we skip runtime tests.
 
 #[wasm_bindgen_test]
-fn test_try_variants() {
+fn test_calls_return_result() {
     let console = make_console();
 
-    // try_ variants return Result
-    console.try_log(&[JsValue::from("try")]).unwrap();
-    console.try_count().unwrap();
-    console.try_count_with_label("try-counter").unwrap();
-    console.try_clear().unwrap();
+    // Every call returns a Result
+    let logged: Result<(), JsValue> = console.log(&[JsValue::from("result")]);
+    logged.unwrap();
+    console.count().unwrap();
+    console.count_with_label("result-counter").unwrap();
+    console.clear().unwrap();
 }
 
 #[wasm_bindgen_test]

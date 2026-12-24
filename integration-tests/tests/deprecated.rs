@@ -35,27 +35,26 @@ fn a_deprecated_member_calls_through() {
     let socket = Socket::new("ws://a").unwrap();
     assert_eq!(socket.url(), "ws://a");
     assert_eq!(socket.state(), 1.0);
-    socket.close();
-    assert_eq!(socket.try_close(), Ok(()));
+    assert_eq!(socket.close(), Ok(()));
     assert_eq!(socket.state(), 3.0);
     socket.set_protocol("b");
     assert_eq!(socket.protocol(), "b");
     // One overload of two is deprecated, and both are the one method.
-    socket.send("text");
-    socket.send_with_slice(&[1]);
+    socket.send("text").unwrap();
+    socket.send_with_slice(&[1]).unwrap();
     let sent = js_sys::eval("globalThis.sent.join()").unwrap();
     assert_eq!(sent.as_string().as_deref(), Some("string,object"));
-    assert_eq!(Socket::open("b").url(), "open:b");
+    assert_eq!(Socket::open("b").unwrap().url(), "open:b");
 }
 
 #[wasm_bindgen_test]
 fn a_deprecated_declaration_calls_through() {
     install();
-    assert_eq!(open("c").url(), "c");
+    assert_eq!(open("c").unwrap().url(), "c");
     assert_eq!(default_timeout(), 30.0);
-    assert_eq!(sockets::count(), 2.0);
+    assert_eq!(sockets::count().unwrap(), 2.0);
     // A deprecated class is its doc's to say: a use of it doesn't warn.
-    let channel: Socket = connect("d");
+    let channel: Socket = connect("d").unwrap();
     assert_eq!(channel.url(), "d");
     assert_eq!(ReadyState::Closing as u32, 2);
 }

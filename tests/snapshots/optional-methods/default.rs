@@ -95,25 +95,13 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Rewriter;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Rewriter, selector: &str, handlers: &Handlers) -> Rewriter;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(
-        this: &Rewriter,
-        selector: &str,
-        handlers: &Handlers,
-    ) -> Result<Rewriter, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn flush(this: &Rewriter);
-    #[wasm_bindgen(method, catch, js_name = "flush")]
-    pub fn try_flush(this: &Rewriter) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(this: &Rewriter, selector: &str, handlers: &Handlers) -> Result<Rewriter, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn flush(this: &Rewriter) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn rewriter() -> Rewriter;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "rewriter")]
-    pub fn try_rewriter() -> Result<Rewriter, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn rewriter() -> Result<Rewriter, JsValue>;
 }

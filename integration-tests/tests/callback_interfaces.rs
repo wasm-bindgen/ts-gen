@@ -23,8 +23,10 @@ fn parameter_takes_a_closure() {
     let ticker = Ticker::new().unwrap();
     let seen = Rc::new(Cell::new(0.0));
     let frame = frame(&seen);
-    ticker.request_frame(FrameCallback::closure_ref(&frame));
-    assert_eq!(ticker.tick(16.5), 1.0);
+    ticker
+        .request_frame(FrameCallback::closure_ref(&frame))
+        .unwrap();
+    assert_eq!(ticker.tick(16.5).unwrap(), 1.0);
     assert_eq!(seen.get(), 16.5);
 }
 
@@ -36,10 +38,10 @@ fn property_takes_a_closure() {
     let frame = frame(&seen);
     ticker.set_onframe(FrameCallback::closure_ref(&frame));
     assert!(ticker.onframe().is_some());
-    ticker.tick(33.0);
+    ticker.tick(33.0).unwrap();
     assert_eq!(seen.get(), 33.0);
     ticker.set_onframe_with_null();
-    ticker.tick(50.0);
+    ticker.tick(50.0).unwrap();
     assert_eq!(seen.get(), 33.0);
 }
 
@@ -51,9 +53,11 @@ fn union_arm_takes_a_closure() {
         let counts = counts.clone();
         move |event: TickEvent| counts.borrow_mut().push(event.count())
     });
-    ticker.add_listener(Listener::closure_ref(&listener));
-    ticker.tick(0.0);
-    ticker.tick(0.0);
+    ticker
+        .add_listener(Listener::closure_ref(&listener))
+        .unwrap();
+    ticker.tick(0.0).unwrap();
+    ticker.tick(0.0).unwrap();
     assert_eq!(*counts.borrow(), [1.0, 2.0]);
 }
 
@@ -62,15 +66,19 @@ fn union_arm_takes_a_closure() {
 fn union_read_tells_a_function_from_an_object() {
     let ticker = Ticker::new().unwrap();
     let listener = Closure::<dyn FnMut(TickEvent)>::new(|_: TickEvent| {});
-    ticker.add_listener(Listener::closure_ref(&listener));
-    ticker.add_listener_with_listener_object(&counter());
-    ticker.tick(0.0);
+    ticker
+        .add_listener(Listener::closure_ref(&listener))
+        .unwrap();
+    ticker
+        .add_listener_with_listener_object(&counter().unwrap())
+        .unwrap();
+    ticker.tick(0.0).unwrap();
     assert!(matches!(
-        ticker.listener(0.0),
+        ticker.listener(0.0).unwrap(),
         TickerListenerResult::Function(_)
     ));
-    match ticker.listener(1.0) {
-        TickerListenerResult::ListenerObject(object) => assert_eq!(counted(&object), 1.0),
+    match ticker.listener(1.0).unwrap() {
+        TickerListenerResult::ListenerObject(object) => assert_eq!(counted(&object).unwrap(), 1.0),
         other => panic!("an object reads as {other:?}"),
     }
 }
@@ -85,17 +93,18 @@ fn generic_interface_takes_a_closure_at_its_arguments() {
         &[1.0, 2.0, 3.0],
         Reducer::<Number, JsString>::closure_ref(&reducer),
         ">",
-    );
+    )
+    .unwrap();
     assert_eq!(folded, ">123");
 }
 
 #[wasm_bindgen_test]
 fn type_literal_takes_a_closure() {
     let ticker = Ticker::new().unwrap();
-    ticker.tick(0.0);
+    ticker.tick(0.0).unwrap();
     let seen = Rc::new(Cell::new(0.0));
     let done = frame(&seen);
-    ticker.finish(Done::closure_ref(&done));
+    ticker.finish(Done::closure_ref(&done)).unwrap();
     assert_eq!(seen.get(), 1.0);
 }
 
@@ -108,7 +117,7 @@ fn untyped_signatures_take_any_closure() {
         let parts = parts.clone();
         move |a: JsValue, b: JsValue| parts.borrow_mut().extend([a.as_string(), b.as_string()])
     });
-    ticker.log(Function::closure_ref(&logger));
+    ticker.log(Function::closure_ref(&logger)).unwrap();
     assert_eq!(
         *parts.borrow(),
         [Some("tick".to_string()), Some("0".to_string())]
@@ -116,7 +125,9 @@ fn untyped_signatures_take_any_closure() {
 
     let probe = Closure::<dyn FnMut(JsValue) -> JsValue>::new(|value: JsValue| value);
     assert_eq!(
-        ticker.probe(Function::closure_ref(&probe), &JsValue::from(7)),
+        ticker
+            .probe(Function::closure_ref(&probe), &JsValue::from(7))
+            .unwrap(),
         7
     );
 }
@@ -125,7 +136,7 @@ fn untyped_signatures_take_any_closure() {
 // stays one.
 #[wasm_bindgen_test]
 fn mixed_interface_keeps_its_members() {
-    assert_eq!(labelled().label(), "labelled");
+    assert_eq!(labelled().unwrap().label(), "labelled");
 }
 
 // An interface that extends one inherits the call signature, which is
@@ -133,6 +144,6 @@ fn mixed_interface_keeps_its_members() {
 // returns, and build the object Rust makes.
 #[wasm_bindgen_test]
 fn extending_interface_keeps_its_members() {
-    assert_eq!(tagged("js").tag(), "js");
+    assert_eq!(tagged("js").unwrap().tag(), "js");
     assert_eq!(Tagged::new("rust").tag(), "rust");
 }

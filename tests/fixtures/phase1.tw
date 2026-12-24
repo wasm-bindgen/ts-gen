@@ -44,8 +44,8 @@ class Stream implements NodeJS.EventEmitter {
 }
 
 class Counter {
-  count(): f64 throws;
-  try_count(): f64 throws;
+  load(): future<f64>;
+  load_promise(): f64 throws;
   reset() throws;
 }
 

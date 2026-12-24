@@ -9,10 +9,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Foo;
-    #[doc = " Plain method — the `try_` companion uses the configured error type."]
+    #[doc = " Plain method — fails with the configured error type."]
     #[wasm_bindgen(method, catch)]
     pub fn bar(this: &Foo, x: f64) -> Result<String, crate::Error>;
-    #[doc = " Plain method — the `try_` companion uses the configured error type."]
+    #[doc = " Plain method — fails with the configured error type."]
     #[wasm_bindgen(method, catch, js_name = "bar")]
     pub fn bar_js_string(this: &Foo, x: f64) -> Result<JsString, crate::Error>;
     #[doc = " Async method — `Result<T, crate::Error>`."]

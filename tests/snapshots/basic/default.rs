@@ -86,43 +86,27 @@ extern "C" {
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[doc = " Returns a new Response with a network error."]
-    # [wasm_bindgen (static_method_of = Response)]
-    pub fn error() -> Response;
-    #[doc = " Returns a new Response with a network error."]
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "error")]
-    pub fn try_error() -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response)]
-    pub fn redirect(url: &str) -> Response;
+    # [wasm_bindgen (static_method_of = Response , catch)]
+    pub fn error() -> Result<Response, JsValue>;
+    # [wasm_bindgen (static_method_of = Response , catch)]
+    pub fn redirect(url: &str) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "redirect")]
-    pub fn try_redirect(url: &str) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "redirect")]
-    pub fn redirect_with_status(url: &str, status: f64) -> Response;
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "redirect")]
-    pub fn try_redirect_with_status(url: &str, status: f64) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_static(any: &JsValue) -> Response;
+    pub fn redirect_with_status(url: &str, status: f64) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_static(any: &JsValue) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_static_with_response(any: &JsValue, maybe_init: &Response) -> Response;
+    pub fn json_static(any: &JsValue) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_static_with_response(
+    pub fn json_static_with_response(
         any: &JsValue,
         maybe_init: &Response,
     ) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_static_with_maybe_init(any: &JsValue, maybe_init: &ResponseInit) -> Response;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_static_with_maybe_init(
+    pub fn json_static_with_maybe_init(
         any: &JsValue,
         maybe_init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[doc = " Creates a clone of this response."]
-    #[wasm_bindgen(method)]
-    pub fn clone(this: &Response) -> Response;
-    #[doc = " Creates a clone of this response."]
-    #[wasm_bindgen(method, catch, js_name = "clone")]
-    pub fn try_clone(this: &Response) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn clone(this: &Response) -> Result<Response, JsValue>;
     #[doc = " The HTTP status code."]
     #[wasm_bindgen(method, getter)]
     pub fn status(this: &Response) -> f64;
@@ -142,29 +126,29 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub async fn array_buffer(this: &Response) -> Result<ArrayBuffer, JsValue>;
     #[doc = " Returns the body as an ArrayBuffer."]
-    #[wasm_bindgen(method, js_name = "arrayBuffer")]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub fn array_buffer_promise(this: &Response) -> Promise<ArrayBuffer>;
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &Response) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "text")]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Response) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Response) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Response) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Response,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &Response) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn blob(this: &Response) -> Result<Blob, JsValue>;
-    #[wasm_bindgen(method, js_name = "blob")]
+    #[wasm_bindgen(method, catch, js_name = "blob")]
     pub fn blob_promise(this: &Response) -> Promise<Blob>;
     #[wasm_bindgen(method, catch, js_name = "formData")]
     pub async fn form_data(this: &Response) -> Result<FormData, JsValue>;
-    #[wasm_bindgen(method, js_name = "formData")]
+    #[wasm_bindgen(method, catch, js_name = "formData")]
     pub fn form_data_promise(this: &Response) -> Promise<FormData>;
 }
 #[wasm_bindgen]
@@ -181,29 +165,29 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub async fn array_buffer(this: &Body) -> Result<ArrayBuffer, JsValue>;
     #[doc = " Returns the body as an ArrayBuffer."]
-    #[wasm_bindgen(method, js_name = "arrayBuffer")]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub fn array_buffer_promise(this: &Body) -> Promise<ArrayBuffer>;
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &Body) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "text")]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Body) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Body) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Body) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Body,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &Body) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn blob(this: &Body) -> Result<Blob, JsValue>;
-    #[wasm_bindgen(method, js_name = "blob")]
+    #[wasm_bindgen(method, catch, js_name = "blob")]
     pub fn blob_promise(this: &Body) -> Promise<Blob>;
     #[wasm_bindgen(method, catch, js_name = "formData")]
     pub async fn form_data(this: &Body) -> Result<FormData, JsValue>;
-    #[wasm_bindgen(method, js_name = "formData")]
+    #[wasm_bindgen(method, catch, js_name = "formData")]
     pub fn form_data_promise(this: &Body) -> Promise<FormData>;
 }
 #[wasm_bindgen]
@@ -310,7 +294,7 @@ extern "C" {
     pub fn set_env(this: &DurableObject, val: &Object);
     #[wasm_bindgen(method, catch)]
     pub async fn alarm(this: &DurableObject) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "alarm")]
+    #[wasm_bindgen(method, catch, js_name = "alarm")]
     pub fn alarm_promise(this: &DurableObject) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
     pub async fn web_socket_message(
@@ -318,7 +302,7 @@ extern "C" {
         ws: &WebSocket,
         message: &str,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "webSocketMessage")]
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
     pub fn web_socket_message_promise(
         this: &DurableObject,
         ws: &WebSocket,
@@ -330,7 +314,7 @@ extern "C" {
         ws: &WebSocket,
         message: &ArrayBuffer,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "webSocketMessage")]
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
     pub fn web_socket_message_with_array_buffer_promise(
         this: &DurableObject,
         ws: &WebSocket,
@@ -367,7 +351,7 @@ pub mod web_assembly {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_name = "compile", js_namespace = "WebAssembly")]
+        #[wasm_bindgen(catch, js_name = "compile", js_namespace = "WebAssembly")]
         pub fn compile_promise(bytes: &ArrayBuffer) -> Promise<Module>;
     }
     #[wasm_bindgen]
@@ -377,7 +361,7 @@ pub mod web_assembly {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_name = "instantiate", js_namespace = "WebAssembly")]
+        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
         pub fn instantiate_promise(module: &Module) -> Promise<Instance>;
     }
     #[wasm_bindgen]
@@ -390,7 +374,7 @@ pub mod web_assembly {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_name = "instantiate", js_namespace = "WebAssembly")]
+        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
         pub fn instantiate_with_imports_promise(
             module: &Module,
             imports: &Object,
@@ -404,7 +388,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
 }
 #[wasm_bindgen]
@@ -417,26 +401,18 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_init_promise(input: &RequestInfo, init: &RequestInit) -> Promise<Response>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn atob(data: &str) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn atob(data: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "atob")]
-    pub fn try_atob(data: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn btoa(data: &str) -> String;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "btoa")]
-    pub fn try_btoa(data: &str) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn btoa(data: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -580,22 +556,13 @@ pub mod cloudflare {
         use super::*;
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
-            pub fn connect(address: &str) -> Socket;
+            #[wasm_bindgen(catch)]
+            pub fn connect(address: &str) -> Result<Socket, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect(address: &str) -> Result<Socket, JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "connect")]
-            pub fn connect_with_options(address: &str, options: &SocketOptions) -> Socket;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect_with_options(
+            pub fn connect_with_options(
                 address: &str,
                 options: &SocketOptions,
             ) -> Result<Socket, JsValue>;
@@ -607,7 +574,7 @@ pub mod cloudflare {
             pub type Socket;
             #[wasm_bindgen(method, catch)]
             pub async fn close(this: &Socket) -> Result<(), JsValue>;
-            #[wasm_bindgen(method, js_name = "close")]
+            #[wasm_bindgen(method, catch, js_name = "close")]
             pub fn close_promise(this: &Socket) -> Promise<Undefined>;
             #[wasm_bindgen(method, getter)]
             pub fn closed(this: &Socket) -> Promise<Undefined>;
@@ -617,10 +584,8 @@ pub mod cloudflare {
             pub fn readable(this: &Socket) -> ReadableStream;
             #[wasm_bindgen(method, getter)]
             pub fn writable(this: &Socket) -> WritableStream;
-            #[wasm_bindgen(method, js_name = "startTls")]
-            pub fn start_tls(this: &Socket) -> Socket;
             #[wasm_bindgen(method, catch, js_name = "startTls")]
-            pub fn try_start_tls(this: &Socket) -> Result<Socket, JsValue>;
+            pub fn start_tls(this: &Socket) -> Result<Socket, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {

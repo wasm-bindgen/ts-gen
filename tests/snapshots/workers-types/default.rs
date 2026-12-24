@@ -152,18 +152,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Console;
-    #[wasm_bindgen(method)]
-    pub fn assert(this: &Console);
-    #[wasm_bindgen(method, catch, js_name = "assert")]
-    pub fn try_assert(this: &Console) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, variadic, js_name = "assert")]
-    pub fn assert_with_condition_and_data(
-        this: &Console,
-        condition: Option<bool>,
-        data: &[JsValue],
-    );
+    #[wasm_bindgen(method, catch)]
+    pub fn assert(this: &Console) -> Result<(), JsValue>;
     #[wasm_bindgen(method, variadic, catch, js_name = "assert")]
-    pub fn try_assert_with_condition_and_data(
+    pub fn assert_with_condition_and_data(
         this: &Console,
         condition: Option<bool>,
         data: &[JsValue],
@@ -171,93 +163,48 @@ extern "C" {
     #[doc = " The **`console.clear()`** static method clears the console if possible."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/clear_static)"]
-    #[wasm_bindgen(method)]
-    pub fn clear(this: &Console);
-    #[doc = " The **`console.clear()`** static method clears the console if possible."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/clear_static)"]
-    #[wasm_bindgen(method, catch, js_name = "clear")]
-    pub fn try_clear(this: &Console) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn clear(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.count()`** static method logs the number of times that this particular call to `count()` has been called."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/count_static)"]
-    #[wasm_bindgen(method)]
-    pub fn count(this: &Console);
+    #[wasm_bindgen(method, catch)]
+    pub fn count(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.count()`** static method logs the number of times that this particular call to `count()` has been called."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/count_static)"]
     #[wasm_bindgen(method, catch, js_name = "count")]
-    pub fn try_count(this: &Console) -> Result<(), JsValue>;
-    #[doc = " The **`console.count()`** static method logs the number of times that this particular call to `count()` has been called."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/count_static)"]
-    #[wasm_bindgen(method, js_name = "count")]
-    pub fn count_with_label(this: &Console, label: &str);
-    #[doc = " The **`console.count()`** static method logs the number of times that this particular call to `count()` has been called."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/count_static)"]
-    #[wasm_bindgen(method, catch, js_name = "count")]
-    pub fn try_count_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
-    #[doc = " The **`console.countReset()`** static method resets counter used with console/count_static."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/countReset_static)"]
-    #[wasm_bindgen(method, js_name = "countReset")]
-    pub fn count_reset(this: &Console);
+    pub fn count_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
     #[doc = " The **`console.countReset()`** static method resets counter used with console/count_static."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/countReset_static)"]
     #[wasm_bindgen(method, catch, js_name = "countReset")]
-    pub fn try_count_reset(this: &Console) -> Result<(), JsValue>;
-    #[doc = " The **`console.countReset()`** static method resets counter used with console/count_static."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/countReset_static)"]
-    #[wasm_bindgen(method, js_name = "countReset")]
-    pub fn count_reset_with_label(this: &Console, label: &str);
+    pub fn count_reset(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.countReset()`** static method resets counter used with console/count_static."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/countReset_static)"]
     #[wasm_bindgen(method, catch, js_name = "countReset")]
-    pub fn try_count_reset_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
+    pub fn count_reset_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
     #[doc = " The **`console.debug()`** static method outputs a message to the console at the 'debug' log level."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/debug_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn debug(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.debug()`** static method outputs a message to the console at the 'debug' log level."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/debug_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "debug")]
-    pub fn try_debug(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn debug(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.dir()`** static method displays a list of the properties of the specified JavaScript object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dir_static)"]
-    #[wasm_bindgen(method)]
-    pub fn dir(this: &Console);
+    #[wasm_bindgen(method, catch)]
+    pub fn dir(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.dir()`** static method displays a list of the properties of the specified JavaScript object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dir_static)"]
     #[wasm_bindgen(method, catch, js_name = "dir")]
-    pub fn try_dir(this: &Console) -> Result<(), JsValue>;
-    #[doc = " The **`console.dir()`** static method displays a list of the properties of the specified JavaScript object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dir_static)"]
-    #[wasm_bindgen(method, js_name = "dir")]
-    pub fn dir_with_item(this: &Console, item: &JsValue);
+    pub fn dir_with_item(this: &Console, item: &JsValue) -> Result<(), JsValue>;
     #[doc = " The **`console.dir()`** static method displays a list of the properties of the specified JavaScript object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dir_static)"]
     #[wasm_bindgen(method, catch, js_name = "dir")]
-    pub fn try_dir_with_item(this: &Console, item: &JsValue) -> Result<(), JsValue>;
-    #[doc = " The **`console.dir()`** static method displays a list of the properties of the specified JavaScript object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dir_static)"]
-    #[wasm_bindgen(method, js_name = "dir")]
-    pub fn dir_with_item_and_options(this: &Console, item: &JsValue, options: &JsValue);
-    #[doc = " The **`console.dir()`** static method displays a list of the properties of the specified JavaScript object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dir_static)"]
-    #[wasm_bindgen(method, catch, js_name = "dir")]
-    pub fn try_dir_with_item_and_options(
+    pub fn dir_with_item_and_options(
         this: &Console,
         item: &JsValue,
         options: &JsValue,
@@ -265,206 +212,105 @@ extern "C" {
     #[doc = " The **`console.dirxml()`** static method displays an interactive tree of the descendant elements of the specified XML/HTML element."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dirxml_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn dirxml(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.dirxml()`** static method displays an interactive tree of the descendant elements of the specified XML/HTML element."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dirxml_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "dirxml")]
-    pub fn try_dirxml(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn dirxml(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.error()`** static method outputs a message to the console at the 'error' log level."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/error_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn error(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.error()`** static method outputs a message to the console at the 'error' log level."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/error_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "error")]
-    pub fn try_error(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn error(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.group()`** static method creates a new inline group in the Web console log, causing any subsequent console messages to be indented by an additional level, until console/groupEnd_static is called."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/group_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn group(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.group()`** static method creates a new inline group in the Web console log, causing any subsequent console messages to be indented by an additional level, until console/groupEnd_static is called."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/group_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "group")]
-    pub fn try_group(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
-    #[doc = " The **`console.groupCollapsed()`** static method creates a new inline group in the console."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/groupCollapsed_static)"]
-    #[wasm_bindgen(method, variadic, js_name = "groupCollapsed")]
-    pub fn group_collapsed(this: &Console, data: &[JsValue]);
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn group(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.groupCollapsed()`** static method creates a new inline group in the console."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/groupCollapsed_static)"]
     #[wasm_bindgen(method, variadic, catch, js_name = "groupCollapsed")]
-    pub fn try_group_collapsed(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
-    #[doc = " The **`console.groupEnd()`** static method exits the current inline group in the console."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/groupEnd_static)"]
-    #[wasm_bindgen(method, js_name = "groupEnd")]
-    pub fn group_end(this: &Console);
+    pub fn group_collapsed(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.groupEnd()`** static method exits the current inline group in the console."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/groupEnd_static)"]
     #[wasm_bindgen(method, catch, js_name = "groupEnd")]
-    pub fn try_group_end(this: &Console) -> Result<(), JsValue>;
+    pub fn group_end(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.info()`** static method outputs a message to the console at the 'info' log level."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/info_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn info(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.info()`** static method outputs a message to the console at the 'info' log level."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/info_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "info")]
-    pub fn try_info(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn info(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.log()`** static method outputs a message to the console."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/log_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn log(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.log()`** static method outputs a message to the console."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/log_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "log")]
-    pub fn try_log(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn log(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.table()`** static method displays tabular data as a table."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/table_static)"]
-    #[wasm_bindgen(method)]
-    pub fn table(this: &Console);
+    #[wasm_bindgen(method, catch)]
+    pub fn table(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.table()`** static method displays tabular data as a table."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/table_static)"]
     #[wasm_bindgen(method, catch, js_name = "table")]
-    pub fn try_table(this: &Console) -> Result<(), JsValue>;
-    #[doc = " The **`console.table()`** static method displays tabular data as a table."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/table_static)"]
-    #[wasm_bindgen(method, js_name = "table")]
-    pub fn table_with_tabular_data(this: &Console, tabular_data: &JsValue);
+    pub fn table_with_tabular_data(this: &Console, tabular_data: &JsValue) -> Result<(), JsValue>;
     #[doc = " The **`console.table()`** static method displays tabular data as a table."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/table_static)"]
     #[wasm_bindgen(method, catch, js_name = "table")]
-    pub fn try_table_with_tabular_data(
-        this: &Console,
-        tabular_data: &JsValue,
-    ) -> Result<(), JsValue>;
-    #[doc = " The **`console.table()`** static method displays tabular data as a table."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/table_static)"]
-    #[wasm_bindgen(method, js_name = "table")]
     pub fn table_with_tabular_data_and_properties(
         this: &Console,
         tabular_data: &JsValue,
         properties: &[String],
-    );
-    #[doc = " The **`console.table()`** static method displays tabular data as a table."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/table_static)"]
-    #[wasm_bindgen(method, catch, js_name = "table")]
-    pub fn try_table_with_tabular_data_and_properties(
-        this: &Console,
-        tabular_data: &JsValue,
-        properties: &[String],
     ) -> Result<(), JsValue>;
     #[doc = " The **`console.time()`** static method starts a timer you can use to track how long an operation takes."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/time_static)"]
-    #[wasm_bindgen(method)]
-    pub fn time(this: &Console);
+    #[wasm_bindgen(method, catch)]
+    pub fn time(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.time()`** static method starts a timer you can use to track how long an operation takes."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/time_static)"]
     #[wasm_bindgen(method, catch, js_name = "time")]
-    pub fn try_time(this: &Console) -> Result<(), JsValue>;
-    #[doc = " The **`console.time()`** static method starts a timer you can use to track how long an operation takes."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/time_static)"]
-    #[wasm_bindgen(method, js_name = "time")]
-    pub fn time_with_label(this: &Console, label: &str);
-    #[doc = " The **`console.time()`** static method starts a timer you can use to track how long an operation takes."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/time_static)"]
-    #[wasm_bindgen(method, catch, js_name = "time")]
-    pub fn try_time_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
-    #[doc = " The **`console.timeEnd()`** static method stops a timer that was previously started by calling console/time_static."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeEnd_static)"]
-    #[wasm_bindgen(method, js_name = "timeEnd")]
-    pub fn time_end(this: &Console);
+    pub fn time_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
     #[doc = " The **`console.timeEnd()`** static method stops a timer that was previously started by calling console/time_static."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeEnd_static)"]
     #[wasm_bindgen(method, catch, js_name = "timeEnd")]
-    pub fn try_time_end(this: &Console) -> Result<(), JsValue>;
-    #[doc = " The **`console.timeEnd()`** static method stops a timer that was previously started by calling console/time_static."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeEnd_static)"]
-    #[wasm_bindgen(method, js_name = "timeEnd")]
-    pub fn time_end_with_label(this: &Console, label: &str);
+    pub fn time_end(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.timeEnd()`** static method stops a timer that was previously started by calling console/time_static."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeEnd_static)"]
     #[wasm_bindgen(method, catch, js_name = "timeEnd")]
-    pub fn try_time_end_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
-    #[doc = " The **`console.timeLog()`** static method logs the current value of a timer that was previously started by calling console/time_static."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeLog_static)"]
-    #[wasm_bindgen(method, js_name = "timeLog")]
-    pub fn time_log(this: &Console);
+    pub fn time_end_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
     #[doc = " The **`console.timeLog()`** static method logs the current value of a timer that was previously started by calling console/time_static."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeLog_static)"]
     #[wasm_bindgen(method, catch, js_name = "timeLog")]
-    pub fn try_time_log(this: &Console) -> Result<(), JsValue>;
-    #[doc = " The **`console.timeLog()`** static method logs the current value of a timer that was previously started by calling console/time_static."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeLog_static)"]
-    #[wasm_bindgen(method, variadic, js_name = "timeLog")]
-    pub fn time_log_with_label_and_data(this: &Console, label: Option<&str>, data: &[JsValue]);
+    pub fn time_log(this: &Console) -> Result<(), JsValue>;
     #[doc = " The **`console.timeLog()`** static method logs the current value of a timer that was previously started by calling console/time_static."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeLog_static)"]
     #[wasm_bindgen(method, variadic, catch, js_name = "timeLog")]
-    pub fn try_time_log_with_label_and_data(
+    pub fn time_log_with_label_and_data(
         this: &Console,
         label: Option<&str>,
         data: &[JsValue],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "timeStamp")]
-    pub fn time_stamp(this: &Console);
     #[wasm_bindgen(method, catch, js_name = "timeStamp")]
-    pub fn try_time_stamp(this: &Console) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "timeStamp")]
-    pub fn time_stamp_with_label(this: &Console, label: &str);
+    pub fn time_stamp(this: &Console) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "timeStamp")]
-    pub fn try_time_stamp_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
+    pub fn time_stamp_with_label(this: &Console, label: &str) -> Result<(), JsValue>;
     #[doc = " The **`console.trace()`** static method outputs a stack trace to the console."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/trace_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn trace(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.trace()`** static method outputs a stack trace to the console."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/trace_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "trace")]
-    pub fn try_trace(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn trace(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
     #[doc = " The **`console.warn()`** static method outputs a warning message to the console at the 'warning' log level."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/warn_static)"]
-    #[wasm_bindgen(method, variadic)]
-    pub fn warn(this: &Console, data: &[JsValue]);
-    #[doc = " The **`console.warn()`** static method outputs a warning message to the console at the 'warning' log level."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/warn_static)"]
-    #[wasm_bindgen(method, variadic, catch, js_name = "warn")]
-    pub fn try_warn(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn warn(this: &Console, data: &[JsValue]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -566,10 +412,8 @@ pub mod web_assembly {
         pub fn value(this: &Global_) -> JsValue;
         #[wasm_bindgen(method, setter)]
         pub fn set_value(this: &Global_, val: &JsValue);
-        #[wasm_bindgen(method, js_name = "valueOf")]
-        pub fn value_of(this: &Global_) -> JsValue;
         #[wasm_bindgen(method, catch, js_name = "valueOf")]
-        pub fn try_value_of(this: &Global_) -> Result<JsValue, JsValue>;
+        pub fn value_of(this: &Global_) -> Result<JsValue, JsValue>;
     }
     pub use Global_ as Global;
     #[wasm_bindgen]
@@ -649,10 +493,8 @@ pub mod web_assembly {
         pub fn new(descriptor: &MemoryDescriptor) -> Result<Memory, JsValue>;
         #[wasm_bindgen(method, getter)]
         pub fn buffer(this: &Memory) -> ArrayBuffer;
-        #[wasm_bindgen(method)]
-        pub fn grow(this: &Memory, delta: f64) -> f64;
-        #[wasm_bindgen(method, catch, js_name = "grow")]
-        pub fn try_grow(this: &Memory, delta: f64) -> Result<f64, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn grow(this: &Memory, delta: f64) -> Result<f64, JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -718,21 +560,15 @@ pub mod web_assembly {
         # [wasm_bindgen (extends = Object , js_namespace = "WebAssembly")]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Module;
-        # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly" , js_name = "customSections")]
-        pub fn custom_sections(module: &Module, section_name: &str) -> Vec<ArrayBuffer>;
         # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly" , catch , js_name = "customSections")]
-        pub fn try_custom_sections(
+        pub fn custom_sections(
             module: &Module,
             section_name: &str,
         ) -> Result<Vec<ArrayBuffer>, JsValue>;
-        # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly")]
-        pub fn exports(module: &Module) -> Vec<ModuleExportDescriptor>;
-        # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly" , catch , js_name = "exports")]
-        pub fn try_exports(module: &Module) -> Result<Vec<ModuleExportDescriptor>, JsValue>;
-        # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly")]
-        pub fn imports(module: &Module) -> Vec<ModuleImportDescriptor>;
-        # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly" , catch , js_name = "imports")]
-        pub fn try_imports(module: &Module) -> Result<Vec<ModuleImportDescriptor>, JsValue>;
+        # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly" , catch)]
+        pub fn exports(module: &Module) -> Result<Vec<ModuleExportDescriptor>, JsValue>;
+        # [wasm_bindgen (static_method_of = Module , js_namespace = "WebAssembly" , catch)]
+        pub fn imports(module: &Module) -> Result<Vec<ModuleImportDescriptor>, JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -804,31 +640,16 @@ pub mod web_assembly {
         ) -> Result<Table, JsValue>;
         #[wasm_bindgen(method, getter)]
         pub fn length(this: &Table) -> f64;
-        #[wasm_bindgen(method)]
-        pub fn get(this: &Table, index: f64) -> JsValue;
-        #[wasm_bindgen(method, catch, js_name = "get")]
-        pub fn try_get(this: &Table, index: f64) -> Result<JsValue, JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn grow(this: &Table, delta: f64) -> f64;
+        #[wasm_bindgen(method, catch)]
+        pub fn get(this: &Table, index: f64) -> Result<JsValue, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn grow(this: &Table, delta: f64) -> Result<f64, JsValue>;
         #[wasm_bindgen(method, catch, js_name = "grow")]
-        pub fn try_grow(this: &Table, delta: f64) -> Result<f64, JsValue>;
-        #[wasm_bindgen(method, js_name = "grow")]
-        pub fn grow_with_value(this: &Table, delta: f64, value: &JsValue) -> f64;
-        #[wasm_bindgen(method, catch, js_name = "grow")]
-        pub fn try_grow_with_value(
-            this: &Table,
-            delta: f64,
-            value: &JsValue,
-        ) -> Result<f64, JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn set(this: &Table, index: f64);
+        pub fn grow_with_value(this: &Table, delta: f64, value: &JsValue) -> Result<f64, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn set(this: &Table, index: f64) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "set")]
-        pub fn try_set(this: &Table, index: f64) -> Result<(), JsValue>;
-        #[wasm_bindgen(method, js_name = "set")]
-        pub fn set_with_value(this: &Table, index: f64, value: &JsValue);
-        #[wasm_bindgen(method, catch, js_name = "set")]
-        pub fn try_set_with_value(this: &Table, index: f64, value: &JsValue)
-            -> Result<(), JsValue>;
+        pub fn set_with_value(this: &Table, index: f64, value: &JsValue) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -837,7 +658,7 @@ pub mod web_assembly {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_name = "instantiate", js_namespace = "WebAssembly")]
+        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
         pub fn instantiate_promise(module: &Module) -> Promise<Instance>;
     }
     #[wasm_bindgen]
@@ -850,7 +671,7 @@ pub mod web_assembly {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_name = "instantiate", js_namespace = "WebAssembly")]
+        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
         pub fn instantiate_with_imports_promise(
             module: &Module,
             imports: &Object<Object>,
@@ -858,33 +679,18 @@ pub mod web_assembly {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "WebAssembly")]
-        pub fn validate(bytes: &ArrayBuffer) -> bool;
+        #[wasm_bindgen(catch, js_namespace = "WebAssembly")]
+        pub fn validate(bytes: &ArrayBuffer) -> Result<bool, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "validate", js_namespace = "WebAssembly")]
-        pub fn try_validate(bytes: &ArrayBuffer) -> Result<bool, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_name = "validate", js_namespace = "WebAssembly")]
-        pub fn validate_with_typed_array(bytes: &Object) -> bool;
+        pub fn validate_with_typed_array(bytes: &Object) -> Result<bool, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "validate", js_namespace = "WebAssembly")]
-        pub fn try_validate_with_typed_array(bytes: &Object) -> Result<bool, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_name = "validate", js_namespace = "WebAssembly")]
-        pub fn validate_with_slice(#[wasm_bindgen(slice = "copy")] bytes: &[u8]) -> bool;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "validate", js_namespace = "WebAssembly")]
-        pub fn try_validate_with_slice(
+        pub fn validate_with_slice(
             #[wasm_bindgen(slice = "copy")] bytes: &[u8],
         ) -> Result<bool, JsValue>;
     }
@@ -1014,156 +820,82 @@ extern "C" {
     pub fn worker_global_scope(this: &ServiceWorkerGlobalScope) -> JsValue;
     #[wasm_bindgen(method, setter, js_name = "WorkerGlobalScope")]
     pub fn set_worker_global_scope(this: &ServiceWorkerGlobalScope, val: &JsValue);
-    #[wasm_bindgen(method)]
-    pub fn btoa(this: &ServiceWorkerGlobalScope, data: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "btoa")]
-    pub fn try_btoa(this: &ServiceWorkerGlobalScope, data: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn atob(this: &ServiceWorkerGlobalScope, data: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "atob")]
-    pub fn try_atob(this: &ServiceWorkerGlobalScope, data: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "setTimeout")]
-    pub fn set_timeout(this: &ServiceWorkerGlobalScope, callback: &Function) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn btoa(this: &ServiceWorkerGlobalScope, data: &str) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn atob(this: &ServiceWorkerGlobalScope, data: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setTimeout")]
-    pub fn try_set_timeout(
+    pub fn set_timeout(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "setTimeout")]
+    #[wasm_bindgen(method, catch, js_name = "setTimeout")]
     pub fn set_timeout_with_ms_delay(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: f64,
-    ) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_ms_delay(
-        this: &ServiceWorkerGlobalScope,
-        callback: &Function,
-        ms_delay: f64,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, variadic, js_name = "setTimeout")]
+    #[wasm_bindgen(method, variadic, catch, js_name = "setTimeout")]
     pub fn set_timeout_with_ms_delay_and_args(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
-    ) -> f64;
-    #[wasm_bindgen(method, variadic, catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_ms_delay_and_args(
-        this: &ServiceWorkerGlobalScope,
-        callback: &Function,
-        ms_delay: Option<f64>,
-        args: &[JsValue],
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "clearTimeout")]
-    pub fn clear_timeout(this: &ServiceWorkerGlobalScope, timeout_id: f64);
     #[wasm_bindgen(method, catch, js_name = "clearTimeout")]
-    pub fn try_clear_timeout(
-        this: &ServiceWorkerGlobalScope,
-        timeout_id: f64,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "clearTimeout")]
+    pub fn clear_timeout(this: &ServiceWorkerGlobalScope, timeout_id: f64) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "clearTimeout")]
     fn __clear_timeout_with_null(
         this: &ServiceWorkerGlobalScope,
         timeout_id: &::wasm_bindgen::JsValue,
-    );
-    #[wasm_bindgen(method, catch, js_name = "clearTimeout")]
-    fn __try_clear_timeout_with_null(
-        this: &ServiceWorkerGlobalScope,
-        timeout_id: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setInterval")]
-    pub fn set_interval(this: &ServiceWorkerGlobalScope, callback: &Function) -> f64;
     #[wasm_bindgen(method, catch, js_name = "setInterval")]
-    pub fn try_set_interval(
+    pub fn set_interval(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "setInterval")]
+    #[wasm_bindgen(method, catch, js_name = "setInterval")]
     pub fn set_interval_with_ms_delay(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: f64,
-    ) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "setInterval")]
-    pub fn try_set_interval_with_ms_delay(
-        this: &ServiceWorkerGlobalScope,
-        callback: &Function,
-        ms_delay: f64,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, variadic, js_name = "setInterval")]
+    #[wasm_bindgen(method, variadic, catch, js_name = "setInterval")]
     pub fn set_interval_with_ms_delay_and_args(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
-    ) -> f64;
-    #[wasm_bindgen(method, variadic, catch, js_name = "setInterval")]
-    pub fn try_set_interval_with_ms_delay_and_args(
-        this: &ServiceWorkerGlobalScope,
-        callback: &Function,
-        ms_delay: Option<f64>,
-        args: &[JsValue],
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "clearInterval")]
-    pub fn clear_interval(this: &ServiceWorkerGlobalScope, timeout_id: f64);
     #[wasm_bindgen(method, catch, js_name = "clearInterval")]
-    pub fn try_clear_interval(
-        this: &ServiceWorkerGlobalScope,
-        timeout_id: f64,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "clearInterval")]
+    pub fn clear_interval(this: &ServiceWorkerGlobalScope, timeout_id: f64) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "clearInterval")]
     fn __clear_interval_with_null(
         this: &ServiceWorkerGlobalScope,
         timeout_id: &::wasm_bindgen::JsValue,
-    );
-    #[wasm_bindgen(method, catch, js_name = "clearInterval")]
-    fn __try_clear_interval_with_null(
-        this: &ServiceWorkerGlobalScope,
-        timeout_id: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "queueMicrotask")]
-    pub fn queue_microtask(this: &ServiceWorkerGlobalScope, task: &Function);
     #[wasm_bindgen(method, catch, js_name = "queueMicrotask")]
-    pub fn try_queue_microtask(
-        this: &ServiceWorkerGlobalScope,
-        task: &Function,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "structuredClone")]
+    pub fn queue_microtask(this: &ServiceWorkerGlobalScope, task: &Function)
+        -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "structuredClone")]
     pub fn structured_clone<T: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         value: &T,
-    ) -> T;
-    #[wasm_bindgen(method, catch, js_name = "structuredClone")]
-    pub fn try_structured_clone<T: ::wasm_bindgen::JsGeneric>(
-        this: &ServiceWorkerGlobalScope,
-        value: &T,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "structuredClone")]
+    #[wasm_bindgen(method, catch, js_name = "structuredClone")]
     pub fn structured_clone_with_options<T: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         value: &T,
         options: &StructuredSerializeOptions,
-    ) -> T;
-    #[wasm_bindgen(method, catch, js_name = "structuredClone")]
-    pub fn try_structured_clone_with_options<T: ::wasm_bindgen::JsGeneric>(
-        this: &ServiceWorkerGlobalScope,
-        value: &T,
-        options: &StructuredSerializeOptions,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "reportError")]
-    pub fn report_error(this: &ServiceWorkerGlobalScope, error: &JsValue);
     #[wasm_bindgen(method, catch, js_name = "reportError")]
-    pub fn try_report_error(
-        this: &ServiceWorkerGlobalScope,
-        error: &JsValue,
-    ) -> Result<(), JsValue>;
+    pub fn report_error(this: &ServiceWorkerGlobalScope, error: &JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn fetch(
         this: &ServiceWorkerGlobalScope,
         input: &RequestInfo,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise(this: &ServiceWorkerGlobalScope, input: &RequestInfo)
         -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
@@ -1171,7 +903,7 @@ extern "C" {
         this: &ServiceWorkerGlobalScope,
         input: &Request<CfHostMetadata>,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         input: &Request<CfHostMetadata>,
@@ -1181,7 +913,7 @@ extern "C" {
         this: &ServiceWorkerGlobalScope,
         input: &str,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_str_promise(
         this: &ServiceWorkerGlobalScope,
         input: &str,
@@ -1191,7 +923,7 @@ extern "C" {
         this: &ServiceWorkerGlobalScope,
         input: &Url,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_url_promise(
         this: &ServiceWorkerGlobalScope,
         input: &Url,
@@ -1202,7 +934,7 @@ extern "C" {
         input: &RequestInfo,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_init_promise(
         this: &ServiceWorkerGlobalScope,
         input: &RequestInfo,
@@ -1214,7 +946,7 @@ extern "C" {
         input: &Request<CfHostMetadata>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_request_and_init_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         input: &Request<CfHostMetadata>,
@@ -1226,7 +958,7 @@ extern "C" {
         input: &str,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_str_and_init_promise(
         this: &ServiceWorkerGlobalScope,
         input: &str,
@@ -1238,7 +970,7 @@ extern "C" {
         input: &Url,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_url_and_init_promise(
         this: &ServiceWorkerGlobalScope,
         input: &Url,
@@ -1504,115 +1236,60 @@ extern "C" {
     pub fn set_html_rewriter(this: &ServiceWorkerGlobalScope, val: &JsValue);
 }
 impl ServiceWorkerGlobalScope {
-    pub fn clear_timeout_with_null(&self) {
+    pub fn clear_timeout_with_null(&self) -> Result<(), JsValue> {
         self.__clear_timeout_with_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn try_clear_timeout_with_null(&self) -> Result<(), JsValue> {
-        self.__try_clear_timeout_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn clear_interval_with_null(&self) {
+    pub fn clear_interval_with_null(&self) -> Result<(), JsValue> {
         self.__clear_interval_with_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn try_clear_interval_with_null(&self) -> Result<(), JsValue> {
-        self.__try_clear_interval_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "addEventListener")]
-    pub fn add_event_listener(r#type: &str, handler: &Function<fn(Event) -> Undefined>);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener(
+    pub fn add_event_listener(
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "addEventListener")]
-    pub fn add_event_listener_with_event_listener_object(
-        r#type: &str,
-        handler: &EventListenerObject,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_event_listener_object(
+    pub fn add_event_listener_with_event_listener_object(
         r#type: &str,
         handler: &EventListenerObject,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "addEventListener")]
+    #[wasm_bindgen(catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_function_and_options(
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: &EventTargetAddEventListenerOptions,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_function_and_options(
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "addEventListener")]
+    #[wasm_bindgen(catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_function_and_bool(
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: bool,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_function_and_bool(
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "addEventListener")]
+    #[wasm_bindgen(catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_event_listener_object_and_options(
         r#type: &str,
         handler: &EventListenerObject,
         options: &EventTargetAddEventListenerOptions,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_event_listener_object_and_options(
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "addEventListener")]
-    pub fn add_event_listener_with_event_listener_object_and_bool(
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: bool,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_event_listener_object_and_bool(
+    pub fn add_event_listener_with_event_listener_object_and_bool(
         r#type: &str,
         handler: &EventListenerObject,
         options: bool,
@@ -1620,34 +1297,16 @@ extern "C" {
 }
 pub fn add_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
     handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-) {
-    add_event_listener(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-    )
-}
-pub fn try_add_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
-    handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
 ) -> Result<(), JsValue> {
-    try_add_event_listener(
+    add_event_listener(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
     )
 }
 pub fn add_event_listener_with_event_listener_object_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
     handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-) {
-    add_event_listener_with_event_listener_object(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-    )
-}
-pub fn try_add_event_listener_with_event_listener_object_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
 ) -> Result<(), JsValue> {
-    try_add_event_listener_with_event_listener_object(
+    add_event_listener_with_event_listener_object(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
     )
@@ -1655,20 +1314,8 @@ pub fn try_add_event_listener_with_event_listener_object_typed<
 pub fn add_event_listener_with_function_and_options_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
     handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
     options: &EventTargetAddEventListenerOptions,
-) {
-    add_event_listener_with_function_and_options(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
-pub fn try_add_event_listener_with_function_and_options_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-    options: &EventTargetAddEventListenerOptions,
 ) -> Result<(), JsValue> {
-    try_add_event_listener_with_function_and_options(
+    add_event_listener_with_function_and_options(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
@@ -1677,18 +1324,8 @@ pub fn try_add_event_listener_with_function_and_options_typed<
 pub fn add_event_listener_with_function_and_bool_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
     handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
     options: bool,
-) {
-    add_event_listener_with_function_and_bool(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
-pub fn try_add_event_listener_with_function_and_bool_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
-    handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-    options: bool,
 ) -> Result<(), JsValue> {
-    try_add_event_listener_with_function_and_bool(
+    add_event_listener_with_function_and_bool(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
@@ -1699,20 +1336,8 @@ pub fn add_event_listener_with_event_listener_object_and_options_typed<
 >(
     handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
     options: &EventTargetAddEventListenerOptions,
-) {
-    add_event_listener_with_event_listener_object_and_options(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
-pub fn try_add_event_listener_with_event_listener_object_and_options_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-    options: &EventTargetAddEventListenerOptions,
 ) -> Result<(), JsValue> {
-    try_add_event_listener_with_event_listener_object_and_options(
+    add_event_listener_with_event_listener_object_and_options(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
@@ -1723,121 +1348,60 @@ pub fn add_event_listener_with_event_listener_object_and_bool_typed<
 >(
     handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
     options: bool,
-) {
+) -> Result<(), JsValue> {
     add_event_listener_with_event_listener_object_and_bool(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
     )
 }
-pub fn try_add_event_listener_with_event_listener_object_and_bool_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-    options: bool,
-) -> Result<(), JsValue> {
-    try_add_event_listener_with_event_listener_object_and_bool(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "removeEventListener")]
-    pub fn remove_event_listener(r#type: &str, handler: &Function<fn(Event) -> Undefined>);
-}
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener(
+    pub fn remove_event_listener(
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "removeEventListener")]
-    pub fn remove_event_listener_with_event_listener_object(
-        r#type: &str,
-        handler: &EventListenerObject,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_event_listener_object(
+    pub fn remove_event_listener_with_event_listener_object(
         r#type: &str,
         handler: &EventListenerObject,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "removeEventListener")]
+    #[wasm_bindgen(catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_function_and_options(
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: &EventTargetEventListenerOptions,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_function_and_options(
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "removeEventListener")]
+    #[wasm_bindgen(catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_function_and_bool(
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: bool,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_function_and_bool(
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "removeEventListener")]
+    #[wasm_bindgen(catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_event_listener_object_and_options(
         r#type: &str,
         handler: &EventListenerObject,
         options: &EventTargetEventListenerOptions,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_event_listener_object_and_options(
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "removeEventListener")]
-    pub fn remove_event_listener_with_event_listener_object_and_bool(
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: bool,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_event_listener_object_and_bool(
+    pub fn remove_event_listener_with_event_listener_object_and_bool(
         r#type: &str,
         handler: &EventListenerObject,
         options: bool,
@@ -1845,16 +1409,8 @@ extern "C" {
 }
 pub fn remove_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
     handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-) {
-    remove_event_listener(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-    )
-}
-pub fn try_remove_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
-    handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
 ) -> Result<(), JsValue> {
-    try_remove_event_listener(
+    remove_event_listener(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
     )
@@ -1863,18 +1419,8 @@ pub fn remove_event_listener_with_event_listener_object_typed<
     K: MapKey<WorkerGlobalScopeEventMap>,
 >(
     handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-) {
-    remove_event_listener_with_event_listener_object(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-    )
-}
-pub fn try_remove_event_listener_with_event_listener_object_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
 ) -> Result<(), JsValue> {
-    try_remove_event_listener_with_event_listener_object(
+    remove_event_listener_with_event_listener_object(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
     )
@@ -1884,20 +1430,8 @@ pub fn remove_event_listener_with_function_and_options_typed<
 >(
     handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
     options: &EventTargetEventListenerOptions,
-) {
-    remove_event_listener_with_function_and_options(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
-pub fn try_remove_event_listener_with_function_and_options_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-    options: &EventTargetEventListenerOptions,
 ) -> Result<(), JsValue> {
-    try_remove_event_listener_with_function_and_options(
+    remove_event_listener_with_function_and_options(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
@@ -1906,20 +1440,8 @@ pub fn try_remove_event_listener_with_function_and_options_typed<
 pub fn remove_event_listener_with_function_and_bool_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
     handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
     options: bool,
-) {
-    remove_event_listener_with_function_and_bool(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
-pub fn try_remove_event_listener_with_function_and_bool_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-    options: bool,
 ) -> Result<(), JsValue> {
-    try_remove_event_listener_with_function_and_bool(
+    remove_event_listener_with_function_and_bool(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
@@ -1930,20 +1452,8 @@ pub fn remove_event_listener_with_event_listener_object_and_options_typed<
 >(
     handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
     options: &EventTargetEventListenerOptions,
-) {
-    remove_event_listener_with_event_listener_object_and_options(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
-pub fn try_remove_event_listener_with_event_listener_object_and_options_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-    options: &EventTargetEventListenerOptions,
 ) -> Result<(), JsValue> {
-    try_remove_event_listener_with_event_listener_object_and_options(
+    remove_event_listener_with_event_listener_object_and_options(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
@@ -1954,32 +1464,20 @@ pub fn remove_event_listener_with_event_listener_object_and_bool_typed<
 >(
     handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
     options: bool,
-) {
+) -> Result<(), JsValue> {
     remove_event_listener_with_event_listener_object_and_bool(
         <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
         ::wasm_bindgen::JsCast::unchecked_ref(handler),
         options,
     )
 }
-pub fn try_remove_event_listener_with_event_listener_object_and_bool_typed<
-    K: MapKey<WorkerGlobalScopeEventMap>,
->(
-    handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-    options: bool,
-) -> Result<(), JsValue> {
-    try_remove_event_listener_with_event_listener_object_and_bool(
-        <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        options,
-    )
-}
 #[wasm_bindgen]
 extern "C" {
     #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(js_name = "dispatchEvent")]
-    pub fn dispatch_event(event: &FetchEvent) -> bool;
+    #[wasm_bindgen(catch, js_name = "dispatchEvent")]
+    pub fn dispatch_event(event: &FetchEvent) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -1987,15 +1485,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
     #[wasm_bindgen(catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event(event: &FetchEvent) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(js_name = "dispatchEvent")]
-    pub fn dispatch_event_with_scheduled_event(event: &ScheduledEvent) -> bool;
+    pub fn dispatch_event_with_scheduled_event(event: &ScheduledEvent) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -2003,24 +1493,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
     #[wasm_bindgen(catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event_with_scheduled_event(event: &ScheduledEvent)
-        -> Result<bool, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(js_name = "dispatchEvent")]
-    pub fn dispatch_event_with_promise_rejection_event(event: &PromiseRejectionEvent) -> bool;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event_with_promise_rejection_event(
+    pub fn dispatch_event_with_promise_rejection_event(
         event: &PromiseRejectionEvent,
     ) -> Result<bool, JsValue>;
 }
@@ -2029,75 +1502,35 @@ extern "C" {
     #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(js_name = "dispatchEvent")]
-    pub fn dispatch_event_with_queue_event<Body2: ::wasm_bindgen::JsGeneric>(
-        event: &QueueEvent<Body2>,
-    ) -> bool;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
     #[wasm_bindgen(catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event_with_queue_event<Body2: ::wasm_bindgen::JsGeneric>(
+    pub fn dispatch_event_with_queue_event<Body2: ::wasm_bindgen::JsGeneric>(
         event: &QueueEvent<Body2>,
     ) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn btoa(data: &str) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn btoa(data: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "btoa")]
-    pub fn try_btoa(data: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn atob(data: &str) -> String;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "atob")]
-    pub fn try_atob(data: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "setTimeout")]
-    pub fn set_timeout(callback: &Function) -> f64;
+    #[wasm_bindgen(catch)]
+    pub fn atob(data: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setTimeout")]
-    pub fn try_set_timeout(callback: &Function) -> Result<f64, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "setTimeout")]
-    pub fn set_timeout_with_ms_delay(callback: &Function, ms_delay: f64) -> f64;
+    pub fn set_timeout(callback: &Function) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_ms_delay(
-        callback: &Function,
-        ms_delay: f64,
-    ) -> Result<f64, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(variadic, js_name = "setTimeout")]
-    pub fn set_timeout_with_ms_delay_and_args(
-        callback: &Function,
-        ms_delay: Option<f64>,
-        args: &[JsValue],
-    ) -> f64;
+    pub fn set_timeout_with_ms_delay(callback: &Function, ms_delay: f64) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_ms_delay_and_args(
+    pub fn set_timeout_with_ms_delay_and_args(
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
@@ -2105,66 +1538,31 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "clearTimeout")]
-    pub fn clear_timeout(timeout_id: f64);
+    #[wasm_bindgen(catch, js_name = "clearTimeout")]
+    pub fn clear_timeout(timeout_id: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "clearTimeout")]
-    pub fn try_clear_timeout(timeout_id: f64) -> Result<(), JsValue>;
+    fn __clear_timeout_with_null(timeout_id: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "clearTimeout")]
-    fn __clear_timeout_with_null(timeout_id: &::wasm_bindgen::JsValue);
-}
-pub fn clear_timeout_with_null() {
+pub fn clear_timeout_with_null() -> Result<(), JsValue> {
     __clear_timeout_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "clearTimeout")]
-    fn __try_clear_timeout_with_null(timeout_id: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_clear_timeout_with_null() -> Result<(), JsValue> {
-    __try_clear_timeout_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "setInterval")]
-    pub fn set_interval(callback: &Function) -> f64;
+    #[wasm_bindgen(catch, js_name = "setInterval")]
+    pub fn set_interval(callback: &Function) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setInterval")]
-    pub fn try_set_interval(callback: &Function) -> Result<f64, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "setInterval")]
-    pub fn set_interval_with_ms_delay(callback: &Function, ms_delay: f64) -> f64;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "setInterval")]
-    pub fn try_set_interval_with_ms_delay(
-        callback: &Function,
-        ms_delay: f64,
-    ) -> Result<f64, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(variadic, js_name = "setInterval")]
-    pub fn set_interval_with_ms_delay_and_args(
-        callback: &Function,
-        ms_delay: Option<f64>,
-        args: &[JsValue],
-    ) -> f64;
+    pub fn set_interval_with_ms_delay(callback: &Function, ms_delay: f64) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "setInterval")]
-    pub fn try_set_interval_with_ms_delay_and_args(
+    pub fn set_interval_with_ms_delay_and_args(
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
@@ -2172,75 +1570,39 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "clearInterval")]
-    pub fn clear_interval(timeout_id: f64);
+    #[wasm_bindgen(catch, js_name = "clearInterval")]
+    pub fn clear_interval(timeout_id: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "clearInterval")]
-    pub fn try_clear_interval(timeout_id: f64) -> Result<(), JsValue>;
+    fn __clear_interval_with_null(timeout_id: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "clearInterval")]
-    fn __clear_interval_with_null(timeout_id: &::wasm_bindgen::JsValue);
-}
-pub fn clear_interval_with_null() {
+pub fn clear_interval_with_null() -> Result<(), JsValue> {
     __clear_interval_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "clearInterval")]
-    fn __try_clear_interval_with_null(timeout_id: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn try_clear_interval_with_null() -> Result<(), JsValue> {
-    __try_clear_interval_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "queueMicrotask")]
-    pub fn queue_microtask(task: &Function);
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "queueMicrotask")]
-    pub fn try_queue_microtask(task: &Function) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "structuredClone")]
-    pub fn structured_clone<T: ::wasm_bindgen::JsGeneric>(value: &T) -> T;
+    pub fn queue_microtask(task: &Function) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "structuredClone")]
-    pub fn try_structured_clone<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<T, JsValue>;
+    pub fn structured_clone<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<T, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "structuredClone")]
+    #[wasm_bindgen(catch, js_name = "structuredClone")]
     pub fn structured_clone_with_options<T: ::wasm_bindgen::JsGeneric>(
-        value: &T,
-        options: &StructuredSerializeOptions,
-    ) -> T;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "structuredClone")]
-    pub fn try_structured_clone_with_options<T: ::wasm_bindgen::JsGeneric>(
         value: &T,
         options: &StructuredSerializeOptions,
     ) -> Result<T, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "reportError")]
-    pub fn report_error(error: &JsValue);
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "reportError")]
-    pub fn try_report_error(error: &JsValue) -> Result<(), JsValue>;
+    pub fn report_error(error: &JsValue) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -2249,7 +1611,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
 }
 #[wasm_bindgen]
@@ -2261,7 +1623,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         input: &Request<CfHostMetadata>,
     ) -> Promise<Response>;
@@ -2273,7 +1635,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_str_promise(input: &str) -> Promise<Response>;
 }
 #[wasm_bindgen]
@@ -2283,7 +1645,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_url_promise(input: &Url) -> Promise<Response>;
 }
 #[wasm_bindgen]
@@ -2296,7 +1658,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_init_promise(
         input: &RequestInfo,
         init: &RequestInit<RequestInitCfProperties>,
@@ -2312,7 +1674,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_request_and_init_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         input: &Request<CfHostMetadata>,
         init: &RequestInit<RequestInitCfProperties>,
@@ -2328,7 +1690,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_str_and_init_promise(
         input: &str,
         init: &RequestInit<RequestInitCfProperties>,
@@ -2344,7 +1706,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_url_and_init_promise(
         input: &Url,
         init: &RequestInit<RequestInitCfProperties>,
@@ -2414,22 +1776,13 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ExecutionContext<Props: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method, js_name = "waitUntil")]
+    #[wasm_bindgen(method, catch, js_name = "waitUntil")]
     pub fn wait_until<Props: ::wasm_bindgen::JsGeneric>(
         this: &ExecutionContext<Props>,
         promise: &Promise,
-    );
-    #[wasm_bindgen(method, catch, js_name = "waitUntil")]
-    pub fn try_wait_until<Props: ::wasm_bindgen::JsGeneric>(
-        this: &ExecutionContext<Props>,
-        promise: &Promise,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "passThroughOnException")]
-    pub fn pass_through_on_exception<Props: ::wasm_bindgen::JsGeneric>(
-        this: &ExecutionContext<Props>,
-    );
     #[wasm_bindgen(method, catch, js_name = "passThroughOnException")]
-    pub fn try_pass_through_on_exception<Props: ::wasm_bindgen::JsGeneric>(
+    pub fn pass_through_on_exception<Props: ::wasm_bindgen::JsGeneric>(
         this: &ExecutionContext<Props>,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -4824,98 +4177,57 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Navigator;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon(this: &Navigator, url: &str) -> bool;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon(this: &Navigator, url: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_body_init(this: &Navigator, url: &str, body: &BodyInit) -> bool;
+    pub fn send_beacon(this: &Navigator, url: &str) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_body_init(
+    pub fn send_beacon_with_body_init(
         this: &Navigator,
         url: &str,
         body: &BodyInit,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
+    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
     pub fn send_beacon_with_readable_stream(
         this: &Navigator,
         url: &str,
         body: &ReadableStream<Uint8Array>,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_readable_stream(
-        this: &Navigator,
-        url: &str,
-        body: &ReadableStream<Uint8Array>,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_str(this: &Navigator, url: &str, body: &str) -> bool;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_str(
-        this: &Navigator,
-        url: &str,
-        body: &str,
-    ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_blob(this: &Navigator, url: &str, body: &Blob) -> bool;
+    pub fn send_beacon_with_str(this: &Navigator, url: &str, body: &str) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_blob(
-        this: &Navigator,
-        url: &str,
-        body: &Blob,
-    ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
+    pub fn send_beacon_with_blob(this: &Navigator, url: &str, body: &Blob)
+        -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
     pub fn send_beacon_with_url_search_params(
         this: &Navigator,
         url: &str,
         body: &UrlSearchParams,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_url_search_params(
-        this: &Navigator,
-        url: &str,
-        body: &UrlSearchParams,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_form_data(this: &Navigator, url: &str, body: &FormData) -> bool;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_form_data(
+    pub fn send_beacon_with_form_data(
         this: &Navigator,
         url: &str,
         body: &FormData,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_array_buffer(this: &Navigator, url: &str, body: &ArrayBuffer) -> bool;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_array_buffer(
+    pub fn send_beacon_with_array_buffer(
         this: &Navigator,
         url: &str,
         body: &ArrayBuffer,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_typed_array(this: &Navigator, url: &str, body: &Object) -> bool;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_typed_array(
+    pub fn send_beacon_with_typed_array(
         this: &Navigator,
         url: &str,
         body: &Object,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
+    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
     pub fn send_beacon_with_slice(
         this: &Navigator,
         url: &str,
         #[wasm_bindgen(slice = "copy")] body: &[u8],
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_slice(
-        this: &Navigator,
-        url: &str,
-        #[wasm_bindgen(slice = "copy")] body: &[u8],
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_iterable(this: &Navigator, url: &str, body: &JsValue) -> bool;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_iterable(
+    pub fn send_beacon_with_iterable(
         this: &Navigator,
         url: &str,
         body: &JsValue,
@@ -4981,78 +4293,40 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DurableObject;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn fetch<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &DurableObject,
         request: &Request<CfHostMetadata>,
-    ) -> DurableObjectFetchResult;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn try_fetch<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObject,
-        request: &Request<CfHostMetadata>,
     ) -> Result<DurableObjectFetchResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn alarm(this: &DurableObject) -> Option<Promise<Undefined>>;
+    #[wasm_bindgen(method, catch)]
+    pub fn alarm(this: &DurableObject) -> Result<Option<Promise<Undefined>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "alarm")]
-    pub fn try_alarm(this: &DurableObject) -> Result<Option<Promise<Undefined>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "alarm")]
     pub fn alarm_with_alarm_info(
         this: &DurableObject,
         alarm_info: &AlarmInvocationInfo,
-    ) -> Option<Promise<Undefined>>;
-    #[wasm_bindgen(method, catch, js_name = "alarm")]
-    pub fn try_alarm_with_alarm_info(
-        this: &DurableObject,
-        alarm_info: &AlarmInvocationInfo,
     ) -> Result<Option<Promise<Undefined>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "webSocketMessage")]
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
     pub fn web_socket_message(
         this: &DurableObject,
         ws: &WebSocket,
         message: &str,
-    ) -> Option<Promise<Undefined>>;
-    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-    pub fn try_web_socket_message(
-        this: &DurableObject,
-        ws: &WebSocket,
-        message: &str,
     ) -> Result<Option<Promise<Undefined>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "webSocketMessage")]
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
     pub fn web_socket_message_with_array_buffer(
         this: &DurableObject,
         ws: &WebSocket,
         message: &ArrayBuffer,
-    ) -> Option<Promise<Undefined>>;
-    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-    pub fn try_web_socket_message_with_array_buffer(
-        this: &DurableObject,
-        ws: &WebSocket,
-        message: &ArrayBuffer,
     ) -> Result<Option<Promise<Undefined>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "webSocketClose")]
+    #[wasm_bindgen(method, catch, js_name = "webSocketClose")]
     pub fn web_socket_close(
         this: &DurableObject,
         ws: &WebSocket,
         code: f64,
         reason: &str,
         was_clean: bool,
-    ) -> Option<Promise<Undefined>>;
-    #[wasm_bindgen(method, catch, js_name = "webSocketClose")]
-    pub fn try_web_socket_close(
-        this: &DurableObject,
-        ws: &WebSocket,
-        code: f64,
-        reason: &str,
-        was_clean: bool,
     ) -> Result<Option<Promise<Undefined>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "webSocketError")]
-    pub fn web_socket_error(
-        this: &DurableObject,
-        ws: &WebSocket,
-        error: &JsValue,
-    ) -> Option<Promise<Undefined>>;
     #[wasm_bindgen(method, catch, js_name = "webSocketError")]
-    pub fn try_web_socket_error(
+    pub fn web_socket_error(
         this: &DurableObject,
         ws: &WebSocket,
         error: &JsValue,
@@ -5075,10 +4349,8 @@ extern "C" {
     pub type DurableObjectId;
     #[wasm_bindgen(method, catch, js_name = "toString")]
     pub fn try_to_string(this: &DurableObjectId) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn equals(this: &DurableObjectId, other: &DurableObjectId) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "equals")]
-    pub fn try_equals(this: &DurableObjectId, other: &DurableObjectId) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn equals(this: &DurableObjectId, other: &DurableObjectId) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &DurableObjectId) -> Option<String>;
 }
@@ -5092,95 +4364,49 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DurableObjectNamespace<T: ::wasm_bindgen::JsGeneric = Undefined>;
-    #[wasm_bindgen(method, js_name = "newUniqueId")]
+    #[wasm_bindgen(method, catch, js_name = "newUniqueId")]
     pub fn new_unique_id<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
-    ) -> DurableObjectId;
-    #[wasm_bindgen(method, catch, js_name = "newUniqueId")]
-    pub fn try_new_unique_id<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
     ) -> Result<DurableObjectId, JsValue>;
-    #[wasm_bindgen(method, js_name = "newUniqueId")]
+    #[wasm_bindgen(method, catch, js_name = "newUniqueId")]
     pub fn new_unique_id_with_options<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         options: &DurableObjectNamespaceNewUniqueIdOptions,
-    ) -> DurableObjectId;
-    #[wasm_bindgen(method, catch, js_name = "newUniqueId")]
-    pub fn try_new_unique_id_with_options<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        options: &DurableObjectNamespaceNewUniqueIdOptions,
     ) -> Result<DurableObjectId, JsValue>;
-    #[wasm_bindgen(method, js_name = "idFromName")]
+    #[wasm_bindgen(method, catch, js_name = "idFromName")]
     pub fn id_from_name<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         name: &str,
-    ) -> DurableObjectId;
-    #[wasm_bindgen(method, catch, js_name = "idFromName")]
-    pub fn try_id_from_name<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        name: &str,
     ) -> Result<DurableObjectId, JsValue>;
-    #[wasm_bindgen(method, js_name = "idFromString")]
+    #[wasm_bindgen(method, catch, js_name = "idFromString")]
     pub fn id_from_string<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         id: &str,
-    ) -> DurableObjectId;
-    #[wasm_bindgen(method, catch, js_name = "idFromString")]
-    pub fn try_id_from_string<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        id: &str,
     ) -> Result<DurableObjectId, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn get<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         id: &DurableObjectId,
-    ) -> DurableObjectStub<T>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        id: &DurableObjectId,
     ) -> Result<DurableObjectStub<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         id: &DurableObjectId,
         options: &DurableObjectNamespaceGetDurableObjectOptions,
-    ) -> DurableObjectStub<T>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get_with_options<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        id: &DurableObjectId,
-        options: &DurableObjectNamespaceGetDurableObjectOptions,
     ) -> Result<DurableObjectStub<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getByName")]
+    #[wasm_bindgen(method, catch, js_name = "getByName")]
     pub fn get_by_name<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         name: &str,
-    ) -> DurableObjectStub<T>;
-    #[wasm_bindgen(method, catch, js_name = "getByName")]
-    pub fn try_get_by_name<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        name: &str,
     ) -> Result<DurableObjectStub<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getByName")]
+    #[wasm_bindgen(method, catch, js_name = "getByName")]
     pub fn get_by_name_with_options<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         name: &str,
         options: &DurableObjectNamespaceGetDurableObjectOptions,
-    ) -> DurableObjectStub<T>;
-    #[wasm_bindgen(method, catch, js_name = "getByName")]
-    pub fn try_get_by_name_with_options<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        name: &str,
-        options: &DurableObjectNamespaceGetDurableObjectOptions,
     ) -> Result<DurableObjectStub<T>, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn jurisdiction<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectNamespace<T>,
-        jurisdiction: DurableObjectJurisdiction,
-    ) -> DurableObjectNamespace<T>;
-    #[wasm_bindgen(method, catch, js_name = "jurisdiction")]
-    pub fn try_jurisdiction<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectNamespace<T>,
         jurisdiction: DurableObjectJurisdiction,
     ) -> Result<DurableObjectNamespace<T>, JsValue>;
@@ -5354,13 +4580,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DurableObjectState<Props: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method, js_name = "waitUntil")]
-    pub fn wait_until<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        promise: &Promise,
-    );
     #[wasm_bindgen(method, catch, js_name = "waitUntil")]
-    pub fn try_wait_until<Props: ::wasm_bindgen::JsGeneric>(
+    pub fn wait_until<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         promise: &Promise,
     ) -> Result<(), JsValue>;
@@ -5393,7 +4614,7 @@ extern "C" {
         this: &DurableObjectState<Props>,
         callback: &Function<fn() -> Promise<T>>,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "blockConcurrencyWhile")]
+    #[wasm_bindgen(method, catch, js_name = "blockConcurrencyWhile")]
     pub fn block_concurrency_while_promise<
         Props: ::wasm_bindgen::JsGeneric,
         T: ::wasm_bindgen::JsGeneric,
@@ -5401,135 +4622,70 @@ extern "C" {
         this: &DurableObjectState<Props>,
         callback: &Function<fn() -> Promise<T>>,
     ) -> Promise<T>;
-    #[wasm_bindgen(method, js_name = "acceptWebSocket")]
+    #[wasm_bindgen(method, catch, js_name = "acceptWebSocket")]
     pub fn accept_web_socket<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         ws: &WebSocket,
-    );
-    #[wasm_bindgen(method, catch, js_name = "acceptWebSocket")]
-    pub fn try_accept_web_socket<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        ws: &WebSocket,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "acceptWebSocket")]
+    #[wasm_bindgen(method, catch, js_name = "acceptWebSocket")]
     pub fn accept_web_socket_with_tags<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         ws: &WebSocket,
         tags: &[String],
-    );
-    #[wasm_bindgen(method, catch, js_name = "acceptWebSocket")]
-    pub fn try_accept_web_socket_with_tags<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        ws: &WebSocket,
-        tags: &[String],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "getWebSockets")]
+    #[wasm_bindgen(method, catch, js_name = "getWebSockets")]
     pub fn get_web_sockets<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
-    ) -> Vec<WebSocket>;
-    #[wasm_bindgen(method, catch, js_name = "getWebSockets")]
-    pub fn try_get_web_sockets<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
     ) -> Result<Vec<WebSocket>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWebSockets")]
+    #[wasm_bindgen(method, catch, js_name = "getWebSockets")]
     pub fn get_web_sockets_with_tag<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         tag: &str,
-    ) -> Vec<WebSocket>;
-    #[wasm_bindgen(method, catch, js_name = "getWebSockets")]
-    pub fn try_get_web_sockets_with_tag<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        tag: &str,
     ) -> Result<Vec<WebSocket>, JsValue>;
-    #[wasm_bindgen(method, js_name = "setWebSocketAutoResponse")]
+    #[wasm_bindgen(method, catch, js_name = "setWebSocketAutoResponse")]
     pub fn set_web_socket_auto_response<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "setWebSocketAutoResponse")]
-    pub fn try_set_web_socket_auto_response<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setWebSocketAutoResponse")]
+    #[wasm_bindgen(method, catch, js_name = "setWebSocketAutoResponse")]
     pub fn set_web_socket_auto_response_with_maybe_req_resp<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         maybe_req_resp: &WebSocketRequestResponsePair,
-    );
-    #[wasm_bindgen(method, catch, js_name = "setWebSocketAutoResponse")]
-    pub fn try_set_web_socket_auto_response_with_maybe_req_resp<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        maybe_req_resp: &WebSocketRequestResponsePair,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "getWebSocketAutoResponse")]
+    #[wasm_bindgen(method, catch, js_name = "getWebSocketAutoResponse")]
     pub fn get_web_socket_auto_response<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
-    ) -> Option<WebSocketRequestResponsePair>;
-    #[wasm_bindgen(method, catch, js_name = "getWebSocketAutoResponse")]
-    pub fn try_get_web_socket_auto_response<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
     ) -> Result<Option<WebSocketRequestResponsePair>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWebSocketAutoResponseTimestamp")]
+    #[wasm_bindgen(method, catch, js_name = "getWebSocketAutoResponseTimestamp")]
     pub fn get_web_socket_auto_response_timestamp<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         ws: &WebSocket,
-    ) -> Option<Date>;
-    #[wasm_bindgen(method, catch, js_name = "getWebSocketAutoResponseTimestamp")]
-    pub fn try_get_web_socket_auto_response_timestamp<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        ws: &WebSocket,
     ) -> Result<Option<Date>, JsValue>;
-    #[wasm_bindgen(method, js_name = "setHibernatableWebSocketEventTimeout")]
+    #[wasm_bindgen(method, catch, js_name = "setHibernatableWebSocketEventTimeout")]
     pub fn set_hibernatable_web_socket_event_timeout<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "setHibernatableWebSocketEventTimeout")]
-    pub fn try_set_hibernatable_web_socket_event_timeout<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setHibernatableWebSocketEventTimeout")]
+    #[wasm_bindgen(method, catch, js_name = "setHibernatableWebSocketEventTimeout")]
     pub fn set_hibernatable_web_socket_event_timeout_with_timeout_ms<
         Props: ::wasm_bindgen::JsGeneric,
     >(
         this: &DurableObjectState<Props>,
         timeout_ms: f64,
-    );
-    #[wasm_bindgen(method, catch, js_name = "setHibernatableWebSocketEventTimeout")]
-    pub fn try_set_hibernatable_web_socket_event_timeout_with_timeout_ms<
-        Props: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &DurableObjectState<Props>,
-        timeout_ms: f64,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "getHibernatableWebSocketEventTimeout")]
+    #[wasm_bindgen(method, catch, js_name = "getHibernatableWebSocketEventTimeout")]
     pub fn get_hibernatable_web_socket_event_timeout<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
-    ) -> Option<f64>;
-    #[wasm_bindgen(method, catch, js_name = "getHibernatableWebSocketEventTimeout")]
-    pub fn try_get_hibernatable_web_socket_event_timeout<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
     ) -> Result<Option<f64>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getTags")]
+    #[wasm_bindgen(method, catch, js_name = "getTags")]
     pub fn get_tags<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         ws: &WebSocket,
-    ) -> Vec<String>;
-    #[wasm_bindgen(method, catch, js_name = "getTags")]
-    pub fn try_get_tags<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        ws: &WebSocket,
     ) -> Result<Vec<String>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn abort<Props: ::wasm_bindgen::JsGeneric>(this: &DurableObjectState<Props>);
-    #[wasm_bindgen(method, catch, js_name = "abort")]
-    pub fn try_abort<Props: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn abort<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "abort")]
-    pub fn abort_with_reason<Props: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectState<Props>,
-        reason: &str,
-    );
     #[wasm_bindgen(method, catch, js_name = "abort")]
-    pub fn try_abort_with_reason<Props: ::wasm_bindgen::JsGeneric>(
+    pub fn abort_with_reason<Props: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectState<Props>,
         reason: &str,
     ) -> Result<(), JsValue>;
@@ -5541,7 +4697,7 @@ extern "C" {
     pub type DurableObjectTransaction;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &DurableObjectTransaction, key: &str) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &DurableObjectTransaction, key: &str) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_options(
@@ -5549,7 +4705,7 @@ extern "C" {
         key: &str,
         options: &DurableObjectGetOptions,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options_promise(
         this: &DurableObjectTransaction,
         key: &str,
@@ -5560,7 +4716,7 @@ extern "C" {
         this: &DurableObjectTransaction,
         keys: &[String],
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_promise(
         this: &DurableObjectTransaction,
         keys: &[String],
@@ -5571,7 +4727,7 @@ extern "C" {
         keys: &[String],
         options: &DurableObjectGetOptions,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_and_options_promise(
         this: &DurableObjectTransaction,
         keys: &[String],
@@ -5584,7 +4740,7 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         key: &str,
@@ -5597,7 +4753,7 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         key: &str,
@@ -5608,7 +4764,7 @@ extern "C" {
         this: &DurableObjectTransaction,
         keys: &[String],
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         keys: &[String],
@@ -5619,7 +4775,7 @@ extern "C" {
         keys: &[String],
         options: &DurableObjectGetOptions,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_and_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         keys: &[String],
@@ -5627,14 +4783,14 @@ extern "C" {
     ) -> Promise<Map<JsString, T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &DurableObjectTransaction) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &DurableObjectTransaction) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_with_options(
         this: &DurableObjectTransaction,
         options: &DurableObjectListOptions,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_promise(
         this: &DurableObjectTransaction,
         options: &DurableObjectListOptions,
@@ -5643,7 +4799,7 @@ extern "C" {
     pub async fn list_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
     ) -> Promise<Map<JsString, T>>;
@@ -5652,7 +4808,7 @@ extern "C" {
         this: &DurableObjectTransaction,
         options: &DurableObjectListOptions,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         options: &DurableObjectListOptions,
@@ -5663,7 +4819,7 @@ extern "C" {
         key: &str,
         value: &T,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         key: &str,
@@ -5676,7 +4832,7 @@ extern "C" {
         value: &T,
         options: &DurableObjectPutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_options_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         key: &str,
@@ -5688,7 +4844,7 @@ extern "C" {
         this: &DurableObjectTransaction,
         entries: &Object<T>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         entries: &Object<T>,
@@ -5699,7 +4855,7 @@ extern "C" {
         entries: &Object<T>,
         options: &DurableObjectPutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_and_options_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectTransaction,
         entries: &Object<T>,
@@ -5707,7 +4863,7 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &DurableObjectTransaction, key: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &DurableObjectTransaction, key: &str) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_options(
@@ -5715,7 +4871,7 @@ extern "C" {
         key: &str,
         options: &DurableObjectPutOptions,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_options_promise(
         this: &DurableObjectTransaction,
         key: &str,
@@ -5726,7 +4882,7 @@ extern "C" {
         this: &DurableObjectTransaction,
         keys: &[String],
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_keys_promise(
         this: &DurableObjectTransaction,
         keys: &[String],
@@ -5737,26 +4893,24 @@ extern "C" {
         keys: &[String],
         options: &DurableObjectPutOptions,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_keys_and_options_promise(
         this: &DurableObjectTransaction,
         keys: &[String],
         options: &DurableObjectPutOptions,
     ) -> Promise<Number>;
-    #[wasm_bindgen(method)]
-    pub fn rollback(this: &DurableObjectTransaction);
-    #[wasm_bindgen(method, catch, js_name = "rollback")]
-    pub fn try_rollback(this: &DurableObjectTransaction) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn rollback(this: &DurableObjectTransaction) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub async fn get_alarm(this: &DurableObjectTransaction) -> Result<Option<f64>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub fn get_alarm_promise(this: &DurableObjectTransaction) -> Promise<JsNullable<Number>>;
     #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub async fn get_alarm_with_options(
         this: &DurableObjectTransaction,
         options: &DurableObjectGetAlarmOptions,
     ) -> Result<Option<f64>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub fn get_alarm_with_options_promise(
         this: &DurableObjectTransaction,
         options: &DurableObjectGetAlarmOptions,
@@ -5766,7 +4920,7 @@ extern "C" {
         this: &DurableObjectTransaction,
         scheduled_time: f64,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_promise(
         this: &DurableObjectTransaction,
         scheduled_time: f64,
@@ -5776,7 +4930,7 @@ extern "C" {
         this: &DurableObjectTransaction,
         scheduled_time: &Date,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_with_date_promise(
         this: &DurableObjectTransaction,
         scheduled_time: &Date,
@@ -5787,7 +4941,7 @@ extern "C" {
         scheduled_time: f64,
         options: &DurableObjectSetAlarmOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_with_options_promise(
         this: &DurableObjectTransaction,
         scheduled_time: f64,
@@ -5799,7 +4953,7 @@ extern "C" {
         scheduled_time: &Date,
         options: &DurableObjectSetAlarmOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_with_date_and_options_promise(
         this: &DurableObjectTransaction,
         scheduled_time: &Date,
@@ -5807,14 +4961,14 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub async fn delete_alarm(this: &DurableObjectTransaction) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "deleteAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub fn delete_alarm_promise(this: &DurableObjectTransaction) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub async fn delete_alarm_with_options(
         this: &DurableObjectTransaction,
         options: &DurableObjectSetAlarmOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "deleteAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub fn delete_alarm_with_options_promise(
         this: &DurableObjectTransaction,
         options: &DurableObjectSetAlarmOptions,
@@ -5827,7 +4981,7 @@ extern "C" {
     pub type DurableObjectStorage;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &DurableObjectStorage, key: &str) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &DurableObjectStorage, key: &str) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_options(
@@ -5835,7 +4989,7 @@ extern "C" {
         key: &str,
         options: &DurableObjectGetOptions,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options_promise(
         this: &DurableObjectStorage,
         key: &str,
@@ -5846,7 +5000,7 @@ extern "C" {
         this: &DurableObjectStorage,
         keys: &[String],
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_promise(
         this: &DurableObjectStorage,
         keys: &[String],
@@ -5857,7 +5011,7 @@ extern "C" {
         keys: &[String],
         options: &DurableObjectGetOptions,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_and_options_promise(
         this: &DurableObjectStorage,
         keys: &[String],
@@ -5870,7 +5024,7 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         key: &str,
@@ -5883,7 +5037,7 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         key: &str,
@@ -5894,7 +5048,7 @@ extern "C" {
         this: &DurableObjectStorage,
         keys: &[String],
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         keys: &[String],
@@ -5905,7 +5059,7 @@ extern "C" {
         keys: &[String],
         options: &DurableObjectGetOptions,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_keys_and_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         keys: &[String],
@@ -5913,14 +5067,14 @@ extern "C" {
     ) -> Promise<Map<JsString, T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &DurableObjectStorage) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &DurableObjectStorage) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_with_options(
         this: &DurableObjectStorage,
         options: &DurableObjectListOptions,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_promise(
         this: &DurableObjectStorage,
         options: &DurableObjectListOptions,
@@ -5929,7 +5083,7 @@ extern "C" {
     pub async fn list_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
     ) -> Promise<Map<JsString, T>>;
@@ -5938,7 +5092,7 @@ extern "C" {
         this: &DurableObjectStorage,
         options: &DurableObjectListOptions,
     ) -> Result<Map<JsString, T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         options: &DurableObjectListOptions,
@@ -5949,7 +5103,7 @@ extern "C" {
         key: &str,
         value: &T,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         key: &str,
@@ -5962,7 +5116,7 @@ extern "C" {
         value: &T,
         options: &DurableObjectPutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_options_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         key: &str,
@@ -5974,7 +5128,7 @@ extern "C" {
         this: &DurableObjectStorage,
         entries: &Object<T>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         entries: &Object<T>,
@@ -5985,7 +5139,7 @@ extern "C" {
         entries: &Object<T>,
         options: &DurableObjectPutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_and_options_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         entries: &Object<T>,
@@ -5993,7 +5147,7 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &DurableObjectStorage, key: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &DurableObjectStorage, key: &str) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_options(
@@ -6001,7 +5155,7 @@ extern "C" {
         key: &str,
         options: &DurableObjectPutOptions,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_options_promise(
         this: &DurableObjectStorage,
         key: &str,
@@ -6012,7 +5166,7 @@ extern "C" {
         this: &DurableObjectStorage,
         keys: &[String],
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_keys_promise(
         this: &DurableObjectStorage,
         keys: &[String],
@@ -6023,7 +5177,7 @@ extern "C" {
         keys: &[String],
         options: &DurableObjectPutOptions,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_keys_and_options_promise(
         this: &DurableObjectStorage,
         keys: &[String],
@@ -6031,14 +5185,14 @@ extern "C" {
     ) -> Promise<Number>;
     #[wasm_bindgen(method, catch, js_name = "deleteAll")]
     pub async fn delete_all(this: &DurableObjectStorage) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "deleteAll")]
+    #[wasm_bindgen(method, catch, js_name = "deleteAll")]
     pub fn delete_all_promise(this: &DurableObjectStorage) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "deleteAll")]
     pub async fn delete_all_with_options(
         this: &DurableObjectStorage,
         options: &DurableObjectPutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "deleteAll")]
+    #[wasm_bindgen(method, catch, js_name = "deleteAll")]
     pub fn delete_all_with_options_promise(
         this: &DurableObjectStorage,
         options: &DurableObjectPutOptions,
@@ -6048,21 +5202,21 @@ extern "C" {
         this: &DurableObjectStorage,
         closure: &Function<fn(DurableObjectTransaction) -> Promise<T>>,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "transaction")]
+    #[wasm_bindgen(method, catch, js_name = "transaction")]
     pub fn transaction_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         closure: &Function<fn(DurableObjectTransaction) -> Promise<T>>,
     ) -> Promise<T>;
     #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub async fn get_alarm(this: &DurableObjectStorage) -> Result<Option<f64>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub fn get_alarm_promise(this: &DurableObjectStorage) -> Promise<JsNullable<Number>>;
     #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub async fn get_alarm_with_options(
         this: &DurableObjectStorage,
         options: &DurableObjectGetAlarmOptions,
     ) -> Result<Option<f64>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "getAlarm")]
     pub fn get_alarm_with_options_promise(
         this: &DurableObjectStorage,
         options: &DurableObjectGetAlarmOptions,
@@ -6070,7 +5224,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub async fn set_alarm(this: &DurableObjectStorage, scheduled_time: f64)
         -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_promise(
         this: &DurableObjectStorage,
         scheduled_time: f64,
@@ -6080,7 +5234,7 @@ extern "C" {
         this: &DurableObjectStorage,
         scheduled_time: &Date,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_with_date_promise(
         this: &DurableObjectStorage,
         scheduled_time: &Date,
@@ -6091,7 +5245,7 @@ extern "C" {
         scheduled_time: f64,
         options: &DurableObjectSetAlarmOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_with_options_promise(
         this: &DurableObjectStorage,
         scheduled_time: f64,
@@ -6103,7 +5257,7 @@ extern "C" {
         scheduled_time: &Date,
         options: &DurableObjectSetAlarmOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "setAlarm")]
     pub fn set_alarm_with_date_and_options_promise(
         this: &DurableObjectStorage,
         scheduled_time: &Date,
@@ -6111,21 +5265,21 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub async fn delete_alarm(this: &DurableObjectStorage) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "deleteAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub fn delete_alarm_promise(this: &DurableObjectStorage) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub async fn delete_alarm_with_options(
         this: &DurableObjectStorage,
         options: &DurableObjectSetAlarmOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "deleteAlarm")]
+    #[wasm_bindgen(method, catch, js_name = "deleteAlarm")]
     pub fn delete_alarm_with_options_promise(
         this: &DurableObjectStorage,
         options: &DurableObjectSetAlarmOptions,
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn sync(this: &DurableObjectStorage) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "sync")]
+    #[wasm_bindgen(method, catch, js_name = "sync")]
     pub fn sync_promise(this: &DurableObjectStorage) -> Promise<Undefined>;
     #[wasm_bindgen(method, getter)]
     pub fn sql(this: &DurableObjectStorage) -> SqlStorage;
@@ -6135,26 +5289,21 @@ extern "C" {
     pub fn kv(this: &DurableObjectStorage) -> SyncKvStorage;
     #[wasm_bindgen(method, setter)]
     pub fn set_kv(this: &DurableObjectStorage, val: &SyncKvStorage);
-    #[wasm_bindgen(method, js_name = "transactionSync")]
-    pub fn transaction_sync<T: ::wasm_bindgen::JsGeneric>(
-        this: &DurableObjectStorage,
-        closure: &Function<fn() -> T>,
-    ) -> T;
     #[wasm_bindgen(method, catch, js_name = "transactionSync")]
-    pub fn try_transaction_sync<T: ::wasm_bindgen::JsGeneric>(
+    pub fn transaction_sync<T: ::wasm_bindgen::JsGeneric>(
         this: &DurableObjectStorage,
         closure: &Function<fn() -> T>,
     ) -> Result<T, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "getCurrentBookmark")]
     pub async fn get_current_bookmark(this: &DurableObjectStorage) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getCurrentBookmark")]
+    #[wasm_bindgen(method, catch, js_name = "getCurrentBookmark")]
     pub fn get_current_bookmark_promise(this: &DurableObjectStorage) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "getBookmarkForTime")]
     pub async fn get_bookmark_for_time(
         this: &DurableObjectStorage,
         timestamp: f64,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getBookmarkForTime")]
+    #[wasm_bindgen(method, catch, js_name = "getBookmarkForTime")]
     pub fn get_bookmark_for_time_promise(
         this: &DurableObjectStorage,
         timestamp: f64,
@@ -6164,7 +5313,7 @@ extern "C" {
         this: &DurableObjectStorage,
         timestamp: &Date,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getBookmarkForTime")]
+    #[wasm_bindgen(method, catch, js_name = "getBookmarkForTime")]
     pub fn get_bookmark_for_time_with_date_promise(
         this: &DurableObjectStorage,
         timestamp: &Date,
@@ -6174,7 +5323,7 @@ extern "C" {
         this: &DurableObjectStorage,
         bookmark: &str,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "onNextSessionRestoreBookmark")]
+    #[wasm_bindgen(method, catch, js_name = "onNextSessionRestoreBookmark")]
     pub fn on_next_session_restore_bookmark_promise(
         this: &DurableObjectStorage,
         bookmark: &str,
@@ -6515,17 +5664,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AnalyticsEngineDataset;
-    #[wasm_bindgen(method, js_name = "writeDataPoint")]
-    pub fn write_data_point(this: &AnalyticsEngineDataset);
     #[wasm_bindgen(method, catch, js_name = "writeDataPoint")]
-    pub fn try_write_data_point(this: &AnalyticsEngineDataset) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "writeDataPoint")]
+    pub fn write_data_point(this: &AnalyticsEngineDataset) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "writeDataPoint")]
     pub fn write_data_point_with_event(
-        this: &AnalyticsEngineDataset,
-        event: &AnalyticsEngineDataPoint,
-    );
-    #[wasm_bindgen(method, catch, js_name = "writeDataPoint")]
-    pub fn try_write_data_point_with_event(
         this: &AnalyticsEngineDataset,
         event: &AnalyticsEngineDataPoint,
     ) -> Result<(), JsValue>;
@@ -6688,43 +5830,23 @@ extern "C" {
     #[doc = " The **`stopImmediatePropagation()`** method of the If several listeners are attached to the same element for the same event type, they are called in the order in which they were added."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/stopImmediatePropagation)"]
-    #[wasm_bindgen(method, js_name = "stopImmediatePropagation")]
-    pub fn stop_immediate_propagation(this: &Event);
-    #[doc = " The **`stopImmediatePropagation()`** method of the If several listeners are attached to the same element for the same event type, they are called in the order in which they were added."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/stopImmediatePropagation)"]
     #[wasm_bindgen(method, catch, js_name = "stopImmediatePropagation")]
-    pub fn try_stop_immediate_propagation(this: &Event) -> Result<(), JsValue>;
-    #[doc = " The **`preventDefault()`** method of the Event interface tells the user agent that if the event does not get explicitly handled, its default action should not be taken as it normally would be."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/preventDefault)"]
-    #[wasm_bindgen(method, js_name = "preventDefault")]
-    pub fn prevent_default(this: &Event);
+    pub fn stop_immediate_propagation(this: &Event) -> Result<(), JsValue>;
     #[doc = " The **`preventDefault()`** method of the Event interface tells the user agent that if the event does not get explicitly handled, its default action should not be taken as it normally would be."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/preventDefault)"]
     #[wasm_bindgen(method, catch, js_name = "preventDefault")]
-    pub fn try_prevent_default(this: &Event) -> Result<(), JsValue>;
-    #[doc = " The **`stopPropagation()`** method of the Event interface prevents further propagation of the current event in the capturing and bubbling phases."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/stopPropagation)"]
-    #[wasm_bindgen(method, js_name = "stopPropagation")]
-    pub fn stop_propagation(this: &Event);
+    pub fn prevent_default(this: &Event) -> Result<(), JsValue>;
     #[doc = " The **`stopPropagation()`** method of the Event interface prevents further propagation of the current event in the capturing and bubbling phases."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/stopPropagation)"]
     #[wasm_bindgen(method, catch, js_name = "stopPropagation")]
-    pub fn try_stop_propagation(this: &Event) -> Result<(), JsValue>;
-    #[doc = " The **`composedPath()`** method of the Event interface returns the event's path which is an array of the objects on which listeners will be invoked."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/composedPath)"]
-    #[wasm_bindgen(method, js_name = "composedPath")]
-    pub fn composed_path(this: &Event) -> Vec<EventTarget>;
+    pub fn stop_propagation(this: &Event) -> Result<(), JsValue>;
     #[doc = " The **`composedPath()`** method of the Event interface returns the event's path which is an array of the objects on which listeners will be invoked."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Event/composedPath)"]
     #[wasm_bindgen(method, catch, js_name = "composedPath")]
-    pub fn try_composed_path(this: &Event) -> Result<Vec<EventTarget>, JsValue>;
+    pub fn composed_path(this: &Event) -> Result<Vec<EventTarget>, JsValue>;
     # [wasm_bindgen (static_method_of = Event , getter , js_name = "NONE")]
     pub fn none() -> f64;
     # [wasm_bindgen (static_method_of = Event , getter , js_name = "CAPTURING_PHASE")]
@@ -6801,13 +5923,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EventListenerObject<EventType: ::wasm_bindgen::JsGeneric = Event>;
-    #[wasm_bindgen(method, js_name = "handleEvent")]
-    pub fn handle_event<EventType: ::wasm_bindgen::JsGeneric>(
-        this: &EventListenerObject<EventType>,
-        event: &EventType,
-    );
     #[wasm_bindgen(method, catch, js_name = "handleEvent")]
-    pub fn try_handle_event<EventType: ::wasm_bindgen::JsGeneric>(
+    pub fn handle_event<EventType: ::wasm_bindgen::JsGeneric>(
         this: &EventListenerObject<EventType>,
         event: &EventType,
     ) -> Result<(), JsValue>;
@@ -6827,83 +5944,45 @@ extern "C" {
     #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
-    );
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
     ) -> Result<(), JsValue>;
     #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_event_listener_object<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &EventListenerObject,
-    );
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_event_listener_object<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &EventListenerObject,
     ) -> Result<(), JsValue>;
     #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_function_and_options<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: &EventTargetAddEventListenerOptions,
-    );
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_function_and_options<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue>;
     #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_function_and_bool<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: bool,
-    );
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_function_and_bool<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue>;
     #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_event_listener_object_and_options<
         EventMap: ::wasm_bindgen::JsGeneric,
     >(
@@ -6911,23 +5990,11 @@ extern "C" {
         r#type: &str,
         handler: &EventListenerObject,
         options: &EventTargetAddEventListenerOptions,
-    );
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_event_listener_object_and_options<
-        EventMap: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue>;
     #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, js_name = "addEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
     pub fn add_event_listener_with_event_listener_object_and_bool<
         EventMap: ::wasm_bindgen::JsGeneric,
     >(
@@ -6935,103 +6002,49 @@ extern "C" {
         r#type: &str,
         handler: &EventListenerObject,
         options: bool,
-    );
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "addEventListener")]
-    pub fn try_add_event_listener_with_event_listener_object_and_bool<
-        EventMap: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: bool,
     ) -> Result<(), JsValue>;
     #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, js_name = "removeEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
     pub fn remove_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
-    );
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
     ) -> Result<(), JsValue>;
     #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, js_name = "removeEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_event_listener_object<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &EventListenerObject,
-    );
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_event_listener_object<
-        EventMap: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &EventListenerObject,
     ) -> Result<(), JsValue>;
     #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, js_name = "removeEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_function_and_options<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: &EventTargetEventListenerOptions,
-    );
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_function_and_options<
-        EventMap: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue>;
     #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, js_name = "removeEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_function_and_bool<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         r#type: &str,
         handler: &Function<fn(Event) -> Undefined>,
         options: bool,
-    );
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_function_and_bool<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &Function<fn(Event) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue>;
     #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, js_name = "removeEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_event_listener_object_and_options<
         EventMap: ::wasm_bindgen::JsGeneric,
     >(
@@ -7039,23 +6052,11 @@ extern "C" {
         r#type: &str,
         handler: &EventListenerObject,
         options: &EventTargetEventListenerOptions,
-    );
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_event_listener_object_and_options<
-        EventMap: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue>;
     #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, js_name = "removeEventListener")]
+    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
     pub fn remove_event_listener_with_event_listener_object_and_bool<
         EventMap: ::wasm_bindgen::JsGeneric,
     >(
@@ -7063,32 +6064,12 @@ extern "C" {
         r#type: &str,
         handler: &EventListenerObject,
         options: bool,
-    );
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    #[wasm_bindgen(method, catch, js_name = "removeEventListener")]
-    pub fn try_remove_event_listener_with_event_listener_object_and_bool<
-        EventMap: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &EventTarget<EventMap>,
-        r#type: &str,
-        handler: &EventListenerObject,
-        options: bool,
     ) -> Result<(), JsValue>;
     #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(method, js_name = "dispatchEvent")]
-    pub fn dispatch_event<EventMap: ::wasm_bindgen::JsGeneric>(
-        this: &EventTarget<EventMap>,
-        event: &Event,
-    ) -> bool;
-    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
     #[wasm_bindgen(method, catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event<EventMap: ::wasm_bindgen::JsGeneric>(
+    pub fn dispatch_event<EventMap: ::wasm_bindgen::JsGeneric>(
         this: &EventTarget<EventMap>,
         event: &Event,
     ) -> Result<bool, JsValue>;
@@ -7100,20 +6081,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
     pub fn add_event_listener_typed<K: MapKey<EventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-    ) {
-        self.add_event_listener(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener(
+        self.add_event_listener(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -7124,20 +6093,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
     pub fn add_event_listener_with_event_listener_object_typed<K: MapKey<EventMap>>(
         &self,
         handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
-    ) {
-        self.add_event_listener_with_event_listener_object(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object(
+        self.add_event_listener_with_event_listener_object(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -7149,22 +6106,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
         options: &EventTargetAddEventListenerOptions,
-    ) {
-        self.add_event_listener_with_function_and_options(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_function_and_options_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_function_and_options(
+        self.add_event_listener_with_function_and_options(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7177,22 +6120,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
         options: bool,
-    ) {
-        self.add_event_listener_with_function_and_bool(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_function_and_bool_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_function_and_bool(
+        self.add_event_listener_with_function_and_bool(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7205,24 +6134,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
         options: &EventTargetAddEventListenerOptions,
-    ) {
-        self.add_event_listener_with_event_listener_object_and_options(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_and_options_typed<
-        K: MapKey<EventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object_and_options(
+        self.add_event_listener_with_event_listener_object_and_options(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7235,22 +6148,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
         options: bool,
-    ) {
-        self.add_event_listener_with_event_listener_object_and_bool(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_and_bool_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object_and_bool(
+        self.add_event_listener_with_event_listener_object_and_bool(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7264,20 +6163,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
     pub fn remove_event_listener_typed<K: MapKey<EventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-    ) {
-        self.remove_event_listener(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener(
+        self.remove_event_listener(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -7288,20 +6175,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
     pub fn remove_event_listener_with_event_listener_object_typed<K: MapKey<EventMap>>(
         &self,
         handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
-    ) {
-        self.remove_event_listener_with_event_listener_object(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object(
+        self.remove_event_listener_with_event_listener_object(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -7313,22 +6188,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
         options: &EventTargetEventListenerOptions,
-    ) {
-        self.remove_event_listener_with_function_and_options(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_function_and_options_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_function_and_options(
+        self.remove_event_listener_with_function_and_options(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7341,22 +6202,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
         options: bool,
-    ) {
-        self.remove_event_listener_with_function_and_bool(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_function_and_bool_typed<K: MapKey<EventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<EventMap>>::Value) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_function_and_bool(
+        self.remove_event_listener_with_function_and_bool(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7371,24 +6218,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
         options: &EventTargetEventListenerOptions,
-    ) {
-        self.remove_event_listener_with_event_listener_object_and_options(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_and_options_typed<
-        K: MapKey<EventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object_and_options(
+        self.remove_event_listener_with_event_listener_object_and_options(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7401,24 +6232,8 @@ impl<EventMap: ::wasm_bindgen::JsGeneric> EventTarget<EventMap> {
         &self,
         handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
         options: bool,
-    ) {
-        self.remove_event_listener_with_event_listener_object_and_bool(
-            <K as MapKey<EventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_and_bool_typed<
-        K: MapKey<EventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<EventMap>>::Value>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object_and_bool(
+        self.remove_event_listener_with_event_listener_object_and_bool(
             <K as MapKey<EventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -7577,23 +6392,13 @@ extern "C" {
     #[doc = " The **`abort()`** method of the AbortController interface aborts an asynchronous operation before it has completed."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortController/abort)"]
-    #[wasm_bindgen(method)]
-    pub fn abort(this: &AbortController);
+    #[wasm_bindgen(method, catch)]
+    pub fn abort(this: &AbortController) -> Result<(), JsValue>;
     #[doc = " The **`abort()`** method of the AbortController interface aborts an asynchronous operation before it has completed."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortController/abort)"]
     #[wasm_bindgen(method, catch, js_name = "abort")]
-    pub fn try_abort(this: &AbortController) -> Result<(), JsValue>;
-    #[doc = " The **`abort()`** method of the AbortController interface aborts an asynchronous operation before it has completed."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortController/abort)"]
-    #[wasm_bindgen(method, js_name = "abort")]
-    pub fn abort_with_reason(this: &AbortController, reason: &JsValue);
-    #[doc = " The **`abort()`** method of the AbortController interface aborts an asynchronous operation before it has completed."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortController/abort)"]
-    #[wasm_bindgen(method, catch, js_name = "abort")]
-    pub fn try_abort_with_reason(this: &AbortController, reason: &JsValue) -> Result<(), JsValue>;
+    pub fn abort_with_reason(this: &AbortController, reason: &JsValue) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -7606,43 +6411,23 @@ extern "C" {
     #[doc = " The **`AbortSignal.abort()`** static method returns an AbortSignal that is already set as aborted (and which does not trigger an AbortSignal/abort_event event)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/abort_static)"]
-    # [wasm_bindgen (static_method_of = AbortSignal)]
-    pub fn abort() -> AbortSignal;
+    # [wasm_bindgen (static_method_of = AbortSignal , catch)]
+    pub fn abort() -> Result<AbortSignal, JsValue>;
     #[doc = " The **`AbortSignal.abort()`** static method returns an AbortSignal that is already set as aborted (and which does not trigger an AbortSignal/abort_event event)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/abort_static)"]
     # [wasm_bindgen (static_method_of = AbortSignal , catch , js_name = "abort")]
-    pub fn try_abort() -> Result<AbortSignal, JsValue>;
-    #[doc = " The **`AbortSignal.abort()`** static method returns an AbortSignal that is already set as aborted (and which does not trigger an AbortSignal/abort_event event)."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/abort_static)"]
-    # [wasm_bindgen (static_method_of = AbortSignal , js_name = "abort")]
-    pub fn abort_with_reason(reason: &JsValue) -> AbortSignal;
-    #[doc = " The **`AbortSignal.abort()`** static method returns an AbortSignal that is already set as aborted (and which does not trigger an AbortSignal/abort_event event)."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/abort_static)"]
-    # [wasm_bindgen (static_method_of = AbortSignal , catch , js_name = "abort")]
-    pub fn try_abort_with_reason(reason: &JsValue) -> Result<AbortSignal, JsValue>;
+    pub fn abort_with_reason(reason: &JsValue) -> Result<AbortSignal, JsValue>;
     #[doc = " The **`AbortSignal.timeout()`** static method returns an AbortSignal that will automatically abort after a specified time."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/timeout_static)"]
-    # [wasm_bindgen (static_method_of = AbortSignal)]
-    pub fn timeout(delay: f64) -> AbortSignal;
-    #[doc = " The **`AbortSignal.timeout()`** static method returns an AbortSignal that will automatically abort after a specified time."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/timeout_static)"]
-    # [wasm_bindgen (static_method_of = AbortSignal , catch , js_name = "timeout")]
-    pub fn try_timeout(delay: f64) -> Result<AbortSignal, JsValue>;
+    # [wasm_bindgen (static_method_of = AbortSignal , catch)]
+    pub fn timeout(delay: f64) -> Result<AbortSignal, JsValue>;
     #[doc = " The **`AbortSignal.any()`** static method takes an iterable of abort signals and returns an AbortSignal."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/any_static)"]
-    # [wasm_bindgen (static_method_of = AbortSignal)]
-    pub fn any(signals: &[AbortSignal]) -> AbortSignal;
-    #[doc = " The **`AbortSignal.any()`** static method takes an iterable of abort signals and returns an AbortSignal."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/any_static)"]
-    # [wasm_bindgen (static_method_of = AbortSignal , catch , js_name = "any")]
-    pub fn try_any(signals: &[AbortSignal]) -> Result<AbortSignal, JsValue>;
+    # [wasm_bindgen (static_method_of = AbortSignal , catch)]
+    pub fn any(signals: &[AbortSignal]) -> Result<AbortSignal, JsValue>;
     #[doc = " The **`aborted`** read-only property returns a value that indicates whether the asynchronous operations the signal is communicating with are aborted (`true`) or not (`false`)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/aborted)"]
@@ -7660,13 +6445,8 @@ extern "C" {
     #[doc = " The **`throwIfAborted()`** method throws the signal's abort AbortSignal.reason if the signal has been aborted; otherwise it does nothing."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/throwIfAborted)"]
-    #[wasm_bindgen(method, js_name = "throwIfAborted")]
-    pub fn throw_if_aborted(this: &AbortSignal);
-    #[doc = " The **`throwIfAborted()`** method throws the signal's abort AbortSignal.reason if the signal has been aborted; otherwise it does nothing."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/AbortSignal/throwIfAborted)"]
     #[wasm_bindgen(method, catch, js_name = "throwIfAborted")]
-    pub fn try_throw_if_aborted(this: &AbortSignal) -> Result<(), JsValue>;
+    pub fn throw_if_aborted(this: &AbortSignal) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -7675,7 +6455,7 @@ extern "C" {
     pub type Scheduler;
     #[wasm_bindgen(method, catch)]
     pub async fn wait(this: &Scheduler, delay: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "wait")]
+    #[wasm_bindgen(method, catch, js_name = "wait")]
     pub fn wait_promise(this: &Scheduler, delay: f64) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "wait")]
     pub async fn wait_with_maybe_options(
@@ -7683,7 +6463,7 @@ extern "C" {
         delay: f64,
         maybe_options: &SchedulerWaitOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "wait")]
+    #[wasm_bindgen(method, catch, js_name = "wait")]
     pub fn wait_with_maybe_options_promise(
         this: &Scheduler,
         delay: f64,
@@ -7747,13 +6527,8 @@ extern "C" {
     #[doc = " The **`ExtendableEvent.waitUntil()`** method tells the event dispatcher that work is ongoing."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ExtendableEvent/waitUntil)"]
-    #[wasm_bindgen(method, js_name = "waitUntil")]
-    pub fn wait_until(this: &ExtendableEvent, promise: &Promise);
-    #[doc = " The **`ExtendableEvent.waitUntil()`** method tells the event dispatcher that work is ongoing."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ExtendableEvent/waitUntil)"]
     #[wasm_bindgen(method, catch, js_name = "waitUntil")]
-    pub fn try_wait_until(this: &ExtendableEvent, promise: &Promise) -> Result<(), JsValue>;
+    pub fn wait_until(this: &ExtendableEvent, promise: &Promise) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -7884,33 +6659,18 @@ extern "C" {
     #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
-    #[wasm_bindgen(method)]
-    pub fn slice(this: &Blob) -> Blob;
+    #[wasm_bindgen(method, catch)]
+    pub fn slice(this: &Blob) -> Result<Blob, JsValue>;
     #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
     #[wasm_bindgen(method, catch, js_name = "slice")]
-    pub fn try_slice(this: &Blob) -> Result<Blob, JsValue>;
-    #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
-    #[wasm_bindgen(method, js_name = "slice")]
-    pub fn slice_with_start(this: &Blob, start: f64) -> Blob;
+    pub fn slice_with_start(this: &Blob, start: f64) -> Result<Blob, JsValue>;
     #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
     #[wasm_bindgen(method, catch, js_name = "slice")]
-    pub fn try_slice_with_start(this: &Blob, start: f64) -> Result<Blob, JsValue>;
-    #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
-    #[wasm_bindgen(method, js_name = "slice")]
-    pub fn slice_with_start_and_end(this: &Blob, start: Option<f64>, end: f64) -> Blob;
-    #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
-    #[wasm_bindgen(method, catch, js_name = "slice")]
-    pub fn try_slice_with_start_and_end(
+    pub fn slice_with_start_and_end(
         this: &Blob,
         start: Option<f64>,
         end: f64,
@@ -7918,18 +6678,8 @@ extern "C" {
     #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
-    #[wasm_bindgen(method, js_name = "slice")]
-    pub fn slice_with_start_and_end_and_type(
-        this: &Blob,
-        start: Option<f64>,
-        end: Option<f64>,
-        r#type: &str,
-    ) -> Blob;
-    #[doc = " The **`slice()`** method of the Blob interface creates and returns a new `Blob` object which contains data from a subset of the blob on which it's called."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/slice)"]
     #[wasm_bindgen(method, catch, js_name = "slice")]
-    pub fn try_slice_with_start_and_end_and_type(
+    pub fn slice_with_start_and_end_and_type(
         this: &Blob,
         start: Option<f64>,
         end: Option<f64>,
@@ -7943,7 +6693,7 @@ extern "C" {
     #[doc = " The **`arrayBuffer()`** method of the Blob interface returns a Promise that resolves with the contents of the blob as binary data contained in an ArrayBuffer."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/arrayBuffer)"]
-    #[wasm_bindgen(method, js_name = "arrayBuffer")]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub fn array_buffer_promise(this: &Blob) -> Promise<ArrayBuffer>;
     #[doc = " The **`bytes()`** method of the Blob interface returns a Promise that resolves with a Uint8Array containing the contents of the blob as an array of bytes."]
     #[doc = ""]
@@ -7953,7 +6703,7 @@ extern "C" {
     #[doc = " The **`bytes()`** method of the Blob interface returns a Promise that resolves with a Uint8Array containing the contents of the blob as an array of bytes."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/bytes)"]
-    #[wasm_bindgen(method, js_name = "bytes")]
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
     pub fn bytes_promise(this: &Blob) -> Promise<Uint8Array>;
     #[doc = " The **`text()`** method of the string containing the contents of the blob, interpreted as UTF-8."]
     #[doc = ""]
@@ -7963,18 +6713,13 @@ extern "C" {
     #[doc = " The **`text()`** method of the string containing the contents of the blob, interpreted as UTF-8."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/text)"]
-    #[wasm_bindgen(method, js_name = "text")]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Blob) -> Promise<JsString>;
     #[doc = " The **`stream()`** method of the Blob interface returns a ReadableStream which upon reading returns the data contained within the `Blob`."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/stream)"]
-    #[wasm_bindgen(method)]
-    pub fn stream(this: &Blob) -> ReadableStream;
-    #[doc = " The **`stream()`** method of the Blob interface returns a ReadableStream which upon reading returns the data contained within the `Blob`."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Blob/stream)"]
-    #[wasm_bindgen(method, catch, js_name = "stream")]
-    pub fn try_stream(this: &Blob) -> Result<ReadableStream, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn stream(this: &Blob) -> Result<ReadableStream, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -8119,7 +6864,7 @@ extern "C" {
     #[doc = " The **`open()`** method of the the Cache object matching the `cacheName`."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/CacheStorage/open)"]
-    #[wasm_bindgen(method, js_name = "open")]
+    #[wasm_bindgen(method, catch, js_name = "open")]
     pub fn open_promise(this: &CacheStorage, cache_name: &str) -> Promise<Cache>;
     #[wasm_bindgen(method, getter)]
     pub fn default(this: &CacheStorage) -> Cache;
@@ -8134,25 +6879,25 @@ extern "C" {
     pub type Cache;
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &Cache, request: &RequestInfo) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &Cache, request: &RequestInfo) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_request<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_str(this: &Cache, request: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_str_promise(this: &Cache, request: &str) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_url(this: &Cache, request: &Url) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_url_promise(this: &Cache, request: &Url) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_options(
@@ -8160,7 +6905,7 @@ extern "C" {
         request: &RequestInfo,
         options: &CacheQueryOptions,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_options_promise(
         this: &Cache,
         request: &RequestInfo,
@@ -8172,7 +6917,7 @@ extern "C" {
         request: &Request<CfHostMetadata>,
         options: &CacheQueryOptions,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_request_and_options_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
@@ -8184,7 +6929,7 @@ extern "C" {
         request: &str,
         options: &CacheQueryOptions,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_str_and_options_promise(
         this: &Cache,
         request: &str,
@@ -8196,7 +6941,7 @@ extern "C" {
         request: &Url,
         options: &CacheQueryOptions,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_url_and_options_promise(
         this: &Cache,
         request: &Url,
@@ -8204,25 +6949,25 @@ extern "C" {
     ) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_(this: &Cache, request: &RequestInfo) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match__promise(this: &Cache, request: &RequestInfo) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_with_request<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_with_str(this: &Cache, request: &str) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_with_str_promise(this: &Cache, request: &str) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_with_url(this: &Cache, request: &Url) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_with_url_promise(this: &Cache, request: &Url) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_with_options(
@@ -8230,7 +6975,7 @@ extern "C" {
         request: &RequestInfo,
         options: &CacheQueryOptions,
     ) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_with_options_promise(
         this: &Cache,
         request: &RequestInfo,
@@ -8242,7 +6987,7 @@ extern "C" {
         request: &Request<CfHostMetadata>,
         options: &CacheQueryOptions,
     ) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_with_request_and_options_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
@@ -8254,7 +6999,7 @@ extern "C" {
         request: &str,
         options: &CacheQueryOptions,
     ) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_with_str_and_options_promise(
         this: &Cache,
         request: &str,
@@ -8266,7 +7011,7 @@ extern "C" {
         request: &Url,
         options: &CacheQueryOptions,
     ) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_with_url_and_options_promise(
         this: &Cache,
         request: &Url,
@@ -8278,7 +7023,7 @@ extern "C" {
         request: &RequestInfo,
         response: &Response,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(
         this: &Cache,
         request: &RequestInfo,
@@ -8290,7 +7035,7 @@ extern "C" {
         request: &Request<CfHostMetadata>,
         response: &Response,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
@@ -8302,7 +7047,7 @@ extern "C" {
         request: &str,
         response: &Response,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_str_promise(
         this: &Cache,
         request: &str,
@@ -8314,7 +7059,7 @@ extern "C" {
         request: &Url,
         response: &Response,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_url_promise(
         this: &Cache,
         request: &Url,
@@ -8387,13 +7132,8 @@ extern "C" {
     #[doc = " The **`Crypto.getRandomValues()`** method lets you get cryptographically strong random values."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues)"]
-    #[wasm_bindgen(method, js_name = "getRandomValues")]
-    pub fn get_random_values<T: ::wasm_bindgen::JsGeneric>(this: &Crypto, buffer: &T) -> T;
-    #[doc = " The **`Crypto.getRandomValues()`** method lets you get cryptographically strong random values."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues)"]
     #[wasm_bindgen(method, catch, js_name = "getRandomValues")]
-    pub fn try_get_random_values<T: ::wasm_bindgen::JsGeneric>(
+    pub fn get_random_values<T: ::wasm_bindgen::JsGeneric>(
         this: &Crypto,
         buffer: &T,
     ) -> Result<T, JsValue>;
@@ -8401,14 +7141,8 @@ extern "C" {
     #[doc = " Available only in secure contexts."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Crypto/randomUUID)"]
-    #[wasm_bindgen(method, js_name = "randomUUID")]
-    pub fn random_uuid(this: &Crypto) -> String;
-    #[doc = " The **`randomUUID()`** method of the Crypto interface is used to generate a v4 UUID using a cryptographically secure random number generator."]
-    #[doc = " Available only in secure contexts."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Crypto/randomUUID)"]
     #[wasm_bindgen(method, catch, js_name = "randomUUID")]
-    pub fn try_random_uuid(this: &Crypto) -> Result<String, JsValue>;
+    pub fn random_uuid(this: &Crypto) -> Result<String, JsValue>;
     #[wasm_bindgen(method, getter, js_name = "DigestStream")]
     pub fn digest_stream(this: &Crypto) -> JsValue;
     #[wasm_bindgen(method, setter, js_name = "DigestStream")]
@@ -8436,7 +7170,7 @@ extern "C" {
     #[doc = " The **`encrypt()`** method of the SubtleCrypto interface encrypts data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)"]
-    #[wasm_bindgen(method, js_name = "encrypt")]
+    #[wasm_bindgen(method, catch, js_name = "encrypt")]
     pub fn encrypt_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8456,7 +7190,7 @@ extern "C" {
     #[doc = " The **`encrypt()`** method of the SubtleCrypto interface encrypts data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)"]
-    #[wasm_bindgen(method, js_name = "encrypt")]
+    #[wasm_bindgen(method, catch, js_name = "encrypt")]
     pub fn encrypt_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoEncryptAlgorithm,
@@ -8476,7 +7210,7 @@ extern "C" {
     #[doc = " The **`encrypt()`** method of the SubtleCrypto interface encrypts data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)"]
-    #[wasm_bindgen(method, js_name = "encrypt")]
+    #[wasm_bindgen(method, catch, js_name = "encrypt")]
     pub fn encrypt_with_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8496,7 +7230,7 @@ extern "C" {
     #[doc = " The **`encrypt()`** method of the SubtleCrypto interface encrypts data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)"]
-    #[wasm_bindgen(method, js_name = "encrypt")]
+    #[wasm_bindgen(method, catch, js_name = "encrypt")]
     pub fn encrypt_with_algorithm_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoEncryptAlgorithm,
@@ -8516,7 +7250,7 @@ extern "C" {
     #[doc = " The **`encrypt()`** method of the SubtleCrypto interface encrypts data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)"]
-    #[wasm_bindgen(method, js_name = "encrypt")]
+    #[wasm_bindgen(method, catch, js_name = "encrypt")]
     pub fn encrypt_with_slice_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8536,7 +7270,7 @@ extern "C" {
     #[doc = " The **`encrypt()`** method of the SubtleCrypto interface encrypts data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)"]
-    #[wasm_bindgen(method, js_name = "encrypt")]
+    #[wasm_bindgen(method, catch, js_name = "encrypt")]
     pub fn encrypt_with_algorithm_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoEncryptAlgorithm,
@@ -8556,7 +7290,7 @@ extern "C" {
     #[doc = " The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)"]
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8576,7 +7310,7 @@ extern "C" {
     #[doc = " The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)"]
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoEncryptAlgorithm,
@@ -8596,7 +7330,7 @@ extern "C" {
     #[doc = " The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)"]
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_with_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8616,7 +7350,7 @@ extern "C" {
     #[doc = " The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)"]
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_with_algorithm_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoEncryptAlgorithm,
@@ -8636,7 +7370,7 @@ extern "C" {
     #[doc = " The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)"]
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_with_slice_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8656,7 +7390,7 @@ extern "C" {
     #[doc = " The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)"]
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_with_algorithm_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoEncryptAlgorithm,
@@ -8676,7 +7410,7 @@ extern "C" {
     #[doc = " The **`sign()`** method of the SubtleCrypto interface generates a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)"]
-    #[wasm_bindgen(method, js_name = "sign")]
+    #[wasm_bindgen(method, catch, js_name = "sign")]
     pub fn sign_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8696,7 +7430,7 @@ extern "C" {
     #[doc = " The **`sign()`** method of the SubtleCrypto interface generates a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)"]
-    #[wasm_bindgen(method, js_name = "sign")]
+    #[wasm_bindgen(method, catch, js_name = "sign")]
     pub fn sign_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -8716,7 +7450,7 @@ extern "C" {
     #[doc = " The **`sign()`** method of the SubtleCrypto interface generates a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)"]
-    #[wasm_bindgen(method, js_name = "sign")]
+    #[wasm_bindgen(method, catch, js_name = "sign")]
     pub fn sign_with_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8736,7 +7470,7 @@ extern "C" {
     #[doc = " The **`sign()`** method of the SubtleCrypto interface generates a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)"]
-    #[wasm_bindgen(method, js_name = "sign")]
+    #[wasm_bindgen(method, catch, js_name = "sign")]
     pub fn sign_with_algorithm_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -8756,7 +7490,7 @@ extern "C" {
     #[doc = " The **`sign()`** method of the SubtleCrypto interface generates a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)"]
-    #[wasm_bindgen(method, js_name = "sign")]
+    #[wasm_bindgen(method, catch, js_name = "sign")]
     pub fn sign_with_slice_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8776,7 +7510,7 @@ extern "C" {
     #[doc = " The **`sign()`** method of the SubtleCrypto interface generates a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)"]
-    #[wasm_bindgen(method, js_name = "sign")]
+    #[wasm_bindgen(method, catch, js_name = "sign")]
     pub fn sign_with_algorithm_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -8797,7 +7531,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8819,7 +7553,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -8841,7 +7575,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_str_and_typed_array_and_array_buffer_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8863,7 +7597,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_typed_array_and_array_buffer_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -8885,7 +7619,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_str_and_slice_and_array_buffer_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8907,7 +7641,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_slice_and_array_buffer_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -8929,7 +7663,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_str_and_array_buffer_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8951,7 +7685,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_array_buffer_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -8973,7 +7707,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_typed_array_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -8995,7 +7729,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_typed_array_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -9017,7 +7751,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_slice_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9039,7 +7773,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_slice_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -9061,7 +7795,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_str_and_array_buffer_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9083,7 +7817,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_array_buffer_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -9105,7 +7839,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_typed_array_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9127,7 +7861,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_typed_array_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -9149,7 +7883,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_slice_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9171,7 +7905,7 @@ extern "C" {
     #[doc = " The **`verify()`** method of the SubtleCrypto interface verifies a digital signature."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)"]
-    #[wasm_bindgen(method, js_name = "verify")]
+    #[wasm_bindgen(method, catch, js_name = "verify")]
     pub fn verify_with_algorithm_and_slice_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoSignAlgorithm,
@@ -9191,7 +7925,7 @@ extern "C" {
     #[doc = " The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)"]
-    #[wasm_bindgen(method, js_name = "digest")]
+    #[wasm_bindgen(method, catch, js_name = "digest")]
     pub fn digest_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9209,7 +7943,7 @@ extern "C" {
     #[doc = " The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)"]
-    #[wasm_bindgen(method, js_name = "digest")]
+    #[wasm_bindgen(method, catch, js_name = "digest")]
     pub fn digest_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoHashAlgorithm,
@@ -9227,7 +7961,7 @@ extern "C" {
     #[doc = " The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)"]
-    #[wasm_bindgen(method, js_name = "digest")]
+    #[wasm_bindgen(method, catch, js_name = "digest")]
     pub fn digest_with_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9245,7 +7979,7 @@ extern "C" {
     #[doc = " The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)"]
-    #[wasm_bindgen(method, js_name = "digest")]
+    #[wasm_bindgen(method, catch, js_name = "digest")]
     pub fn digest_with_algorithm_and_typed_array_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoHashAlgorithm,
@@ -9263,7 +7997,7 @@ extern "C" {
     #[doc = " The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)"]
-    #[wasm_bindgen(method, js_name = "digest")]
+    #[wasm_bindgen(method, catch, js_name = "digest")]
     pub fn digest_with_slice_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9281,7 +8015,7 @@ extern "C" {
     #[doc = " The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)"]
-    #[wasm_bindgen(method, js_name = "digest")]
+    #[wasm_bindgen(method, catch, js_name = "digest")]
     pub fn digest_with_algorithm_and_slice_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoHashAlgorithm,
@@ -9300,7 +8034,7 @@ extern "C" {
     #[doc = " The **`generateKey()`** method of the SubtleCrypto interface is used to generate a new key (for symmetric algorithms) or key pair (for public-key algorithms)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/generateKey)"]
-    #[wasm_bindgen(method, js_name = "generateKey")]
+    #[wasm_bindgen(method, catch, js_name = "generateKey")]
     pub fn generate_key_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9320,7 +8054,7 @@ extern "C" {
     #[doc = " The **`generateKey()`** method of the SubtleCrypto interface is used to generate a new key (for symmetric algorithms) or key pair (for public-key algorithms)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/generateKey)"]
-    #[wasm_bindgen(method, js_name = "generateKey")]
+    #[wasm_bindgen(method, catch, js_name = "generateKey")]
     pub fn generate_key_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoGenerateKeyAlgorithm,
@@ -9342,7 +8076,7 @@ extern "C" {
     #[doc = " The **`deriveKey()`** method of the SubtleCrypto interface can be used to derive a secret key from a master key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveKey)"]
-    #[wasm_bindgen(method, js_name = "deriveKey")]
+    #[wasm_bindgen(method, catch, js_name = "deriveKey")]
     pub fn derive_key_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9366,7 +8100,7 @@ extern "C" {
     #[doc = " The **`deriveKey()`** method of the SubtleCrypto interface can be used to derive a secret key from a master key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveKey)"]
-    #[wasm_bindgen(method, js_name = "deriveKey")]
+    #[wasm_bindgen(method, catch, js_name = "deriveKey")]
     pub fn derive_key_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoDeriveKeyAlgorithm,
@@ -9390,7 +8124,7 @@ extern "C" {
     #[doc = " The **`deriveKey()`** method of the SubtleCrypto interface can be used to derive a secret key from a master key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveKey)"]
-    #[wasm_bindgen(method, js_name = "deriveKey")]
+    #[wasm_bindgen(method, catch, js_name = "deriveKey")]
     pub fn derive_key_with_derived_key_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9414,7 +8148,7 @@ extern "C" {
     #[doc = " The **`deriveKey()`** method of the SubtleCrypto interface can be used to derive a secret key from a master key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveKey)"]
-    #[wasm_bindgen(method, js_name = "deriveKey")]
+    #[wasm_bindgen(method, catch, js_name = "deriveKey")]
     pub fn derive_key_with_algorithm_and_derived_key_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoDeriveKeyAlgorithm,
@@ -9435,7 +8169,7 @@ extern "C" {
     #[doc = " The **`deriveBits()`** method of the key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)"]
-    #[wasm_bindgen(method, js_name = "deriveBits")]
+    #[wasm_bindgen(method, catch, js_name = "deriveBits")]
     pub fn derive_bits_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9453,7 +8187,7 @@ extern "C" {
     #[doc = " The **`deriveBits()`** method of the key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)"]
-    #[wasm_bindgen(method, js_name = "deriveBits")]
+    #[wasm_bindgen(method, catch, js_name = "deriveBits")]
     pub fn derive_bits_with_algorithm_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoDeriveKeyAlgorithm,
@@ -9472,7 +8206,7 @@ extern "C" {
     #[doc = " The **`deriveBits()`** method of the key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)"]
-    #[wasm_bindgen(method, js_name = "deriveBits")]
+    #[wasm_bindgen(method, catch, js_name = "deriveBits")]
     pub fn derive_bits_with_length_promise(
         this: &SubtleCrypto,
         algorithm: &str,
@@ -9492,7 +8226,7 @@ extern "C" {
     #[doc = " The **`deriveBits()`** method of the key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)"]
-    #[wasm_bindgen(method, js_name = "deriveBits")]
+    #[wasm_bindgen(method, catch, js_name = "deriveBits")]
     pub fn derive_bits_with_algorithm_and_length_promise(
         this: &SubtleCrypto,
         algorithm: &SubtleCryptoDeriveKeyAlgorithm,
@@ -9514,7 +8248,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9538,7 +8272,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_with_typed_array_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9562,7 +8296,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_with_slice_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9586,7 +8320,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_with_key_data_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9610,7 +8344,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_with_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9634,7 +8368,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_with_typed_array_and_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9658,7 +8392,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_with_slice_and_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9682,7 +8416,7 @@ extern "C" {
     #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub fn import_key_with_key_data_and_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9703,7 +8437,7 @@ extern "C" {
     #[doc = " The **`exportKey()`** method of the SubtleCrypto interface exports a key: that is, it takes as input a CryptoKey object and gives you the key in an external, portable format."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/exportKey)"]
-    #[wasm_bindgen(method, js_name = "exportKey")]
+    #[wasm_bindgen(method, catch, js_name = "exportKey")]
     pub fn export_key_promise(this: &SubtleCrypto, format: &str, key: &CryptoKey) -> Promise;
     #[doc = " The **`wrapKey()`** method of the SubtleCrypto interface 'wraps' a key."]
     #[doc = ""]
@@ -9719,7 +8453,7 @@ extern "C" {
     #[doc = " The **`wrapKey()`** method of the SubtleCrypto interface 'wraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/wrapKey)"]
-    #[wasm_bindgen(method, js_name = "wrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "wrapKey")]
     pub fn wrap_key_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9741,7 +8475,7 @@ extern "C" {
     #[doc = " The **`wrapKey()`** method of the SubtleCrypto interface 'wraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/wrapKey)"]
-    #[wasm_bindgen(method, js_name = "wrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "wrapKey")]
     pub fn wrap_key_with_wrap_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9766,7 +8500,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9794,7 +8528,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_typed_array_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9822,7 +8556,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_slice_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9850,7 +8584,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_unwrap_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9878,7 +8612,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_typed_array_and_unwrap_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9906,7 +8640,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_slice_and_unwrap_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9934,7 +8668,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_unwrapped_key_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9962,7 +8696,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_typed_array_and_unwrapped_key_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -9990,7 +8724,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_slice_and_unwrapped_key_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -10018,7 +8752,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_unwrap_algorithm_and_unwrapped_key_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -10046,7 +8780,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_typed_array_and_unwrap_algorithm_and_unwrapped_key_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -10074,7 +8808,7 @@ extern "C" {
     #[doc = " The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)"]
-    #[wasm_bindgen(method, js_name = "unwrapKey")]
+    #[wasm_bindgen(method, catch, js_name = "unwrapKey")]
     pub fn unwrap_key_with_slice_and_unwrap_algorithm_and_unwrapped_key_algorithm_promise(
         this: &SubtleCrypto,
         format: &str,
@@ -10085,106 +8819,56 @@ extern "C" {
         extractable: bool,
         key_usages: &[String],
     ) -> Promise<CryptoKey>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
-    pub fn timing_safe_equal(this: &SubtleCrypto, a: &ArrayBuffer, b: &ArrayBuffer) -> bool;
     #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal(
+    pub fn timing_safe_equal(
         this: &SubtleCrypto,
         a: &ArrayBuffer,
         b: &ArrayBuffer,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
+    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
     pub fn timing_safe_equal_with_typed_array_and_array_buffer(
         this: &SubtleCrypto,
         a: &Object,
         b: &ArrayBuffer,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_typed_array_and_array_buffer(
-        this: &SubtleCrypto,
-        a: &Object,
-        b: &ArrayBuffer,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
+    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
     pub fn timing_safe_equal_with_slice_and_array_buffer(
         this: &SubtleCrypto,
         #[wasm_bindgen(slice = "copy")] a: &[u8],
         b: &ArrayBuffer,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_slice_and_array_buffer(
-        this: &SubtleCrypto,
-        #[wasm_bindgen(slice = "copy")] a: &[u8],
-        b: &ArrayBuffer,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
+    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
     pub fn timing_safe_equal_with_array_buffer_and_typed_array(
         this: &SubtleCrypto,
         a: &ArrayBuffer,
         b: &Object,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_array_buffer_and_typed_array(
-        this: &SubtleCrypto,
-        a: &ArrayBuffer,
-        b: &Object,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
+    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
     pub fn timing_safe_equal_with_typed_array_and_typed_array(
         this: &SubtleCrypto,
         a: &Object,
         b: &Object,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_typed_array_and_typed_array(
-        this: &SubtleCrypto,
-        a: &Object,
-        b: &Object,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
+    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
     pub fn timing_safe_equal_with_slice_and_typed_array(
         this: &SubtleCrypto,
         #[wasm_bindgen(slice = "copy")] a: &[u8],
         b: &Object,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_slice_and_typed_array(
-        this: &SubtleCrypto,
-        #[wasm_bindgen(slice = "copy")] a: &[u8],
-        b: &Object,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
+    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
     pub fn timing_safe_equal_with_array_buffer_and_slice(
         this: &SubtleCrypto,
         a: &ArrayBuffer,
         #[wasm_bindgen(slice = "copy")] b: &[u8],
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_array_buffer_and_slice(
-        this: &SubtleCrypto,
-        a: &ArrayBuffer,
-        #[wasm_bindgen(slice = "copy")] b: &[u8],
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
+    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
     pub fn timing_safe_equal_with_typed_array_and_slice(
         this: &SubtleCrypto,
         a: &Object,
         #[wasm_bindgen(slice = "copy")] b: &[u8],
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_typed_array_and_slice(
-        this: &SubtleCrypto,
-        a: &Object,
-        #[wasm_bindgen(slice = "copy")] b: &[u8],
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "timingSafeEqual")]
-    pub fn timing_safe_equal_with_slice_and_slice(
-        this: &SubtleCrypto,
-        #[wasm_bindgen(slice = "copy")] a: &[u8],
-        #[wasm_bindgen(slice = "copy")] b: &[u8],
-    ) -> bool;
     #[wasm_bindgen(method, catch, js_name = "timingSafeEqual")]
-    pub fn try_timing_safe_equal_with_slice_and_slice(
+    pub fn timing_safe_equal_with_slice_and_slice(
         this: &SubtleCrypto,
         #[wasm_bindgen(slice = "copy")] a: &[u8],
         #[wasm_bindgen(slice = "copy")] b: &[u8],
@@ -11424,105 +10108,52 @@ extern "C" {
     #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method)]
-    pub fn decode(this: &TextDecoder) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn decode(this: &TextDecoder) -> Result<String, JsValue>;
     #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
     #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode(this: &TextDecoder) -> Result<String, JsValue>;
-    #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, js_name = "decode")]
-    pub fn decode_with_array_buffer(this: &TextDecoder, input: &ArrayBuffer) -> String;
-    #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode_with_array_buffer(
+    pub fn decode_with_array_buffer(
         this: &TextDecoder,
         input: &ArrayBuffer,
     ) -> Result<String, JsValue>;
     #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, js_name = "decode")]
-    pub fn decode_with_typed_array(this: &TextDecoder, input: &Object) -> String;
+    #[wasm_bindgen(method, catch, js_name = "decode")]
+    pub fn decode_with_typed_array(this: &TextDecoder, input: &Object) -> Result<String, JsValue>;
     #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
     #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode_with_typed_array(
-        this: &TextDecoder,
-        input: &Object,
-    ) -> Result<String, JsValue>;
-    #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, js_name = "decode")]
     pub fn decode_with_slice(
         this: &TextDecoder,
         #[wasm_bindgen(slice = "copy")] input: &[u8],
-    ) -> String;
-    #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode_with_slice(
-        this: &TextDecoder,
-        #[wasm_bindgen(slice = "copy")] input: &[u8],
     ) -> Result<String, JsValue>;
     #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, js_name = "decode")]
+    #[wasm_bindgen(method, catch, js_name = "decode")]
     pub fn decode_with_array_buffer_and_options(
         this: &TextDecoder,
         input: Option<&ArrayBuffer>,
         options: &TextDecoderDecodeOptions,
-    ) -> String;
-    #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode_with_array_buffer_and_options(
-        this: &TextDecoder,
-        input: Option<&ArrayBuffer>,
-        options: &TextDecoderDecodeOptions,
     ) -> Result<String, JsValue>;
     #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, js_name = "decode")]
+    #[wasm_bindgen(method, catch, js_name = "decode")]
     pub fn decode_with_typed_array_and_options(
         this: &TextDecoder,
         input: &Object,
         options: &TextDecoderDecodeOptions,
-    ) -> String;
-    #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode_with_typed_array_and_options(
-        this: &TextDecoder,
-        input: &Object,
-        options: &TextDecoderDecodeOptions,
     ) -> Result<String, JsValue>;
     #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
-    #[wasm_bindgen(method, js_name = "decode")]
-    pub fn decode_with_slice_and_options(
-        this: &TextDecoder,
-        #[wasm_bindgen(slice = "copy")] input: &[u8],
-        options: &TextDecoderDecodeOptions,
-    ) -> String;
-    #[doc = " The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)"]
     #[wasm_bindgen(method, catch, js_name = "decode")]
-    pub fn try_decode_with_slice_and_options(
+    pub fn decode_with_slice_and_options(
         this: &TextDecoder,
         #[wasm_bindgen(slice = "copy")] input: &[u8],
         options: &TextDecoderDecodeOptions,
@@ -11547,37 +10178,18 @@ extern "C" {
     #[doc = " The **`TextEncoder.encode()`** method takes a string as input, and returns a Global_Objects/Uint8Array containing the text given in parameters encoded with the specific method for that TextEncoder object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encode)"]
-    #[wasm_bindgen(method)]
-    pub fn encode(this: &TextEncoder) -> Uint8Array;
+    #[wasm_bindgen(method, catch)]
+    pub fn encode(this: &TextEncoder) -> Result<Uint8Array, JsValue>;
     #[doc = " The **`TextEncoder.encode()`** method takes a string as input, and returns a Global_Objects/Uint8Array containing the text given in parameters encoded with the specific method for that TextEncoder object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encode)"]
     #[wasm_bindgen(method, catch, js_name = "encode")]
-    pub fn try_encode(this: &TextEncoder) -> Result<Uint8Array, JsValue>;
-    #[doc = " The **`TextEncoder.encode()`** method takes a string as input, and returns a Global_Objects/Uint8Array containing the text given in parameters encoded with the specific method for that TextEncoder object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encode)"]
-    #[wasm_bindgen(method, js_name = "encode")]
-    pub fn encode_with_input(this: &TextEncoder, input: &str) -> Uint8Array;
-    #[doc = " The **`TextEncoder.encode()`** method takes a string as input, and returns a Global_Objects/Uint8Array containing the text given in parameters encoded with the specific method for that TextEncoder object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encode)"]
-    #[wasm_bindgen(method, catch, js_name = "encode")]
-    pub fn try_encode_with_input(this: &TextEncoder, input: &str) -> Result<Uint8Array, JsValue>;
-    #[doc = " The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns a dictionary object indicating the progress of the encoding."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)"]
-    #[wasm_bindgen(method, js_name = "encodeInto")]
-    pub fn encode_into(
-        this: &TextEncoder,
-        input: &str,
-        buffer: &Uint8Array,
-    ) -> TextEncoderEncodeIntoResult;
+    pub fn encode_with_input(this: &TextEncoder, input: &str) -> Result<Uint8Array, JsValue>;
     #[doc = " The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns a dictionary object indicating the progress of the encoding."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)"]
     #[wasm_bindgen(method, catch, js_name = "encodeInto")]
-    pub fn try_encode_into(
+    pub fn encode_into(
         this: &TextEncoder,
         input: &str,
         buffer: &Uint8Array,
@@ -11585,17 +10197,8 @@ extern "C" {
     #[doc = " The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns a dictionary object indicating the progress of the encoding."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)"]
-    #[wasm_bindgen(method, js_name = "encodeInto")]
-    pub fn encode_into_with_slice(
-        this: &TextEncoder,
-        input: &str,
-        #[wasm_bindgen(slice = "copy")] buffer: &[u8],
-    ) -> TextEncoderEncodeIntoResult;
-    #[doc = " The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns a dictionary object indicating the progress of the encoding."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)"]
     #[wasm_bindgen(method, catch, js_name = "encodeInto")]
-    pub fn try_encode_into_with_slice(
+    pub fn encode_into_with_slice(
         this: &TextEncoder,
         input: &str,
         #[wasm_bindgen(slice = "copy")] buffer: &[u8],
@@ -11888,33 +10491,18 @@ extern "C" {
     #[doc = " The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)"]
-    #[wasm_bindgen(method)]
-    pub fn append(this: &FormData, name: &str, value: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn append(this: &FormData, name: &str, value: &str) -> Result<(), JsValue>;
     #[doc = " The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)"]
     #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append(this: &FormData, name: &str, value: &str) -> Result<(), JsValue>;
-    #[doc = " The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)"]
-    #[wasm_bindgen(method, js_name = "append")]
-    pub fn append_with_blob(this: &FormData, name: &str, value: &Blob);
+    pub fn append_with_blob(this: &FormData, name: &str, value: &Blob) -> Result<(), JsValue>;
     #[doc = " The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)"]
     #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_blob(this: &FormData, name: &str, value: &Blob) -> Result<(), JsValue>;
-    #[doc = " The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)"]
-    #[wasm_bindgen(method, js_name = "append")]
-    pub fn append_with_blob_and_filename(this: &FormData, name: &str, value: &Blob, filename: &str);
-    #[doc = " The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)"]
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_blob_and_filename(
+    pub fn append_with_blob_and_filename(
         this: &FormData,
         name: &str,
         value: &Blob,
@@ -11923,120 +10511,64 @@ extern "C" {
     #[doc = " The **`delete()`** method of the FormData interface deletes a key and its value(s) from a `FormData` object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/delete)"]
-    #[wasm_bindgen(method)]
-    pub fn delete(this: &FormData, name: &str);
-    #[doc = " The **`delete()`** method of the FormData interface deletes a key and its value(s) from a `FormData` object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/delete)"]
-    #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn try_delete(this: &FormData, name: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn delete(this: &FormData, name: &str) -> Result<(), JsValue>;
     #[doc = " The **`get()`** method of the FormData interface returns the first value associated with a given key from within a `FormData` object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/get)"]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &FormData, name: &str) -> Option<FormDataGetResult>;
-    #[doc = " The **`get()`** method of the FormData interface returns the first value associated with a given key from within a `FormData` object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/get)"]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &FormData, name: &str) -> Result<Option<FormDataGetResult>, JsValue>;
-    #[doc = " The **`getAll()`** method of the FormData interface returns all the values associated with a given key from within a `FormData` object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/getAll)"]
-    #[wasm_bindgen(method, js_name = "getAll")]
-    pub fn get_all(this: &FormData, name: &str) -> Vec<FormDataGetAllResult>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &FormData, name: &str) -> Result<Option<FormDataGetResult>, JsValue>;
     #[doc = " The **`getAll()`** method of the FormData interface returns all the values associated with a given key from within a `FormData` object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/getAll)"]
     #[wasm_bindgen(method, catch, js_name = "getAll")]
-    pub fn try_get_all(this: &FormData, name: &str) -> Result<Vec<FormDataGetAllResult>, JsValue>;
+    pub fn get_all(this: &FormData, name: &str) -> Result<Vec<FormDataGetAllResult>, JsValue>;
     #[doc = " The **`has()`** method of the FormData interface returns whether a `FormData` object contains a certain key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/has)"]
-    #[wasm_bindgen(method)]
-    pub fn has(this: &FormData, name: &str) -> bool;
-    #[doc = " The **`has()`** method of the FormData interface returns whether a `FormData` object contains a certain key."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/has)"]
-    #[wasm_bindgen(method, catch, js_name = "has")]
-    pub fn try_has(this: &FormData, name: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn has(this: &FormData, name: &str) -> Result<bool, JsValue>;
     #[doc = " The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)"]
-    #[wasm_bindgen(method)]
-    pub fn set(this: &FormData, name: &str, value: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &FormData, name: &str, value: &str) -> Result<(), JsValue>;
     #[doc = " The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)"]
     #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &FormData, name: &str, value: &str) -> Result<(), JsValue>;
-    #[doc = " The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)"]
-    #[wasm_bindgen(method, js_name = "set")]
-    pub fn set_with_blob(this: &FormData, name: &str, value: &Blob);
+    pub fn set_with_blob(this: &FormData, name: &str, value: &Blob) -> Result<(), JsValue>;
     #[doc = " The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)"]
     #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set_with_blob(this: &FormData, name: &str, value: &Blob) -> Result<(), JsValue>;
-    #[doc = " The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)"]
-    #[wasm_bindgen(method, js_name = "set")]
-    pub fn set_with_blob_and_filename(this: &FormData, name: &str, value: &Blob, filename: &str);
-    #[doc = " The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)"]
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set_with_blob_and_filename(
+    pub fn set_with_blob_and_filename(
         this: &FormData,
         name: &str,
         value: &Blob,
         filename: &str,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn entries(this: &FormData) -> Iterator<ArrayTuple<(JsString, JsValue)>>;
-    #[wasm_bindgen(method, catch, js_name = "entries")]
-    pub fn try_entries(
-        this: &FormData,
-    ) -> Result<Iterator<ArrayTuple<(JsString, JsValue)>>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn keys(this: &FormData) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "keys")]
-    pub fn try_keys(this: &FormData) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn values(this: &FormData) -> Iterator;
-    #[wasm_bindgen(method, catch, js_name = "values")]
-    pub fn try_values(this: &FormData) -> Result<Iterator, JsValue>;
-    #[wasm_bindgen(method, js_name = "forEach")]
+    #[wasm_bindgen(method, catch)]
+    pub fn entries(this: &FormData) -> Result<Iterator<ArrayTuple<(JsString, JsValue)>>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn keys(this: &FormData) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn values(this: &FormData) -> Result<Iterator, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "forEach")]
     pub fn for_each(
         this: &FormData,
         callback: &Function<fn(JsValue, JsString, FormData) -> Undefined>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "forEach")]
-    pub fn try_for_each(
-        this: &FormData,
-        callback: &Function<fn(JsValue, JsString, FormData) -> Undefined>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "forEach")]
-    pub fn for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
-        this: &FormData,
-        callback: &Function<fn(JsValue, JsString, FormData) -> Undefined>,
-        this_arg: &This,
-    );
     #[wasm_bindgen(method, catch, js_name = "forEach")]
-    pub fn try_for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
+    pub fn for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
         this: &FormData,
         callback: &Function<fn(JsValue, JsString, FormData) -> Undefined>,
         this_arg: &This,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &FormData) -> Iterator<ArrayTuple<(JsString, JsValue)>>;
+    fn __iterator(this: &FormData) -> Iterator<ArrayTuple<(JsString, JsValue)>>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(
-        this: &FormData,
-    ) -> Result<Iterator<ArrayTuple<(JsString, JsValue)>>, JsValue>;
+    pub fn iterator(this: &FormData) -> Result<Iterator<ArrayTuple<(JsString, JsValue)>>, JsValue>;
 }
 impl<'a> ::core::iter::IntoIterator for &'a FormData {
     type Item = (JsString, JsValue);
@@ -12056,7 +10588,7 @@ impl<'a> ::core::iter::IntoIterator for &'a FormData {
                 false => Some(ArrayTuple::<(JsString, JsValue)>::into_tuple(next.value())),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -12112,32 +10644,19 @@ extern "C" {
     pub type HtmlRewriter;
     #[wasm_bindgen(constructor, js_class = "HTMLRewriter", catch)]
     pub fn new() -> Result<HtmlRewriter, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn on(
         this: &HtmlRewriter,
         selector: &str,
         handlers: &HtmlRewriterElementContentHandlers,
-    ) -> HtmlRewriter;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(
-        this: &HtmlRewriter,
-        selector: &str,
-        handlers: &HtmlRewriterElementContentHandlers,
     ) -> Result<HtmlRewriter, JsValue>;
-    #[wasm_bindgen(method, js_name = "onDocument")]
+    #[wasm_bindgen(method, catch, js_name = "onDocument")]
     pub fn on_document(
         this: &HtmlRewriter,
         handlers: &HtmlRewriterDocumentContentHandlers,
-    ) -> HtmlRewriter;
-    #[wasm_bindgen(method, catch, js_name = "onDocument")]
-    pub fn try_on_document(
-        this: &HtmlRewriter,
-        handlers: &HtmlRewriterDocumentContentHandlers,
     ) -> Result<HtmlRewriter, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn transform(this: &HtmlRewriter, response: &Response) -> Response;
-    #[wasm_bindgen(method, catch, js_name = "transform")]
-    pub fn try_transform(this: &HtmlRewriter, response: &Response) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn transform(this: &HtmlRewriter, response: &Response) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -12425,354 +10944,185 @@ extern "C" {
     pub fn removed(this: &Element) -> bool;
     #[wasm_bindgen(method, getter, js_name = "namespaceURI")]
     pub fn namespace_uri(this: &Element) -> String;
-    #[wasm_bindgen(method, js_name = "getAttribute")]
-    pub fn get_attribute(this: &Element, name: &str) -> Option<String>;
     #[wasm_bindgen(method, catch, js_name = "getAttribute")]
-    pub fn try_get_attribute(this: &Element, name: &str) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "hasAttribute")]
-    pub fn has_attribute(this: &Element, name: &str) -> bool;
+    pub fn get_attribute(this: &Element, name: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "hasAttribute")]
-    pub fn try_has_attribute(this: &Element, name: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "setAttribute")]
-    pub fn set_attribute(this: &Element, name: &str, value: &str) -> Element;
+    pub fn has_attribute(this: &Element, name: &str) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setAttribute")]
-    pub fn try_set_attribute(this: &Element, name: &str, value: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "removeAttribute")]
-    pub fn remove_attribute(this: &Element, name: &str) -> Element;
+    pub fn set_attribute(this: &Element, name: &str, value: &str) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "removeAttribute")]
-    pub fn try_remove_attribute(this: &Element, name: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn before(this: &Element, content: &str) -> Element;
+    pub fn remove_attribute(this: &Element, name: &str) -> Result<Element, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn before(this: &Element, content: &str) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before(this: &Element, content: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
     pub fn before_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
-    pub fn before_with_response(this: &Element, content: &Response) -> Element;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_response(this: &Element, content: &Response)
-        -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
-    pub fn before_with_options(this: &Element, content: &str, options: &ContentOptions) -> Element;
+    pub fn before_with_response(this: &Element, content: &Response) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_options(
+    pub fn before_with_options(
         this: &Element,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
+    #[wasm_bindgen(method, catch, js_name = "before")]
     pub fn before_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
+    #[wasm_bindgen(method, catch, js_name = "before")]
     pub fn before_with_response_and_options(
         this: &Element,
         content: &Response,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_response_and_options(
-        this: &Element,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn after(this: &Element, content: &str) -> Element;
+    #[wasm_bindgen(method, catch)]
+    pub fn after(this: &Element, content: &str) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after(this: &Element, content: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
     pub fn after_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
-    pub fn after_with_response(this: &Element, content: &Response) -> Element;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_response(this: &Element, content: &Response) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
-    pub fn after_with_options(this: &Element, content: &str, options: &ContentOptions) -> Element;
+    pub fn after_with_response(this: &Element, content: &Response) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_options(
+    pub fn after_with_options(
         this: &Element,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
+    #[wasm_bindgen(method, catch, js_name = "after")]
     pub fn after_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
+    #[wasm_bindgen(method, catch, js_name = "after")]
     pub fn after_with_response_and_options(
         this: &Element,
         content: &Response,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_response_and_options(
-        this: &Element,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn prepend(this: &Element, content: &str) -> Element;
+    #[wasm_bindgen(method, catch)]
+    pub fn prepend(this: &Element, content: &str) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "prepend")]
-    pub fn try_prepend(this: &Element, content: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "prepend")]
     pub fn prepend_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "prepend")]
-    pub fn try_prepend_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "prepend")]
-    pub fn prepend_with_response(this: &Element, content: &Response) -> Element;
     #[wasm_bindgen(method, catch, js_name = "prepend")]
-    pub fn try_prepend_with_response(
-        this: &Element,
-        content: &Response,
-    ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "prepend")]
-    pub fn prepend_with_options(this: &Element, content: &str, options: &ContentOptions)
-        -> Element;
+    pub fn prepend_with_response(this: &Element, content: &Response) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "prepend")]
-    pub fn try_prepend_with_options(
+    pub fn prepend_with_options(
         this: &Element,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "prepend")]
+    #[wasm_bindgen(method, catch, js_name = "prepend")]
     pub fn prepend_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "prepend")]
-    pub fn try_prepend_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "prepend")]
+    #[wasm_bindgen(method, catch, js_name = "prepend")]
     pub fn prepend_with_response_and_options(
         this: &Element,
         content: &Response,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "prepend")]
-    pub fn try_prepend_with_response_and_options(
-        this: &Element,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn append(this: &Element, content: &str) -> Element;
+    #[wasm_bindgen(method, catch)]
+    pub fn append(this: &Element, content: &str) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append(this: &Element, content: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "append")]
     pub fn append_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "append")]
-    pub fn append_with_response(this: &Element, content: &Response) -> Element;
     #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_response(this: &Element, content: &Response)
-        -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "append")]
-    pub fn append_with_options(this: &Element, content: &str, options: &ContentOptions) -> Element;
+    pub fn append_with_response(this: &Element, content: &Response) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_options(
+    pub fn append_with_options(
         this: &Element,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "append")]
+    #[wasm_bindgen(method, catch, js_name = "append")]
     pub fn append_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "append")]
+    #[wasm_bindgen(method, catch, js_name = "append")]
     pub fn append_with_response_and_options(
         this: &Element,
         content: &Response,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_response_and_options(
-        this: &Element,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn replace(this: &Element, content: &str) -> Element;
+    #[wasm_bindgen(method, catch)]
+    pub fn replace(this: &Element, content: &str) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace(this: &Element, content: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
     pub fn replace_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
-    pub fn replace_with_response(this: &Element, content: &Response) -> Element;
     #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_response(
-        this: &Element,
-        content: &Response,
-    ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
-    pub fn replace_with_options(this: &Element, content: &str, options: &ContentOptions)
-        -> Element;
+    pub fn replace_with_response(this: &Element, content: &Response) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_options(
+    pub fn replace_with_options(
         this: &Element,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
+    #[wasm_bindgen(method, catch, js_name = "replace")]
     pub fn replace_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
+    #[wasm_bindgen(method, catch, js_name = "replace")]
     pub fn replace_with_response_and_options(
         this: &Element,
         content: &Response,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_response_and_options(
-        this: &Element,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn remove(this: &Element) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "remove")]
-    pub fn try_remove(this: &Element) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "removeAndKeepContent")]
-    pub fn remove_and_keep_content(this: &Element) -> Element;
+    #[wasm_bindgen(method, catch)]
+    pub fn remove(this: &Element) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "removeAndKeepContent")]
-    pub fn try_remove_and_keep_content(this: &Element) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "setInnerContent")]
-    pub fn set_inner_content(this: &Element, content: &str) -> Element;
+    pub fn remove_and_keep_content(this: &Element) -> Result<Element, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
-    pub fn try_set_inner_content(this: &Element, content: &str) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "setInnerContent")]
+    pub fn set_inner_content(this: &Element, content: &str) -> Result<Element, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
     pub fn set_inner_content_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
-    pub fn try_set_inner_content_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "setInnerContent")]
-    pub fn set_inner_content_with_response(this: &Element, content: &Response) -> Element;
     #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
-    pub fn try_set_inner_content_with_response(
+    pub fn set_inner_content_with_response(
         this: &Element,
         content: &Response,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "setInnerContent")]
+    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
     pub fn set_inner_content_with_options(
         this: &Element,
         content: &str,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
-    pub fn try_set_inner_content_with_options(
-        this: &Element,
-        content: &str,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "setInnerContent")]
+    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
     pub fn set_inner_content_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Element,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
-    pub fn try_set_inner_content_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Element,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "setInnerContent")]
+    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
     pub fn set_inner_content_with_response_and_options(
         this: &Element,
         content: &Response,
         options: &ContentOptions,
-    ) -> Element;
-    #[wasm_bindgen(method, catch, js_name = "setInnerContent")]
-    pub fn try_set_inner_content_with_response_and_options(
-        this: &Element,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Element, JsValue>;
-    #[wasm_bindgen(method, js_name = "onEndTag")]
-    pub fn on_end_tag(
-        this: &Element,
-        handler: &Function<fn(EndTag) -> JsOption<Promise<Undefined>>>,
-    );
     #[wasm_bindgen(method, catch, js_name = "onEndTag")]
-    pub fn try_on_end_tag(
+    pub fn on_end_tag(
         this: &Element,
         handler: &Function<fn(EndTag) -> JsOption<Promise<Undefined>>>,
     ) -> Result<(), JsValue>;
@@ -12786,110 +11136,62 @@ extern "C" {
     pub fn name(this: &EndTag) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &EndTag, val: &str);
-    #[wasm_bindgen(method)]
-    pub fn before(this: &EndTag, content: &str) -> EndTag;
+    #[wasm_bindgen(method, catch)]
+    pub fn before(this: &EndTag, content: &str) -> Result<EndTag, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before(this: &EndTag, content: &str) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
     pub fn before_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &EndTag,
         content: &ReadableStream<R>,
-    ) -> EndTag;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &EndTag,
-        content: &ReadableStream<R>,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
-    pub fn before_with_response(this: &EndTag, content: &Response) -> EndTag;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_response(this: &EndTag, content: &Response) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
-    pub fn before_with_options(this: &EndTag, content: &str, options: &ContentOptions) -> EndTag;
+    pub fn before_with_response(this: &EndTag, content: &Response) -> Result<EndTag, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_options(
+    pub fn before_with_options(
         this: &EndTag,
         content: &str,
         options: &ContentOptions,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
+    #[wasm_bindgen(method, catch, js_name = "before")]
     pub fn before_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &EndTag,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> EndTag;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &EndTag,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
+    #[wasm_bindgen(method, catch, js_name = "before")]
     pub fn before_with_response_and_options(
         this: &EndTag,
         content: &Response,
         options: &ContentOptions,
-    ) -> EndTag;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_response_and_options(
-        this: &EndTag,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn after(this: &EndTag, content: &str) -> EndTag;
+    #[wasm_bindgen(method, catch)]
+    pub fn after(this: &EndTag, content: &str) -> Result<EndTag, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after(this: &EndTag, content: &str) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
     pub fn after_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &EndTag,
         content: &ReadableStream<R>,
-    ) -> EndTag;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &EndTag,
-        content: &ReadableStream<R>,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
-    pub fn after_with_response(this: &EndTag, content: &Response) -> EndTag;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_response(this: &EndTag, content: &Response) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
-    pub fn after_with_options(this: &EndTag, content: &str, options: &ContentOptions) -> EndTag;
+    pub fn after_with_response(this: &EndTag, content: &Response) -> Result<EndTag, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_options(
+    pub fn after_with_options(
         this: &EndTag,
         content: &str,
         options: &ContentOptions,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
+    #[wasm_bindgen(method, catch, js_name = "after")]
     pub fn after_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &EndTag,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> EndTag;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &EndTag,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
+    #[wasm_bindgen(method, catch, js_name = "after")]
     pub fn after_with_response_and_options(
         this: &EndTag,
         content: &Response,
         options: &ContentOptions,
-    ) -> EndTag;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_response_and_options(
-        this: &EndTag,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<EndTag, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn remove(this: &EndTag) -> EndTag;
-    #[wasm_bindgen(method, catch, js_name = "remove")]
-    pub fn try_remove(this: &EndTag) -> Result<EndTag, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn remove(this: &EndTag) -> Result<EndTag, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -12902,47 +11204,32 @@ extern "C" {
     pub fn set_text(this: &Comment, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn removed(this: &Comment) -> bool;
-    #[wasm_bindgen(method)]
-    pub fn before(this: &Comment, content: &str) -> Comment;
+    #[wasm_bindgen(method, catch)]
+    pub fn before(this: &Comment, content: &str) -> Result<Comment, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before(this: &Comment, content: &str) -> Result<Comment, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
-    pub fn before_with_options(this: &Comment, content: &str, options: &ContentOptions) -> Comment;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_options(
+    pub fn before_with_options(
         this: &Comment,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Comment, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn after(this: &Comment, content: &str) -> Comment;
+    #[wasm_bindgen(method, catch)]
+    pub fn after(this: &Comment, content: &str) -> Result<Comment, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after(this: &Comment, content: &str) -> Result<Comment, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
-    pub fn after_with_options(this: &Comment, content: &str, options: &ContentOptions) -> Comment;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_options(
+    pub fn after_with_options(
         this: &Comment,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Comment, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn replace(this: &Comment, content: &str) -> Comment;
+    #[wasm_bindgen(method, catch)]
+    pub fn replace(this: &Comment, content: &str) -> Result<Comment, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace(this: &Comment, content: &str) -> Result<Comment, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
-    pub fn replace_with_options(this: &Comment, content: &str, options: &ContentOptions)
-        -> Comment;
-    #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_options(
+    pub fn replace_with_options(
         this: &Comment,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Comment, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn remove(this: &Comment) -> Comment;
-    #[wasm_bindgen(method, catch, js_name = "remove")]
-    pub fn try_remove(this: &Comment) -> Result<Comment, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn remove(this: &Comment) -> Result<Comment, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -12955,178 +11242,99 @@ extern "C" {
     pub fn last_in_text_node(this: &Text) -> bool;
     #[wasm_bindgen(method, getter)]
     pub fn removed(this: &Text) -> bool;
-    #[wasm_bindgen(method)]
-    pub fn before(this: &Text, content: &str) -> Text;
+    #[wasm_bindgen(method, catch)]
+    pub fn before(this: &Text, content: &str) -> Result<Text, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before(this: &Text, content: &str) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
     pub fn before_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Text,
         content: &ReadableStream<R>,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Text,
-        content: &ReadableStream<R>,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
-    pub fn before_with_response(this: &Text, content: &Response) -> Text;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_response(this: &Text, content: &Response) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
-    pub fn before_with_options(this: &Text, content: &str, options: &ContentOptions) -> Text;
+    pub fn before_with_response(this: &Text, content: &Response) -> Result<Text, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_options(
+    pub fn before_with_options(
         this: &Text,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
+    #[wasm_bindgen(method, catch, js_name = "before")]
     pub fn before_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Text,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Text,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "before")]
+    #[wasm_bindgen(method, catch, js_name = "before")]
     pub fn before_with_response_and_options(
         this: &Text,
         content: &Response,
         options: &ContentOptions,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "before")]
-    pub fn try_before_with_response_and_options(
-        this: &Text,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn after(this: &Text, content: &str) -> Text;
+    #[wasm_bindgen(method, catch)]
+    pub fn after(this: &Text, content: &str) -> Result<Text, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after(this: &Text, content: &str) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
     pub fn after_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Text,
         content: &ReadableStream<R>,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Text,
-        content: &ReadableStream<R>,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
-    pub fn after_with_response(this: &Text, content: &Response) -> Text;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_response(this: &Text, content: &Response) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
-    pub fn after_with_options(this: &Text, content: &str, options: &ContentOptions) -> Text;
+    pub fn after_with_response(this: &Text, content: &Response) -> Result<Text, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_options(
+    pub fn after_with_options(
         this: &Text,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
+    #[wasm_bindgen(method, catch, js_name = "after")]
     pub fn after_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Text,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Text,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "after")]
+    #[wasm_bindgen(method, catch, js_name = "after")]
     pub fn after_with_response_and_options(
         this: &Text,
         content: &Response,
         options: &ContentOptions,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "after")]
-    pub fn try_after_with_response_and_options(
-        this: &Text,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn replace(this: &Text, content: &str) -> Text;
+    #[wasm_bindgen(method, catch)]
+    pub fn replace(this: &Text, content: &str) -> Result<Text, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace(this: &Text, content: &str) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
     pub fn replace_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
         this: &Text,
         content: &ReadableStream<R>,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
-        this: &Text,
-        content: &ReadableStream<R>,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
-    pub fn replace_with_response(this: &Text, content: &Response) -> Text;
     #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_response(this: &Text, content: &Response) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
-    pub fn replace_with_options(this: &Text, content: &str, options: &ContentOptions) -> Text;
+    pub fn replace_with_response(this: &Text, content: &Response) -> Result<Text, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_options(
+    pub fn replace_with_options(
         this: &Text,
         content: &str,
         options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
+    #[wasm_bindgen(method, catch, js_name = "replace")]
     pub fn replace_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
         this: &Text,
         content: &ReadableStream<R>,
         options: &ContentOptions,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_readable_stream_and_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &Text,
-        content: &ReadableStream<R>,
-        options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method, js_name = "replace")]
+    #[wasm_bindgen(method, catch, js_name = "replace")]
     pub fn replace_with_response_and_options(
         this: &Text,
         content: &Response,
         options: &ContentOptions,
-    ) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "replace")]
-    pub fn try_replace_with_response_and_options(
-        this: &Text,
-        content: &Response,
-        options: &ContentOptions,
     ) -> Result<Text, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn remove(this: &Text) -> Text;
-    #[wasm_bindgen(method, catch, js_name = "remove")]
-    pub fn try_remove(this: &Text) -> Result<Text, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn remove(this: &Text) -> Result<Text, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DocumentEnd;
-    #[wasm_bindgen(method)]
-    pub fn append(this: &DocumentEnd, content: &str) -> DocumentEnd;
+    #[wasm_bindgen(method, catch)]
+    pub fn append(this: &DocumentEnd, content: &str) -> Result<DocumentEnd, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append(this: &DocumentEnd, content: &str) -> Result<DocumentEnd, JsValue>;
-    #[wasm_bindgen(method, js_name = "append")]
     pub fn append_with_options(
-        this: &DocumentEnd,
-        content: &str,
-        options: &ContentOptions,
-    ) -> DocumentEnd;
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append_with_options(
         this: &DocumentEnd,
         content: &str,
         options: &ContentOptions,
@@ -13148,30 +11356,18 @@ extern "C" {
     #[doc = " The **`respondWith()`** method of allows you to provide a promise for a Response yourself."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FetchEvent/respondWith)"]
-    #[wasm_bindgen(method, js_name = "respondWith")]
-    pub fn respond_with(this: &FetchEvent, promise: &Response);
+    #[wasm_bindgen(method, catch, js_name = "respondWith")]
+    pub fn respond_with(this: &FetchEvent, promise: &Response) -> Result<(), JsValue>;
     #[doc = " The **`respondWith()`** method of allows you to provide a promise for a Response yourself."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FetchEvent/respondWith)"]
     #[wasm_bindgen(method, catch, js_name = "respondWith")]
-    pub fn try_respond_with(this: &FetchEvent, promise: &Response) -> Result<(), JsValue>;
-    #[doc = " The **`respondWith()`** method of allows you to provide a promise for a Response yourself."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FetchEvent/respondWith)"]
-    #[wasm_bindgen(method, js_name = "respondWith")]
-    pub fn respond_with_and_promise(this: &FetchEvent, promise: &Promise<Response>);
-    #[doc = " The **`respondWith()`** method of allows you to provide a promise for a Response yourself."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FetchEvent/respondWith)"]
-    #[wasm_bindgen(method, catch, js_name = "respondWith")]
-    pub fn try_respond_with_and_promise(
+    pub fn respond_with_and_promise(
         this: &FetchEvent,
         promise: &Promise<Response>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "passThroughOnException")]
-    pub fn pass_through_on_exception(this: &FetchEvent);
     #[wasm_bindgen(method, catch, js_name = "passThroughOnException")]
-    pub fn try_pass_through_on_exception(this: &FetchEvent) -> Result<(), JsValue>;
+    pub fn pass_through_on_exception(this: &FetchEvent) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -13194,109 +11390,56 @@ extern "C" {
     #[doc = " The **`get()`** method of the Headers interface returns a byte string of all the values of a header within a `Headers` object with a given name."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/get)"]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Headers, name: &str) -> Option<String>;
-    #[doc = " The **`get()`** method of the Headers interface returns a byte string of all the values of a header within a `Headers` object with a given name."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/get)"]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Headers, name: &str) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getAll")]
-    pub fn get_all(this: &Headers, name: &str) -> Vec<String>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Headers, name: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "getAll")]
-    pub fn try_get_all(this: &Headers, name: &str) -> Result<Vec<String>, JsValue>;
-    #[doc = " The **`getSetCookie()`** method of the Headers interface returns an array containing the values of all Set-Cookie headers associated with a response."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/getSetCookie)"]
-    #[wasm_bindgen(method, js_name = "getSetCookie")]
-    pub fn get_set_cookie(this: &Headers) -> Vec<String>;
+    pub fn get_all(this: &Headers, name: &str) -> Result<Vec<String>, JsValue>;
     #[doc = " The **`getSetCookie()`** method of the Headers interface returns an array containing the values of all Set-Cookie headers associated with a response."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/getSetCookie)"]
     #[wasm_bindgen(method, catch, js_name = "getSetCookie")]
-    pub fn try_get_set_cookie(this: &Headers) -> Result<Vec<String>, JsValue>;
+    pub fn get_set_cookie(this: &Headers) -> Result<Vec<String>, JsValue>;
     #[doc = " The **`has()`** method of the Headers interface returns a boolean stating whether a `Headers` object contains a certain header."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/has)"]
-    #[wasm_bindgen(method)]
-    pub fn has(this: &Headers, name: &str) -> bool;
-    #[doc = " The **`has()`** method of the Headers interface returns a boolean stating whether a `Headers` object contains a certain header."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/has)"]
-    #[wasm_bindgen(method, catch, js_name = "has")]
-    pub fn try_has(this: &Headers, name: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn has(this: &Headers, name: &str) -> Result<bool, JsValue>;
     #[doc = " The **`set()`** method of the Headers interface sets a new value for an existing header inside a `Headers` object, or adds the header if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/set)"]
-    #[wasm_bindgen(method)]
-    pub fn set(this: &Headers, name: &str, value: &str);
-    #[doc = " The **`set()`** method of the Headers interface sets a new value for an existing header inside a `Headers` object, or adds the header if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/set)"]
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
     #[doc = " The **`append()`** method of the Headers interface appends a new value onto an existing header inside a `Headers` object, or adds the header if it does not already exist."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/append)"]
-    #[wasm_bindgen(method)]
-    pub fn append(this: &Headers, name: &str, value: &str);
-    #[doc = " The **`append()`** method of the Headers interface appends a new value onto an existing header inside a `Headers` object, or adds the header if it does not already exist."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/append)"]
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn append(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
     #[doc = " The **`delete()`** method of the Headers interface deletes a header from the current `Headers` object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/delete)"]
-    #[wasm_bindgen(method)]
-    pub fn delete(this: &Headers, name: &str);
-    #[doc = " The **`delete()`** method of the Headers interface deletes a header from the current `Headers` object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/delete)"]
-    #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn try_delete(this: &Headers, name: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "forEach")]
+    #[wasm_bindgen(method, catch)]
+    pub fn delete(this: &Headers, name: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "forEach")]
     pub fn for_each(
         this: &Headers,
         callback: &Function<fn(JsString, JsString, Headers) -> Undefined>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "forEach")]
-    pub fn try_for_each(
-        this: &Headers,
-        callback: &Function<fn(JsString, JsString, Headers) -> Undefined>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "forEach")]
+    #[wasm_bindgen(method, catch, js_name = "forEach")]
     pub fn for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
         this: &Headers,
         callback: &Function<fn(JsString, JsString, Headers) -> Undefined>,
         this_arg: &This,
-    );
-    #[wasm_bindgen(method, catch, js_name = "forEach")]
-    pub fn try_for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
-        this: &Headers,
-        callback: &Function<fn(JsString, JsString, Headers) -> Undefined>,
-        this_arg: &This,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn entries(this: &Headers) -> Iterator<ArrayTuple<(JsString, JsString)>>;
-    #[wasm_bindgen(method, catch, js_name = "entries")]
-    pub fn try_entries(
-        this: &Headers,
-    ) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn keys(this: &Headers) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "keys")]
-    pub fn try_keys(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn values(this: &Headers) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "values")]
-    pub fn try_values(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn entries(this: &Headers) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn keys(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn values(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &Headers) -> Iterator<ArrayTuple<(JsString, JsString)>>;
+    fn __iterator(this: &Headers) -> Iterator<ArrayTuple<(JsString, JsString)>>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(
-        this: &Headers,
-    ) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
+    pub fn iterator(this: &Headers) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
 }
 impl<'a> ::core::iter::IntoIterator for &'a Headers {
     type Item = (JsString, JsString);
@@ -13316,7 +11459,7 @@ impl<'a> ::core::iter::IntoIterator for &'a Headers {
                 false => Some(ArrayTuple::<(JsString, JsString)>::into_tuple(next.value())),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -13330,33 +11473,33 @@ extern "C" {
     pub fn body_used(this: &Body) -> bool;
     #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub async fn array_buffer(this: &Body) -> Result<ArrayBuffer, JsValue>;
-    #[wasm_bindgen(method, js_name = "arrayBuffer")]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub fn array_buffer_promise(this: &Body) -> Promise<ArrayBuffer>;
     #[wasm_bindgen(method, catch)]
     pub async fn bytes(this: &Body) -> Result<Uint8Array, JsValue>;
-    #[wasm_bindgen(method, js_name = "bytes")]
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
     pub fn bytes_promise(this: &Body) -> Promise<Uint8Array>;
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &Body) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "text")]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Body) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Body) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Body) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Body,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &Body) -> Promise<T>;
     #[wasm_bindgen(method, catch, js_name = "formData")]
     pub async fn form_data(this: &Body) -> Result<FormData, JsValue>;
-    #[wasm_bindgen(method, js_name = "formData")]
+    #[wasm_bindgen(method, catch, js_name = "formData")]
     pub fn form_data_promise(this: &Body) -> Promise<FormData>;
     #[wasm_bindgen(method, catch)]
     pub async fn blob(this: &Body) -> Result<Blob, JsValue>;
-    #[wasm_bindgen(method, js_name = "blob")]
+    #[wasm_bindgen(method, catch, js_name = "blob")]
     pub fn blob_promise(this: &Body) -> Promise<Blob>;
 }
 #[wasm_bindgen]
@@ -13435,46 +11578,26 @@ extern "C" {
         body: &JsValue,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response)]
-    pub fn error() -> Response;
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "error")]
-    pub fn try_error() -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response)]
-    pub fn redirect(url: &str) -> Response;
+    # [wasm_bindgen (static_method_of = Response , catch)]
+    pub fn error() -> Result<Response, JsValue>;
+    # [wasm_bindgen (static_method_of = Response , catch)]
+    pub fn redirect(url: &str) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "redirect")]
-    pub fn try_redirect(url: &str) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "redirect")]
-    pub fn redirect_with_status(url: &str, status: f64) -> Response;
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "redirect")]
-    pub fn try_redirect_with_status(url: &str, status: f64) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response)]
-    pub fn json(any: &JsValue) -> Response;
+    pub fn redirect_with_status(url: &str, status: f64) -> Result<Response, JsValue>;
+    # [wasm_bindgen (static_method_of = Response , catch)]
+    pub fn json(any: &JsValue) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json(any: &JsValue) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_with_response(any: &JsValue, maybe_init: &Response) -> Response;
+    pub fn json_with_response(any: &JsValue, maybe_init: &Response) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_with_response(
-        any: &JsValue,
-        maybe_init: &Response,
-    ) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_with_maybe_init(any: &JsValue, maybe_init: &ResponseInit) -> Response;
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_with_maybe_init(
+    pub fn json_with_maybe_init(
         any: &JsValue,
         maybe_init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[doc = " The **`clone()`** method of the Response interface creates a clone of a response object, identical in every way, but stored in a different variable."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Response/clone)"]
-    #[wasm_bindgen(method)]
-    pub fn clone(this: &Response) -> Response;
-    #[doc = " The **`clone()`** method of the Response interface creates a clone of a response object, identical in every way, but stored in a different variable."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Response/clone)"]
-    #[wasm_bindgen(method, catch, js_name = "clone")]
-    pub fn try_clone(this: &Response) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn clone(this: &Response) -> Result<Response, JsValue>;
     #[doc = " The **`status`** read-only property of the Response interface contains the HTTP status codes of the response."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Response/status)"]
@@ -13775,15 +11898,8 @@ extern "C" {
     #[doc = " The **`clone()`** method of the Request interface creates a copy of the current `Request` object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/clone)"]
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn clone<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
-        this: &Request<CfHostMetadata, Cf>,
-    ) -> Request<CfHostMetadata, Cf>;
-    #[doc = " The **`clone()`** method of the Request interface creates a copy of the current `Request` object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/clone)"]
-    #[wasm_bindgen(method, catch, js_name = "clone")]
-    pub fn try_clone<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
         this: &Request<CfHostMetadata, Cf>,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[doc = " The **`method`** read-only property of the `POST`, etc.) A String indicating the method of the request."]
@@ -14271,10 +12387,8 @@ pub mod rpc {
         # [wasm_bindgen (extends = super :: Disposable , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type StubBase<T: ::wasm_bindgen::JsGeneric = JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn dup<T: ::wasm_bindgen::JsGeneric>(this: &StubBase<T>) -> StubBase<T>;
-        #[wasm_bindgen(method, catch, js_name = "dup")]
-        pub fn try_dup<T: ::wasm_bindgen::JsGeneric>(
+        #[wasm_bindgen(method, catch)]
+        pub fn dup<T: ::wasm_bindgen::JsGeneric>(
             this: &StubBase<T>,
         ) -> Result<StubBase<T>, JsValue>;
     }
@@ -14283,12 +12397,8 @@ pub mod rpc {
         # [wasm_bindgen (extends = Provider , extends = StubBase < T > , extends = super :: Disposable , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Stub<T: ::wasm_bindgen::JsGeneric = JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn dup<T: ::wasm_bindgen::JsGeneric>(this: &Stub<T>) -> StubBase<T>;
-        #[wasm_bindgen(method, catch, js_name = "dup")]
-        pub fn try_dup<T: ::wasm_bindgen::JsGeneric>(
-            this: &Stub<T>,
-        ) -> Result<StubBase<T>, JsValue>;
+        #[wasm_bindgen(method, catch)]
+        pub fn dup<T: ::wasm_bindgen::JsGeneric>(this: &Stub<T>) -> Result<StubBase<T>, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -14687,17 +12797,12 @@ pub mod cloudflare {
                 this: &WorkerEntrypoint<Env, Props>,
                 val: &Env,
             );
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn email<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
                 message: &super::super::ForwardableEmailMessage,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "email")]
-            pub fn try_email<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
-                this: &WorkerEntrypoint<Env, Props>,
-                message: &super::super::ForwardableEmailMessage,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn fetch<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
@@ -14705,17 +12810,8 @@ pub mod cloudflare {
             >(
                 this: &WorkerEntrypoint<Env, Props>,
                 request: &super::super::Request<CfHostMetadata>,
-            ) -> WorkerEntrypointFetchResult;
-            #[wasm_bindgen(method, catch, js_name = "fetch")]
-            pub fn try_fetch<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-                CfHostMetadata: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &WorkerEntrypoint<Env, Props>,
-                request: &super::super::Request<CfHostMetadata>,
             ) -> Result<WorkerEntrypointFetchResult, JsValue>;
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn queue<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
@@ -14723,66 +12819,29 @@ pub mod cloudflare {
             >(
                 this: &WorkerEntrypoint<Env, Props>,
                 batch: &super::super::MessageBatch<Body2>,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "queue")]
-            pub fn try_queue<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-                Body2: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &WorkerEntrypoint<Env, Props>,
-                batch: &super::super::MessageBatch<Body2>,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn scheduled<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
                 controller: &super::super::ScheduledController,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "scheduled")]
-            pub fn try_scheduled<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
-                this: &WorkerEntrypoint<Env, Props>,
-                controller: &super::super::ScheduledController,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn tail<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
                 events: &[super::super::TraceItem],
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "tail")]
-            pub fn try_tail<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
-                this: &WorkerEntrypoint<Env, Props>,
-                events: &[super::super::TraceItem],
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method, js_name = "tailStream")]
+            #[wasm_bindgen(method, catch, js_name = "tailStream")]
             pub fn tail_stream<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
                 event: &super::super::tail_stream::TailEvent<super::super::tail_stream::Onset>,
-            ) -> WorkerEntrypointTailStreamResult;
-            #[wasm_bindgen(method, catch, js_name = "tailStream")]
-            pub fn try_tail_stream<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &WorkerEntrypoint<Env, Props>,
-                event: &super::super::tail_stream::TailEvent<super::super::tail_stream::Onset>,
             ) -> Result<WorkerEntrypointTailStreamResult, JsValue>;
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn test<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
                 controller: &super::super::TestController,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "test")]
-            pub fn try_test<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
-                this: &WorkerEntrypoint<Env, Props>,
-                controller: &super::super::TestController,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn trace<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
-                this: &WorkerEntrypoint<Env, Props>,
-                traces: &[super::super::TraceItem],
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "trace")]
-            pub fn try_trace<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
                 traces: &[super::super::TraceItem],
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
@@ -14813,31 +12872,19 @@ pub mod cloudflare {
                 this: &DurableObject<Env, Props>,
                 val: &Env,
             );
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn alarm<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &DurableObject<Env, Props>,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "alarm")]
-            pub fn try_alarm<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
-                this: &DurableObject<Env, Props>,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method, js_name = "alarm")]
+            #[wasm_bindgen(method, catch, js_name = "alarm")]
             pub fn alarm_with_alarm_info<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
             >(
                 this: &DurableObject<Env, Props>,
                 alarm_info: &super::super::AlarmInvocationInfo,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "alarm")]
-            pub fn try_alarm_with_alarm_info<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &DurableObject<Env, Props>,
-                alarm_info: &super::super::AlarmInvocationInfo,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method)]
+            #[wasm_bindgen(method, catch)]
             pub fn fetch<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
@@ -14845,17 +12892,8 @@ pub mod cloudflare {
             >(
                 this: &DurableObject<Env, Props>,
                 request: &super::super::Request<CfHostMetadata>,
-            ) -> DurableObjectFetchResult;
-            #[wasm_bindgen(method, catch, js_name = "fetch")]
-            pub fn try_fetch<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-                CfHostMetadata: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &DurableObject<Env, Props>,
-                request: &super::super::Request<CfHostMetadata>,
             ) -> Result<DurableObjectFetchResult, JsValue>;
-            #[wasm_bindgen(method, js_name = "webSocketMessage")]
+            #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
             pub fn web_socket_message<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
@@ -14863,17 +12901,8 @@ pub mod cloudflare {
                 this: &DurableObject<Env, Props>,
                 ws: &super::super::WebSocket,
                 message: &str,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-            pub fn try_web_socket_message<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &DurableObject<Env, Props>,
-                ws: &super::super::WebSocket,
-                message: &str,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method, js_name = "webSocketMessage")]
+            #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
             pub fn web_socket_message_with_array_buffer<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
@@ -14881,17 +12910,8 @@ pub mod cloudflare {
                 this: &DurableObject<Env, Props>,
                 ws: &super::super::WebSocket,
                 message: &ArrayBuffer,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-            pub fn try_web_socket_message_with_array_buffer<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &DurableObject<Env, Props>,
-                ws: &super::super::WebSocket,
-                message: &ArrayBuffer,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method, js_name = "webSocketClose")]
+            #[wasm_bindgen(method, catch, js_name = "webSocketClose")]
             pub fn web_socket_close<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
@@ -14901,29 +12921,9 @@ pub mod cloudflare {
                 code: f64,
                 reason: &str,
                 was_clean: bool,
-            ) -> Option<Promise<Undefined>>;
-            #[wasm_bindgen(method, catch, js_name = "webSocketClose")]
-            pub fn try_web_socket_close<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &DurableObject<Env, Props>,
-                ws: &super::super::WebSocket,
-                code: f64,
-                reason: &str,
-                was_clean: bool,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
-            #[wasm_bindgen(method, js_name = "webSocketError")]
-            pub fn web_socket_error<
-                Env: ::wasm_bindgen::JsGeneric,
-                Props: ::wasm_bindgen::JsGeneric,
-            >(
-                this: &DurableObject<Env, Props>,
-                ws: &super::super::WebSocket,
-                error: &JsValue,
-            ) -> Option<Promise<Undefined>>;
             #[wasm_bindgen(method, catch, js_name = "webSocketError")]
-            pub fn try_web_socket_error<
+            pub fn web_socket_error<
                 Env: ::wasm_bindgen::JsGeneric,
                 Props: ::wasm_bindgen::JsGeneric,
             >(
@@ -15107,7 +13107,7 @@ pub mod cloudflare {
                 name: &str,
                 callback: &Function<fn(WorkflowStepContext) -> Promise<T>>,
             ) -> Result<T, JsValue>;
-            #[wasm_bindgen(method, js_name = "do")]
+            #[wasm_bindgen(method, catch, js_name = "do")]
             pub fn do__promise<T: ::wasm_bindgen::JsGeneric>(
                 this: &WorkflowStep,
                 name: &str,
@@ -15122,7 +13122,7 @@ pub mod cloudflare {
                 config: &WorkflowStepConfig,
                 callback: &Function<fn(WorkflowStepContext) -> Promise<T>>,
             ) -> Result<T, JsValue>;
-            #[wasm_bindgen(method, js_name = "do")]
+            #[wasm_bindgen(method, catch, js_name = "do")]
             pub fn do_with_config_promise<T: ::wasm_bindgen::JsGeneric>(
                 this: &WorkflowStep,
                 name: &str,
@@ -15153,7 +13153,7 @@ pub mod cloudflare {
                 name: &str,
                 options: &WorkflowStepOptions,
             ) -> Result<WorkflowStepEvent, JsValue>;
-            #[wasm_bindgen(method, js_name = "waitForEvent")]
+            #[wasm_bindgen(method, catch, js_name = "waitForEvent")]
             pub fn wait_for_event_promise(
                 this: &WorkflowStep,
                 name: &str,
@@ -15165,7 +13165,7 @@ pub mod cloudflare {
                 name: &str,
                 options: &WorkflowStepOptions,
             ) -> Result<WorkflowStepEvent<T>, JsValue>;
-            #[wasm_bindgen(method, js_name = "waitForEvent")]
+            #[wasm_bindgen(method, catch, js_name = "waitForEvent")]
             pub fn wait_for_event_typed_promise<T: ::wasm_bindgen::JsGeneric>(
                 this: &WorkflowStep,
                 name: &str,
@@ -15275,7 +13275,7 @@ pub mod cloudflare {
                 event: &WorkflowEvent<T>,
                 step: &WorkflowStep,
             ) -> Result<JsValue, JsValue>;
-            #[wasm_bindgen(method, js_name = "run")]
+            #[wasm_bindgen(method, catch, js_name = "run")]
             pub fn run_promise<Env: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
                 this: &WorkflowEntrypoint<Env, T>,
                 event: &WorkflowEvent<T>,
@@ -15284,50 +13284,24 @@ pub mod cloudflare {
         }
         #[wasm_bindgen(module = "cloudflare:workers")]
         extern "C" {
-            #[wasm_bindgen(js_name = "waitUntil")]
-            pub fn wait_until(promise: &Promise);
-        }
-        #[wasm_bindgen(module = "cloudflare:workers")]
-        extern "C" {
             #[wasm_bindgen(catch, js_name = "waitUntil")]
-            pub fn try_wait_until(promise: &Promise) -> Result<(), JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:workers")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "withEnv")]
-            pub fn with_env(new_env: &JsValue, r#fn: &Function) -> JsValue;
+            pub fn wait_until(promise: &Promise) -> Result<(), JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:workers")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "withEnv")]
-            pub fn try_with_env(new_env: &JsValue, r#fn: &Function) -> Result<JsValue, JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:workers")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "withExports")]
-            pub fn with_exports(new_exports: &JsValue, r#fn: &Function) -> JsValue;
+            pub fn with_env(new_env: &JsValue, r#fn: &Function) -> Result<JsValue, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:workers")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "withExports")]
-            pub fn try_with_exports(
-                new_exports: &JsValue,
-                r#fn: &Function,
-            ) -> Result<JsValue, JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:workers")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "withEnvAndExports")]
-            pub fn with_env_and_exports(
-                new_env: &JsValue,
-                new_exports: &JsValue,
-                r#fn: &Function,
-            ) -> JsValue;
+            pub fn with_exports(new_exports: &JsValue, r#fn: &Function)
+                -> Result<JsValue, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:workers")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "withEnvAndExports")]
-            pub fn try_with_env_and_exports(
+            pub fn with_env_and_exports(
                 new_env: &JsValue,
                 new_exports: &JsValue,
                 r#fn: &Function,
@@ -15739,19 +13713,14 @@ pub mod cloudflare {
             # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type NodeStyleServer;
-            #[wasm_bindgen(method, variadic)]
-            pub fn listen(this: &NodeStyleServer, args: &[JsValue]) -> NodeStyleServer;
-            #[wasm_bindgen(method, variadic, catch, js_name = "listen")]
-            pub fn try_listen(
+            #[wasm_bindgen(method, variadic, catch)]
+            pub fn listen(
                 this: &NodeStyleServer,
                 args: &[JsValue],
             ) -> Result<NodeStyleServer, JsValue>;
-            #[wasm_bindgen(method)]
-            pub fn address(this: &NodeStyleServer) -> NodeStyleServerAddressReturn;
-            #[wasm_bindgen(method, catch, js_name = "address")]
-            pub fn try_address(
-                this: &NodeStyleServer,
-            ) -> Result<NodeStyleServerAddressReturn, JsValue>;
+            #[wasm_bindgen(method, catch)]
+            pub fn address(this: &NodeStyleServer)
+                -> Result<NodeStyleServerAddressReturn, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:node")]
         extern "C" {
@@ -15816,41 +13785,21 @@ pub mod cloudflare {
         }
         #[wasm_bindgen(module = "cloudflare:node")]
         extern "C" {
-            #[wasm_bindgen(js_name = "httpServerHandler")]
-            pub fn http_server_handler(port: f64) -> super::super::ExportedHandler;
+            #[wasm_bindgen(catch, js_name = "httpServerHandler")]
+            pub fn http_server_handler(port: f64)
+                -> Result<super::super::ExportedHandler, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:node")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "httpServerHandler")]
-            pub fn try_http_server_handler(
-                port: f64,
-            ) -> Result<super::super::ExportedHandler, JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:node")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "httpServerHandler")]
             pub fn http_server_handler_with_options(
                 options: &HttpServerHandlerOptions,
-            ) -> super::super::ExportedHandler;
-        }
-        #[wasm_bindgen(module = "cloudflare:node")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "httpServerHandler")]
-            pub fn try_http_server_handler_with_options(
-                options: &HttpServerHandlerOptions,
             ) -> Result<super::super::ExportedHandler, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:node")]
         extern "C" {
-            #[wasm_bindgen(js_name = "httpServerHandler")]
-            pub fn http_server_handler_with_server(
-                server: &NodeStyleServer,
-            ) -> super::super::ExportedHandler;
-        }
-        #[wasm_bindgen(module = "cloudflare:node")]
-        extern "C" {
             #[wasm_bindgen(catch, js_name = "httpServerHandler")]
-            pub fn try_http_server_handler_with_server(
+            pub fn http_server_handler_with_server(
                 server: &NodeStyleServer,
             ) -> Result<super::super::ExportedHandler, JsValue>;
         }
@@ -15945,7 +13894,7 @@ pub mod cloudflare {
             #[doc = " * `metadata` - Information about the specific pipeline calling the transformation entrypoint"]
             #[doc = ""]
             #[doc = " Returns: A promise containing the transformed PipelineRecord array"]
-            #[wasm_bindgen(method, js_name = "run")]
+            #[wasm_bindgen(method, catch, js_name = "run")]
             pub fn run_promise<
                 Env: ::wasm_bindgen::JsGeneric,
                 I: ::wasm_bindgen::JsGeneric,
@@ -15995,7 +13944,7 @@ pub mod cloudflare {
             #[doc = " The Pipeline interface represents the type of a binding to a Pipeline"]
             #[doc = ""]
             #[doc = " * `records` - The records to send to the pipeline"]
-            #[wasm_bindgen(method, js_name = "send")]
+            #[wasm_bindgen(method, catch, js_name = "send")]
             pub fn send_promise<T: ::wasm_bindgen::JsGeneric>(
                 this: &Pipeline<T>,
                 records: &[T],
@@ -16010,55 +13959,28 @@ pub mod cloudflare {
         use super::*;
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
-            pub fn connect(address: &str) -> super::super::Socket;
+            #[wasm_bindgen(catch)]
+            pub fn connect(address: &str) -> Result<super::super::Socket, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect(address: &str) -> Result<super::super::Socket, JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "connect")]
             pub fn connect_with_address(
-                address: &super::super::SocketAddress,
-            ) -> super::super::Socket;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect_with_address(
                 address: &super::super::SocketAddress,
             ) -> Result<super::super::Socket, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
-            #[wasm_bindgen(js_name = "connect")]
+            #[wasm_bindgen(catch, js_name = "connect")]
             pub fn connect_with_options(
                 address: &str,
                 options: &super::super::SocketOptions,
-            ) -> super::super::Socket;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect_with_options(
-                address: &str,
-                options: &super::super::SocketOptions,
             ) -> Result<super::super::Socket, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
-            #[wasm_bindgen(js_name = "connect")]
-            pub fn connect_with_address_and_options(
-                address: &super::super::SocketAddress,
-                options: &super::super::SocketOptions,
-            ) -> super::super::Socket;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
             #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect_with_address_and_options(
+            pub fn connect_with_address_and_options(
                 address: &super::super::SocketAddress,
                 options: &super::super::SocketOptions,
             ) -> Result<super::super::Socket, JsValue>;
@@ -16134,7 +14056,7 @@ extern "C" {
         this: &Fetcher<T>,
         input: &RequestInfo,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &RequestInfo,
@@ -16147,7 +14069,7 @@ extern "C" {
         this: &Fetcher<T>,
         input: &Request<CfHostMetadata>,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_request_promise<
         T: ::wasm_bindgen::JsGeneric,
         CfHostMetadata: ::wasm_bindgen::JsGeneric,
@@ -16160,7 +14082,7 @@ extern "C" {
         this: &Fetcher<T>,
         input: &str,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_str_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &str,
@@ -16170,7 +14092,7 @@ extern "C" {
         this: &Fetcher<T>,
         input: &Url,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_url_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &Url,
@@ -16181,7 +14103,7 @@ extern "C" {
         input: &RequestInfo,
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_init_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &RequestInfo,
@@ -16196,7 +14118,7 @@ extern "C" {
         input: &Request<CfHostMetadata>,
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_request_and_init_promise<
         T: ::wasm_bindgen::JsGeneric,
         CfHostMetadata: ::wasm_bindgen::JsGeneric,
@@ -16211,7 +14133,7 @@ extern "C" {
         input: &str,
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_str_and_init_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &str,
@@ -16223,52 +14145,30 @@ extern "C" {
         input: &Url,
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_with_url_and_init_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &Url,
         init: &RequestInit,
     ) -> Promise<Response>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn connect<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         address: &SocketAddress,
-    ) -> Socket;
-    #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        address: &SocketAddress,
     ) -> Result<Socket, JsValue>;
-    #[wasm_bindgen(method, js_name = "connect")]
+    #[wasm_bindgen(method, catch, js_name = "connect")]
     pub fn connect_with_str<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         address: &str,
-    ) -> Socket;
-    #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect_with_str<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        address: &str,
     ) -> Result<Socket, JsValue>;
-    #[wasm_bindgen(method, js_name = "connect")]
+    #[wasm_bindgen(method, catch, js_name = "connect")]
     pub fn connect_with_options<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         address: &SocketAddress,
         options: &SocketOptions,
-    ) -> Socket;
-    #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect_with_options<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        address: &SocketAddress,
-        options: &SocketOptions,
     ) -> Result<Socket, JsValue>;
-    #[wasm_bindgen(method, js_name = "connect")]
-    pub fn connect_with_str_and_options<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        address: &str,
-        options: &SocketOptions,
-    ) -> Socket;
     #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect_with_str_and_options<T: ::wasm_bindgen::JsGeneric>(
+    pub fn connect_with_str_and_options<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         address: &str,
         options: &SocketOptions,
@@ -16509,7 +14409,7 @@ extern "C" {
     pub type KvNamespace;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &KvNamespace, key: &str) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &KvNamespace, key: &str) -> Promise<JsNullable<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_options(
@@ -16517,7 +14417,7 @@ extern "C" {
         key: &str,
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16528,7 +14428,7 @@ extern "C" {
         this: &KvNamespace,
         key: &[String],
     ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_slice_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16539,7 +14439,7 @@ extern "C" {
         key: &[String],
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_slice_and_options_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16551,7 +14451,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_text_promise(
         this: &KvNamespace,
         key: &str,
@@ -16563,7 +14463,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_text_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16575,7 +14475,7 @@ extern "C" {
         key: &[String],
         r#type: &str,
     ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_text_with_slice_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16587,7 +14487,7 @@ extern "C" {
         key: &[String],
         options: &KvNamespaceGetOptions,
     ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_text_with_slice_and_options_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16595,7 +14495,7 @@ extern "C" {
     ) -> Promise<Map<JsString, JsNullable<JsString>>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json(this: &KvNamespace, key: &str, r#type: &str) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_promise(this: &KvNamespace, key: &str, r#type: &str) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json_with_options(
@@ -16603,7 +14503,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16615,7 +14515,7 @@ extern "C" {
         key: &[String],
         r#type: &str,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_with_slice_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16627,7 +14527,7 @@ extern "C" {
         key: &[String],
         options: &KvNamespaceGetOptions,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_with_slice_and_options_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16639,7 +14539,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<Option<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_array_buffer_promise(
         this: &KvNamespace,
         key: &str,
@@ -16651,7 +14551,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<Option<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_array_buffer_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16663,7 +14563,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<Option<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_stream_promise(
         this: &KvNamespace,
         key: &str,
@@ -16675,7 +14575,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<Option<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_stream_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16689,7 +14589,7 @@ extern "C" {
     ) -> Result<Option<ExpectedValue>, JsValue>
     where
         Option<ExpectedValue>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_typed_promise<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -16703,7 +14603,7 @@ extern "C" {
     ) -> Result<Option<ExpectedValue>, JsValue>
     where
         Option<ExpectedValue>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_with_options_typed_promise<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -16715,7 +14615,7 @@ extern "C" {
         key: &[String],
         r#type: &str,
     ) -> Result<Map<JsString, JsNullable<ExpectedValue>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_with_slice_typed_promise<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &[String],
@@ -16727,7 +14627,7 @@ extern "C" {
         key: &[String],
         options: &KvNamespaceGetOptions,
     ) -> Result<Map<JsString, JsNullable<ExpectedValue>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_with_slice_and_options_typed_promise<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &[String],
@@ -16735,14 +14635,14 @@ extern "C" {
     ) -> Promise<Map<JsString, JsNullable<ExpectedValue>>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &KvNamespace) -> Result<KvNamespaceListResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &KvNamespace) -> Promise<KvNamespaceListResult>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_with_options(
         this: &KvNamespace,
         options: &KvNamespaceListOptions,
     ) -> Result<KvNamespaceListResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_promise(
         this: &KvNamespace,
         options: &KvNamespaceListOptions,
@@ -16751,7 +14651,7 @@ extern "C" {
     pub async fn list_typed<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
     ) -> Result<KvNamespaceListResult<Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
     ) -> Promise<KvNamespaceListResult<Metadata>>;
@@ -16760,14 +14660,14 @@ extern "C" {
         this: &KvNamespace,
         options: &KvNamespaceListOptions,
     ) -> Result<KvNamespaceListResult<Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         options: &KvNamespaceListOptions,
     ) -> Promise<KvNamespaceListResult<Metadata>>;
     #[wasm_bindgen(method, catch)]
     pub async fn put(this: &KvNamespace, key: &str, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(this: &KvNamespace, key: &str, value: &str) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_readable_stream<R: ::wasm_bindgen::JsGeneric>(
@@ -16775,7 +14675,7 @@ extern "C" {
         key: &str,
         value: &ReadableStream<R>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_readable_stream_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -16787,7 +14687,7 @@ extern "C" {
         key: &str,
         value: &ArrayBuffer,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_array_buffer_promise(
         this: &KvNamespace,
         key: &str,
@@ -16799,7 +14699,7 @@ extern "C" {
         key: &str,
         value: &Object,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_typed_array_promise(
         this: &KvNamespace,
         key: &str,
@@ -16811,7 +14711,7 @@ extern "C" {
         key: &str,
         #[wasm_bindgen(slice = "copy")] value: &[u8],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_slice_promise(
         this: &KvNamespace,
         key: &str,
@@ -16824,7 +14724,7 @@ extern "C" {
         value: &str,
         options: &KvNamespacePutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16838,7 +14738,7 @@ extern "C" {
         value: &ReadableStream<R>,
         options: &KvNamespacePutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_readable_stream_and_options_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -16852,7 +14752,7 @@ extern "C" {
         value: &ArrayBuffer,
         options: &KvNamespacePutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_array_buffer_and_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16866,7 +14766,7 @@ extern "C" {
         value: &Object,
         options: &KvNamespacePutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_typed_array_and_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16880,7 +14780,7 @@ extern "C" {
         #[wasm_bindgen(slice = "copy")] value: &[u8],
         options: &KvNamespacePutOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_slice_and_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16892,7 +14792,7 @@ extern "C" {
         this: &KvNamespace,
         key: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_promise(
         this: &KvNamespace,
         key: &str,
@@ -16903,7 +14803,7 @@ extern "C" {
         key: &str,
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16914,7 +14814,7 @@ extern "C" {
         this: &KvNamespace,
         key: &[String],
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_with_slice_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16925,7 +14825,7 @@ extern "C" {
         key: &[String],
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_with_slice_and_options_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16937,7 +14837,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_promise(
         this: &KvNamespace,
         key: &str,
@@ -16949,7 +14849,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -16961,7 +14861,7 @@ extern "C" {
         key: &[String],
         r#type: &str,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_with_slice_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16973,7 +14873,7 @@ extern "C" {
         key: &[String],
         options: &KvNamespaceGetOptions,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_with_slice_and_options_promise(
         this: &KvNamespace,
         key: &[String],
@@ -16985,7 +14885,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_promise(
         this: &KvNamespace,
         key: &str,
@@ -16997,7 +14897,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -17009,7 +14909,7 @@ extern "C" {
         key: &[String],
         r#type: &str,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_with_slice_promise(
         this: &KvNamespace,
         key: &[String],
@@ -17021,7 +14921,7 @@ extern "C" {
         key: &[String],
         options: &KvNamespaceGetOptions,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_with_slice_and_options_promise(
         this: &KvNamespace,
         key: &[String],
@@ -17033,7 +14933,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_array_buffer_promise(
         this: &KvNamespace,
         key: &str,
@@ -17045,7 +14945,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_array_buffer_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -17057,7 +14957,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_stream_promise(
         this: &KvNamespace,
         key: &str,
@@ -17069,7 +14969,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_stream_with_options_promise(
         this: &KvNamespace,
         key: &str,
@@ -17080,7 +14980,7 @@ extern "C" {
         this: &KvNamespace,
         key: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -17091,7 +14991,7 @@ extern "C" {
         key: &str,
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -17102,7 +15002,7 @@ extern "C" {
         this: &KvNamespace,
         key: &[String],
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_with_slice_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &[String],
@@ -17115,7 +15015,7 @@ extern "C" {
         key: &[String],
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub fn get_with_metadata_with_slice_and_options_typed_promise<
         Metadata: ::wasm_bindgen::JsGeneric,
     >(
@@ -17129,7 +15029,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -17141,7 +15041,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -17153,7 +15053,7 @@ extern "C" {
         key: &[String],
         r#type: &str,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_with_slice_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &[String],
@@ -17167,7 +15067,7 @@ extern "C" {
         key: &[String],
         options: &KvNamespaceGetOptions,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_text_with_slice_and_options_typed_promise<
         Metadata: ::wasm_bindgen::JsGeneric,
     >(
@@ -17184,7 +15084,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_typed_promise<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
         Metadata: ::wasm_bindgen::JsGeneric,
@@ -17202,7 +15102,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_with_options_typed_promise<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
         Metadata: ::wasm_bindgen::JsGeneric,
@@ -17220,7 +15120,7 @@ extern "C" {
         key: &[String],
         r#type: &str,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_with_slice_typed_promise<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
         Metadata: ::wasm_bindgen::JsGeneric,
@@ -17238,7 +15138,7 @@ extern "C" {
         key: &[String],
         options: &KvNamespaceGetOptions,
     ) -> Result<Map<JsString, KvNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_json_with_slice_and_options_typed_promise<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
         Metadata: ::wasm_bindgen::JsGeneric,
@@ -17253,7 +15153,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_array_buffer_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -17267,7 +15167,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_array_buffer_with_options_typed_promise<
         Metadata: ::wasm_bindgen::JsGeneric,
     >(
@@ -17281,7 +15181,7 @@ extern "C" {
         key: &str,
         r#type: &str,
     ) -> Result<KvNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_stream_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -17293,7 +15193,7 @@ extern "C" {
         key: &str,
         options: &KvNamespaceGetOptions,
     ) -> Result<KvNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     fn __get_with_metadata_stream_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KvNamespace,
         key: &str,
@@ -17301,7 +15201,7 @@ extern "C" {
     ) -> Promise<KvNamespaceGetWithMetadataResult<ReadableStream, Metadata>>;
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &KvNamespace, key: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &KvNamespace, key: &str) -> Promise<Undefined>;
 }
 impl KvNamespace {
@@ -18758,7 +16658,7 @@ extern "C" {
         this: &Queue<Body>,
         message: &Body,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
+    #[wasm_bindgen(method, catch, js_name = "send")]
     pub fn send_promise<Body: ::wasm_bindgen::JsGeneric>(
         this: &Queue<Body>,
         message: &Body,
@@ -18769,7 +16669,7 @@ extern "C" {
         message: &Body,
         options: &QueueSendOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
+    #[wasm_bindgen(method, catch, js_name = "send")]
     pub fn send_with_options_promise<Body: ::wasm_bindgen::JsGeneric>(
         this: &Queue<Body>,
         message: &Body,
@@ -18780,7 +16680,7 @@ extern "C" {
         this: &Queue<Body>,
         messages: &JsValue,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBatch")]
+    #[wasm_bindgen(method, catch, js_name = "sendBatch")]
     pub fn send_batch_promise<Body: ::wasm_bindgen::JsGeneric>(
         this: &Queue<Body>,
         messages: &JsValue,
@@ -18791,7 +16691,7 @@ extern "C" {
         messages: &JsValue,
         options: &QueueSendBatchOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBatch")]
+    #[wasm_bindgen(method, catch, js_name = "sendBatch")]
     pub fn send_batch_with_options_promise<Body: ::wasm_bindgen::JsGeneric>(
         this: &Queue<Body>,
         messages: &JsValue,
@@ -19022,24 +16922,15 @@ extern "C" {
     pub fn body<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>) -> Body;
     #[wasm_bindgen(method, getter)]
     pub fn attempts<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>) -> f64;
-    #[wasm_bindgen(method)]
-    pub fn retry<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>);
+    #[wasm_bindgen(method, catch)]
+    pub fn retry<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "retry")]
-    pub fn try_retry<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "retry")]
     pub fn retry_with_options<Body: ::wasm_bindgen::JsGeneric>(
         this: &Message<Body>,
         options: &QueueRetryOptions,
-    );
-    #[wasm_bindgen(method, catch, js_name = "retry")]
-    pub fn try_retry_with_options<Body: ::wasm_bindgen::JsGeneric>(
-        this: &Message<Body>,
-        options: &QueueRetryOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn ack<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>);
-    #[wasm_bindgen(method, catch, js_name = "ack")]
-    pub fn try_ack<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn ack<Body: ::wasm_bindgen::JsGeneric>(this: &Message<Body>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -19051,28 +16942,18 @@ extern "C" {
         -> Vec<Message<Body>>;
     #[wasm_bindgen(method, getter)]
     pub fn queue<Body: ::wasm_bindgen::JsGeneric>(this: &QueueEvent<Body>) -> String;
-    #[wasm_bindgen(method, js_name = "retryAll")]
-    pub fn retry_all<Body: ::wasm_bindgen::JsGeneric>(this: &QueueEvent<Body>);
     #[wasm_bindgen(method, catch, js_name = "retryAll")]
-    pub fn try_retry_all<Body: ::wasm_bindgen::JsGeneric>(
+    pub fn retry_all<Body: ::wasm_bindgen::JsGeneric>(
         this: &QueueEvent<Body>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "retryAll")]
+    #[wasm_bindgen(method, catch, js_name = "retryAll")]
     pub fn retry_all_with_options<Body: ::wasm_bindgen::JsGeneric>(
         this: &QueueEvent<Body>,
         options: &QueueRetryOptions,
-    );
-    #[wasm_bindgen(method, catch, js_name = "retryAll")]
-    pub fn try_retry_all_with_options<Body: ::wasm_bindgen::JsGeneric>(
-        this: &QueueEvent<Body>,
-        options: &QueueRetryOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "ackAll")]
-    pub fn ack_all<Body: ::wasm_bindgen::JsGeneric>(this: &QueueEvent<Body>);
     #[wasm_bindgen(method, catch, js_name = "ackAll")]
-    pub fn try_ack_all<Body: ::wasm_bindgen::JsGeneric>(
-        this: &QueueEvent<Body>,
-    ) -> Result<(), JsValue>;
+    pub fn ack_all<Body: ::wasm_bindgen::JsGeneric>(this: &QueueEvent<Body>)
+        -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -19085,26 +16966,17 @@ extern "C" {
     ) -> Vec<Message<Body>>;
     #[wasm_bindgen(method, getter)]
     pub fn queue<Body: ::wasm_bindgen::JsGeneric>(this: &MessageBatch<Body>) -> String;
-    #[wasm_bindgen(method, js_name = "retryAll")]
-    pub fn retry_all<Body: ::wasm_bindgen::JsGeneric>(this: &MessageBatch<Body>);
     #[wasm_bindgen(method, catch, js_name = "retryAll")]
-    pub fn try_retry_all<Body: ::wasm_bindgen::JsGeneric>(
+    pub fn retry_all<Body: ::wasm_bindgen::JsGeneric>(
         this: &MessageBatch<Body>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "retryAll")]
+    #[wasm_bindgen(method, catch, js_name = "retryAll")]
     pub fn retry_all_with_options<Body: ::wasm_bindgen::JsGeneric>(
         this: &MessageBatch<Body>,
         options: &QueueRetryOptions,
-    );
-    #[wasm_bindgen(method, catch, js_name = "retryAll")]
-    pub fn try_retry_all_with_options<Body: ::wasm_bindgen::JsGeneric>(
-        this: &MessageBatch<Body>,
-        options: &QueueRetryOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "ackAll")]
-    pub fn ack_all<Body: ::wasm_bindgen::JsGeneric>(this: &MessageBatch<Body>);
     #[wasm_bindgen(method, catch, js_name = "ackAll")]
-    pub fn try_ack_all<Body: ::wasm_bindgen::JsGeneric>(
+    pub fn ack_all<Body: ::wasm_bindgen::JsGeneric>(
         this: &MessageBatch<Body>,
     ) -> Result<(), JsValue>;
 }
@@ -19242,11 +17114,11 @@ extern "C" {
     pub type R2Bucket;
     #[wasm_bindgen(method, catch)]
     pub async fn head(this: &R2Bucket, key: &str) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "head")]
+    #[wasm_bindgen(method, catch, js_name = "head")]
     pub fn head_promise(this: &R2Bucket, key: &str) -> Promise<JsNullable<R2Object>>;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &R2Bucket, key: &str) -> Result<Option<R2ObjectBody>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &R2Bucket, key: &str) -> Promise<JsNullable<R2ObjectBody>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_r2_bucket_options(
@@ -19254,7 +17126,7 @@ extern "C" {
         key: &str,
         options: &R2BucketOptions,
     ) -> Result<Option<R2BucketGetResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_r2_bucket_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19266,7 +17138,7 @@ extern "C" {
         key: &str,
         options: &R2GetOptions,
     ) -> Result<Option<R2ObjectBody>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_r2_get_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19278,7 +17150,7 @@ extern "C" {
         key: &str,
         value: &ReadableStream<R>,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &R2Bucket,
         key: &str,
@@ -19290,7 +17162,7 @@ extern "C" {
         key: &str,
         value: &Blob,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_blob_promise(
         this: &R2Bucket,
         key: &str,
@@ -19302,7 +17174,7 @@ extern "C" {
         key: &str,
         value: &ArrayBuffer,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_array_buffer_promise(
         this: &R2Bucket,
         key: &str,
@@ -19314,7 +17186,7 @@ extern "C" {
         key: &str,
         value: &Object,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_typed_array_promise(
         this: &R2Bucket,
         key: &str,
@@ -19326,7 +17198,7 @@ extern "C" {
         key: &str,
         #[wasm_bindgen(slice = "copy")] value: &[u8],
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_slice_promise(
         this: &R2Bucket,
         key: &str,
@@ -19338,7 +17210,7 @@ extern "C" {
         key: &str,
         value: &str,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_str_promise(
         this: &R2Bucket,
         key: &str,
@@ -19350,7 +17222,7 @@ extern "C" {
         key: &str,
         value: &::wasm_bindgen::JsValue,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     fn __put_with_null_promise(
         this: &R2Bucket,
         key: &str,
@@ -19363,7 +17235,7 @@ extern "C" {
         value: &ReadableStream<R>,
         options: &R2BucketPutOptions,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_readable_stream_and_r2_bucket_put_options_promise<
         R: ::wasm_bindgen::JsGeneric,
     >(
@@ -19379,7 +17251,7 @@ extern "C" {
         value: &Blob,
         options: &R2BucketPutOptions,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_blob_and_r2_bucket_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19393,7 +17265,7 @@ extern "C" {
         value: &ArrayBuffer,
         options: &R2BucketPutOptions,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_array_buffer_and_r2_bucket_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19407,7 +17279,7 @@ extern "C" {
         value: &Object,
         options: &R2BucketPutOptions,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_typed_array_and_r2_bucket_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19421,7 +17293,7 @@ extern "C" {
         #[wasm_bindgen(slice = "copy")] value: &[u8],
         options: &R2BucketPutOptions,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_slice_and_r2_bucket_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19435,7 +17307,7 @@ extern "C" {
         value: &str,
         options: &R2BucketPutOptions,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_str_and_r2_bucket_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19449,7 +17321,7 @@ extern "C" {
         value: &::wasm_bindgen::JsValue,
         options: &R2BucketPutOptions,
     ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     fn __put_with_null_and_r2_bucket_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19463,7 +17335,7 @@ extern "C" {
         value: &ReadableStream<R>,
         options: &R2PutOptions,
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_readable_stream_and_r2_put_options_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &R2Bucket,
         key: &str,
@@ -19477,7 +17349,7 @@ extern "C" {
         value: &Blob,
         options: &R2PutOptions,
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_blob_and_r2_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19491,7 +17363,7 @@ extern "C" {
         value: &ArrayBuffer,
         options: &R2PutOptions,
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_array_buffer_and_r2_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19505,7 +17377,7 @@ extern "C" {
         value: &Object,
         options: &R2PutOptions,
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_typed_array_and_r2_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19519,7 +17391,7 @@ extern "C" {
         #[wasm_bindgen(slice = "copy")] value: &[u8],
         options: &R2PutOptions,
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_slice_and_r2_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19533,7 +17405,7 @@ extern "C" {
         value: &str,
         options: &R2PutOptions,
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_str_and_r2_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19547,7 +17419,7 @@ extern "C" {
         value: &::wasm_bindgen::JsValue,
         options: &R2PutOptions,
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     fn __put_with_null_and_r2_put_options_promise(
         this: &R2Bucket,
         key: &str,
@@ -19559,7 +17431,7 @@ extern "C" {
         this: &R2Bucket,
         key: &str,
     ) -> Result<R2MultipartUpload, JsValue>;
-    #[wasm_bindgen(method, js_name = "createMultipartUpload")]
+    #[wasm_bindgen(method, catch, js_name = "createMultipartUpload")]
     pub fn create_multipart_upload_promise(
         this: &R2Bucket,
         key: &str,
@@ -19570,42 +17442,36 @@ extern "C" {
         key: &str,
         options: &R2MultipartOptions,
     ) -> Result<R2MultipartUpload, JsValue>;
-    #[wasm_bindgen(method, js_name = "createMultipartUpload")]
+    #[wasm_bindgen(method, catch, js_name = "createMultipartUpload")]
     pub fn create_multipart_upload_with_options_promise(
         this: &R2Bucket,
         key: &str,
         options: &R2MultipartOptions,
     ) -> Promise<R2MultipartUpload>;
-    #[wasm_bindgen(method, js_name = "resumeMultipartUpload")]
-    pub fn resume_multipart_upload(
-        this: &R2Bucket,
-        key: &str,
-        upload_id: &str,
-    ) -> R2MultipartUpload;
     #[wasm_bindgen(method, catch, js_name = "resumeMultipartUpload")]
-    pub fn try_resume_multipart_upload(
+    pub fn resume_multipart_upload(
         this: &R2Bucket,
         key: &str,
         upload_id: &str,
     ) -> Result<R2MultipartUpload, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &R2Bucket, keys: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &R2Bucket, keys: &str) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_slice(this: &R2Bucket, keys: &[String]) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_slice_promise(this: &R2Bucket, keys: &[String]) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &R2Bucket) -> Result<R2Objects, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &R2Bucket) -> Promise<R2Objects>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_with_options(
         this: &R2Bucket,
         options: &R2ListOptions,
     ) -> Result<R2Objects, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_promise(
         this: &R2Bucket,
         options: &R2ListOptions,
@@ -19953,7 +17819,7 @@ extern "C" {
         part_number: f64,
         value: &ReadableStream<R>,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -19965,7 +17831,7 @@ extern "C" {
         part_number: f64,
         value: &Blob,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_blob_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -19977,7 +17843,7 @@ extern "C" {
         part_number: f64,
         value: &ArrayBuffer,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_array_buffer_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -19989,7 +17855,7 @@ extern "C" {
         part_number: f64,
         value: &Object,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_typed_array_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20001,7 +17867,7 @@ extern "C" {
         part_number: f64,
         #[wasm_bindgen(slice = "copy")] value: &[u8],
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_slice_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20013,7 +17879,7 @@ extern "C" {
         part_number: f64,
         value: &str,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_str_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20026,7 +17892,7 @@ extern "C" {
         value: &ReadableStream<R>,
         options: &R2UploadPartOptions,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_options_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20040,7 +17906,7 @@ extern "C" {
         value: &Blob,
         options: &R2UploadPartOptions,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_blob_and_options_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20054,7 +17920,7 @@ extern "C" {
         value: &ArrayBuffer,
         options: &R2UploadPartOptions,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_array_buffer_and_options_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20068,7 +17934,7 @@ extern "C" {
         value: &Object,
         options: &R2UploadPartOptions,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_typed_array_and_options_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20082,7 +17948,7 @@ extern "C" {
         #[wasm_bindgen(slice = "copy")] value: &[u8],
         options: &R2UploadPartOptions,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_slice_and_options_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20096,7 +17962,7 @@ extern "C" {
         value: &str,
         options: &R2UploadPartOptions,
     ) -> Result<R2UploadedPart, JsValue>;
-    #[wasm_bindgen(method, js_name = "uploadPart")]
+    #[wasm_bindgen(method, catch, js_name = "uploadPart")]
     pub fn upload_part_with_str_and_options_promise(
         this: &R2MultipartUpload,
         part_number: f64,
@@ -20105,14 +17971,14 @@ extern "C" {
     ) -> Promise<R2UploadedPart>;
     #[wasm_bindgen(method, catch)]
     pub async fn abort(this: &R2MultipartUpload) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "abort")]
+    #[wasm_bindgen(method, catch, js_name = "abort")]
     pub fn abort_promise(this: &R2MultipartUpload) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn complete(
         this: &R2MultipartUpload,
         uploaded_parts: &[R2UploadedPart],
     ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "complete")]
+    #[wasm_bindgen(method, catch, js_name = "complete")]
     pub fn complete_promise(
         this: &R2MultipartUpload,
         uploaded_parts: &[R2UploadedPart],
@@ -20170,10 +18036,8 @@ extern "C" {
     pub fn storage_class(this: &R2Object) -> String;
     #[wasm_bindgen(method, getter, js_name = "ssecKeyMd5")]
     pub fn ssec_key_md5(this: &R2Object) -> Option<String>;
-    #[wasm_bindgen(method, js_name = "writeHttpMetadata")]
-    pub fn write_http_metadata(this: &R2Object, headers: &Headers);
     #[wasm_bindgen(method, catch, js_name = "writeHttpMetadata")]
-    pub fn try_write_http_metadata(this: &R2Object, headers: &Headers) -> Result<(), JsValue>;
+    pub fn write_http_metadata(this: &R2Object, headers: &Headers) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -20186,29 +18050,29 @@ extern "C" {
     pub fn body_used(this: &R2ObjectBody) -> bool;
     #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub async fn array_buffer(this: &R2ObjectBody) -> Result<ArrayBuffer, JsValue>;
-    #[wasm_bindgen(method, js_name = "arrayBuffer")]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub fn array_buffer_promise(this: &R2ObjectBody) -> Promise<ArrayBuffer>;
     #[wasm_bindgen(method, catch)]
     pub async fn bytes(this: &R2ObjectBody) -> Result<Uint8Array, JsValue>;
-    #[wasm_bindgen(method, js_name = "bytes")]
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
     pub fn bytes_promise(this: &R2ObjectBody) -> Promise<Uint8Array>;
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &R2ObjectBody) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "text")]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &R2ObjectBody) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &R2ObjectBody) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &R2ObjectBody) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &R2ObjectBody,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &R2ObjectBody) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn blob(this: &R2ObjectBody) -> Result<Blob, JsValue>;
-    #[wasm_bindgen(method, js_name = "blob")]
+    #[wasm_bindgen(method, catch, js_name = "blob")]
     pub fn blob_promise(this: &R2ObjectBody) -> Promise<Blob>;
 }
 #[wasm_bindgen]
@@ -20832,10 +18696,8 @@ extern "C" {
     pub fn sha384(this: &R2Checksums) -> Option<ArrayBuffer>;
     #[wasm_bindgen(method, getter)]
     pub fn sha512(this: &R2Checksums) -> Option<ArrayBuffer>;
-    #[wasm_bindgen(method, js_name = "toJSON")]
-    pub fn to_json(this: &R2Checksums) -> R2StringChecksums;
     #[wasm_bindgen(method, catch, js_name = "toJSON")]
-    pub fn try_to_json(this: &R2Checksums) -> Result<R2StringChecksums, JsValue>;
+    pub fn to_json(this: &R2Checksums) -> Result<R2StringChecksums, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -21127,10 +18989,8 @@ extern "C" {
     pub fn scheduled_time(this: &ScheduledEvent) -> f64;
     #[wasm_bindgen(method, getter)]
     pub fn cron(this: &ScheduledEvent) -> String;
-    #[wasm_bindgen(method, js_name = "noRetry")]
-    pub fn no_retry(this: &ScheduledEvent);
     #[wasm_bindgen(method, catch, js_name = "noRetry")]
-    pub fn try_no_retry(this: &ScheduledEvent) -> Result<(), JsValue>;
+    pub fn no_retry(this: &ScheduledEvent) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -21141,10 +19001,8 @@ extern "C" {
     pub fn scheduled_time(this: &ScheduledController) -> f64;
     #[wasm_bindgen(method, getter)]
     pub fn cron(this: &ScheduledController) -> String;
-    #[wasm_bindgen(method, js_name = "noRetry")]
-    pub fn no_retry(this: &ScheduledController);
     #[wasm_bindgen(method, catch, js_name = "noRetry")]
-    pub fn try_no_retry(this: &ScheduledController) -> Result<(), JsValue>;
+    pub fn no_retry(this: &ScheduledController) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -21994,7 +19852,7 @@ extern "C" {
     #[doc = " The **`cancel()`** method of the ReadableStream interface returns a Promise that resolves when the stream is canceled."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/cancel)"]
-    #[wasm_bindgen(method, js_name = "cancel")]
+    #[wasm_bindgen(method, catch, js_name = "cancel")]
     pub fn cancel_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
     ) -> Promise<Undefined>;
@@ -22009,7 +19867,7 @@ extern "C" {
     #[doc = " The **`cancel()`** method of the ReadableStream interface returns a Promise that resolves when the stream is canceled."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/cancel)"]
-    #[wasm_bindgen(method, js_name = "cancel")]
+    #[wasm_bindgen(method, catch, js_name = "cancel")]
     pub fn cancel_with_reason_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         reason: &JsValue,
@@ -22017,60 +19875,28 @@ extern "C" {
     #[doc = " The **`getReader()`** method of the ReadableStream interface creates a reader and locks the stream to it."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/getReader)"]
-    #[wasm_bindgen(method, js_name = "getReader")]
+    #[wasm_bindgen(method, catch, js_name = "getReader")]
     pub fn get_reader<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
-    ) -> ReadableStreamDefaultReader<R>;
-    #[doc = " The **`getReader()`** method of the ReadableStream interface creates a reader and locks the stream to it."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/getReader)"]
-    #[wasm_bindgen(method, catch, js_name = "getReader")]
-    pub fn try_get_reader<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
     ) -> Result<ReadableStreamDefaultReader<R>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getReader")]
-    fn __get_reader_byob<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
-        options: &ReadableStreamGetReaderOptions,
-    ) -> ReadableStreamByobReader;
     #[wasm_bindgen(method, catch, js_name = "getReader")]
-    fn __try_get_reader_byob<R: ::wasm_bindgen::JsGeneric>(
+    fn __get_reader_byob<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         options: &ReadableStreamGetReaderOptions,
     ) -> Result<ReadableStreamByobReader, JsValue>;
     #[doc = " The **`pipeThrough()`** method of the ReadableStream interface provides a chainable way of piping the current stream through a transform stream or any other writable/readable pair."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeThrough)"]
-    #[wasm_bindgen(method, js_name = "pipeThrough")]
-    pub fn pipe_through<R: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
-        transform: &ReadableWritablePair<T, R>,
-    ) -> ReadableStream<T>;
-    #[doc = " The **`pipeThrough()`** method of the ReadableStream interface provides a chainable way of piping the current stream through a transform stream or any other writable/readable pair."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeThrough)"]
     #[wasm_bindgen(method, catch, js_name = "pipeThrough")]
-    pub fn try_pipe_through<R: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
+    pub fn pipe_through<R: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         transform: &ReadableWritablePair<T, R>,
     ) -> Result<ReadableStream<T>, JsValue>;
     #[doc = " The **`pipeThrough()`** method of the ReadableStream interface provides a chainable way of piping the current stream through a transform stream or any other writable/readable pair."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeThrough)"]
-    #[wasm_bindgen(method, js_name = "pipeThrough")]
-    pub fn pipe_through_with_options<R: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
-        transform: &ReadableWritablePair<T, R>,
-        options: &StreamPipeOptions,
-    ) -> ReadableStream<T>;
-    #[doc = " The **`pipeThrough()`** method of the ReadableStream interface provides a chainable way of piping the current stream through a transform stream or any other writable/readable pair."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeThrough)"]
     #[wasm_bindgen(method, catch, js_name = "pipeThrough")]
-    pub fn try_pipe_through_with_options<
-        R: ::wasm_bindgen::JsGeneric,
-        T: ::wasm_bindgen::JsGeneric,
-    >(
+    pub fn pipe_through_with_options<R: ::wasm_bindgen::JsGeneric, T: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         transform: &ReadableWritablePair<T, R>,
         options: &StreamPipeOptions,
@@ -22086,7 +19912,7 @@ extern "C" {
     #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current `ReadableStream` to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
-    #[wasm_bindgen(method, js_name = "pipeTo")]
+    #[wasm_bindgen(method, catch, js_name = "pipeTo")]
     pub fn pipe_to_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         destination: &WritableStream<R>,
@@ -22103,7 +19929,7 @@ extern "C" {
     #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current `ReadableStream` to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
-    #[wasm_bindgen(method, js_name = "pipeTo")]
+    #[wasm_bindgen(method, catch, js_name = "pipeTo")]
     pub fn pipe_to_with_options_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         destination: &WritableStream<R>,
@@ -22112,48 +19938,25 @@ extern "C" {
     #[doc = " The **`tee()`** method of the two-element array containing the two resulting branches as new ReadableStream instances."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/tee)"]
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn tee<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
-    ) -> ArrayTuple<(ReadableStream<R>, ReadableStream<R>)>;
-    #[doc = " The **`tee()`** method of the two-element array containing the two resulting branches as new ReadableStream instances."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/tee)"]
-    #[wasm_bindgen(method, catch, js_name = "tee")]
-    pub fn try_tee<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
     ) -> Result<ArrayTuple<(ReadableStream<R>, ReadableStream<R>)>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn values<R: ::wasm_bindgen::JsGeneric>(this: &ReadableStream<R>) -> AsyncIterator<R>;
-    #[wasm_bindgen(method, catch, js_name = "values")]
-    pub fn try_values<R: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn values<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
     ) -> Result<AsyncIterator<R>, JsValue>;
-    #[wasm_bindgen(method, js_name = "values")]
+    #[wasm_bindgen(method, catch, js_name = "values")]
     pub fn values_with_options<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         options: &ReadableStreamValuesOptions,
-    ) -> AsyncIterator<R>;
-    #[wasm_bindgen(method, catch, js_name = "values")]
-    pub fn try_values_with_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
-        options: &ReadableStreamValuesOptions,
     ) -> Result<AsyncIterator<R>, JsValue>;
-    #[wasm_bindgen(method, js_name = "[Symbol.asyncIterator]")]
+    #[wasm_bindgen(method, catch, js_name = "[Symbol.asyncIterator]")]
     pub fn async_iterator<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
-    ) -> AsyncIterator<R>;
-    #[wasm_bindgen(method, catch, js_name = "[Symbol.asyncIterator]")]
-    pub fn try_async_iterator<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
     ) -> Result<AsyncIterator<R>, JsValue>;
-    #[wasm_bindgen(method, js_name = "[Symbol.asyncIterator]")]
-    pub fn async_iterator_with_options<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStream<R>,
-        options: &ReadableStreamValuesOptions,
-    ) -> AsyncIterator<R>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.asyncIterator]")]
-    pub fn try_async_iterator_with_options<R: ::wasm_bindgen::JsGeneric>(
+    pub fn async_iterator_with_options<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStream<R>,
         options: &ReadableStreamValuesOptions,
     ) -> Result<AsyncIterator<R>, JsValue>;
@@ -22162,7 +19965,7 @@ impl<R: ::wasm_bindgen::JsGeneric> ReadableStream<R> {
     #[doc = " The **`getReader()`** method of the ReadableStream interface creates a reader and locks the stream to it."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/getReader)"]
-    pub fn get_reader_byob(&self) -> ReadableStreamByobReader {
+    pub fn get_reader_byob(&self) -> Result<ReadableStreamByobReader, JsValue> {
         let options = ::js_sys::Object::new();
         let _ = ::js_sys::Reflect::set_str(
             &options,
@@ -22170,18 +19973,6 @@ impl<R: ::wasm_bindgen::JsGeneric> ReadableStream<R> {
             &::wasm_bindgen::JsValue::from_str("byob"),
         );
         self.__get_reader_byob(::wasm_bindgen::JsCast::unchecked_ref(&options))
-    }
-    #[doc = " The **`getReader()`** method of the ReadableStream interface creates a reader and locks the stream to it."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/getReader)"]
-    pub fn try_get_reader_byob(&self) -> Result<ReadableStreamByobReader, JsValue> {
-        let options = ::js_sys::Object::new();
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("mode"),
-            &::wasm_bindgen::JsValue::from_str("byob"),
-        );
-        self.__try_get_reader_byob(::wasm_bindgen::JsCast::unchecked_ref(&options))
     }
 }
 #[wasm_bindgen]
@@ -22208,7 +19999,7 @@ extern "C" {
     pub async fn cancel<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultReader<R>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "cancel")]
+    #[wasm_bindgen(method, catch, js_name = "cancel")]
     pub fn cancel_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultReader<R>,
     ) -> Promise<Undefined>;
@@ -22217,7 +20008,7 @@ extern "C" {
         this: &ReadableStreamDefaultReader<R>,
         reason: &JsValue,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "cancel")]
+    #[wasm_bindgen(method, catch, js_name = "cancel")]
     pub fn cancel_with_reason_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultReader<R>,
         reason: &JsValue,
@@ -22232,20 +20023,15 @@ extern "C" {
     #[doc = " The **`read()`** method of the ReadableStreamDefaultReader interface returns a Promise providing access to the next chunk in the stream's internal queue."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultReader/read)"]
-    #[wasm_bindgen(method, js_name = "read")]
+    #[wasm_bindgen(method, catch, js_name = "read")]
     pub fn read_promise<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultReader<R>,
     ) -> Promise<ReadableStreamReadResult<R>>;
     #[doc = " The **`releaseLock()`** method of the ReadableStreamDefaultReader interface releases the reader's lock on the stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultReader/releaseLock)"]
-    #[wasm_bindgen(method, js_name = "releaseLock")]
-    pub fn release_lock<R: ::wasm_bindgen::JsGeneric>(this: &ReadableStreamDefaultReader<R>);
-    #[doc = " The **`releaseLock()`** method of the ReadableStreamDefaultReader interface releases the reader's lock on the stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultReader/releaseLock)"]
     #[wasm_bindgen(method, catch, js_name = "releaseLock")]
-    pub fn try_release_lock<R: ::wasm_bindgen::JsGeneric>(
+    pub fn release_lock<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultReader<R>,
     ) -> Result<(), JsValue>;
 }
@@ -22265,14 +20051,14 @@ extern "C" {
     pub fn closed(this: &ReadableStreamByobReader) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn cancel(this: &ReadableStreamByobReader) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "cancel")]
+    #[wasm_bindgen(method, catch, js_name = "cancel")]
     pub fn cancel_promise(this: &ReadableStreamByobReader) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "cancel")]
     pub async fn cancel_with_reason(
         this: &ReadableStreamByobReader,
         reason: &JsValue,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "cancel")]
+    #[wasm_bindgen(method, catch, js_name = "cancel")]
     pub fn cancel_with_reason_promise(
         this: &ReadableStreamByobReader,
         reason: &JsValue,
@@ -22288,7 +20074,7 @@ extern "C" {
     #[doc = " The **`read()`** method of the ReadableStreamBYOBReader interface is used to read data into a view on a user-supplied buffer from an associated readable byte stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBReader/read)"]
-    #[wasm_bindgen(method, js_name = "read")]
+    #[wasm_bindgen(method, catch, js_name = "read")]
     pub fn read_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamByobReader,
         view: &T,
@@ -22296,20 +20082,15 @@ extern "C" {
     #[doc = " The **`releaseLock()`** method of the ReadableStreamBYOBReader interface releases the reader's lock on the stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBReader/releaseLock)"]
-    #[wasm_bindgen(method, js_name = "releaseLock")]
-    pub fn release_lock(this: &ReadableStreamByobReader);
-    #[doc = " The **`releaseLock()`** method of the ReadableStreamBYOBReader interface releases the reader's lock on the stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBReader/releaseLock)"]
     #[wasm_bindgen(method, catch, js_name = "releaseLock")]
-    pub fn try_release_lock(this: &ReadableStreamByobReader) -> Result<(), JsValue>;
+    pub fn release_lock(this: &ReadableStreamByobReader) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "readAtLeast")]
     pub async fn read_at_least<T: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamByobReader,
         min_elements: f64,
         view: &T,
     ) -> Result<ReadableStreamReadResult<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "readAtLeast")]
+    #[wasm_bindgen(method, catch, js_name = "readAtLeast")]
     pub fn read_at_least_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamByobReader,
         min_elements: f64,
@@ -22423,53 +20204,29 @@ extern "C" {
     #[doc = " The **`respond()`** method of the ReadableStreamBYOBRequest interface is used to signal to the associated readable byte stream that the specified number of bytes were written into the ReadableStreamBYOBRequest.view."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respond)"]
-    #[wasm_bindgen(method)]
-    pub fn respond(this: &ReadableStreamByobRequest, bytes_written: f64);
-    #[doc = " The **`respond()`** method of the ReadableStreamBYOBRequest interface is used to signal to the associated readable byte stream that the specified number of bytes were written into the ReadableStreamBYOBRequest.view."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respond)"]
-    #[wasm_bindgen(method, catch, js_name = "respond")]
-    pub fn try_respond(this: &ReadableStreamByobRequest, bytes_written: f64)
-        -> Result<(), JsValue>;
-    #[doc = " The **`respondWithNewView()`** method of the ReadableStreamBYOBRequest interface specifies a new view that the consumer of the associated readable byte stream should write to instead of ReadableStreamBYOBRequest.view."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respondWithNewView)"]
-    #[wasm_bindgen(method, js_name = "respondWithNewView")]
-    pub fn respond_with_new_view(this: &ReadableStreamByobRequest, view: &ArrayBuffer);
+    #[wasm_bindgen(method, catch)]
+    pub fn respond(this: &ReadableStreamByobRequest, bytes_written: f64) -> Result<(), JsValue>;
     #[doc = " The **`respondWithNewView()`** method of the ReadableStreamBYOBRequest interface specifies a new view that the consumer of the associated readable byte stream should write to instead of ReadableStreamBYOBRequest.view."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respondWithNewView)"]
     #[wasm_bindgen(method, catch, js_name = "respondWithNewView")]
-    pub fn try_respond_with_new_view(
+    pub fn respond_with_new_view(
         this: &ReadableStreamByobRequest,
         view: &ArrayBuffer,
     ) -> Result<(), JsValue>;
     #[doc = " The **`respondWithNewView()`** method of the ReadableStreamBYOBRequest interface specifies a new view that the consumer of the associated readable byte stream should write to instead of ReadableStreamBYOBRequest.view."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respondWithNewView)"]
-    #[wasm_bindgen(method, js_name = "respondWithNewView")]
-    pub fn respond_with_new_view_with_typed_array(this: &ReadableStreamByobRequest, view: &Object);
-    #[doc = " The **`respondWithNewView()`** method of the ReadableStreamBYOBRequest interface specifies a new view that the consumer of the associated readable byte stream should write to instead of ReadableStreamBYOBRequest.view."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respondWithNewView)"]
     #[wasm_bindgen(method, catch, js_name = "respondWithNewView")]
-    pub fn try_respond_with_new_view_with_typed_array(
+    pub fn respond_with_new_view_with_typed_array(
         this: &ReadableStreamByobRequest,
         view: &Object,
     ) -> Result<(), JsValue>;
     #[doc = " The **`respondWithNewView()`** method of the ReadableStreamBYOBRequest interface specifies a new view that the consumer of the associated readable byte stream should write to instead of ReadableStreamBYOBRequest.view."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respondWithNewView)"]
-    #[wasm_bindgen(method, js_name = "respondWithNewView")]
-    pub fn respond_with_new_view_with_slice(
-        this: &ReadableStreamByobRequest,
-        #[wasm_bindgen(slice = "copy")] view: &[u8],
-    );
-    #[doc = " The **`respondWithNewView()`** method of the ReadableStreamBYOBRequest interface specifies a new view that the consumer of the associated readable byte stream should write to instead of ReadableStreamBYOBRequest.view."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBRequest/respondWithNewView)"]
     #[wasm_bindgen(method, catch, js_name = "respondWithNewView")]
-    pub fn try_respond_with_new_view_with_slice(
+    pub fn respond_with_new_view_with_slice(
         this: &ReadableStreamByobRequest,
         #[wasm_bindgen(slice = "copy")] view: &[u8],
     ) -> Result<(), JsValue>;
@@ -22494,56 +20251,30 @@ extern "C" {
     #[doc = " The **`close()`** method of the ReadableStreamDefaultController interface closes the associated stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/close)"]
-    #[wasm_bindgen(method)]
-    pub fn close<R: ::wasm_bindgen::JsGeneric>(this: &ReadableStreamDefaultController<R>);
-    #[doc = " The **`close()`** method of the ReadableStreamDefaultController interface closes the associated stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/close)"]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close<R: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn close<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultController<R>,
     ) -> Result<(), JsValue>;
     #[doc = " The **`enqueue()`** method of the ```js-nolint enqueue(chunk) ``` - `chunk` - : The chunk to enqueue."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/enqueue)"]
-    #[wasm_bindgen(method)]
-    pub fn enqueue<R: ::wasm_bindgen::JsGeneric>(this: &ReadableStreamDefaultController<R>);
+    #[wasm_bindgen(method, catch)]
+    pub fn enqueue<R: ::wasm_bindgen::JsGeneric>(
+        this: &ReadableStreamDefaultController<R>,
+    ) -> Result<(), JsValue>;
     #[doc = " The **`enqueue()`** method of the ```js-nolint enqueue(chunk) ``` - `chunk` - : The chunk to enqueue."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/enqueue)"]
     #[wasm_bindgen(method, catch, js_name = "enqueue")]
-    pub fn try_enqueue<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStreamDefaultController<R>,
-    ) -> Result<(), JsValue>;
-    #[doc = " The **`enqueue()`** method of the ```js-nolint enqueue(chunk) ``` - `chunk` - : The chunk to enqueue."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/enqueue)"]
-    #[wasm_bindgen(method, js_name = "enqueue")]
     pub fn enqueue_with_chunk<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultController<R>,
         chunk: &R,
-    );
-    #[doc = " The **`enqueue()`** method of the ```js-nolint enqueue(chunk) ``` - `chunk` - : The chunk to enqueue."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/enqueue)"]
-    #[wasm_bindgen(method, catch, js_name = "enqueue")]
-    pub fn try_enqueue_with_chunk<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStreamDefaultController<R>,
-        chunk: &R,
     ) -> Result<(), JsValue>;
     #[doc = " The **`error()`** method of the with the associated stream to error."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/error)"]
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn error<R: ::wasm_bindgen::JsGeneric>(
-        this: &ReadableStreamDefaultController<R>,
-        reason: &JsValue,
-    );
-    #[doc = " The **`error()`** method of the with the associated stream to error."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultController/error)"]
-    #[wasm_bindgen(method, catch, js_name = "error")]
-    pub fn try_error<R: ::wasm_bindgen::JsGeneric>(
         this: &ReadableStreamDefaultController<R>,
         reason: &JsValue,
     ) -> Result<(), JsValue>;
@@ -22569,65 +20300,35 @@ extern "C" {
     #[doc = " The **`close()`** method of the ReadableByteStreamController interface closes the associated stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/close)"]
-    #[wasm_bindgen(method)]
-    pub fn close(this: &ReadableByteStreamController);
-    #[doc = " The **`close()`** method of the ReadableByteStreamController interface closes the associated stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/close)"]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &ReadableByteStreamController) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &ReadableByteStreamController) -> Result<(), JsValue>;
     #[doc = " The **`enqueue()`** method of the ReadableByteStreamController interface enqueues a given chunk on the associated readable byte stream (the chunk is copied into the stream's internal queues)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/enqueue)"]
-    #[wasm_bindgen(method)]
-    pub fn enqueue(this: &ReadableByteStreamController, chunk: &ArrayBuffer);
+    #[wasm_bindgen(method, catch)]
+    pub fn enqueue(this: &ReadableByteStreamController, chunk: &ArrayBuffer)
+        -> Result<(), JsValue>;
     #[doc = " The **`enqueue()`** method of the ReadableByteStreamController interface enqueues a given chunk on the associated readable byte stream (the chunk is copied into the stream's internal queues)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/enqueue)"]
     #[wasm_bindgen(method, catch, js_name = "enqueue")]
-    pub fn try_enqueue(
-        this: &ReadableByteStreamController,
-        chunk: &ArrayBuffer,
-    ) -> Result<(), JsValue>;
-    #[doc = " The **`enqueue()`** method of the ReadableByteStreamController interface enqueues a given chunk on the associated readable byte stream (the chunk is copied into the stream's internal queues)."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/enqueue)"]
-    #[wasm_bindgen(method, js_name = "enqueue")]
-    pub fn enqueue_with_typed_array(this: &ReadableByteStreamController, chunk: &Object);
-    #[doc = " The **`enqueue()`** method of the ReadableByteStreamController interface enqueues a given chunk on the associated readable byte stream (the chunk is copied into the stream's internal queues)."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/enqueue)"]
-    #[wasm_bindgen(method, catch, js_name = "enqueue")]
-    pub fn try_enqueue_with_typed_array(
+    pub fn enqueue_with_typed_array(
         this: &ReadableByteStreamController,
         chunk: &Object,
     ) -> Result<(), JsValue>;
     #[doc = " The **`enqueue()`** method of the ReadableByteStreamController interface enqueues a given chunk on the associated readable byte stream (the chunk is copied into the stream's internal queues)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/enqueue)"]
-    #[wasm_bindgen(method, js_name = "enqueue")]
-    pub fn enqueue_with_slice(
-        this: &ReadableByteStreamController,
-        #[wasm_bindgen(slice = "copy")] chunk: &[u8],
-    );
-    #[doc = " The **`enqueue()`** method of the ReadableByteStreamController interface enqueues a given chunk on the associated readable byte stream (the chunk is copied into the stream's internal queues)."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/enqueue)"]
     #[wasm_bindgen(method, catch, js_name = "enqueue")]
-    pub fn try_enqueue_with_slice(
+    pub fn enqueue_with_slice(
         this: &ReadableByteStreamController,
         #[wasm_bindgen(slice = "copy")] chunk: &[u8],
     ) -> Result<(), JsValue>;
     #[doc = " The **`error()`** method of the ReadableByteStreamController interface causes any future interactions with the associated stream to error with the specified reason."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/error)"]
-    #[wasm_bindgen(method)]
-    pub fn error(this: &ReadableByteStreamController, reason: &JsValue);
-    #[doc = " The **`error()`** method of the ReadableByteStreamController interface causes any future interactions with the associated stream to error with the specified reason."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableByteStreamController/error)"]
-    #[wasm_bindgen(method, catch, js_name = "error")]
-    pub fn try_error(this: &ReadableByteStreamController, reason: &JsValue) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn error(this: &ReadableByteStreamController, reason: &JsValue) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -22645,23 +20346,13 @@ extern "C" {
     #[doc = " The **`error()`** method of the with the associated stream to error."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultController/error)"]
-    #[wasm_bindgen(method)]
-    pub fn error(this: &WritableStreamDefaultController);
+    #[wasm_bindgen(method, catch)]
+    pub fn error(this: &WritableStreamDefaultController) -> Result<(), JsValue>;
     #[doc = " The **`error()`** method of the with the associated stream to error."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultController/error)"]
     #[wasm_bindgen(method, catch, js_name = "error")]
-    pub fn try_error(this: &WritableStreamDefaultController) -> Result<(), JsValue>;
-    #[doc = " The **`error()`** method of the with the associated stream to error."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultController/error)"]
-    #[wasm_bindgen(method, js_name = "error")]
-    pub fn error_with_reason(this: &WritableStreamDefaultController, reason: &JsValue);
-    #[doc = " The **`error()`** method of the with the associated stream to error."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultController/error)"]
-    #[wasm_bindgen(method, catch, js_name = "error")]
-    pub fn try_error_with_reason(
+    pub fn error_with_reason(
         this: &WritableStreamDefaultController,
         reason: &JsValue,
     ) -> Result<(), JsValue>;
@@ -22684,57 +20375,31 @@ extern "C" {
     #[doc = " The **`enqueue()`** method of the TransformStreamDefaultController interface enqueues the given chunk in the readable side of the stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/enqueue)"]
-    #[wasm_bindgen(method)]
-    pub fn enqueue<O: ::wasm_bindgen::JsGeneric>(this: &TransformStreamDefaultController<O>);
-    #[doc = " The **`enqueue()`** method of the TransformStreamDefaultController interface enqueues the given chunk in the readable side of the stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/enqueue)"]
-    #[wasm_bindgen(method, catch, js_name = "enqueue")]
-    pub fn try_enqueue<O: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn enqueue<O: ::wasm_bindgen::JsGeneric>(
         this: &TransformStreamDefaultController<O>,
     ) -> Result<(), JsValue>;
     #[doc = " The **`enqueue()`** method of the TransformStreamDefaultController interface enqueues the given chunk in the readable side of the stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/enqueue)"]
-    #[wasm_bindgen(method, js_name = "enqueue")]
+    #[wasm_bindgen(method, catch, js_name = "enqueue")]
     pub fn enqueue_with_chunk<O: ::wasm_bindgen::JsGeneric>(
         this: &TransformStreamDefaultController<O>,
         chunk: &O,
-    );
-    #[doc = " The **`enqueue()`** method of the TransformStreamDefaultController interface enqueues the given chunk in the readable side of the stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/enqueue)"]
-    #[wasm_bindgen(method, catch, js_name = "enqueue")]
-    pub fn try_enqueue_with_chunk<O: ::wasm_bindgen::JsGeneric>(
-        this: &TransformStreamDefaultController<O>,
-        chunk: &O,
     ) -> Result<(), JsValue>;
     #[doc = " The **`error()`** method of the TransformStreamDefaultController interface errors both sides of the stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/error)"]
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn error<O: ::wasm_bindgen::JsGeneric>(
         this: &TransformStreamDefaultController<O>,
         reason: &JsValue,
-    );
-    #[doc = " The **`error()`** method of the TransformStreamDefaultController interface errors both sides of the stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/error)"]
-    #[wasm_bindgen(method, catch, js_name = "error")]
-    pub fn try_error<O: ::wasm_bindgen::JsGeneric>(
-        this: &TransformStreamDefaultController<O>,
-        reason: &JsValue,
     ) -> Result<(), JsValue>;
     #[doc = " The **`terminate()`** method of the TransformStreamDefaultController interface closes the readable side and errors the writable side of the stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/terminate)"]
-    #[wasm_bindgen(method)]
-    pub fn terminate<O: ::wasm_bindgen::JsGeneric>(this: &TransformStreamDefaultController<O>);
-    #[doc = " The **`terminate()`** method of the TransformStreamDefaultController interface closes the readable side and errors the writable side of the stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TransformStreamDefaultController/terminate)"]
-    #[wasm_bindgen(method, catch, js_name = "terminate")]
-    pub fn try_terminate<O: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn terminate<O: ::wasm_bindgen::JsGeneric>(
         this: &TransformStreamDefaultController<O>,
     ) -> Result<(), JsValue>;
 }
@@ -22832,7 +20497,7 @@ extern "C" {
     #[doc = " The **`abort()`** method of the WritableStream interface aborts the stream, signaling that the producer can no longer successfully write to the stream and it is to be immediately moved to an error state, with any queued writes discarded."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStream/abort)"]
-    #[wasm_bindgen(method, js_name = "abort")]
+    #[wasm_bindgen(method, catch, js_name = "abort")]
     pub fn abort_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStream<W>,
     ) -> Promise<Undefined>;
@@ -22847,7 +20512,7 @@ extern "C" {
     #[doc = " The **`abort()`** method of the WritableStream interface aborts the stream, signaling that the producer can no longer successfully write to the stream and it is to be immediately moved to an error state, with any queued writes discarded."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStream/abort)"]
-    #[wasm_bindgen(method, js_name = "abort")]
+    #[wasm_bindgen(method, catch, js_name = "abort")]
     pub fn abort_with_reason_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStream<W>,
         reason: &JsValue,
@@ -22862,22 +20527,15 @@ extern "C" {
     #[doc = " The **`close()`** method of the WritableStream interface closes the associated stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStream/close)"]
-    #[wasm_bindgen(method, js_name = "close")]
+    #[wasm_bindgen(method, catch, js_name = "close")]
     pub fn close_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStream<W>,
     ) -> Promise<Undefined>;
     #[doc = " The **`getWriter()`** method of the WritableStream interface returns a new instance of WritableStreamDefaultWriter and locks the stream to that instance."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStream/getWriter)"]
-    #[wasm_bindgen(method, js_name = "getWriter")]
-    pub fn get_writer<W: ::wasm_bindgen::JsGeneric>(
-        this: &WritableStream<W>,
-    ) -> WritableStreamDefaultWriter<W>;
-    #[doc = " The **`getWriter()`** method of the WritableStream interface returns a new instance of WritableStreamDefaultWriter and locks the stream to that instance."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStream/getWriter)"]
     #[wasm_bindgen(method, catch, js_name = "getWriter")]
-    pub fn try_get_writer<W: ::wasm_bindgen::JsGeneric>(
+    pub fn get_writer<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStream<W>,
     ) -> Result<WritableStreamDefaultWriter<W>, JsValue>;
 }
@@ -22928,7 +20586,7 @@ extern "C" {
     #[doc = " The **`abort()`** method of the the producer can no longer successfully write to the stream and it is to be immediately moved to an error state, with any queued writes discarded."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter/abort)"]
-    #[wasm_bindgen(method, js_name = "abort")]
+    #[wasm_bindgen(method, catch, js_name = "abort")]
     pub fn abort_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStreamDefaultWriter<W>,
     ) -> Promise<Undefined>;
@@ -22943,7 +20601,7 @@ extern "C" {
     #[doc = " The **`abort()`** method of the the producer can no longer successfully write to the stream and it is to be immediately moved to an error state, with any queued writes discarded."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter/abort)"]
-    #[wasm_bindgen(method, js_name = "abort")]
+    #[wasm_bindgen(method, catch, js_name = "abort")]
     pub fn abort_with_reason_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStreamDefaultWriter<W>,
         reason: &JsValue,
@@ -22958,7 +20616,7 @@ extern "C" {
     #[doc = " The **`close()`** method of the stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter/close)"]
-    #[wasm_bindgen(method, js_name = "close")]
+    #[wasm_bindgen(method, catch, js_name = "close")]
     pub fn close_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStreamDefaultWriter<W>,
     ) -> Promise<Undefined>;
@@ -22972,7 +20630,7 @@ extern "C" {
     #[doc = " The **`write()`** method of the operation."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter/write)"]
-    #[wasm_bindgen(method, js_name = "write")]
+    #[wasm_bindgen(method, catch, js_name = "write")]
     pub fn write_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStreamDefaultWriter<W>,
     ) -> Promise<Undefined>;
@@ -22987,7 +20645,7 @@ extern "C" {
     #[doc = " The **`write()`** method of the operation."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter/write)"]
-    #[wasm_bindgen(method, js_name = "write")]
+    #[wasm_bindgen(method, catch, js_name = "write")]
     pub fn write_with_chunk_promise<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStreamDefaultWriter<W>,
         chunk: &W,
@@ -22995,13 +20653,8 @@ extern "C" {
     #[doc = " The **`releaseLock()`** method of the corresponding stream."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter/releaseLock)"]
-    #[wasm_bindgen(method, js_name = "releaseLock")]
-    pub fn release_lock<W: ::wasm_bindgen::JsGeneric>(this: &WritableStreamDefaultWriter<W>);
-    #[doc = " The **`releaseLock()`** method of the corresponding stream."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter/releaseLock)"]
     #[wasm_bindgen(method, catch, js_name = "releaseLock")]
-    pub fn try_release_lock<W: ::wasm_bindgen::JsGeneric>(
+    pub fn release_lock<W: ::wasm_bindgen::JsGeneric>(
         this: &WritableStreamDefaultWriter<W>,
     ) -> Result<(), JsValue>;
 }
@@ -24954,10 +22607,8 @@ extern "C" {
     pub fn method(this: &TraceItemFetchEventInfoRequest) -> String;
     #[wasm_bindgen(method, getter)]
     pub fn url(this: &TraceItemFetchEventInfoRequest) -> String;
-    #[wasm_bindgen(method, js_name = "getUnredacted")]
-    pub fn get_unredacted(this: &TraceItemFetchEventInfoRequest) -> TraceItemFetchEventInfoRequest;
     #[wasm_bindgen(method, catch, js_name = "getUnredacted")]
-    pub fn try_get_unredacted(
+    pub fn get_unredacted(
         this: &TraceItemFetchEventInfoRequest,
     ) -> Result<TraceItemFetchEventInfoRequest, JsValue>;
 }
@@ -25279,13 +22930,9 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type UnsafeTraceMetrics;
-    #[wasm_bindgen(method, js_name = "fromTrace")]
-    pub fn from_trace(this: &UnsafeTraceMetrics, item: &TraceItem) -> TraceMetrics;
     #[wasm_bindgen(method, catch, js_name = "fromTrace")]
-    pub fn try_from_trace(
-        this: &UnsafeTraceMetrics,
-        item: &TraceItem,
-    ) -> Result<TraceMetrics, JsValue>;
+    pub fn from_trace(this: &UnsafeTraceMetrics, item: &TraceItem)
+        -> Result<TraceMetrics, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -25420,85 +23067,45 @@ extern "C" {
     #[doc = " The **`toJSON()`** method of the URL interface returns a string containing a serialized version of the URL, although in practice it seems to have the same effect as ```js-nolint toJSON() ``` None."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/toJSON)"]
-    #[wasm_bindgen(method, js_name = "toJSON")]
-    pub fn to_json(this: &Url) -> String;
-    #[doc = " The **`toJSON()`** method of the URL interface returns a string containing a serialized version of the URL, although in practice it seems to have the same effect as ```js-nolint toJSON() ``` None."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/toJSON)"]
     #[wasm_bindgen(method, catch, js_name = "toJSON")]
-    pub fn try_to_json(this: &Url) -> Result<String, JsValue>;
+    pub fn to_json(this: &Url) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "toString")]
     pub fn try_to_string(this: &Url) -> Result<String, JsValue>;
     #[doc = " The **`URL.canParse()`** static method of the URL interface returns a boolean indicating whether or not an absolute URL, or a relative URL combined with a base URL, are parsable and valid."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/canParse_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "canParse")]
-    pub fn can_parse(url: &str) -> bool;
+    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "canParse")]
+    pub fn can_parse(url: &str) -> Result<bool, JsValue>;
     #[doc = " The **`URL.canParse()`** static method of the URL interface returns a boolean indicating whether or not an absolute URL, or a relative URL combined with a base URL, are parsable and valid."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/canParse_static)"]
     # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "canParse")]
-    pub fn try_can_parse(url: &str) -> Result<bool, JsValue>;
-    #[doc = " The **`URL.canParse()`** static method of the URL interface returns a boolean indicating whether or not an absolute URL, or a relative URL combined with a base URL, are parsable and valid."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/canParse_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "canParse")]
-    pub fn can_parse_with_base(url: &str, base: &str) -> bool;
-    #[doc = " The **`URL.canParse()`** static method of the URL interface returns a boolean indicating whether or not an absolute URL, or a relative URL combined with a base URL, are parsable and valid."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/canParse_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "canParse")]
-    pub fn try_can_parse_with_base(url: &str, base: &str) -> Result<bool, JsValue>;
+    pub fn can_parse_with_base(url: &str, base: &str) -> Result<bool, JsValue>;
     #[doc = " The **`URL.parse()`** static method of the URL interface returns a newly created URL object representing the URL defined by the parameters."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/parse_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL")]
-    pub fn parse(url: &str) -> Option<Url>;
+    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch)]
+    pub fn parse(url: &str) -> Result<Option<Url>, JsValue>;
     #[doc = " The **`URL.parse()`** static method of the URL interface returns a newly created URL object representing the URL defined by the parameters."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/parse_static)"]
     # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "parse")]
-    pub fn try_parse(url: &str) -> Result<Option<Url>, JsValue>;
-    #[doc = " The **`URL.parse()`** static method of the URL interface returns a newly created URL object representing the URL defined by the parameters."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/parse_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "parse")]
-    pub fn parse_with_base(url: &str, base: &str) -> Option<Url>;
-    #[doc = " The **`URL.parse()`** static method of the URL interface returns a newly created URL object representing the URL defined by the parameters."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/parse_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "parse")]
-    pub fn try_parse_with_base(url: &str, base: &str) -> Result<Option<Url>, JsValue>;
-    #[doc = " The **`createObjectURL()`** static method of the URL interface creates a string containing a URL representing the object given in the parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/createObjectURL_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "createObjectURL")]
-    pub fn create_object_url(object: &File) -> String;
+    pub fn parse_with_base(url: &str, base: &str) -> Result<Option<Url>, JsValue>;
     #[doc = " The **`createObjectURL()`** static method of the URL interface creates a string containing a URL representing the object given in the parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/createObjectURL_static)"]
     # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "createObjectURL")]
-    pub fn try_create_object_url(object: &File) -> Result<String, JsValue>;
-    #[doc = " The **`createObjectURL()`** static method of the URL interface creates a string containing a URL representing the object given in the parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/createObjectURL_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "createObjectURL")]
-    pub fn create_object_url_with_blob(object: &Blob) -> String;
+    pub fn create_object_url(object: &File) -> Result<String, JsValue>;
     #[doc = " The **`createObjectURL()`** static method of the URL interface creates a string containing a URL representing the object given in the parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/createObjectURL_static)"]
     # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "createObjectURL")]
-    pub fn try_create_object_url_with_blob(object: &Blob) -> Result<String, JsValue>;
-    #[doc = " The **`revokeObjectURL()`** static method of the URL interface releases an existing object URL which was previously created by calling Call this method when you've finished using an object URL to let the browser know not to keep the reference to the file any longer."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/revokeObjectURL_static)"]
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "revokeObjectURL")]
-    pub fn revoke_object_url(object_url: &str);
+    pub fn create_object_url_with_blob(object: &Blob) -> Result<String, JsValue>;
     #[doc = " The **`revokeObjectURL()`** static method of the URL interface releases an existing object URL which was previously created by calling Call this method when you've finished using an object URL to let the browser know not to keep the reference to the file any longer."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/revokeObjectURL_static)"]
     # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "revokeObjectURL")]
-    pub fn try_revoke_object_url(object_url: &str) -> Result<(), JsValue>;
+    pub fn revoke_object_url(object_url: &str) -> Result<(), JsValue>;
 }
 impl core::fmt::Display for Url {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -25529,33 +23136,18 @@ extern "C" {
     #[doc = " The **`append()`** method of the URLSearchParams interface appends a specified key/value pair as a new search parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/append)"]
-    #[wasm_bindgen(method)]
-    pub fn append(this: &UrlSearchParams, name: &str, value: &str);
-    #[doc = " The **`append()`** method of the URLSearchParams interface appends a specified key/value pair as a new search parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/append)"]
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append(this: &UrlSearchParams, name: &str, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn append(this: &UrlSearchParams, name: &str, value: &str) -> Result<(), JsValue>;
     #[doc = " The **`delete()`** method of the URLSearchParams interface deletes specified parameters and their associated value(s) from the list of all search parameters."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/delete)"]
-    #[wasm_bindgen(method)]
-    pub fn delete(this: &UrlSearchParams, name: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn delete(this: &UrlSearchParams, name: &str) -> Result<(), JsValue>;
     #[doc = " The **`delete()`** method of the URLSearchParams interface deletes specified parameters and their associated value(s) from the list of all search parameters."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/delete)"]
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn try_delete(this: &UrlSearchParams, name: &str) -> Result<(), JsValue>;
-    #[doc = " The **`delete()`** method of the URLSearchParams interface deletes specified parameters and their associated value(s) from the list of all search parameters."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/delete)"]
-    #[wasm_bindgen(method, js_name = "delete")]
-    pub fn delete_with_value(this: &UrlSearchParams, name: &str, value: &str);
-    #[doc = " The **`delete()`** method of the URLSearchParams interface deletes specified parameters and their associated value(s) from the list of all search parameters."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/delete)"]
-    #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn try_delete_with_value(
+    pub fn delete_with_value(
         this: &UrlSearchParams,
         name: &str,
         value: &str,
@@ -25563,99 +23155,49 @@ extern "C" {
     #[doc = " The **`get()`** method of the URLSearchParams interface returns the first value associated to the given search parameter."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/get)"]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &UrlSearchParams, name: &str) -> Option<String>;
-    #[doc = " The **`get()`** method of the URLSearchParams interface returns the first value associated to the given search parameter."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/get)"]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &UrlSearchParams, name: &str) -> Result<Option<String>, JsValue>;
-    #[doc = " The **`getAll()`** method of the URLSearchParams interface returns all the values associated with a given search parameter as an array."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/getAll)"]
-    #[wasm_bindgen(method, js_name = "getAll")]
-    pub fn get_all(this: &UrlSearchParams, name: &str) -> Vec<String>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &UrlSearchParams, name: &str) -> Result<Option<String>, JsValue>;
     #[doc = " The **`getAll()`** method of the URLSearchParams interface returns all the values associated with a given search parameter as an array."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/getAll)"]
     #[wasm_bindgen(method, catch, js_name = "getAll")]
-    pub fn try_get_all(this: &UrlSearchParams, name: &str) -> Result<Vec<String>, JsValue>;
+    pub fn get_all(this: &UrlSearchParams, name: &str) -> Result<Vec<String>, JsValue>;
     #[doc = " The **`has()`** method of the URLSearchParams interface returns a boolean value that indicates whether the specified parameter is in the search parameters."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has)"]
-    #[wasm_bindgen(method)]
-    pub fn has(this: &UrlSearchParams, name: &str) -> bool;
-    #[doc = " The **`has()`** method of the URLSearchParams interface returns a boolean value that indicates whether the specified parameter is in the search parameters."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has)"]
-    #[wasm_bindgen(method, catch, js_name = "has")]
-    pub fn try_has(this: &UrlSearchParams, name: &str) -> Result<bool, JsValue>;
-    #[doc = " The **`has()`** method of the URLSearchParams interface returns a boolean value that indicates whether the specified parameter is in the search parameters."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has)"]
-    #[wasm_bindgen(method, js_name = "has")]
-    pub fn has_with_value(this: &UrlSearchParams, name: &str, value: &str) -> bool;
+    #[wasm_bindgen(method, catch)]
+    pub fn has(this: &UrlSearchParams, name: &str) -> Result<bool, JsValue>;
     #[doc = " The **`has()`** method of the URLSearchParams interface returns a boolean value that indicates whether the specified parameter is in the search parameters."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has)"]
     #[wasm_bindgen(method, catch, js_name = "has")]
-    pub fn try_has_with_value(
-        this: &UrlSearchParams,
-        name: &str,
-        value: &str,
-    ) -> Result<bool, JsValue>;
+    pub fn has_with_value(this: &UrlSearchParams, name: &str, value: &str)
+        -> Result<bool, JsValue>;
     #[doc = " The **`set()`** method of the URLSearchParams interface sets the value associated with a given search parameter to the given value."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/set)"]
-    #[wasm_bindgen(method)]
-    pub fn set(this: &UrlSearchParams, name: &str, value: &str);
-    #[doc = " The **`set()`** method of the URLSearchParams interface sets the value associated with a given search parameter to the given value."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/set)"]
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &UrlSearchParams, name: &str, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &UrlSearchParams, name: &str, value: &str) -> Result<(), JsValue>;
     #[doc = " The **`URLSearchParams.sort()`** method sorts all key/value pairs contained in this object in place and returns `undefined`."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/sort)"]
-    #[wasm_bindgen(method)]
-    pub fn sort(this: &UrlSearchParams);
-    #[doc = " The **`URLSearchParams.sort()`** method sorts all key/value pairs contained in this object in place and returns `undefined`."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/URLSearchParams/sort)"]
-    #[wasm_bindgen(method, catch, js_name = "sort")]
-    pub fn try_sort(this: &UrlSearchParams) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn entries(this: &UrlSearchParams) -> Iterator<ArrayTuple<(JsString, JsString)>>;
-    #[wasm_bindgen(method, catch, js_name = "entries")]
-    pub fn try_entries(
+    #[wasm_bindgen(method, catch)]
+    pub fn sort(this: &UrlSearchParams) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn entries(
         this: &UrlSearchParams,
     ) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn keys(this: &UrlSearchParams) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "keys")]
-    pub fn try_keys(this: &UrlSearchParams) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn values(this: &UrlSearchParams) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "values")]
-    pub fn try_values(this: &UrlSearchParams) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "forEach")]
+    #[wasm_bindgen(method, catch)]
+    pub fn keys(this: &UrlSearchParams) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn values(this: &UrlSearchParams) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "forEach")]
     pub fn for_each(
         this: &UrlSearchParams,
         callback: &Function<fn(JsString, JsString, UrlSearchParams) -> Undefined>,
-    );
-    #[wasm_bindgen(method, catch, js_name = "forEach")]
-    pub fn try_for_each(
-        this: &UrlSearchParams,
-        callback: &Function<fn(JsString, JsString, UrlSearchParams) -> Undefined>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "forEach")]
-    pub fn for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
-        this: &UrlSearchParams,
-        callback: &Function<fn(JsString, JsString, UrlSearchParams) -> Undefined>,
-        this_arg: &This,
-    );
     #[wasm_bindgen(method, catch, js_name = "forEach")]
-    pub fn try_for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
+    pub fn for_each_with_this_arg<This: ::wasm_bindgen::JsGeneric>(
         this: &UrlSearchParams,
         callback: &Function<fn(JsString, JsString, UrlSearchParams) -> Undefined>,
         this_arg: &This,
@@ -25663,9 +23205,9 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "toString")]
     pub fn try_to_string(this: &UrlSearchParams) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &UrlSearchParams) -> Iterator<ArrayTuple<(JsString, JsString)>>;
+    fn __iterator(this: &UrlSearchParams) -> Iterator<ArrayTuple<(JsString, JsString)>>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(
+    pub fn iterator(
         this: &UrlSearchParams,
     ) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
 }
@@ -25687,7 +23229,7 @@ impl<'a> ::core::iter::IntoIterator for &'a UrlSearchParams {
                 false => Some(ArrayTuple::<(JsString, JsString)>::into_tuple(next.value())),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 impl core::fmt::Display for UrlSearchParams {
@@ -25766,80 +23308,44 @@ extern "C" {
     pub fn hash(this: &UrlPattern) -> String;
     #[wasm_bindgen(method, getter, js_name = "hasRegExpGroups")]
     pub fn has_reg_exp_groups(this: &UrlPattern) -> bool;
-    #[wasm_bindgen(method)]
-    pub fn test(this: &UrlPattern) -> bool;
+    #[wasm_bindgen(method, catch)]
+    pub fn test(this: &UrlPattern) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "test")]
-    pub fn try_test(this: &UrlPattern) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "test")]
-    pub fn test_with_str(this: &UrlPattern, input: &str) -> bool;
+    pub fn test_with_str(this: &UrlPattern, input: &str) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "test")]
-    pub fn try_test_with_str(this: &UrlPattern, input: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "test")]
-    pub fn test_with_input(this: &UrlPattern, input: &UrlPatternInit) -> bool;
+    pub fn test_with_input(this: &UrlPattern, input: &UrlPatternInit) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "test")]
-    pub fn try_test_with_input(this: &UrlPattern, input: &UrlPatternInit) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "test")]
     pub fn test_with_str_and_base_url(
         this: &UrlPattern,
         input: Option<&str>,
         base_url: &str,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "test")]
-    pub fn try_test_with_str_and_base_url(
-        this: &UrlPattern,
-        input: Option<&str>,
-        base_url: &str,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "test")]
+    #[wasm_bindgen(method, catch, js_name = "test")]
     pub fn test_with_input_and_base_url(
         this: &UrlPattern,
         input: &UrlPatternInit,
         base_url: &str,
-    ) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "test")]
-    pub fn try_test_with_input_and_base_url(
-        this: &UrlPattern,
-        input: &UrlPatternInit,
-        base_url: &str,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn exec(this: &UrlPattern) -> Option<UrlPatternResult>;
+    #[wasm_bindgen(method, catch)]
+    pub fn exec(this: &UrlPattern) -> Result<Option<UrlPatternResult>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub fn try_exec(this: &UrlPattern) -> Result<Option<UrlPatternResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "exec")]
-    pub fn exec_with_str(this: &UrlPattern, input: &str) -> Option<UrlPatternResult>;
-    #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub fn try_exec_with_str(
+    pub fn exec_with_str(
         this: &UrlPattern,
         input: &str,
     ) -> Result<Option<UrlPatternResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "exec")]
-    pub fn exec_with_input(this: &UrlPattern, input: &UrlPatternInit) -> Option<UrlPatternResult>;
     #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub fn try_exec_with_input(
+    pub fn exec_with_input(
         this: &UrlPattern,
         input: &UrlPatternInit,
     ) -> Result<Option<UrlPatternResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "exec")]
+    #[wasm_bindgen(method, catch, js_name = "exec")]
     pub fn exec_with_str_and_base_url(
         this: &UrlPattern,
         input: Option<&str>,
         base_url: &str,
-    ) -> Option<UrlPatternResult>;
-    #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub fn try_exec_with_str_and_base_url(
-        this: &UrlPattern,
-        input: Option<&str>,
-        base_url: &str,
     ) -> Result<Option<UrlPatternResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "exec")]
-    pub fn exec_with_input_and_base_url(
-        this: &UrlPattern,
-        input: &UrlPatternInit,
-        base_url: &str,
-    ) -> Option<UrlPatternResult>;
     #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub fn try_exec_with_input_and_base_url(
+    pub fn exec_with_input_and_base_url(
         this: &UrlPattern,
         input: &UrlPatternInit,
         base_url: &str,
@@ -26253,102 +23759,59 @@ extern "C" {
     pub fn ready_state_closed() -> f64;
     # [wasm_bindgen (static_method_of = WebSocket , getter , js_name = "CLOSED")]
     pub fn closed() -> f64;
-    #[wasm_bindgen(method)]
-    pub fn accept(this: &WebSocket);
+    #[wasm_bindgen(method, catch)]
+    pub fn accept(this: &WebSocket) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "accept")]
-    pub fn try_accept(this: &WebSocket) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "accept")]
-    pub fn accept_with_options(this: &WebSocket, options: &WebSocketAcceptOptions);
-    #[wasm_bindgen(method, catch, js_name = "accept")]
-    pub fn try_accept_with_options(
+    pub fn accept_with_options(
         this: &WebSocket,
         options: &WebSocketAcceptOptions,
     ) -> Result<(), JsValue>;
     #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
-    #[wasm_bindgen(method)]
-    pub fn send(this: &WebSocket, message: &ArrayBuffer);
+    #[wasm_bindgen(method, catch)]
+    pub fn send(this: &WebSocket, message: &ArrayBuffer) -> Result<(), JsValue>;
     #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
     #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send(this: &WebSocket, message: &ArrayBuffer) -> Result<(), JsValue>;
-    #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
-    #[wasm_bindgen(method, js_name = "send")]
-    pub fn send_with_typed_array(this: &WebSocket, message: &Object);
+    pub fn send_with_typed_array(this: &WebSocket, message: &Object) -> Result<(), JsValue>;
     #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
     #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send_with_typed_array(this: &WebSocket, message: &Object) -> Result<(), JsValue>;
-    #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
-    #[wasm_bindgen(method, js_name = "send")]
-    pub fn send_with_slice(this: &WebSocket, #[wasm_bindgen(slice = "copy")] message: &[u8]);
-    #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
-    #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send_with_slice(
+    pub fn send_with_slice(
         this: &WebSocket,
         #[wasm_bindgen(slice = "copy")] message: &[u8],
     ) -> Result<(), JsValue>;
     #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
-    #[wasm_bindgen(method, js_name = "send")]
-    pub fn send_with_str(this: &WebSocket, message: &str);
-    #[doc = " The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)"]
     #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send_with_str(this: &WebSocket, message: &str) -> Result<(), JsValue>;
+    pub fn send_with_str(this: &WebSocket, message: &str) -> Result<(), JsValue>;
     #[doc = " The **`WebSocket.close()`** method closes the already `CLOSED`, this method does nothing."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close)"]
-    #[wasm_bindgen(method)]
-    pub fn close(this: &WebSocket);
-    #[doc = " The **`WebSocket.close()`** method closes the already `CLOSED`, this method does nothing."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close)"]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &WebSocket) -> Result<(), JsValue>;
-    #[doc = " The **`WebSocket.close()`** method closes the already `CLOSED`, this method does nothing."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close)"]
-    #[wasm_bindgen(method, js_name = "close")]
-    pub fn close_with_code(this: &WebSocket, code: f64);
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &WebSocket) -> Result<(), JsValue>;
     #[doc = " The **`WebSocket.close()`** method closes the already `CLOSED`, this method does nothing."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close)"]
     #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close_with_code(this: &WebSocket, code: f64) -> Result<(), JsValue>;
-    #[doc = " The **`WebSocket.close()`** method closes the already `CLOSED`, this method does nothing."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close)"]
-    #[wasm_bindgen(method, js_name = "close")]
-    pub fn close_with_code_and_reason(this: &WebSocket, code: Option<f64>, reason: &str);
+    pub fn close_with_code(this: &WebSocket, code: f64) -> Result<(), JsValue>;
     #[doc = " The **`WebSocket.close()`** method closes the already `CLOSED`, this method does nothing."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close)"]
     #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close_with_code_and_reason(
+    pub fn close_with_code_and_reason(
         this: &WebSocket,
         code: Option<f64>,
         reason: &str,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "serializeAttachment")]
-    pub fn serialize_attachment(this: &WebSocket, attachment: &JsValue);
     #[wasm_bindgen(method, catch, js_name = "serializeAttachment")]
-    pub fn try_serialize_attachment(this: &WebSocket, attachment: &JsValue) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "deserializeAttachment")]
-    pub fn deserialize_attachment(this: &WebSocket) -> JsValue;
+    pub fn serialize_attachment(this: &WebSocket, attachment: &JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "deserializeAttachment")]
-    pub fn try_deserialize_attachment(this: &WebSocket) -> Result<JsValue, JsValue>;
+    pub fn deserialize_attachment(this: &WebSocket) -> Result<JsValue, JsValue>;
     #[doc = " The **`WebSocket.readyState`** read-only property returns the current state of the WebSocket connection."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/readyState)"]
@@ -26508,22 +23971,14 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SqlStorage;
-    #[wasm_bindgen(method, variadic)]
-    pub fn exec(this: &SqlStorage, query: &str, bindings: &[JsValue]) -> SqlStorageCursor<Object>;
-    #[wasm_bindgen(method, variadic, catch, js_name = "exec")]
-    pub fn try_exec(
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn exec(
         this: &SqlStorage,
         query: &str,
         bindings: &[JsValue],
     ) -> Result<SqlStorageCursor<Object>, JsValue>;
-    #[wasm_bindgen(method, variadic, js_name = "exec")]
-    pub fn exec_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &SqlStorage,
-        query: &str,
-        bindings: &[JsValue],
-    ) -> SqlStorageCursor<T>;
     #[wasm_bindgen(method, variadic, catch, js_name = "exec")]
-    pub fn try_exec_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn exec_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &SqlStorage,
         query: &str,
         bindings: &[JsValue],
@@ -26550,36 +24005,22 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SqlStorageCursor<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn next<T: ::wasm_bindgen::JsGeneric>(
         this: &SqlStorageCursor<T>,
-    ) -> SqlStorageCursorNextReturn<T>;
-    #[wasm_bindgen(method, catch, js_name = "next")]
-    pub fn try_next<T: ::wasm_bindgen::JsGeneric>(
-        this: &SqlStorageCursor<T>,
     ) -> Result<SqlStorageCursorNextReturn<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "toArray")]
-    pub fn to_array<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> Vec<T>;
     #[wasm_bindgen(method, catch, js_name = "toArray")]
-    pub fn try_to_array<T: ::wasm_bindgen::JsGeneric>(
+    pub fn to_array<T: ::wasm_bindgen::JsGeneric>(
         this: &SqlStorageCursor<T>,
     ) -> Result<Vec<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn one<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "one")]
-    pub fn try_one<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> Result<T, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn raw<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> Iterator;
-    #[wasm_bindgen(method, catch, js_name = "raw")]
-    pub fn try_raw<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn one<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn raw<T: ::wasm_bindgen::JsGeneric>(
         this: &SqlStorageCursor<T>,
     ) -> Result<Iterator, JsValue>;
-    #[wasm_bindgen(method, js_name = "raw")]
-    pub fn raw_typed<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
-        this: &SqlStorageCursor<T>,
-    ) -> Iterator<U>;
     #[wasm_bindgen(method, catch, js_name = "raw")]
-    pub fn try_raw_typed<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
+    pub fn raw_typed<T: ::wasm_bindgen::JsGeneric, U: ::wasm_bindgen::JsGeneric>(
         this: &SqlStorageCursor<T>,
     ) -> Result<Iterator<U>, JsValue>;
     #[wasm_bindgen(method, getter, js_name = "columnNames")]
@@ -26594,9 +24035,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "rowsWritten")]
     pub fn rows_written<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> f64;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> Iterator<T>;
+    fn __iterator<T: ::wasm_bindgen::JsGeneric>(this: &SqlStorageCursor<T>) -> Iterator<T>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator<T: ::wasm_bindgen::JsGeneric>(
+    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &SqlStorageCursor<T>,
     ) -> Result<Iterator<T>, JsValue>;
 }
@@ -26621,7 +24062,7 @@ where
                 false => Some(next.value()),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -26711,19 +24152,12 @@ extern "C" {
     pub fn secure_transport(this: &Socket) -> SocketSecureTransport;
     #[wasm_bindgen(method, catch)]
     pub async fn close(this: &Socket) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "close")]
+    #[wasm_bindgen(method, catch, js_name = "close")]
     pub fn close_promise(this: &Socket) -> Promise<Undefined>;
-    #[wasm_bindgen(method, js_name = "startTls")]
-    pub fn start_tls(this: &Socket) -> Socket;
     #[wasm_bindgen(method, catch, js_name = "startTls")]
-    pub fn try_start_tls(this: &Socket) -> Result<Socket, JsValue>;
-    #[wasm_bindgen(method, js_name = "startTls")]
-    pub fn start_tls_with_options(this: &Socket, options: &TlsOptions) -> Socket;
+    pub fn start_tls(this: &Socket) -> Result<Socket, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "startTls")]
-    pub fn try_start_tls_with_options(
-        this: &Socket,
-        options: &TlsOptions,
-    ) -> Result<Socket, JsValue>;
+    pub fn start_tls_with_options(this: &Socket, options: &TlsOptions) -> Result<Socket, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -26931,13 +24365,8 @@ extern "C" {
     #[doc = " The **`close()`** method of the EventSource interface closes the connection, if one is made, and sets the ```js-nolint close() ``` None."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventSource/close)"]
-    #[wasm_bindgen(method)]
-    pub fn close(this: &EventSource);
-    #[doc = " The **`close()`** method of the EventSource interface closes the connection, if one is made, and sets the ```js-nolint close() ``` None."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventSource/close)"]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &EventSource) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &EventSource) -> Result<(), JsValue>;
     #[doc = " The **`url`** read-only property of the URL of the source."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventSource/url)"]
@@ -26971,10 +24400,8 @@ extern "C" {
     pub fn open() -> f64;
     # [wasm_bindgen (static_method_of = EventSource , getter , js_name = "CLOSED")]
     pub fn closed() -> f64;
-    # [wasm_bindgen (static_method_of = EventSource)]
-    pub fn from<R: ::wasm_bindgen::JsGeneric>(stream: &ReadableStream<R>) -> EventSource;
-    # [wasm_bindgen (static_method_of = EventSource , catch , js_name = "from")]
-    pub fn try_from<R: ::wasm_bindgen::JsGeneric>(
+    # [wasm_bindgen (static_method_of = EventSource , catch)]
+    pub fn from<R: ::wasm_bindgen::JsGeneric>(
         stream: &ReadableStream<R>,
     ) -> Result<EventSource, JsValue>;
 }
@@ -27039,40 +24466,32 @@ extern "C" {
     pub type Container;
     #[wasm_bindgen(method, getter)]
     pub fn running(this: &Container) -> bool;
-    #[wasm_bindgen(method)]
-    pub fn start(this: &Container);
+    #[wasm_bindgen(method, catch)]
+    pub fn start(this: &Container) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "start")]
-    pub fn try_start(this: &Container) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "start")]
-    pub fn start_with_options(this: &Container, options: &ContainerStartupOptions);
-    #[wasm_bindgen(method, catch, js_name = "start")]
-    pub fn try_start_with_options(
+    pub fn start_with_options(
         this: &Container,
         options: &ContainerStartupOptions,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn monitor(this: &Container) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "monitor")]
+    #[wasm_bindgen(method, catch, js_name = "monitor")]
     pub fn monitor_promise(this: &Container) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn destroy(this: &Container) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "destroy")]
+    #[wasm_bindgen(method, catch, js_name = "destroy")]
     pub fn destroy_promise(this: &Container) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "destroy")]
     pub async fn destroy_with_error(this: &Container, error: &JsValue) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "destroy")]
+    #[wasm_bindgen(method, catch, js_name = "destroy")]
     pub fn destroy_with_error_promise(this: &Container, error: &JsValue) -> Promise<Undefined>;
-    #[wasm_bindgen(method)]
-    pub fn signal(this: &Container, signo: f64);
-    #[wasm_bindgen(method, catch, js_name = "signal")]
-    pub fn try_signal(this: &Container, signo: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "getTcpPort")]
-    pub fn get_tcp_port(this: &Container, port: f64) -> Fetcher;
+    #[wasm_bindgen(method, catch)]
+    pub fn signal(this: &Container, signo: f64) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "getTcpPort")]
-    pub fn try_get_tcp_port(this: &Container, port: f64) -> Result<Fetcher, JsValue>;
+    pub fn get_tcp_port(this: &Container, port: f64) -> Result<Fetcher, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "setInactivityTimeout")]
     pub async fn set_inactivity_timeout(this: &Container, duration_ms: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setInactivityTimeout")]
+    #[wasm_bindgen(method, catch, js_name = "setInactivityTimeout")]
     pub fn set_inactivity_timeout_promise(this: &Container, duration_ms: f64)
         -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "setInactivityTimeout")]
@@ -27080,7 +24499,7 @@ extern "C" {
         this: &Container,
         duration_ms: &BigInt,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "setInactivityTimeout")]
+    #[wasm_bindgen(method, catch, js_name = "setInactivityTimeout")]
     pub fn set_inactivity_timeout_with_big_int_promise(
         this: &Container,
         duration_ms: &BigInt,
@@ -27091,7 +24510,7 @@ extern "C" {
         addr: &str,
         binding: &Fetcher,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "interceptOutboundHttp")]
+    #[wasm_bindgen(method, catch, js_name = "interceptOutboundHttp")]
     pub fn intercept_outbound_http_promise(
         this: &Container,
         addr: &str,
@@ -27102,7 +24521,7 @@ extern "C" {
         this: &Container,
         binding: &Fetcher,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "interceptAllOutboundHttp")]
+    #[wasm_bindgen(method, catch, js_name = "interceptAllOutboundHttp")]
     pub fn intercept_all_outbound_http_promise(
         this: &Container,
         binding: &Fetcher,
@@ -27197,79 +24616,41 @@ extern "C" {
     #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
-    #[wasm_bindgen(method, js_name = "postMessage")]
-    pub fn post_message(this: &MessagePort);
+    #[wasm_bindgen(method, catch, js_name = "postMessage")]
+    pub fn post_message(this: &MessagePort) -> Result<(), JsValue>;
     #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
     #[wasm_bindgen(method, catch, js_name = "postMessage")]
-    pub fn try_post_message(this: &MessagePort) -> Result<(), JsValue>;
-    #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
-    #[wasm_bindgen(method, js_name = "postMessage")]
-    pub fn post_message_with_data(this: &MessagePort, data: &JsValue);
+    pub fn post_message_with_data(this: &MessagePort, data: &JsValue) -> Result<(), JsValue>;
     #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
     #[wasm_bindgen(method, catch, js_name = "postMessage")]
-    pub fn try_post_message_with_data(this: &MessagePort, data: &JsValue) -> Result<(), JsValue>;
-    #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
-    #[wasm_bindgen(method, js_name = "postMessage")]
     pub fn post_message_with_data_and_slice(
         this: &MessagePort,
         data: &JsValue,
         options: &[JsValue],
-    );
-    #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
-    #[wasm_bindgen(method, catch, js_name = "postMessage")]
-    pub fn try_post_message_with_data_and_slice(
-        this: &MessagePort,
-        data: &JsValue,
-        options: &[JsValue],
     ) -> Result<(), JsValue>;
     #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
-    #[wasm_bindgen(method, js_name = "postMessage")]
+    #[wasm_bindgen(method, catch, js_name = "postMessage")]
     pub fn post_message_with_data_and_options(
         this: &MessagePort,
         data: &JsValue,
         options: &MessagePortPostMessageOptions,
-    );
-    #[doc = " The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)"]
-    #[wasm_bindgen(method, catch, js_name = "postMessage")]
-    pub fn try_post_message_with_data_and_options(
-        this: &MessagePort,
-        data: &JsValue,
-        options: &MessagePortPostMessageOptions,
     ) -> Result<(), JsValue>;
     #[doc = " The **`close()`** method of the MessagePort interface disconnects the port, so it is no longer active."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/close)"]
-    #[wasm_bindgen(method)]
-    pub fn close(this: &MessagePort);
-    #[doc = " The **`close()`** method of the MessagePort interface disconnects the port, so it is no longer active."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/close)"]
-    #[wasm_bindgen(method, catch, js_name = "close")]
-    pub fn try_close(this: &MessagePort) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &MessagePort) -> Result<(), JsValue>;
     #[doc = " The **`start()`** method of the MessagePort interface starts the sending of messages queued on the port."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/start)"]
-    #[wasm_bindgen(method)]
-    pub fn start(this: &MessagePort);
-    #[doc = " The **`start()`** method of the MessagePort interface starts the sending of messages queued on the port."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/start)"]
-    #[wasm_bindgen(method, catch, js_name = "start")]
-    pub fn try_start(this: &MessagePort) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn start(this: &MessagePort) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn onmessage(this: &MessagePort) -> JsValue;
     #[wasm_bindgen(method, setter)]
@@ -27359,59 +24740,37 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SyncKvStorage;
-    #[wasm_bindgen(method)]
-    pub fn get(this: &SyncKvStorage, key: &str) -> JsValue;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &SyncKvStorage, key: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &SyncKvStorage, key: &str) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    pub fn get_typed<T: ::wasm_bindgen::JsGeneric>(this: &SyncKvStorage, key: &str) -> Option<T>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn get_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &SyncKvStorage,
         key: &str,
     ) -> Result<Option<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn list(this: &SyncKvStorage) -> SyncKvStorageList;
+    #[wasm_bindgen(method, catch)]
+    pub fn list(this: &SyncKvStorage) -> Result<SyncKvStorageList, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list(this: &SyncKvStorage) -> Result<SyncKvStorageList, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
     pub fn list_with_options(
         this: &SyncKvStorage,
         options: &SyncKvListOptions,
-    ) -> SyncKvStorageList;
-    #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list_with_options(
-        this: &SyncKvStorage,
-        options: &SyncKvListOptions,
     ) -> Result<SyncKvStorageList, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
-    pub fn list_typed<T: ::wasm_bindgen::JsGeneric>(this: &SyncKvStorage) -> SyncKvStorageList<T>;
     #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn list_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &SyncKvStorage,
     ) -> Result<SyncKvStorageList<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &SyncKvStorage,
         options: &SyncKvListOptions,
-    ) -> SyncKvStorageList<T>;
-    #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list_with_options_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &SyncKvStorage,
-        options: &SyncKvListOptions,
     ) -> Result<SyncKvStorageList<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn put<T: ::wasm_bindgen::JsGeneric>(this: &SyncKvStorage, key: &str, value: &T);
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn put<T: ::wasm_bindgen::JsGeneric>(
         this: &SyncKvStorage,
         key: &str,
         value: &T,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn delete(this: &SyncKvStorage, key: &str) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn try_delete(this: &SyncKvStorage, key: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn delete(this: &SyncKvStorage, key: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -27419,14 +24778,13 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SyncKvStorageList<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[doc = " Conformance to the JS iteration protocol — returns the underlying iterator."]
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
+    fn __iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &SyncKvStorageList<T>,
     ) -> Iterator<ArrayTuple<(JsString, T)>>;
     #[doc = " Conformance to the JS iteration protocol — returns the underlying iterator."]
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator<T: ::wasm_bindgen::JsGeneric>(
+    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &SyncKvStorageList<T>,
     ) -> Result<Iterator<ArrayTuple<(JsString, T)>>, JsValue>;
 }
@@ -27451,7 +24809,7 @@ where
                 false => Some(ArrayTuple::<(JsString, T)>::into_tuple(next.value())),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -27545,50 +24903,27 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type WorkerStub;
-    #[wasm_bindgen(method, js_name = "getEntrypoint")]
-    pub fn get_entrypoint(this: &WorkerStub) -> Fetcher;
     #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
-    pub fn try_get_entrypoint(this: &WorkerStub) -> Result<Fetcher, JsValue>;
-    #[wasm_bindgen(method, js_name = "getEntrypoint")]
-    pub fn get_entrypoint_with_name(this: &WorkerStub, name: &str) -> Fetcher;
+    pub fn get_entrypoint(this: &WorkerStub) -> Result<Fetcher, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
-    pub fn try_get_entrypoint_with_name(this: &WorkerStub, name: &str) -> Result<Fetcher, JsValue>;
-    #[wasm_bindgen(method, js_name = "getEntrypoint")]
+    pub fn get_entrypoint_with_name(this: &WorkerStub, name: &str) -> Result<Fetcher, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
     pub fn get_entrypoint_with_name_and_options(
         this: &WorkerStub,
         name: Option<&str>,
         options: &WorkerStubEntrypointOptions,
-    ) -> Fetcher;
-    #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
-    pub fn try_get_entrypoint_with_name_and_options(
-        this: &WorkerStub,
-        name: Option<&str>,
-        options: &WorkerStubEntrypointOptions,
     ) -> Result<Fetcher, JsValue>;
-    #[wasm_bindgen(method, js_name = "getEntrypoint")]
-    pub fn get_entrypoint_typed<T: ::wasm_bindgen::JsGeneric>(this: &WorkerStub) -> Fetcher<T>;
     #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
-    pub fn try_get_entrypoint_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn get_entrypoint_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &WorkerStub,
     ) -> Result<Fetcher<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getEntrypoint")]
+    #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
     pub fn get_entrypoint_with_name_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &WorkerStub,
         name: &str,
-    ) -> Fetcher<T>;
-    #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
-    pub fn try_get_entrypoint_with_name_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &WorkerStub,
-        name: &str,
     ) -> Result<Fetcher<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getEntrypoint")]
-    pub fn get_entrypoint_with_name_and_options_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &WorkerStub,
-        name: Option<&str>,
-        options: &WorkerStubEntrypointOptions,
-    ) -> Fetcher<T>;
     #[wasm_bindgen(method, catch, js_name = "getEntrypoint")]
-    pub fn try_get_entrypoint_with_name_and_options_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn get_entrypoint_with_name_and_options_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &WorkerStub,
         name: Option<&str>,
         options: &WorkerStubEntrypointOptions,
@@ -27645,33 +24980,19 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type WorkerLoader;
-    #[wasm_bindgen(method)]
-    pub fn get(this: &WorkerLoader, name: &str, get_code: &Function) -> WorkerStub;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &WorkerLoader, name: &str, get_code: &Function)
+        -> Result<WorkerStub, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(
-        this: &WorkerLoader,
-        name: &str,
-        get_code: &Function,
-    ) -> Result<WorkerStub, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
     fn __get_with_null(
-        this: &WorkerLoader,
-        name: &::wasm_bindgen::JsValue,
-        get_code: &Function,
-    ) -> WorkerStub;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    fn __try_get_with_null(
         this: &WorkerLoader,
         name: &::wasm_bindgen::JsValue,
         get_code: &Function,
     ) -> Result<WorkerStub, JsValue>;
 }
 impl WorkerLoader {
-    pub fn get_with_null(&self, get_code: &Function) -> WorkerStub {
+    pub fn get_with_null(&self, get_code: &Function) -> Result<WorkerStub, JsValue> {
         self.__get_with_null(&::wasm_bindgen::JsValue::NULL, get_code)
-    }
-    pub fn try_get_with_null(&self, get_code: &Function) -> Result<WorkerStub, JsValue> {
-        self.__try_get_with_null(&::wasm_bindgen::JsValue::NULL, get_code)
     }
 }
 #[wasm_bindgen]
@@ -27896,20 +25217,13 @@ extern "C" {
     pub type Performance;
     #[wasm_bindgen(method, getter, js_name = "timeOrigin")]
     pub fn time_origin(this: &Performance) -> f64;
-    #[wasm_bindgen(method)]
-    pub fn now(this: &Performance) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "now")]
-    pub fn try_now(this: &Performance) -> Result<f64, JsValue>;
-    #[doc = " The **`toJSON()`** method of the Performance interface is a Serialization; it returns a JSON representation of the Performance object."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Performance/toJSON)"]
-    #[wasm_bindgen(method, js_name = "toJSON")]
-    pub fn to_json(this: &Performance) -> Object;
+    #[wasm_bindgen(method, catch)]
+    pub fn now(this: &Performance) -> Result<f64, JsValue>;
     #[doc = " The **`toJSON()`** method of the Performance interface is a Serialization; it returns a JSON representation of the Performance object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Performance/toJSON)"]
     #[wasm_bindgen(method, catch, js_name = "toJSON")]
-    pub fn try_to_json(this: &Performance) -> Result<Object, JsValue>;
+    pub fn to_json(this: &Performance) -> Result<Object, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -28281,7 +25595,7 @@ extern "C" {
     #[doc = " * `params` - Search request with messages and AI search options"]
     #[doc = ""]
     #[doc = " Returns: Search response with matching chunks"]
-    #[wasm_bindgen(method, js_name = "search")]
+    #[wasm_bindgen(method, catch, js_name = "search")]
     pub fn search_promise(
         this: &AiSearchInstanceService,
         params: &AiSearchSearchRequest,
@@ -28301,7 +25615,7 @@ extern "C" {
     #[doc = " * `params` - Chat completions request with optional streaming"]
     #[doc = ""]
     #[doc = " Returns: Response object (if streaming) or chat completion result"]
-    #[wasm_bindgen(method, js_name = "chatCompletions")]
+    #[wasm_bindgen(method, catch, js_name = "chatCompletions")]
     pub fn chat_completions_promise(
         this: &AiSearchInstanceService,
         params: &AiSearchChatCompletionsRequest,
@@ -28310,7 +25624,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &AiSearchInstanceService) -> Result<(), JsValue>;
     #[doc = " Delete this AI Search instance."]
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &AiSearchInstanceService) -> Promise<Undefined>;
 }
 #[wasm_bindgen]
@@ -28326,22 +25640,15 @@ extern "C" {
     #[doc = " List all AI Search instances in the account."]
     #[doc = ""]
     #[doc = " Returns: Array of AI Search instances"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &AiSearchAccountService) -> Promise<Array<Object>>;
     #[doc = " Get an AI Search instance by ID."]
     #[doc = ""]
     #[doc = " * `name` - Instance ID"]
     #[doc = ""]
     #[doc = " Returns: Instance service for performing operations"]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &AiSearchAccountService, name: &str) -> AiSearchInstanceService;
-    #[doc = " Get an AI Search instance by ID."]
-    #[doc = ""]
-    #[doc = " * `name` - Instance ID"]
-    #[doc = ""]
-    #[doc = " Returns: Instance service for performing operations"]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(
+    #[wasm_bindgen(method, catch)]
+    pub fn get(
         this: &AiSearchAccountService,
         name: &str,
     ) -> Result<AiSearchInstanceService, JsValue>;
@@ -28360,7 +25667,7 @@ extern "C" {
     #[doc = " * `config` - Instance configuration"]
     #[doc = ""]
     #[doc = " Returns: Instance service for performing operations"]
-    #[wasm_bindgen(method, js_name = "create")]
+    #[wasm_bindgen(method, catch, js_name = "create")]
     pub fn create_promise(
         this: &AiSearchAccountService,
         config: &AiSearchConfig,
@@ -46265,13 +43572,8 @@ extern "C" {
         this: &Ai<AiModelList>,
         val: &::wasm_bindgen::JsValue,
     );
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn gateway<AiModelList: ::wasm_bindgen::JsGeneric>(
-        this: &Ai<AiModelList>,
-        gateway_id: &str,
-    ) -> AiGateway;
-    #[wasm_bindgen(method, catch, js_name = "gateway")]
-    pub fn try_gateway<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         gateway_id: &str,
     ) -> Result<AiGateway, JsValue>;
@@ -46301,38 +43603,8 @@ extern "C" {
     #[doc = "   model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast'"]
     #[doc = " });"]
     #[doc = " ```"]
-    #[wasm_bindgen(method, js_name = "aiSearch")]
-    pub fn ai_search<AiModelList: ::wasm_bindgen::JsGeneric>(
-        this: &Ai<AiModelList>,
-    ) -> AiSearchAccountService;
-    #[doc = " Access the AI Search API for managing AI-powered search instances."]
-    #[doc = ""]
-    #[doc = " This is the new API that replaces AutoRAG with better namespace separation:"]
-    #[doc = " - Account-level operations: `list()`, `create()`"]
-    #[doc = " - Instance-level operations: `get(id).search()`, `get(id).chatCompletions()`, `get(id).delete()`"]
-    #[doc = ""]
-    #[doc = " ## Example"]
-    #[doc = ""]
-    #[doc = " ```typescript"]
-    #[doc = " // List all AI Search instances"]
-    #[doc = " const instances = await env.AI.aiSearch.list();"]
-    #[doc = ""]
-    #[doc = " // Search an instance"]
-    #[doc = " const results = await env.AI.aiSearch.get('my-search').search({"]
-    #[doc = "   messages: [{ role: 'user', content: 'What is the policy?' }],"]
-    #[doc = "   ai_search_options: {"]
-    #[doc = "     retrieval: { max_num_results: 10 }"]
-    #[doc = "   }"]
-    #[doc = " });"]
-    #[doc = ""]
-    #[doc = " // Generate chat completions with AI Search context"]
-    #[doc = " const response = await env.AI.aiSearch.get('my-search').chatCompletions({"]
-    #[doc = "   messages: [{ role: 'user', content: 'What is the policy?' }],"]
-    #[doc = "   model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast'"]
-    #[doc = " });"]
-    #[doc = " ```"]
     #[wasm_bindgen(method, catch, js_name = "aiSearch")]
-    pub fn try_ai_search<AiModelList: ::wasm_bindgen::JsGeneric>(
+    pub fn ai_search<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
     ) -> Result<AiSearchAccountService, JsValue>;
     #[doc = " Migration guide:"]
@@ -46351,29 +43623,8 @@ extern "C" {
     #[deprecated(
         note = "AutoRAG has been replaced by AI Search. Use `env.AI.aiSearch` instead for better API design and new features."
     )]
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn autorag<AiModelList: ::wasm_bindgen::JsGeneric>(
-        this: &Ai<AiModelList>,
-        autorag_id: &str,
-    ) -> AutoRag;
-    #[doc = " Migration guide:"]
-    #[doc = " - `env.AI.autorag().list()` â†’ `env.AI.aiSearch.list()`"]
-    #[doc = " - `env.AI.autorag('id').search({ query: '...' })` â†’ `env.AI.aiSearch.get('id').search({ messages: [{ role: 'user', content: '...' }] })`"]
-    #[doc = " - `env.AI.autorag('id').aiSearch(...)` â†’ `env.AI.aiSearch.get('id').chatCompletions(...)`"]
-    #[doc = ""]
-    #[doc = " Note: The old API continues to work for backwards compatibility, but new projects should use AI Search."]
-    #[doc = ""]
-    #[doc = " * `autoragId` - Optional instance ID (omit for account-level operations)"]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * AiSearchAccountService"]
-    #[allow(deprecated)]
-    #[deprecated(
-        note = "AutoRAG has been replaced by AI Search. Use `env.AI.aiSearch` instead for better API design and new features."
-    )]
-    #[wasm_bindgen(method, catch, js_name = "autorag")]
-    pub fn try_autorag<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         autorag_id: &str,
     ) -> Result<AutoRag, JsValue>;
@@ -46386,7 +43637,7 @@ extern "C" {
         model: &str,
         inputs: &InputOptions,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_promise<
         AiModelList: ::wasm_bindgen::JsGeneric,
         InputOptions: ::wasm_bindgen::JsGeneric,
@@ -46406,7 +43657,7 @@ extern "C" {
         inputs: &InputOptions,
         options: &Options,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_with_options_promise<
         AiModelList: ::wasm_bindgen::JsGeneric,
         InputOptions: ::wasm_bindgen::JsGeneric,
@@ -46421,7 +43672,7 @@ extern "C" {
     pub async fn models<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
     ) -> Result<Vec<AiModelsSearchObject>, JsValue>;
-    #[wasm_bindgen(method, js_name = "models")]
+    #[wasm_bindgen(method, catch, js_name = "models")]
     pub fn models_promise<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
     ) -> Promise<Array<AiModelsSearchObject>>;
@@ -46430,17 +43681,13 @@ extern "C" {
         this: &Ai<AiModelList>,
         params: &AiModelsSearchParams,
     ) -> Result<Vec<AiModelsSearchObject>, JsValue>;
-    #[wasm_bindgen(method, js_name = "models")]
+    #[wasm_bindgen(method, catch, js_name = "models")]
     pub fn models_with_params_promise<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         params: &AiModelsSearchParams,
     ) -> Promise<Array<AiModelsSearchObject>>;
-    #[wasm_bindgen(method, js_name = "toMarkdown")]
-    pub fn to_markdown<AiModelList: ::wasm_bindgen::JsGeneric>(
-        this: &Ai<AiModelList>,
-    ) -> ToMarkdownService;
     #[wasm_bindgen(method, catch, js_name = "toMarkdown")]
-    pub fn try_to_markdown<AiModelList: ::wasm_bindgen::JsGeneric>(
+    pub fn to_markdown<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
     ) -> Result<ToMarkdownService, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "toMarkdown")]
@@ -46448,7 +43695,7 @@ extern "C" {
         this: &Ai<AiModelList>,
         files: &[MarkdownDocument],
     ) -> Result<Vec<ConversionResponse>, JsValue>;
-    #[wasm_bindgen(method, js_name = "toMarkdown")]
+    #[wasm_bindgen(method, catch, js_name = "toMarkdown")]
     pub fn to_markdown_with_slice_promise<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         files: &[MarkdownDocument],
@@ -46459,7 +43706,7 @@ extern "C" {
         files: &[MarkdownDocument],
         options: &ConversionRequestOptions,
     ) -> Result<Vec<ConversionResponse>, JsValue>;
-    #[wasm_bindgen(method, js_name = "toMarkdown")]
+    #[wasm_bindgen(method, catch, js_name = "toMarkdown")]
     pub fn to_markdown_with_slice_and_options_promise<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         files: &[MarkdownDocument],
@@ -46470,7 +43717,7 @@ extern "C" {
         this: &Ai<AiModelList>,
         files: &MarkdownDocument,
     ) -> Result<ConversionResponse, JsValue>;
-    #[wasm_bindgen(method, js_name = "toMarkdown")]
+    #[wasm_bindgen(method, catch, js_name = "toMarkdown")]
     pub fn to_markdown_with_files_promise<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         files: &MarkdownDocument,
@@ -46481,7 +43728,7 @@ extern "C" {
         files: &MarkdownDocument,
         options: &ConversionRequestOptions,
     ) -> Result<ConversionResponse, JsValue>;
-    #[wasm_bindgen(method, js_name = "toMarkdown")]
+    #[wasm_bindgen(method, catch, js_name = "toMarkdown")]
     pub fn to_markdown_with_files_and_options_promise<AiModelList: ::wasm_bindgen::JsGeneric>(
         this: &Ai<AiModelList>,
         files: &MarkdownDocument,
@@ -47364,7 +44611,7 @@ extern "C" {
         log_id: &str,
         data: &AiGatewayPatchLog,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "patchLog")]
+    #[wasm_bindgen(method, catch, js_name = "patchLog")]
     pub fn patch_log_promise(
         this: &AiGateway,
         log_id: &str,
@@ -47372,21 +44619,21 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "getLog")]
     pub async fn get_log(this: &AiGateway, log_id: &str) -> Result<AiGatewayLog, JsValue>;
-    #[wasm_bindgen(method, js_name = "getLog")]
+    #[wasm_bindgen(method, catch, js_name = "getLog")]
     pub fn get_log_promise(this: &AiGateway, log_id: &str) -> Promise<AiGatewayLog>;
     #[wasm_bindgen(method, catch)]
     pub async fn run(
         this: &AiGateway,
         data: &[AiGatewayUniversalRequest],
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_promise(this: &AiGateway, data: &[AiGatewayUniversalRequest]) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "run")]
     pub async fn run_with_data(
         this: &AiGateway,
         data: &AiGatewayUniversalRequest,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_with_data_promise(
         this: &AiGateway,
         data: &AiGatewayUniversalRequest,
@@ -47397,7 +44644,7 @@ extern "C" {
         data: &[AiGatewayUniversalRequest],
         options: &AiGatewayOptions,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_with_options_promise(
         this: &AiGateway,
         data: &[AiGatewayUniversalRequest],
@@ -47409,7 +44656,7 @@ extern "C" {
         data: &AiGatewayUniversalRequest,
         options: &AiGatewayOptions,
     ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_with_data_and_options_promise(
         this: &AiGateway,
         data: &AiGatewayUniversalRequest,
@@ -47417,21 +44664,21 @@ extern "C" {
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "getUrl")]
     pub async fn get_url(this: &AiGateway) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getUrl")]
+    #[wasm_bindgen(method, catch, js_name = "getUrl")]
     pub fn get_url_promise(this: &AiGateway) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "getUrl")]
     pub async fn get_url_with_ai_gateway_providers(
         this: &AiGateway,
         provider: AiGatewayProviders,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getUrl")]
+    #[wasm_bindgen(method, catch, js_name = "getUrl")]
     pub fn get_url_with_ai_gateway_providers_promise(
         this: &AiGateway,
         provider: AiGatewayProviders,
     ) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "getUrl")]
     pub async fn get_url_with_str(this: &AiGateway, provider: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getUrl")]
+    #[wasm_bindgen(method, catch, js_name = "getUrl")]
     pub fn get_url_with_str_promise(this: &AiGateway, provider: &str) -> Promise<JsString>;
 }
 #[wasm_bindgen]
@@ -48080,7 +45327,7 @@ extern "C" {
     #[doc = " * AiSearchAccountService.list"]
     #[allow(deprecated)]
     #[deprecated(note = "Use `env.AI.aiSearch.list()` instead.")]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &AutoRag) -> Promise<Array<AutoRagListResponseItem>>;
     #[doc = " ## See also"]
     #[doc = ""]
@@ -48101,7 +45348,7 @@ extern "C" {
     #[deprecated(
         note = "Use `env.AI.aiSearch.get(id).search(...)` instead. Note: The new API uses a messages array instead of a query string."
     )]
-    #[wasm_bindgen(method, js_name = "search")]
+    #[wasm_bindgen(method, catch, js_name = "search")]
     pub fn search_promise(
         this: &AutoRag,
         params: &AutoRagSearchRequest,
@@ -48121,7 +45368,7 @@ extern "C" {
     #[doc = " * AiSearchInstanceService.chatCompletions"]
     #[allow(deprecated)]
     #[deprecated(note = "Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")]
-    #[wasm_bindgen(method, js_name = "aiSearch")]
+    #[wasm_bindgen(method, catch, js_name = "aiSearch")]
     pub fn ai_search_promise(
         this: &AutoRag,
         params: &AutoRagAiSearchRequestStreaming,
@@ -48141,7 +45388,7 @@ extern "C" {
     #[doc = " * AiSearchInstanceService.chatCompletions"]
     #[allow(deprecated)]
     #[deprecated(note = "Use `env.AI.aiSearch.get(id).chatCompletions(...)` instead.")]
-    #[wasm_bindgen(method, js_name = "aiSearch")]
+    #[wasm_bindgen(method, catch, js_name = "aiSearch")]
     pub fn ai_search_with_auto_rag_ai_search_request_promise(
         this: &AutoRag,
         params: &AutoRagAiSearchRequest,
@@ -53476,16 +50723,14 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1Database;
-    #[wasm_bindgen(method)]
-    pub fn prepare(this: &D1Database, query: &str) -> D1PreparedStatement;
-    #[wasm_bindgen(method, catch, js_name = "prepare")]
-    pub fn try_prepare(this: &D1Database, query: &str) -> Result<D1PreparedStatement, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn prepare(this: &D1Database, query: &str) -> Result<D1PreparedStatement, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn batch(
         this: &D1Database,
         statements: &[D1PreparedStatement],
     ) -> Result<Vec<D1Result>, JsValue>;
-    #[wasm_bindgen(method, js_name = "batch")]
+    #[wasm_bindgen(method, catch, js_name = "batch")]
     pub fn batch_promise(
         this: &D1Database,
         statements: &[D1PreparedStatement],
@@ -53495,46 +50740,29 @@ extern "C" {
         this: &D1Database,
         statements: &[D1PreparedStatement],
     ) -> Result<Array<D1Result<T>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "batch")]
+    #[wasm_bindgen(method, catch, js_name = "batch")]
     pub fn batch_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1Database,
         statements: &[D1PreparedStatement],
     ) -> Promise<Array<D1Result<T>>>;
     #[wasm_bindgen(method, catch)]
     pub async fn exec(this: &D1Database, query: &str) -> Result<D1ExecResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "exec")]
+    #[wasm_bindgen(method, catch, js_name = "exec")]
     pub fn exec_promise(this: &D1Database, query: &str) -> Promise<D1ExecResult>;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
     #[doc = ""]
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
-    #[wasm_bindgen(method, js_name = "withSession")]
-    pub fn with_session(this: &D1Database) -> D1DatabaseSession;
+    #[wasm_bindgen(method, catch, js_name = "withSession")]
+    pub fn with_session(this: &D1Database) -> Result<D1DatabaseSession, JsValue>;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
     #[doc = ""]
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, catch, js_name = "withSession")]
-    pub fn try_with_session(this: &D1Database) -> Result<D1DatabaseSession, JsValue>;
-    #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
-    #[doc = " All queries executed using the created session will have sequential consistency,"]
-    #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
-    #[doc = ""]
-    #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
-    #[wasm_bindgen(method, js_name = "withSession")]
     pub fn with_session_with_d1_session_constraint(
-        this: &D1Database,
-        constraint_or_bookmark: D1SessionConstraint,
-    ) -> D1DatabaseSession;
-    #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
-    #[doc = " All queries executed using the created session will have sequential consistency,"]
-    #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
-    #[doc = ""]
-    #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
-    #[wasm_bindgen(method, catch, js_name = "withSession")]
-    pub fn try_with_session_with_d1_session_constraint(
         this: &D1Database,
         constraint_or_bookmark: D1SessionConstraint,
     ) -> Result<D1DatabaseSession, JsValue>;
@@ -53543,18 +50771,8 @@ extern "C" {
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
     #[doc = ""]
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
-    #[wasm_bindgen(method, js_name = "withSession")]
-    pub fn with_session_with_str(
-        this: &D1Database,
-        constraint_or_bookmark: &str,
-    ) -> D1DatabaseSession;
-    #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
-    #[doc = " All queries executed using the created session will have sequential consistency,"]
-    #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
-    #[doc = ""]
-    #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, catch, js_name = "withSession")]
-    pub fn try_with_session_with_str(
+    pub fn with_session_with_str(
         this: &D1Database,
         constraint_or_bookmark: &str,
     ) -> Result<D1DatabaseSession, JsValue>;
@@ -53568,7 +50786,7 @@ extern "C" {
     #[deprecated(
         note = "dump() will be removed soon, only applies to deprecated alpha v1 databases."
     )]
-    #[wasm_bindgen(method, js_name = "dump")]
+    #[wasm_bindgen(method, catch, js_name = "dump")]
     pub fn dump_promise(this: &D1Database) -> Promise<ArrayBuffer>;
 }
 #[wasm_bindgen]
@@ -53576,19 +50794,14 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1DatabaseSession;
-    #[wasm_bindgen(method)]
-    pub fn prepare(this: &D1DatabaseSession, query: &str) -> D1PreparedStatement;
-    #[wasm_bindgen(method, catch, js_name = "prepare")]
-    pub fn try_prepare(
-        this: &D1DatabaseSession,
-        query: &str,
-    ) -> Result<D1PreparedStatement, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn prepare(this: &D1DatabaseSession, query: &str) -> Result<D1PreparedStatement, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn batch(
         this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
     ) -> Result<Vec<D1Result>, JsValue>;
-    #[wasm_bindgen(method, js_name = "batch")]
+    #[wasm_bindgen(method, catch, js_name = "batch")]
     pub fn batch_promise(
         this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
@@ -53598,7 +50811,7 @@ extern "C" {
         this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
     ) -> Result<Array<D1Result<T>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "batch")]
+    #[wasm_bindgen(method, catch, js_name = "batch")]
     pub fn batch_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
@@ -53606,36 +50819,29 @@ extern "C" {
     #[doc = "          If no query has been executed yet, `null` is returned."]
     #[doc = ""]
     #[doc = " Returns: The latest session bookmark across all executed queries on the session."]
-    #[wasm_bindgen(method, js_name = "getBookmark")]
-    pub fn get_bookmark(this: &D1DatabaseSession) -> Option<String>;
-    #[doc = "          If no query has been executed yet, `null` is returned."]
-    #[doc = ""]
-    #[doc = " Returns: The latest session bookmark across all executed queries on the session."]
     #[wasm_bindgen(method, catch, js_name = "getBookmark")]
-    pub fn try_get_bookmark(this: &D1DatabaseSession) -> Result<Option<String>, JsValue>;
+    pub fn get_bookmark(this: &D1DatabaseSession) -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1PreparedStatement;
-    #[wasm_bindgen(method, variadic)]
-    pub fn bind(this: &D1PreparedStatement, values: &[JsValue]) -> D1PreparedStatement;
-    #[wasm_bindgen(method, variadic, catch, js_name = "bind")]
-    pub fn try_bind(
+    #[wasm_bindgen(method, variadic, catch)]
+    pub fn bind(
         this: &D1PreparedStatement,
         values: &[JsValue],
     ) -> Result<D1PreparedStatement, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn first(this: &D1PreparedStatement) -> Result<Option<Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_promise(this: &D1PreparedStatement) -> Promise<JsNullable<Object>>;
     #[wasm_bindgen(method, catch, js_name = "first")]
     pub async fn first_with_col_name(
         this: &D1PreparedStatement,
         col_name: &str,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_with_col_name_promise(this: &D1PreparedStatement, col_name: &str) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "first")]
     pub async fn first_typed<T: ::wasm_bindgen::JsGeneric>(
@@ -53643,7 +50849,7 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
     ) -> Promise<JsNullable<T>>;
@@ -53654,45 +50860,45 @@ extern "C" {
     ) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_with_col_name_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
         col_name: &str,
     ) -> Promise<JsNullable<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn run(this: &D1PreparedStatement) -> Result<D1Result, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_promise(this: &D1PreparedStatement) -> Promise<D1Result>;
     #[wasm_bindgen(method, catch, js_name = "run")]
     pub async fn run_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
     ) -> Result<D1Result<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
     ) -> Promise<D1Result<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn all(this: &D1PreparedStatement) -> Result<D1Result, JsValue>;
-    #[wasm_bindgen(method, js_name = "all")]
+    #[wasm_bindgen(method, catch, js_name = "all")]
     pub fn all_promise(this: &D1PreparedStatement) -> Promise<D1Result>;
     #[wasm_bindgen(method, catch, js_name = "all")]
     pub async fn all_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
     ) -> Result<D1Result<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "all")]
+    #[wasm_bindgen(method, catch, js_name = "all")]
     pub fn all_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
     ) -> Promise<D1Result<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn raw(this: &D1PreparedStatement) -> Result<Vec<Array>, JsValue>;
-    #[wasm_bindgen(method, js_name = "raw")]
+    #[wasm_bindgen(method, catch, js_name = "raw")]
     pub fn raw_promise(this: &D1PreparedStatement) -> Promise<Array<Array>>;
     #[wasm_bindgen(method, catch, js_name = "raw")]
     pub async fn raw_with_d1_prepared_statement_options(
         this: &D1PreparedStatement,
         options: &D1PreparedStatementOptions,
     ) -> Result<ArrayTuple<(Array<JsString>, Array<Array>)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "raw")]
+    #[wasm_bindgen(method, catch, js_name = "raw")]
     pub fn raw_with_d1_prepared_statement_options_promise(
         this: &D1PreparedStatement,
         options: &D1PreparedStatementOptions,
@@ -53702,7 +50908,7 @@ extern "C" {
         this: &D1PreparedStatement,
         options: &D1PreparedStatementRawOptions,
     ) -> Result<Vec<Array>, JsValue>;
-    #[wasm_bindgen(method, js_name = "raw")]
+    #[wasm_bindgen(method, catch, js_name = "raw")]
     pub fn raw_with_d1_prepared_statement_raw_options_promise(
         this: &D1PreparedStatement,
         options: &D1PreparedStatementRawOptions,
@@ -53711,7 +50917,7 @@ extern "C" {
     pub async fn raw_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
     ) -> Result<Array<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "raw")]
+    #[wasm_bindgen(method, catch, js_name = "raw")]
     pub fn raw_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
     ) -> Promise<Array<T>>;
@@ -53720,7 +50926,7 @@ extern "C" {
         this: &D1PreparedStatement,
         options: &D1PreparedStatementOptions,
     ) -> Result<ArrayTuple<(Array<JsString>, Array<T>)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "raw")]
+    #[wasm_bindgen(method, catch, js_name = "raw")]
     pub fn raw_with_d1_prepared_statement_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
         options: &D1PreparedStatementOptions,
@@ -53730,7 +50936,7 @@ extern "C" {
         this: &D1PreparedStatement,
         options: &D1PreparedStatementRawOptions,
     ) -> Result<Array<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "raw")]
+    #[wasm_bindgen(method, catch, js_name = "raw")]
     pub fn raw_with_d1_prepared_statement_raw_options_typed_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &D1PreparedStatement,
         options: &D1PreparedStatementRawOptions,
@@ -53876,15 +51082,8 @@ extern "C" {
     #[doc = " * `reason` - The reject reason."]
     #[doc = ""]
     #[doc = " Returns: void"]
-    #[wasm_bindgen(method, js_name = "setReject")]
-    pub fn set_reject(this: &ForwardableEmailMessage, reason: &str);
-    #[doc = " Reject this email message by returning a permanent SMTP error back to the connecting client including the given reason."]
-    #[doc = ""]
-    #[doc = " * `reason` - The reject reason."]
-    #[doc = ""]
-    #[doc = " Returns: void"]
     #[wasm_bindgen(method, catch, js_name = "setReject")]
-    pub fn try_set_reject(this: &ForwardableEmailMessage, reason: &str) -> Result<(), JsValue>;
+    pub fn set_reject(this: &ForwardableEmailMessage, reason: &str) -> Result<(), JsValue>;
     #[doc = " Forward this email message to a verified destination address of the account."]
     #[doc = ""]
     #[doc = " * `rcptTo` - Verified destination address."]
@@ -53902,7 +51101,7 @@ extern "C" {
     #[doc = " * `headers` - A [Headers object](https://developer.mozilla.org/en-US/docs/Web/API/Headers)."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves when the email message is forwarded."]
-    #[wasm_bindgen(method, js_name = "forward")]
+    #[wasm_bindgen(method, catch, js_name = "forward")]
     pub fn forward_promise(
         this: &ForwardableEmailMessage,
         rcpt_to: &str,
@@ -53925,7 +51124,7 @@ extern "C" {
     #[doc = " * `headers` - A [Headers object](https://developer.mozilla.org/en-US/docs/Web/API/Headers)."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves when the email message is forwarded."]
-    #[wasm_bindgen(method, js_name = "forward")]
+    #[wasm_bindgen(method, catch, js_name = "forward")]
     pub fn forward_with_headers_promise(
         this: &ForwardableEmailMessage,
         rcpt_to: &str,
@@ -53946,7 +51145,7 @@ extern "C" {
     #[doc = " * `message` - The reply message."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves when the email message is replied."]
-    #[wasm_bindgen(method, js_name = "reply")]
+    #[wasm_bindgen(method, catch, js_name = "reply")]
     pub fn reply_promise(
         this: &ForwardableEmailMessage,
         message: &cloudflare::email::EmailMessage,
@@ -54272,7 +51471,7 @@ extern "C" {
         this: &SendEmail,
         message: &cloudflare::email::EmailMessage,
     ) -> Result<EmailSendResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
+    #[wasm_bindgen(method, catch, js_name = "send")]
     pub fn send_promise(
         this: &SendEmail,
         message: &cloudflare::email::EmailMessage,
@@ -54282,7 +51481,7 @@ extern "C" {
         this: &SendEmail,
         builder: &SendEmailBuilder,
     ) -> Result<EmailSendResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
+    #[wasm_bindgen(method, catch, js_name = "send")]
     pub fn send_with_builder_promise(
         this: &SendEmail,
         builder: &SendEmailBuilder,
@@ -54614,13 +51813,13 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &HelloWorldBinding) -> Result<PromiseValueStringMsNumber, JsValue>;
     #[doc = " Retrieve the current stored value"]
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &HelloWorldBinding) -> Promise<PromiseValueStringMsNumber>;
     #[doc = " Set a new stored value"]
     #[wasm_bindgen(method, catch)]
     pub async fn set(this: &HelloWorldBinding, value: &str) -> Result<(), JsValue>;
     #[doc = " Set a new stored value"]
-    #[wasm_bindgen(method, js_name = "set")]
+    #[wasm_bindgen(method, catch, js_name = "set")]
     pub fn set_promise(this: &HelloWorldBinding, value: &str) -> Promise<Undefined>;
 }
 #[wasm_bindgen]
@@ -54637,19 +51836,8 @@ extern "C" {
     #[doc = " Note that this socket is not yet authenticated -- it's expected that your"]
     #[doc = " code (or preferably, the client library of your choice) will authenticate"]
     #[doc = " using the information in this class's readonly fields."]
-    #[wasm_bindgen(method)]
-    pub fn connect(this: &Hyperdrive) -> Socket;
-    #[doc = " Connect directly to Hyperdrive as if it's your database, returning a TCP socket."]
-    #[doc = ""]
-    #[doc = " Calling this method returns an identical socket to if you call"]
-    #[doc = " `connect(\"host:port\")` using the `host` and `port` fields from this object."]
-    #[doc = " Pick whichever approach works better with your preferred DB client library."]
-    #[doc = ""]
-    #[doc = " Note that this socket is not yet authenticated -- it's expected that your"]
-    #[doc = " code (or preferably, the client library of your choice) will authenticate"]
-    #[doc = " using the information in this class's readonly fields."]
-    #[wasm_bindgen(method, catch, js_name = "connect")]
-    pub fn try_connect(this: &Hyperdrive) -> Result<Socket, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn connect(this: &Hyperdrive) -> Result<Socket, JsValue>;
     #[doc = " A valid DB connection string that can be passed straight into the typical"]
     #[doc = " client library/driver/ORM. This will typically be the easiest way to use"]
     #[doc = " Hyperdrive."]
@@ -55624,7 +52812,7 @@ extern "C" {
     #[doc = " * `imageId` - The ID of the image (UUID or custom ID)"]
     #[doc = ""]
     #[doc = " Returns: Image metadata, or null if not found"]
-    #[wasm_bindgen(method, js_name = "details")]
+    #[wasm_bindgen(method, catch, js_name = "details")]
     pub fn details_promise(
         this: &HostedImagesBinding,
         image_id: &str,
@@ -55644,7 +52832,7 @@ extern "C" {
     #[doc = " * `imageId` - The ID of the image (UUID or custom ID)"]
     #[doc = ""]
     #[doc = " Returns: ReadableStream of image bytes, or null if not found"]
-    #[wasm_bindgen(method, js_name = "image")]
+    #[wasm_bindgen(method, catch, js_name = "image")]
     pub fn image_promise(
         this: &HostedImagesBinding,
         image_id: &str,
@@ -55674,7 +52862,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — if upload fails"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_promise(
         this: &HostedImagesBinding,
         image: &ReadableStream<Uint8Array>,
@@ -55704,7 +52892,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — if upload fails"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_with_array_buffer_promise(
         this: &HostedImagesBinding,
         image: &ArrayBuffer,
@@ -55735,7 +52923,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — if upload fails"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_with_options_promise(
         this: &HostedImagesBinding,
         image: &ReadableStream<Uint8Array>,
@@ -55767,7 +52955,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — if upload fails"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_with_array_buffer_and_options_promise(
         this: &HostedImagesBinding,
         image: &ArrayBuffer,
@@ -55799,7 +52987,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — if update fails"]
-    #[wasm_bindgen(method, js_name = "update")]
+    #[wasm_bindgen(method, catch, js_name = "update")]
     pub fn update_promise(
         this: &HostedImagesBinding,
         image_id: &str,
@@ -55817,7 +53005,7 @@ extern "C" {
     #[doc = " * `imageId` - The ID of the image"]
     #[doc = ""]
     #[doc = " Returns: True if deleted, false if not found"]
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &HostedImagesBinding, image_id: &str) -> Promise<Boolean>;
     #[doc = " List hosted images with pagination"]
     #[doc = ""]
@@ -55839,7 +53027,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — if list fails"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &HostedImagesBinding) -> Promise<ImageList, ImagesError>;
     #[doc = " List hosted images with pagination"]
     #[doc = ""]
@@ -55864,7 +53052,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — if list fails"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_options_promise(
         this: &HostedImagesBinding,
         options: &ImageListOptions,
@@ -55894,7 +53082,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — with code 9412 if input is not an image"]
-    #[wasm_bindgen(method, js_name = "info")]
+    #[wasm_bindgen(method, catch, js_name = "info")]
     pub fn info_promise(
         this: &ImagesBinding,
         stream: &ReadableStream<Uint8Array>,
@@ -55919,7 +53107,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `ImagesError` — with code 9412 if input is not an image"]
-    #[wasm_bindgen(method, js_name = "info")]
+    #[wasm_bindgen(method, catch, js_name = "info")]
     pub fn info_with_options_promise(
         this: &ImagesBinding,
         stream: &ReadableStream<Uint8Array>,
@@ -55930,15 +53118,8 @@ extern "C" {
     #[doc = " * `stream` - The image bytes"]
     #[doc = ""]
     #[doc = " Returns: A transform handle"]
-    #[wasm_bindgen(method)]
-    pub fn input(this: &ImagesBinding, stream: &ReadableStream<Uint8Array>) -> ImageTransformer;
-    #[doc = " Begin applying a series of transformations to an image"]
-    #[doc = ""]
-    #[doc = " * `stream` - The image bytes"]
-    #[doc = ""]
-    #[doc = " Returns: A transform handle"]
-    #[wasm_bindgen(method, catch, js_name = "input")]
-    pub fn try_input(
+    #[wasm_bindgen(method, catch)]
+    pub fn input(
         this: &ImagesBinding,
         stream: &ReadableStream<Uint8Array>,
     ) -> Result<ImageTransformer, JsValue>;
@@ -55947,19 +53128,8 @@ extern "C" {
     #[doc = " * `stream` - The image bytes"]
     #[doc = ""]
     #[doc = " Returns: A transform handle"]
-    #[wasm_bindgen(method, js_name = "input")]
-    pub fn input_with_options(
-        this: &ImagesBinding,
-        stream: &ReadableStream<Uint8Array>,
-        options: &ImageInputOptions,
-    ) -> ImageTransformer;
-    #[doc = " Begin applying a series of transformations to an image"]
-    #[doc = ""]
-    #[doc = " * `stream` - The image bytes"]
-    #[doc = ""]
-    #[doc = " Returns: A transform handle"]
     #[wasm_bindgen(method, catch, js_name = "input")]
-    pub fn try_input_with_options(
+    pub fn input_with_options(
         this: &ImagesBinding,
         stream: &ReadableStream<Uint8Array>,
         options: &ImageInputOptions,
@@ -55977,14 +53147,8 @@ extern "C" {
     #[doc = " You can then apply more transformations, draw, or retrieve the output."]
     #[doc = ""]
     #[doc = " * `transform`"]
-    #[wasm_bindgen(method)]
-    pub fn transform(this: &ImageTransformer, transform: &ImageTransform) -> ImageTransformer;
-    #[doc = " Apply transform next, returning a transform handle."]
-    #[doc = " You can then apply more transformations, draw, or retrieve the output."]
-    #[doc = ""]
-    #[doc = " * `transform`"]
-    #[wasm_bindgen(method, catch, js_name = "transform")]
-    pub fn try_transform(
+    #[wasm_bindgen(method, catch)]
+    pub fn transform(
         this: &ImageTransformer,
         transform: &ImageTransform,
     ) -> Result<ImageTransformer, JsValue>;
@@ -55993,15 +53157,8 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
     #[doc = " * `options` - The options configuring how to draw the image"]
-    #[wasm_bindgen(method)]
-    pub fn draw(this: &ImageTransformer, image: &ReadableStream<Uint8Array>) -> ImageTransformer;
-    #[doc = " Draw an image on this transformer, returning a transform handle."]
-    #[doc = " You can then apply more transformations, draw, or retrieve the output."]
-    #[doc = ""]
-    #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
-    #[doc = " * `options` - The options configuring how to draw the image"]
-    #[wasm_bindgen(method, catch, js_name = "draw")]
-    pub fn try_draw(
+    #[wasm_bindgen(method, catch)]
+    pub fn draw(
         this: &ImageTransformer,
         image: &ReadableStream<Uint8Array>,
     ) -> Result<ImageTransformer, JsValue>;
@@ -56010,18 +53167,8 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
     #[doc = " * `options` - The options configuring how to draw the image"]
-    #[wasm_bindgen(method, js_name = "draw")]
-    pub fn draw_with_image_transformer(
-        this: &ImageTransformer,
-        image: &ImageTransformer,
-    ) -> ImageTransformer;
-    #[doc = " Draw an image on this transformer, returning a transform handle."]
-    #[doc = " You can then apply more transformations, draw, or retrieve the output."]
-    #[doc = ""]
-    #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
-    #[doc = " * `options` - The options configuring how to draw the image"]
     #[wasm_bindgen(method, catch, js_name = "draw")]
-    pub fn try_draw_with_image_transformer(
+    pub fn draw_with_image_transformer(
         this: &ImageTransformer,
         image: &ImageTransformer,
     ) -> Result<ImageTransformer, JsValue>;
@@ -56030,41 +53177,19 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
     #[doc = " * `options` - The options configuring how to draw the image"]
-    #[wasm_bindgen(method, js_name = "draw")]
+    #[wasm_bindgen(method, catch, js_name = "draw")]
     pub fn draw_with_options(
         this: &ImageTransformer,
         image: &ReadableStream<Uint8Array>,
         options: &ImageDrawOptions,
-    ) -> ImageTransformer;
-    #[doc = " Draw an image on this transformer, returning a transform handle."]
-    #[doc = " You can then apply more transformations, draw, or retrieve the output."]
-    #[doc = ""]
-    #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
-    #[doc = " * `options` - The options configuring how to draw the image"]
-    #[wasm_bindgen(method, catch, js_name = "draw")]
-    pub fn try_draw_with_options(
-        this: &ImageTransformer,
-        image: &ReadableStream<Uint8Array>,
-        options: &ImageDrawOptions,
     ) -> Result<ImageTransformer, JsValue>;
     #[doc = " Draw an image on this transformer, returning a transform handle."]
     #[doc = " You can then apply more transformations, draw, or retrieve the output."]
     #[doc = ""]
     #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
     #[doc = " * `options` - The options configuring how to draw the image"]
-    #[wasm_bindgen(method, js_name = "draw")]
-    pub fn draw_with_image_transformer_and_options(
-        this: &ImageTransformer,
-        image: &ImageTransformer,
-        options: &ImageDrawOptions,
-    ) -> ImageTransformer;
-    #[doc = " Draw an image on this transformer, returning a transform handle."]
-    #[doc = " You can then apply more transformations, draw, or retrieve the output."]
-    #[doc = ""]
-    #[doc = " * `image` - The image (or transformer that will give the image) to draw"]
-    #[doc = " * `options` - The options configuring how to draw the image"]
     #[wasm_bindgen(method, catch, js_name = "draw")]
-    pub fn try_draw_with_image_transformer_and_options(
+    pub fn draw_with_image_transformer_and_options(
         this: &ImageTransformer,
         image: &ImageTransformer,
         options: &ImageDrawOptions,
@@ -56082,7 +53207,7 @@ extern "C" {
     #[doc = " provided input"]
     #[doc = ""]
     #[doc = " * `options` - Options that apply to the output e.g. output format"]
-    #[wasm_bindgen(method, js_name = "output")]
+    #[wasm_bindgen(method, catch, js_name = "output")]
     pub fn output_promise(
         this: &ImageTransformer,
         options: &ImageOutputOptions,
@@ -56156,34 +53281,17 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageTransformationResult;
     #[doc = " The image as a response, ready to store in cache or return to users"]
-    #[wasm_bindgen(method)]
-    pub fn response(this: &ImageTransformationResult) -> Response;
-    #[doc = " The image as a response, ready to store in cache or return to users"]
-    #[wasm_bindgen(method, catch, js_name = "response")]
-    pub fn try_response(this: &ImageTransformationResult) -> Result<Response, JsValue>;
-    #[doc = " The content type of the returned image"]
-    #[wasm_bindgen(method, js_name = "contentType")]
-    pub fn content_type(this: &ImageTransformationResult) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn response(this: &ImageTransformationResult) -> Result<Response, JsValue>;
     #[doc = " The content type of the returned image"]
     #[wasm_bindgen(method, catch, js_name = "contentType")]
-    pub fn try_content_type(this: &ImageTransformationResult) -> Result<String, JsValue>;
+    pub fn content_type(this: &ImageTransformationResult) -> Result<String, JsValue>;
     #[doc = " The bytes of the response"]
-    #[wasm_bindgen(method)]
-    pub fn image(this: &ImageTransformationResult) -> ReadableStream<Uint8Array>;
+    #[wasm_bindgen(method, catch)]
+    pub fn image(this: &ImageTransformationResult) -> Result<ReadableStream<Uint8Array>, JsValue>;
     #[doc = " The bytes of the response"]
     #[wasm_bindgen(method, catch, js_name = "image")]
-    pub fn try_image(
-        this: &ImageTransformationResult,
-    ) -> Result<ReadableStream<Uint8Array>, JsValue>;
-    #[doc = " The bytes of the response"]
-    #[wasm_bindgen(method, js_name = "image")]
     pub fn image_with_options(
-        this: &ImageTransformationResult,
-        options: &ImageTransformationOutputOptions,
-    ) -> ReadableStream<Uint8Array>;
-    #[doc = " The bytes of the response"]
-    #[wasm_bindgen(method, catch, js_name = "image")]
-    pub fn try_image_with_options(
         this: &ImageTransformationResult,
         options: &ImageTransformationOutputOptions,
     ) -> Result<ReadableStream<Uint8Array>, JsValue>;
@@ -56228,15 +53336,8 @@ extern "C" {
     #[doc = " * `media` - The input media bytes"]
     #[doc = ""]
     #[doc = " Returns: A MediaTransformer instance for applying transformations"]
-    #[wasm_bindgen(method)]
-    pub fn input(this: &MediaBinding, media: &ReadableStream<Uint8Array>) -> MediaTransformer;
-    #[doc = " Creates a media transformer from an input stream."]
-    #[doc = ""]
-    #[doc = " * `media` - The input media bytes"]
-    #[doc = ""]
-    #[doc = " Returns: A MediaTransformer instance for applying transformations"]
-    #[wasm_bindgen(method, catch, js_name = "input")]
-    pub fn try_input(
+    #[wasm_bindgen(method, catch)]
+    pub fn input(
         this: &MediaBinding,
         media: &ReadableStream<Uint8Array>,
     ) -> Result<MediaTransformer, JsValue>;
@@ -56253,32 +53354,15 @@ extern "C" {
     #[doc = " * `transform` - Configuration for how the media should be transformed"]
     #[doc = ""]
     #[doc = " Returns: A generator for producing the transformed media output"]
-    #[wasm_bindgen(method)]
-    pub fn transform(this: &MediaTransformer) -> MediaTransformationGenerator;
+    #[wasm_bindgen(method, catch)]
+    pub fn transform(this: &MediaTransformer) -> Result<MediaTransformationGenerator, JsValue>;
     #[doc = " Applies transformation options to the media content."]
     #[doc = ""]
     #[doc = " * `transform` - Configuration for how the media should be transformed"]
     #[doc = ""]
     #[doc = " Returns: A generator for producing the transformed media output"]
     #[wasm_bindgen(method, catch, js_name = "transform")]
-    pub fn try_transform(this: &MediaTransformer) -> Result<MediaTransformationGenerator, JsValue>;
-    #[doc = " Applies transformation options to the media content."]
-    #[doc = ""]
-    #[doc = " * `transform` - Configuration for how the media should be transformed"]
-    #[doc = ""]
-    #[doc = " Returns: A generator for producing the transformed media output"]
-    #[wasm_bindgen(method, js_name = "transform")]
     pub fn transform_with_transform(
-        this: &MediaTransformer,
-        transform: &MediaTransformationInputOptions,
-    ) -> MediaTransformationGenerator;
-    #[doc = " Applies transformation options to the media content."]
-    #[doc = ""]
-    #[doc = " * `transform` - Configuration for how the media should be transformed"]
-    #[doc = ""]
-    #[doc = " Returns: A generator for producing the transformed media output"]
-    #[wasm_bindgen(method, catch, js_name = "transform")]
-    pub fn try_transform_with_transform(
         this: &MediaTransformer,
         transform: &MediaTransformationInputOptions,
     ) -> Result<MediaTransformationGenerator, JsValue>;
@@ -56287,32 +53371,15 @@ extern "C" {
     #[doc = " * `output` - Configuration for the output format and parameters"]
     #[doc = ""]
     #[doc = " Returns: The final transformation result containing the transformed media"]
-    #[wasm_bindgen(method)]
-    pub fn output(this: &MediaTransformer) -> MediaTransformationResult;
+    #[wasm_bindgen(method, catch)]
+    pub fn output(this: &MediaTransformer) -> Result<MediaTransformationResult, JsValue>;
     #[doc = " Generates the final media output with specified options."]
     #[doc = ""]
     #[doc = " * `output` - Configuration for the output format and parameters"]
     #[doc = ""]
     #[doc = " Returns: The final transformation result containing the transformed media"]
     #[wasm_bindgen(method, catch, js_name = "output")]
-    pub fn try_output(this: &MediaTransformer) -> Result<MediaTransformationResult, JsValue>;
-    #[doc = " Generates the final media output with specified options."]
-    #[doc = ""]
-    #[doc = " * `output` - Configuration for the output format and parameters"]
-    #[doc = ""]
-    #[doc = " Returns: The final transformation result containing the transformed media"]
-    #[wasm_bindgen(method, js_name = "output")]
     pub fn output_with_output(
-        this: &MediaTransformer,
-        output: &MediaTransformationOutputOptions,
-    ) -> MediaTransformationResult;
-    #[doc = " Generates the final media output with specified options."]
-    #[doc = ""]
-    #[doc = " * `output` - Configuration for the output format and parameters"]
-    #[doc = ""]
-    #[doc = " Returns: The final transformation result containing the transformed media"]
-    #[wasm_bindgen(method, catch, js_name = "output")]
-    pub fn try_output_with_output(
         this: &MediaTransformer,
         output: &MediaTransformationOutputOptions,
     ) -> Result<MediaTransformationResult, JsValue>;
@@ -56329,15 +53396,8 @@ extern "C" {
     #[doc = " * `output` - Configuration for the output format and parameters"]
     #[doc = ""]
     #[doc = " Returns: The final transformation result containing the transformed media"]
-    #[wasm_bindgen(method)]
-    pub fn output(this: &MediaTransformationGenerator) -> MediaTransformationResult;
-    #[doc = " Generates the final media output with specified options."]
-    #[doc = ""]
-    #[doc = " * `output` - Configuration for the output format and parameters"]
-    #[doc = ""]
-    #[doc = " Returns: The final transformation result containing the transformed media"]
-    #[wasm_bindgen(method, catch, js_name = "output")]
-    pub fn try_output(
+    #[wasm_bindgen(method, catch)]
+    pub fn output(
         this: &MediaTransformationGenerator,
     ) -> Result<MediaTransformationResult, JsValue>;
     #[doc = " Generates the final media output with specified options."]
@@ -56345,18 +53405,8 @@ extern "C" {
     #[doc = " * `output` - Configuration for the output format and parameters"]
     #[doc = ""]
     #[doc = " Returns: The final transformation result containing the transformed media"]
-    #[wasm_bindgen(method, js_name = "output")]
-    pub fn output_with_output(
-        this: &MediaTransformationGenerator,
-        output: &MediaTransformationOutputOptions,
-    ) -> MediaTransformationResult;
-    #[doc = " Generates the final media output with specified options."]
-    #[doc = ""]
-    #[doc = " * `output` - Configuration for the output format and parameters"]
-    #[doc = ""]
-    #[doc = " Returns: The final transformation result containing the transformed media"]
     #[wasm_bindgen(method, catch, js_name = "output")]
-    pub fn try_output_with_output(
+    pub fn output_with_output(
         this: &MediaTransformationGenerator,
         output: &MediaTransformationOutputOptions,
     ) -> Result<MediaTransformationResult, JsValue>;
@@ -56378,7 +53428,7 @@ extern "C" {
     #[doc = " Returns the transformed media as a readable stream of bytes."]
     #[doc = ""]
     #[doc = " Returns: A promise containing a readable stream with the transformed media"]
-    #[wasm_bindgen(method, js_name = "media")]
+    #[wasm_bindgen(method, catch, js_name = "media")]
     pub fn media_promise(this: &MediaTransformationResult) -> Promise<ReadableStream<Uint8Array>>;
     #[doc = " Returns the transformed media as an HTTP response object."]
     #[doc = ""]
@@ -56388,7 +53438,7 @@ extern "C" {
     #[doc = " Returns the transformed media as an HTTP response object."]
     #[doc = ""]
     #[doc = " Returns: The transformed media as a Promise<Response>, ready to store in cache or return to users"]
-    #[wasm_bindgen(method, js_name = "response")]
+    #[wasm_bindgen(method, catch, js_name = "response")]
     pub fn response_promise(this: &MediaTransformationResult) -> Promise<Response>;
     #[doc = " Returns the MIME type of the transformed media."]
     #[doc = ""]
@@ -56398,7 +53448,7 @@ extern "C" {
     #[doc = " Returns the MIME type of the transformed media."]
     #[doc = ""]
     #[doc = " Returns: A promise containing the content type string (e.g., 'image/jpeg', 'video/mp4')"]
-    #[wasm_bindgen(method, js_name = "contentType")]
+    #[wasm_bindgen(method, catch, js_name = "contentType")]
     pub fn content_type_promise(this: &MediaTransformationResult) -> Promise<JsString>;
 }
 #[wasm_bindgen]
@@ -57236,7 +54286,7 @@ extern "C" {
     #[doc = " ## See also"]
     #[doc = ""]
     #[doc = " * <https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/>"]
-    #[wasm_bindgen(method, js_name = "limit")]
+    #[wasm_bindgen(method, catch, js_name = "limit")]
     pub fn limit_promise(this: &RateLimit, options: &RateLimitOptions)
         -> Promise<RateLimitOutcome>;
 }
@@ -57251,7 +54301,7 @@ extern "C" {
     pub async fn get(this: &SecretsStoreSecret) -> Result<String, JsValue>;
     #[doc = " Get a secret from the Secrets Store, returning a string of the secret value"]
     #[doc = " if it exists, or throws an error if it does not exist"]
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &SecretsStoreSecret) -> Promise<JsString>;
 }
 #[wasm_bindgen]
@@ -57284,15 +54334,8 @@ extern "C" {
     #[doc = " * `id` - The unique identifier for the video."]
     #[doc = ""]
     #[doc = " Returns: A handle for per-video operations."]
-    #[wasm_bindgen(method)]
-    pub fn video(this: &StreamBinding, id: &str) -> StreamVideoHandle;
-    #[doc = " Returns a handle scoped to a single video for per-video operations."]
-    #[doc = ""]
-    #[doc = " * `id` - The unique identifier for the video."]
-    #[doc = ""]
-    #[doc = " Returns: A handle for per-video operations."]
-    #[wasm_bindgen(method, catch, js_name = "video")]
-    pub fn try_video(this: &StreamBinding, id: &str) -> Result<StreamVideoHandle, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn video(this: &StreamBinding, id: &str) -> Result<StreamVideoHandle, JsValue>;
     #[doc = " Uploads a new video from a File."]
     #[doc = ""]
     #[doc = " * `file` - The video file to upload."]
@@ -57321,7 +54364,7 @@ extern "C" {
     #[doc = " * `MaxFileSizeError` — if the file size is too large"]
     #[doc = " * `RateLimitedError` — if the server received too many requests"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_promise(this: &StreamBinding, file: &File) -> Promise<StreamVideo, StreamError>;
     #[doc = " Uploads a new video from a provided URL."]
     #[doc = ""]
@@ -57358,7 +54401,7 @@ extern "C" {
     #[doc = " * `RateLimitedError` — if the server received too many requests"]
     #[doc = " * `AlreadyUploadedError` — if a video was already uploaded to this URL"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_with_url_promise(
         this: &StreamBinding,
         url: &str,
@@ -57399,7 +54442,7 @@ extern "C" {
     #[doc = " * `RateLimitedError` — if the server received too many requests"]
     #[doc = " * `AlreadyUploadedError` — if a video was already uploaded to this URL"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_with_url_and_params_promise(
         this: &StreamBinding,
         url: &str,
@@ -57432,7 +54475,7 @@ extern "C" {
     #[doc = " * `BadRequestError` — if the parameters are invalid"]
     #[doc = " * `RateLimitedError` — if the server received too many requests"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "createDirectUpload")]
+    #[wasm_bindgen(method, catch, js_name = "createDirectUpload")]
     pub fn create_direct_upload_promise(
         this: &StreamBinding,
         params: &StreamDirectUploadCreateParams,
@@ -57476,7 +54519,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video is not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "details")]
+    #[wasm_bindgen(method, catch, js_name = "details")]
     pub fn details_promise(this: &StreamVideoHandle) -> Promise<StreamVideo, StreamError>;
     #[doc = " Update details for a single video."]
     #[doc = ""]
@@ -57505,7 +54548,7 @@ extern "C" {
     #[doc = " * `NotFoundError` — if the video is not found"]
     #[doc = " * `BadRequestError` — if the parameters are invalid"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "update")]
+    #[wasm_bindgen(method, catch, js_name = "update")]
     pub fn update_promise(
         this: &StreamVideoHandle,
         params: &StreamUpdateVideoParams,
@@ -57528,7 +54571,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video is not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &StreamVideoHandle) -> Promise<Undefined, StreamError>;
     #[doc = " Creates a signed URL token for a video."]
     #[doc = ""]
@@ -57546,7 +54589,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `InternalError` — if the signing key cannot be retrieved or the token cannot be signed"]
-    #[wasm_bindgen(method, js_name = "generateToken")]
+    #[wasm_bindgen(method, catch, js_name = "generateToken")]
     pub fn generate_token_promise(this: &StreamVideoHandle) -> Promise<JsString, InternalError>;
     #[wasm_bindgen(method, getter)]
     pub fn downloads(this: &StreamVideoHandle) -> StreamScopedDownloads;
@@ -58966,7 +56009,7 @@ extern "C" {
     #[doc = " * `BadRequestError` — if the language or file is invalid"]
     #[doc = " * `MaxFileSizeError` — if the file size is too large"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_promise(
         this: &StreamScopedCaptions,
         language: &str,
@@ -59007,7 +56050,7 @@ extern "C" {
     #[doc = " * `StreamError` — if the video is missing audio"]
     #[doc = " * `StreamError` — if the requested language is not supported"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "generate")]
+    #[wasm_bindgen(method, catch, js_name = "generate")]
     pub fn generate_promise(
         this: &StreamScopedCaptions,
         language: &str,
@@ -59036,7 +56079,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video or caption is not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &StreamScopedCaptions) -> Promise<Array<StreamCaption>, StreamError>;
     #[doc = " Lists the captions or subtitles."]
     #[doc = " Use the language parameter to filter by a specific language."]
@@ -59065,7 +56108,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video or caption is not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_language_promise(
         this: &StreamScopedCaptions,
         language: &str,
@@ -59092,7 +56135,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video or caption is not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(
         this: &StreamScopedCaptions,
         language: &str,
@@ -59135,7 +56178,7 @@ extern "C" {
     #[doc = " * `StreamError` — if the video duration is too long to generate a download"]
     #[doc = " * `StreamError` — if the video is not ready to stream"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "generate")]
+    #[wasm_bindgen(method, catch, js_name = "generate")]
     pub fn generate_promise(
         this: &StreamScopedDownloads,
     ) -> Promise<StreamDownloadGetResponse, StreamError>;
@@ -59172,7 +56215,7 @@ extern "C" {
     #[doc = " * `StreamError` — if the video duration is too long to generate a download"]
     #[doc = " * `StreamError` — if the video is not ready to stream"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "generate")]
+    #[wasm_bindgen(method, catch, js_name = "generate")]
     pub fn generate_with_download_type_promise(
         this: &StreamScopedDownloads,
         download_type: StreamDownloadType,
@@ -59197,7 +56240,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video or downloads are not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &StreamScopedDownloads,
     ) -> Promise<StreamDownloadGetResponse, StreamError>;
@@ -59225,7 +56268,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video or downloads are not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &StreamScopedDownloads) -> Promise<Undefined, StreamError>;
     #[doc = " Delete the downloads for a video. Available types are `default` and `audio`."]
     #[doc = " Defaults to `default` when omitted."]
@@ -59254,7 +56297,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the video or downloads are not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_download_type_promise(
         this: &StreamScopedDownloads,
         download_type: StreamDownloadType,
@@ -59283,7 +56326,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `BadRequestError` — if the parameters are invalid"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &StreamVideos) -> Promise<Array<StreamVideo>, StreamError>;
     #[doc = " Lists all videos in a users account."]
     #[doc = ""]
@@ -59306,7 +56349,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `BadRequestError` — if the parameters are invalid"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_with_params_promise(
         this: &StreamVideos,
         params: &StreamVideosListParams,
@@ -59351,7 +56394,7 @@ extern "C" {
     #[doc = " * `MaxFileSizeError` — if the file size is too large"]
     #[doc = " * `TooManyWatermarksError` — if the number of allowed watermarks is reached"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "generate")]
+    #[wasm_bindgen(method, catch, js_name = "generate")]
     pub fn generate_promise(
         this: &StreamWatermarks,
         file: &File,
@@ -59391,7 +56434,7 @@ extern "C" {
     #[doc = " * `MaxFileSizeError` — if the file size is too large"]
     #[doc = " * `TooManyWatermarksError` — if the number of allowed watermarks is reached"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "generate")]
+    #[wasm_bindgen(method, catch, js_name = "generate")]
     pub fn generate_with_url_promise(
         this: &StreamWatermarks,
         url: &str,
@@ -59413,7 +56456,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &StreamWatermarks) -> Promise<Array<StreamWatermark>, InternalError>;
     #[doc = " Retrieves details for a single watermark profile."]
     #[doc = ""]
@@ -59440,7 +56483,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the watermark is not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &StreamWatermarks,
         watermark_id: &str,
@@ -59467,7 +56510,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `NotFoundError` — if the watermark is not found"]
     #[doc = " * `InternalError` — if an unexpected error occurs"]
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(
         this: &StreamWatermarks,
         watermark_id: &str,
@@ -61140,7 +58183,7 @@ extern "C" {
         this: &ToMarkdownService,
         files: &[MarkdownDocument],
     ) -> Result<Vec<ConversionResponse>, JsValue>;
-    #[wasm_bindgen(method, js_name = "transform")]
+    #[wasm_bindgen(method, catch, js_name = "transform")]
     pub fn transform_promise(
         this: &ToMarkdownService,
         files: &[MarkdownDocument],
@@ -61151,7 +58194,7 @@ extern "C" {
         files: &[MarkdownDocument],
         options: &ConversionRequestOptions,
     ) -> Result<Vec<ConversionResponse>, JsValue>;
-    #[wasm_bindgen(method, js_name = "transform")]
+    #[wasm_bindgen(method, catch, js_name = "transform")]
     pub fn transform_with_options_promise(
         this: &ToMarkdownService,
         files: &[MarkdownDocument],
@@ -61162,7 +58205,7 @@ extern "C" {
         this: &ToMarkdownService,
         files: &MarkdownDocument,
     ) -> Result<ConversionResponse, JsValue>;
-    #[wasm_bindgen(method, js_name = "transform")]
+    #[wasm_bindgen(method, catch, js_name = "transform")]
     pub fn transform_with_files_promise(
         this: &ToMarkdownService,
         files: &MarkdownDocument,
@@ -61173,7 +58216,7 @@ extern "C" {
         files: &MarkdownDocument,
         options: &ConversionRequestOptions,
     ) -> Result<ConversionResponse, JsValue>;
-    #[wasm_bindgen(method, js_name = "transform")]
+    #[wasm_bindgen(method, catch, js_name = "transform")]
     pub fn transform_with_files_and_options_promise(
         this: &ToMarkdownService,
         files: &MarkdownDocument,
@@ -61181,7 +58224,7 @@ extern "C" {
     ) -> Promise<ConversionResponse>;
     #[wasm_bindgen(method, catch)]
     pub async fn supported(this: &ToMarkdownService) -> Result<Vec<SupportedFileFormat>, JsValue>;
-    #[wasm_bindgen(method, js_name = "supported")]
+    #[wasm_bindgen(method, catch, js_name = "supported")]
     pub fn supported_promise(this: &ToMarkdownService) -> Promise<Array<SupportedFileFormat>>;
 }
 #[wasm_bindgen]
@@ -62033,7 +59076,7 @@ extern "C" {
     #[doc = " Get information about the currently bound index."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with information about the current index."]
-    #[wasm_bindgen(method, js_name = "describe")]
+    #[wasm_bindgen(method, catch, js_name = "describe")]
     pub fn describe_promise(this: &VectorizeIndex) -> Promise<VectorizeIndexDetails>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
@@ -62052,7 +59095,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_promise(
         this: &VectorizeIndex,
         vector: &VectorFloatArray,
@@ -62074,7 +59117,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float32_array_promise(
         this: &VectorizeIndex,
         vector: &Float32Array,
@@ -62096,7 +59139,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float64_array_promise(
         this: &VectorizeIndex,
         vector: &Float64Array,
@@ -62118,7 +59161,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_slice_promise(
         this: &VectorizeIndex,
         #[wasm_bindgen(slice = "array")] vector: &[f64],
@@ -62141,7 +59184,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_options_promise(
         this: &VectorizeIndex,
         vector: &VectorFloatArray,
@@ -62165,7 +59208,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float32_array_and_options_promise(
         this: &VectorizeIndex,
         vector: &Float32Array,
@@ -62189,7 +59232,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float64_array_and_options_promise(
         this: &VectorizeIndex,
         vector: &Float64Array,
@@ -62213,7 +59256,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_slice_and_options_promise(
         this: &VectorizeIndex,
         #[wasm_bindgen(slice = "array")] vector: &[f64],
@@ -62234,7 +59277,7 @@ extern "C" {
     #[doc = " * `vectors` - List of vectors that will be inserted."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with the ids & count of records that were successfully processed."]
-    #[wasm_bindgen(method, js_name = "insert")]
+    #[wasm_bindgen(method, catch, js_name = "insert")]
     pub fn insert_promise(
         this: &VectorizeIndex,
         vectors: &[VectorizeVector],
@@ -62254,7 +59297,7 @@ extern "C" {
     #[doc = " * `vectors` - List of vectors that will be upserted."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with the ids & count of records that were successfully processed."]
-    #[wasm_bindgen(method, js_name = "upsert")]
+    #[wasm_bindgen(method, catch, js_name = "upsert")]
     pub fn upsert_promise(
         this: &VectorizeIndex,
         vectors: &[VectorizeVector],
@@ -62274,7 +59317,7 @@ extern "C" {
     #[doc = " * `ids` - List of vector ids that should be deleted."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with the ids & count of records that were successfully processed (and thus deleted)."]
-    #[wasm_bindgen(method, js_name = "deleteByIds")]
+    #[wasm_bindgen(method, catch, js_name = "deleteByIds")]
     pub fn delete_by_ids_promise(
         this: &VectorizeIndex,
         ids: &[String],
@@ -62294,7 +59337,7 @@ extern "C" {
     #[doc = " * `ids` - List of vector ids that should be returned."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with the raw unscored vectors matching the id set."]
-    #[wasm_bindgen(method, js_name = "getByIds")]
+    #[wasm_bindgen(method, catch, js_name = "getByIds")]
     pub fn get_by_ids_promise(
         this: &VectorizeIndex,
         ids: &[String],
@@ -62316,7 +59359,7 @@ extern "C" {
     #[doc = " Get information about the currently bound index."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with information about the current index."]
-    #[wasm_bindgen(method, js_name = "describe")]
+    #[wasm_bindgen(method, catch, js_name = "describe")]
     pub fn describe_promise(this: &Vectorize) -> Promise<VectorizeIndexInfo>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
@@ -62335,7 +59378,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_promise(this: &Vectorize, vector: &VectorFloatArray) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
@@ -62354,7 +59397,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float32_array_promise(
         this: &Vectorize,
         vector: &Float32Array,
@@ -62376,7 +59419,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float64_array_promise(
         this: &Vectorize,
         vector: &Float64Array,
@@ -62398,7 +59441,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_slice_promise(
         this: &Vectorize,
         #[wasm_bindgen(slice = "array")] vector: &[f64],
@@ -62421,7 +59464,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_options_promise(
         this: &Vectorize,
         vector: &VectorFloatArray,
@@ -62445,7 +59488,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float32_array_and_options_promise(
         this: &Vectorize,
         vector: &Float32Array,
@@ -62469,7 +59512,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_float64_array_and_options_promise(
         this: &Vectorize,
         vector: &Float64Array,
@@ -62493,7 +59536,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
+    #[wasm_bindgen(method, catch, js_name = "query")]
     pub fn query_with_slice_and_options_promise(
         this: &Vectorize,
         #[wasm_bindgen(slice = "array")] vector: &[f64],
@@ -62516,7 +59559,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "queryById")]
+    #[wasm_bindgen(method, catch, js_name = "queryById")]
     pub fn query_by_id_promise(this: &Vectorize, vector_id: &str) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector-id to perform a similarity search across the index."]
     #[doc = ""]
@@ -62536,7 +59579,7 @@ extern "C" {
     #[doc = " * `options` - Configuration options to massage the returned data."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "queryById")]
+    #[wasm_bindgen(method, catch, js_name = "queryById")]
     pub fn query_by_id_with_options_promise(
         this: &Vectorize,
         vector_id: &str,
@@ -62557,7 +59600,7 @@ extern "C" {
     #[doc = " * `vectors` - List of vectors that will be inserted."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with a unique identifier of a mutation containing the insert changeset."]
-    #[wasm_bindgen(method, js_name = "insert")]
+    #[wasm_bindgen(method, catch, js_name = "insert")]
     pub fn insert_promise(
         this: &Vectorize,
         vectors: &[VectorizeVector],
@@ -62577,7 +59620,7 @@ extern "C" {
     #[doc = " * `vectors` - List of vectors that will be upserted."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with a unique identifier of a mutation containing the upsert changeset."]
-    #[wasm_bindgen(method, js_name = "upsert")]
+    #[wasm_bindgen(method, catch, js_name = "upsert")]
     pub fn upsert_promise(
         this: &Vectorize,
         vectors: &[VectorizeVector],
@@ -62597,7 +59640,7 @@ extern "C" {
     #[doc = " * `ids` - List of vector ids that should be deleted."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with a unique identifier of a mutation containing the delete changeset."]
-    #[wasm_bindgen(method, js_name = "deleteByIds")]
+    #[wasm_bindgen(method, catch, js_name = "deleteByIds")]
     pub fn delete_by_ids_promise(
         this: &Vectorize,
         ids: &[String],
@@ -62617,7 +59660,7 @@ extern "C" {
     #[doc = " * `ids` - List of vector ids that should be returned."]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with the raw unscored vectors matching the id set."]
-    #[wasm_bindgen(method, js_name = "getByIds")]
+    #[wasm_bindgen(method, catch, js_name = "getByIds")]
     pub fn get_by_ids_promise(this: &Vectorize, ids: &[String]) -> Promise<Array<VectorizeVector>>;
 }
 #[wasm_bindgen]
@@ -62796,8 +59839,8 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * If the Worker script does not exist in this dispatch namespace, an error will be thrown."]
-    #[wasm_bindgen(method)]
-    pub fn get(this: &DispatchNamespace, name: &str) -> Fetcher;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &DispatchNamespace, name: &str) -> Result<Fetcher, JsValue>;
     #[doc = " * `name` - Name of the Worker script."]
     #[doc = " * `args` - Arguments to Worker script."]
     #[doc = " * `options` - Options for Dynamic Dispatch invocation."]
@@ -62808,33 +59851,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * If the Worker script does not exist in this dispatch namespace, an error will be thrown."]
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &DispatchNamespace, name: &str) -> Result<Fetcher, JsValue>;
-    #[doc = " * `name` - Name of the Worker script."]
-    #[doc = " * `args` - Arguments to Worker script."]
-    #[doc = " * `options` - Options for Dynamic Dispatch invocation."]
-    #[doc = ""]
-    #[doc = " Returns: A Fetcher object that allows you to send requests to the Worker script."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * If the Worker script does not exist in this dispatch namespace, an error will be thrown."]
-    #[wasm_bindgen(method, js_name = "get")]
     pub fn get_with_args(
-        this: &DispatchNamespace,
-        name: &str,
-        args: &DispatchNamespaceArgs,
-    ) -> Fetcher;
-    #[doc = " * `name` - Name of the Worker script."]
-    #[doc = " * `args` - Arguments to Worker script."]
-    #[doc = " * `options` - Options for Dynamic Dispatch invocation."]
-    #[doc = ""]
-    #[doc = " Returns: A Fetcher object that allows you to send requests to the Worker script."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * If the Worker script does not exist in this dispatch namespace, an error will be thrown."]
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get_with_args(
         this: &DispatchNamespace,
         name: &str,
         args: &DispatchNamespaceArgs,
@@ -62848,24 +59865,8 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * If the Worker script does not exist in this dispatch namespace, an error will be thrown."]
-    #[wasm_bindgen(method, js_name = "get")]
-    pub fn get_with_args_and_options(
-        this: &DispatchNamespace,
-        name: &str,
-        args: Option<&DispatchNamespaceArgs>,
-        options: &DynamicDispatchOptions,
-    ) -> Fetcher;
-    #[doc = " * `name` - Name of the Worker script."]
-    #[doc = " * `args` - Arguments to Worker script."]
-    #[doc = " * `options` - Options for Dynamic Dispatch invocation."]
-    #[doc = ""]
-    #[doc = " Returns: A Fetcher object that allows you to send requests to the Worker script."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * If the Worker script does not exist in this dispatch namespace, an error will be thrown."]
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get_with_args_and_options(
+    pub fn get_with_args_and_options(
         this: &DispatchNamespace,
         name: &str,
         args: Option<&DispatchNamespaceArgs>,
@@ -62903,7 +59904,7 @@ extern "C" {
     #[doc = " * `id` - Id for the instance of this Workflow"]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with a handle for the Instance"]
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise<Params: ::wasm_bindgen::JsGeneric>(
         this: &Workflow<Params>,
         id: &str,
@@ -62922,7 +59923,7 @@ extern "C" {
     #[doc = " * `options` - Options when creating an instance including id and params"]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with a handle for the Instance"]
-    #[wasm_bindgen(method, js_name = "create")]
+    #[wasm_bindgen(method, catch, js_name = "create")]
     pub fn create_promise<Params: ::wasm_bindgen::JsGeneric>(
         this: &Workflow<Params>,
     ) -> Promise<WorkflowInstance>;
@@ -62941,7 +59942,7 @@ extern "C" {
     #[doc = " * `options` - Options when creating an instance including id and params"]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with a handle for the Instance"]
-    #[wasm_bindgen(method, js_name = "create")]
+    #[wasm_bindgen(method, catch, js_name = "create")]
     pub fn create_with_options_promise<Params: ::wasm_bindgen::JsGeneric>(
         this: &Workflow<Params>,
         options: &WorkflowInstanceCreateOptions<Params>,
@@ -62963,7 +59964,7 @@ extern "C" {
     #[doc = " * `batch` - List of Options when creating an instance including name and params"]
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with a list of handles for the created instances."]
-    #[wasm_bindgen(method, js_name = "createBatch")]
+    #[wasm_bindgen(method, catch, js_name = "createBatch")]
     pub fn create_batch_promise<Params: ::wasm_bindgen::JsGeneric>(
         this: &Workflow<Params>,
         batch: &[WorkflowInstanceCreateOptions<Params>],
@@ -63192,31 +60193,31 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn pause(this: &WorkflowInstance) -> Result<(), JsValue>;
     #[doc = " Pause the instance."]
-    #[wasm_bindgen(method, js_name = "pause")]
+    #[wasm_bindgen(method, catch, js_name = "pause")]
     pub fn pause_promise(this: &WorkflowInstance) -> Promise<Undefined>;
     #[doc = " Resume the instance. If it is already running, an error will be thrown."]
     #[wasm_bindgen(method, catch)]
     pub async fn resume(this: &WorkflowInstance) -> Result<(), JsValue>;
     #[doc = " Resume the instance. If it is already running, an error will be thrown."]
-    #[wasm_bindgen(method, js_name = "resume")]
+    #[wasm_bindgen(method, catch, js_name = "resume")]
     pub fn resume_promise(this: &WorkflowInstance) -> Promise<Undefined>;
     #[doc = " Terminate the instance. If it is errored, terminated or complete, an error will be thrown."]
     #[wasm_bindgen(method, catch)]
     pub async fn terminate(this: &WorkflowInstance) -> Result<(), JsValue>;
     #[doc = " Terminate the instance. If it is errored, terminated or complete, an error will be thrown."]
-    #[wasm_bindgen(method, js_name = "terminate")]
+    #[wasm_bindgen(method, catch, js_name = "terminate")]
     pub fn terminate_promise(this: &WorkflowInstance) -> Promise<Undefined>;
     #[doc = " Restart the instance."]
     #[wasm_bindgen(method, catch)]
     pub async fn restart(this: &WorkflowInstance) -> Result<(), JsValue>;
     #[doc = " Restart the instance."]
-    #[wasm_bindgen(method, js_name = "restart")]
+    #[wasm_bindgen(method, catch, js_name = "restart")]
     pub fn restart_promise(this: &WorkflowInstance) -> Promise<Undefined>;
     #[doc = " Returns the current status of the instance."]
     #[wasm_bindgen(method, catch)]
     pub async fn status(this: &WorkflowInstance) -> Result<InstanceStatus, JsValue>;
     #[doc = " Returns the current status of the instance."]
-    #[wasm_bindgen(method, js_name = "status")]
+    #[wasm_bindgen(method, catch, js_name = "status")]
     pub fn status_promise(this: &WorkflowInstance) -> Promise<InstanceStatus>;
     #[doc = " Send an event to this instance."]
     #[wasm_bindgen(method, catch, js_name = "sendEvent")]
@@ -63225,7 +60226,7 @@ extern "C" {
         arg0: &WorkflowInstanceSendEvent,
     ) -> Result<(), JsValue>;
     #[doc = " Send an event to this instance."]
-    #[wasm_bindgen(method, js_name = "sendEvent")]
+    #[wasm_bindgen(method, catch, js_name = "sendEvent")]
     pub fn send_event_promise(
         this: &WorkflowInstance,
         arg0: &WorkflowInstanceSendEvent,
@@ -88350,20 +85351,8 @@ impl WorkerGlobalScope {
     pub fn add_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-    ) {
-        self.add_event_listener(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener(
+        self.add_event_listener(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88376,22 +85365,8 @@ impl WorkerGlobalScope {
     >(
         &self,
         handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-    ) {
-        self.add_event_listener_with_event_listener_object(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object(
+        self.add_event_listener_with_event_listener_object(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88405,24 +85380,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
         options: &EventTargetAddEventListenerOptions,
-    ) {
-        self.add_event_listener_with_function_and_options(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_function_and_options_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_function_and_options(
+        self.add_event_listener_with_function_and_options(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88435,24 +85394,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
         options: bool,
-    ) {
-        self.add_event_listener_with_function_and_bool(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_function_and_bool_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_function_and_bool(
+        self.add_event_listener_with_function_and_bool(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88467,24 +85410,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
         options: &EventTargetAddEventListenerOptions,
-    ) {
-        self.add_event_listener_with_event_listener_object_and_options(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_and_options_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object_and_options(
+        self.add_event_listener_with_event_listener_object_and_options(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88499,24 +85426,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
         options: bool,
-    ) {
-        self.add_event_listener_with_event_listener_object_and_bool(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_and_bool_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object_and_bool(
+        self.add_event_listener_with_event_listener_object_and_bool(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88528,20 +85439,8 @@ impl WorkerGlobalScope {
     pub fn remove_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-    ) {
-        self.remove_event_listener(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_typed<K: MapKey<WorkerGlobalScopeEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener(
+        self.remove_event_listener(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88554,22 +85453,8 @@ impl WorkerGlobalScope {
     >(
         &self,
         handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-    ) {
-        self.remove_event_listener_with_event_listener_object(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object(
+        self.remove_event_listener_with_event_listener_object(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88583,24 +85468,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
         options: &EventTargetEventListenerOptions,
-    ) {
-        self.remove_event_listener_with_function_and_options(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_function_and_options_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_function_and_options(
+        self.remove_event_listener_with_function_and_options(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88615,24 +85484,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
         options: bool,
-    ) {
-        self.remove_event_listener_with_function_and_bool(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_function_and_bool_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &Function<fn(<K as MapKey<WorkerGlobalScopeEventMap>>::Value) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_function_and_bool(
+        self.remove_event_listener_with_function_and_bool(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88647,24 +85500,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
         options: &EventTargetEventListenerOptions,
-    ) {
-        self.remove_event_listener_with_event_listener_object_and_options(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_and_options_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object_and_options(
+        self.remove_event_listener_with_event_listener_object_and_options(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88679,24 +85516,8 @@ impl WorkerGlobalScope {
         &self,
         handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
         options: bool,
-    ) {
-        self.remove_event_listener_with_event_listener_object_and_bool(
-            <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_and_bool_typed<
-        K: MapKey<WorkerGlobalScopeEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WorkerGlobalScopeEventMap>>::Value>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object_and_bool(
+        self.remove_event_listener_with_event_listener_object_and_bool(
             <K as MapKey<WorkerGlobalScopeEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88710,20 +85531,8 @@ impl WebSocket {
     pub fn add_event_listener_typed<K: MapKey<WebSocketEventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
-    ) {
-        self.add_event_listener(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_typed<K: MapKey<WebSocketEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener(
+        self.add_event_listener(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88734,20 +85543,8 @@ impl WebSocket {
     pub fn add_event_listener_with_event_listener_object_typed<K: MapKey<WebSocketEventMap>>(
         &self,
         handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
-    ) {
-        self.add_event_listener_with_event_listener_object(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_typed<K: MapKey<WebSocketEventMap>>(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object(
+        self.add_event_listener_with_event_listener_object(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88759,22 +85556,8 @@ impl WebSocket {
         &self,
         handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
         options: &EventTargetAddEventListenerOptions,
-    ) {
-        self.add_event_listener_with_function_and_options(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_function_and_options_typed<K: MapKey<WebSocketEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_function_and_options(
+        self.add_event_listener_with_function_and_options(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88787,22 +85570,8 @@ impl WebSocket {
         &self,
         handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
         options: bool,
-    ) {
-        self.add_event_listener_with_function_and_bool(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_function_and_bool_typed<K: MapKey<WebSocketEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_function_and_bool(
+        self.add_event_listener_with_function_and_bool(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88817,24 +85586,8 @@ impl WebSocket {
         &self,
         handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
         options: &EventTargetAddEventListenerOptions,
-    ) {
-        self.add_event_listener_with_event_listener_object_and_options(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_and_options_typed<
-        K: MapKey<WebSocketEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
-        options: &EventTargetAddEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object_and_options(
+        self.add_event_listener_with_event_listener_object_and_options(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88849,24 +85602,8 @@ impl WebSocket {
         &self,
         handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
         options: bool,
-    ) {
-        self.add_event_listener_with_event_listener_object_and_bool(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)"]
-    pub fn try_add_event_listener_with_event_listener_object_and_bool_typed<
-        K: MapKey<WebSocketEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_add_event_listener_with_event_listener_object_and_bool(
+        self.add_event_listener_with_event_listener_object_and_bool(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88878,20 +85615,8 @@ impl WebSocket {
     pub fn remove_event_listener_typed<K: MapKey<WebSocketEventMap>>(
         &self,
         handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
-    ) {
-        self.remove_event_listener(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_typed<K: MapKey<WebSocketEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener(
+        self.remove_event_listener(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88902,22 +85627,8 @@ impl WebSocket {
     pub fn remove_event_listener_with_event_listener_object_typed<K: MapKey<WebSocketEventMap>>(
         &self,
         handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
-    ) {
-        self.remove_event_listener_with_event_listener_object(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_typed<
-        K: MapKey<WebSocketEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object(
+        self.remove_event_listener_with_event_listener_object(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
@@ -88929,24 +85640,8 @@ impl WebSocket {
         &self,
         handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
         options: &EventTargetEventListenerOptions,
-    ) {
-        self.remove_event_listener_with_function_and_options(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_function_and_options_typed<
-        K: MapKey<WebSocketEventMap>,
-    >(
-        &self,
-        handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_function_and_options(
+        self.remove_event_listener_with_function_and_options(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88959,22 +85654,8 @@ impl WebSocket {
         &self,
         handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
         options: bool,
-    ) {
-        self.remove_event_listener_with_function_and_bool(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_function_and_bool_typed<K: MapKey<WebSocketEventMap>>(
-        &self,
-        handler: &Function<fn(<K as MapKey<WebSocketEventMap>>::Value) -> Undefined>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_function_and_bool(
+        self.remove_event_listener_with_function_and_bool(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -88989,24 +85670,8 @@ impl WebSocket {
         &self,
         handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
         options: &EventTargetEventListenerOptions,
-    ) {
-        self.remove_event_listener_with_event_listener_object_and_options(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_and_options_typed<
-        K: MapKey<WebSocketEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
-        options: &EventTargetEventListenerOptions,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object_and_options(
+        self.remove_event_listener_with_event_listener_object_and_options(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,
@@ -89021,24 +85686,8 @@ impl WebSocket {
         &self,
         handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
         options: bool,
-    ) {
-        self.remove_event_listener_with_event_listener_object_and_bool(
-            <K as MapKey<WebSocketEventMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(handler),
-            options,
-        )
-    }
-    #[doc = " The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)"]
-    pub fn try_remove_event_listener_with_event_listener_object_and_bool_typed<
-        K: MapKey<WebSocketEventMap>,
-    >(
-        &self,
-        handler: &EventListenerObject<<K as MapKey<WebSocketEventMap>>::Value>,
-        options: bool,
     ) -> Result<(), JsValue> {
-        self.try_remove_event_listener_with_event_listener_object_and_bool(
+        self.remove_event_listener_with_event_listener_object_and_bool(
             <K as MapKey<WebSocketEventMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
             options,

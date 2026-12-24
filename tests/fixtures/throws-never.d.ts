@@ -1,14 +1,14 @@
-// Fixture: `@throws {never}` JSDoc → opt out of fallible variants.
+// Fixture: `@throws {never}` JSDoc → a plain binding.
 //
-// Sync callables annotated with `@throws {never}` get *no* `try_*`
-// companion. Promise-returning callables drop the `catch` attribute and
-// return a plain `Promise<T>`.
+// Sync callables annotated with `@throws {never}` drop the `catch`
+// attribute and return a bare `T`. Promise-returning callables drop it
+// too, and return a plain `Promise<T>`.
 // Constructors catch by default; annotated `@throws {never}` they
 // return the type bare.
 
 declare class NeverThrows {
   /**
-   * Always succeeds — no `try_safe_op` companion.
+   * Always succeeds — a plain `String`.
    * @throws {never}
    */
   safeOp(x: number): string;
@@ -20,14 +20,12 @@ declare class NeverThrows {
   loaded(): Promise<Loaded>;
 
   /**
-   * Sync method without `@throws {never}` — keeps the `try_normal_op`
-   * companion as usual.
+   * Sync method without `@throws {never}` — catches as usual.
    */
   normalOp(x: number): string;
 
   /**
-   * Sync with a typed throws — keeps `try_typed_op` returning the
-   * typed error. `Throws::Type` is the existing behavior.
+   * Sync with a typed throws — returns the typed error.
    * @throws {RangeError}
    */
   typedOp(x: number): string;
@@ -45,7 +43,7 @@ interface Loaded {
 }
 
 /**
- * Free function with `@throws {never}` — no `try_pure_compute`.
+ * Free function with `@throws {never}` — a plain `f64`.
  * @throws {never}
  */
 declare function pureCompute(x: number): number;

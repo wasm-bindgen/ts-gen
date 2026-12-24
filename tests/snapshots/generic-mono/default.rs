@@ -11,26 +11,15 @@ extern "C" {
     pub type Holder<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<Holder<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn set<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>, value: &T);
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set<T: ::wasm_bindgen::JsGeneric>(
-        this: &Holder<T>,
-        value: &T,
-    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>, value: &T) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono")]
 extern "C" {
-    pub fn identity<T: ::wasm_bindgen::JsGeneric>(value: &T) -> T;
-}
-#[wasm_bindgen(module = "generic-mono")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "identity")]
-    pub fn try_identity<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<T, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn identity<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono")]
 extern "C" {
@@ -41,19 +30,17 @@ extern "C" {
     pub async fn load<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Store<T>,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "load")]
+    #[wasm_bindgen(method, catch, js_name = "load")]
     pub fn load_promise<T: ::wasm_bindgen::JsGeneric>(this: &Store<T>) -> Promise<T>;
     #[wasm_bindgen(method, catch, js_name = "loadHolder")]
     pub async fn load_holder<T: ::wasm_bindgen::JsGeneric>(
         this: &Store<T>,
     ) -> Result<Holder<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "loadHolder")]
+    #[wasm_bindgen(method, catch, js_name = "loadHolder")]
     pub fn load_holder_promise<T: ::wasm_bindgen::JsGeneric>(this: &Store<T>)
         -> Promise<Holder<T>>;
-    #[wasm_bindgen(method)]
-    pub fn find<T: ::wasm_bindgen::JsGeneric>(this: &Store<T>, key: &str) -> Option<T>;
-    #[wasm_bindgen(method, catch, js_name = "find")]
-    pub fn try_find<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn find<T: ::wasm_bindgen::JsGeneric>(
         this: &Store<T>,
         key: &str,
     ) -> Result<Option<T>, JsValue>;
@@ -193,14 +180,14 @@ extern "C" {
     pub type Flags;
     #[wasm_bindgen(method, catch, js_name = "getStringValue")]
     pub async fn get_string_value(this: &Flags, default_value: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringValue")]
+    #[wasm_bindgen(method, catch, js_name = "getStringValue")]
     pub fn get_string_value_promise(this: &Flags, default_value: &str) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "getStringDetails")]
     pub async fn get_string_details(
         this: &Flags,
         default_value: &str,
     ) -> Result<EvaluationDetails<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringDetails")]
+    #[wasm_bindgen(method, catch, js_name = "getStringDetails")]
     pub fn get_string_details_promise(
         this: &Flags,
         default_value: &str,
@@ -210,7 +197,7 @@ extern "C" {
         this: &Flags,
         default_value: bool,
     ) -> Result<EvaluationDetails<Boolean>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getBooleanDetails")]
+    #[wasm_bindgen(method, catch, js_name = "getBooleanDetails")]
     pub fn get_boolean_details_promise(
         this: &Flags,
         default_value: bool,
@@ -220,7 +207,7 @@ extern "C" {
         this: &Flags,
         default_value: f64,
     ) -> Result<EvaluationDetails<Number>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getNumberDetails")]
+    #[wasm_bindgen(method, catch, js_name = "getNumberDetails")]
     pub fn get_number_details_promise(
         this: &Flags,
         default_value: f64,
@@ -230,7 +217,7 @@ extern "C" {
         this: &Flags,
         default_value: &str,
     ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getNullableString")]
+    #[wasm_bindgen(method, catch, js_name = "getNullableString")]
     pub fn get_nullable_string_promise(
         this: &Flags,
         default_value: &str,
@@ -240,44 +227,34 @@ extern "C" {
         this: &Flags,
         default_value: &str,
     ) -> Result<Pair<JsString, JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringPair")]
+    #[wasm_bindgen(method, catch, js_name = "getStringPair")]
     pub fn get_string_pair_promise(
         this: &Flags,
         default_value: &str,
     ) -> Promise<Pair<JsString, JsString>>;
     #[wasm_bindgen(method, catch, js_name = "getStringArray")]
     pub async fn get_string_array(this: &Flags) -> Result<Vec<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringArray")]
+    #[wasm_bindgen(method, catch, js_name = "getStringArray")]
     pub fn get_string_array_promise(this: &Flags) -> Promise<Array<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "getStringMap")]
     pub async fn get_string_map(this: &Flags) -> Result<Map<JsString, JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringMap")]
+    #[wasm_bindgen(method, catch, js_name = "getStringMap")]
     pub fn get_string_map_promise(this: &Flags) -> Promise<Map<JsString, JsString>>;
     #[wasm_bindgen(method, catch, js_name = "getStringTuple")]
     pub async fn get_string_tuple(
         this: &Flags,
     ) -> Result<ArrayTuple<(JsString, JsString)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringTuple")]
+    #[wasm_bindgen(method, catch, js_name = "getStringTuple")]
     pub fn get_string_tuple_promise(this: &Flags) -> Promise<ArrayTuple<(JsString, JsString)>>;
     #[wasm_bindgen(method, catch, js_name = "getStringCallback")]
     pub async fn get_string_callback(
         this: &Flags,
     ) -> Result<Function<fn(JsString) -> JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getStringCallback")]
+    #[wasm_bindgen(method, catch, js_name = "getStringCallback")]
     pub fn get_string_callback_promise(this: &Flags)
         -> Promise<Function<fn(JsString) -> JsString>>;
-    #[wasm_bindgen(method, js_name = "compareStrings")]
-    pub fn compare_strings(this: &Flags, left: &str, right: &str) -> bool;
     #[wasm_bindgen(method, catch, js_name = "compareStrings")]
-    pub fn try_compare_strings(this: &Flags, left: &str, right: &str) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "generic-mono")]
-extern "C" {
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError`"]
-    #[wasm_bindgen(js_name = "parseString")]
-    pub fn parse_string(value: &str) -> String;
+    pub fn compare_strings(this: &Flags, left: &str, right: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono")]
 extern "C" {
@@ -285,25 +262,15 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `TypeError`"]
     #[wasm_bindgen(catch, js_name = "parseString")]
-    pub fn try_parse_string(value: &str) -> Result<String, TypeError>;
-}
-#[wasm_bindgen(module = "generic-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "roundtripBoolean")]
-    pub fn roundtrip_boolean(value: bool) -> bool;
+    pub fn parse_string(value: &str) -> Result<String, TypeError>;
 }
 #[wasm_bindgen(module = "generic-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "roundtripBoolean")]
-    pub fn try_roundtrip_boolean(value: bool) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "generic-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "roundtripNumber")]
-    pub fn roundtrip_number(value: f64) -> f64;
+    pub fn roundtrip_boolean(value: bool) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "roundtripNumber")]
-    pub fn try_roundtrip_number(value: f64) -> Result<f64, JsValue>;
+    pub fn roundtrip_number(value: f64) -> Result<f64, JsValue>;
 }

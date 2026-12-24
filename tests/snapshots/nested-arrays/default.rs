@@ -11,16 +11,12 @@ extern "C" {
     pub type Grid;
     #[wasm_bindgen(method, catch)]
     pub async fn rows(this: &Grid) -> Result<Vec<Array<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "rows")]
+    #[wasm_bindgen(method, catch, js_name = "rows")]
     pub fn rows_promise(this: &Grid) -> Promise<Array<Array<JsString>>>;
-    #[wasm_bindgen(method, js_name = "putRows")]
-    pub fn put_rows(this: &Grid, rows: &[Array<Number>]);
     #[wasm_bindgen(method, catch, js_name = "putRows")]
-    pub fn try_put_rows(this: &Grid, rows: &[Array<Number>]) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn names(this: &Grid) -> Vec<String>;
-    #[wasm_bindgen(method, catch, js_name = "names")]
-    pub fn try_names(this: &Grid) -> Result<Vec<String>, JsValue>;
+    pub fn put_rows(this: &Grid, rows: &[Array<Number>]) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn names(this: &Grid) -> Result<Vec<String>, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn tags(this: &Grid) -> Vec<Array<Boolean>>;
     #[wasm_bindgen(method, setter)]
@@ -28,173 +24,94 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    pub fn deep() -> Vec<Array<Array<JsString>>>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "deep")]
-    pub fn try_deep() -> Result<Vec<Array<Array<JsString>>>, JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(js_name = "putDeep")]
-    pub fn put_deep(rows: &[Array<Array<JsString>>]);
+    #[wasm_bindgen(catch)]
+    pub fn deep() -> Result<Vec<Array<Array<JsString>>>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "putDeep")]
-    pub fn try_put_deep(rows: &[Array<Array<JsString>>]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(js_name = "readonlyRows")]
-    pub fn readonly_rows(rows: &[Array<JsString>]) -> Vec<Array<JsString>>;
+    pub fn put_deep(rows: &[Array<Array<JsString>>]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "readonlyRows")]
-    pub fn try_readonly_rows(rows: &[Array<JsString>]) -> Result<Vec<Array<JsString>>, JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(js_name = "genericRows")]
-    pub fn generic_rows(rows: &[Array<JsString>]) -> Vec<Array<JsString>>;
+    pub fn readonly_rows(rows: &[Array<JsString>]) -> Result<Vec<Array<JsString>>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "genericRows")]
-    pub fn try_generic_rows(rows: &[Array<JsString>]) -> Result<Vec<Array<JsString>>, JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(js_name = "aliasRows")]
-    pub fn alias_rows(rows: &[Array<JsString>]) -> Vec<Array<JsString>>;
+    pub fn generic_rows(rows: &[Array<JsString>]) -> Result<Vec<Array<JsString>>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "aliasRows")]
-    pub fn try_alias_rows(rows: &[Array<JsString>]) -> Result<Vec<Array<JsString>>, JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(js_name = "maybeRows")]
-    pub fn maybe_rows(rows: &[Array<JsString>]) -> Option<Vec<Array<JsString>>>;
+    pub fn alias_rows(rows: &[Array<JsString>]) -> Result<Vec<Array<JsString>>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeRows")]
-    pub fn try_maybe_rows(
-        rows: &[Array<JsString>],
-    ) -> Result<Option<Vec<Array<JsString>>>, JsValue>;
+    pub fn maybe_rows(rows: &[Array<JsString>]) -> Result<Option<Vec<Array<JsString>>>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    #[wasm_bindgen(js_name = "maybeRows")]
-    fn __maybe_rows_with_null(rows: &::wasm_bindgen::JsValue) -> Option<Vec<Array<JsString>>>;
+    #[wasm_bindgen(catch, js_name = "maybeRows")]
+    fn __maybe_rows_with_null(
+        rows: &::wasm_bindgen::JsValue,
+    ) -> Result<Option<Vec<Array<JsString>>>, JsValue>;
 }
-pub fn maybe_rows_with_null() -> Option<Vec<Array<JsString>>> {
+pub fn maybe_rows_with_null() -> Result<Option<Vec<Array<JsString>>>, JsValue> {
     __maybe_rows_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeRows")]
-    fn __try_maybe_rows_with_null(
-        rows: &::wasm_bindgen::JsValue,
-    ) -> Result<Option<Vec<Array<JsString>>>, JsValue>;
-}
-pub fn try_maybe_rows_with_null() -> Result<Option<Vec<Array<JsString>>>, JsValue> {
-    __try_maybe_rows_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(js_name = "forEachRow")]
-    pub fn for_each_row(callback: &Function<fn(Array<Array<JsString>>) -> Undefined>);
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "forEachRow")]
-    pub fn try_for_each_row(
+    pub fn for_each_row(
         callback: &Function<fn(Array<Array<JsString>>) -> Undefined>,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    #[wasm_bindgen(js_name = "nullableStrings")]
-    pub fn nullable_strings(values: &[JsNullable<JsString>]) -> Vec<JsNullable<JsString>>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "nullableStrings")]
-    pub fn try_nullable_strings(
+    pub fn nullable_strings(
         values: &[JsNullable<JsString>],
     ) -> Result<Vec<JsNullable<JsString>>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    #[wasm_bindgen(js_name = "nullableRows")]
-    pub fn nullable_rows(rows: &[JsNullable<Array<JsString>>]) -> Vec<JsNullable<Array<JsString>>>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "nullableRows")]
-    pub fn try_nullable_rows(
+    pub fn nullable_rows(
         rows: &[JsNullable<Array<JsString>>],
     ) -> Result<Vec<JsNullable<Array<JsString>>>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    pub fn flags(values: &[bool]) -> Vec<bool>;
+    #[wasm_bindgen(catch)]
+    pub fn flags(values: &[bool]) -> Result<Vec<bool>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "flags")]
-    pub fn try_flags(values: &[bool]) -> Result<Vec<bool>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn ids(values: &[String]) -> Result<Vec<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    pub fn ids(values: &[String]) -> Vec<String>;
+    #[wasm_bindgen(catch)]
+    pub fn modes(values: &[String]) -> Result<Vec<String>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "ids")]
-    pub fn try_ids(values: &[String]) -> Result<Vec<String>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn counts(#[wasm_bindgen(slice = "array")] values: &[f64]) -> Result<Vec<f64>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    pub fn modes(values: &[String]) -> Vec<String>;
+    #[wasm_bindgen(catch)]
+    pub fn bigints(values: &[BigInt]) -> Result<Vec<BigInt>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "modes")]
-    pub fn try_modes(values: &[String]) -> Result<Vec<String>, JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    pub fn counts(#[wasm_bindgen(slice = "array")] values: &[f64]) -> Vec<f64>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "counts")]
-    pub fn try_counts(#[wasm_bindgen(slice = "array")] values: &[f64])
-        -> Result<Vec<f64>, JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    pub fn bigints(values: &[BigInt]) -> Vec<BigInt>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bigints")]
-    pub fn try_bigints(values: &[BigInt]) -> Result<Vec<BigInt>, JsValue>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    pub fn grids(values: &[Grid]) -> Vec<Grid>;
-}
-#[wasm_bindgen(module = "nested-arrays")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "grids")]
-    pub fn try_grids(values: &[Grid]) -> Result<Vec<Grid>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn grids(values: &[Grid]) -> Result<Vec<Grid>, JsValue>;
 }
 #[allow(dead_code)]
 pub type Row = Array<JsString>;

@@ -9,86 +9,52 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type KeyValueStore;
-    #[wasm_bindgen(method)]
-    pub fn list(this: &KeyValueStore) -> KeyValueStoreList;
+    #[wasm_bindgen(method, catch)]
+    pub fn list(this: &KeyValueStore) -> Result<KeyValueStoreList, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list(this: &KeyValueStore) -> Result<KeyValueStoreList, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
-    pub fn list_typed<T: ::wasm_bindgen::JsGeneric>(this: &KeyValueStore) -> KeyValueStoreList<T>;
-    #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn try_list_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn list_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStore,
     ) -> Result<KeyValueStoreList<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "listAsync")]
-    pub fn list_async(this: &KeyValueStore) -> KeyValueStoreListAsync;
     #[wasm_bindgen(method, catch, js_name = "listAsync")]
-    pub fn try_list_async(this: &KeyValueStore) -> Result<KeyValueStoreListAsync, JsValue>;
-    #[wasm_bindgen(method, js_name = "listAsync")]
+    pub fn list_async(this: &KeyValueStore) -> Result<KeyValueStoreListAsync, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "listAsync")]
     pub fn list_async_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStore,
-    ) -> KeyValueStoreListAsync<T>;
-    #[wasm_bindgen(method, catch, js_name = "listAsync")]
-    pub fn try_list_async_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &KeyValueStore,
     ) -> Result<KeyValueStoreListAsync<T>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn entries(this: &KeyValueStore) -> Iterator<ArrayTuple<(JsString, JsValue)>>;
-    #[wasm_bindgen(method, catch, js_name = "entries")]
-    pub fn try_entries(
+    #[wasm_bindgen(method, catch)]
+    pub fn entries(
         this: &KeyValueStore,
     ) -> Result<Iterator<ArrayTuple<(JsString, JsValue)>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "entries")]
+    #[wasm_bindgen(method, catch, js_name = "entries")]
     pub fn entries_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStore,
-    ) -> Iterator<ArrayTuple<(JsString, T)>>;
-    #[wasm_bindgen(method, catch, js_name = "entries")]
-    pub fn try_entries_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &KeyValueStore,
     ) -> Result<Iterator<ArrayTuple<(JsString, T)>>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn keys(this: &KeyValueStore) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "keys")]
-    pub fn try_keys(this: &KeyValueStore) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn pages(this: &KeyValueStore) -> AsyncIterator;
+    #[wasm_bindgen(method, catch)]
+    pub fn keys(this: &KeyValueStore) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn pages(this: &KeyValueStore) -> Result<AsyncIterator, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "pages")]
-    pub fn try_pages(this: &KeyValueStore) -> Result<AsyncIterator, JsValue>;
-    #[wasm_bindgen(method, js_name = "pages")]
-    pub fn pages_typed<T: ::wasm_bindgen::JsGeneric>(this: &KeyValueStore) -> AsyncIterator<T>;
-    #[wasm_bindgen(method, catch, js_name = "pages")]
-    pub fn try_pages_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn pages_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStore,
     ) -> Result<AsyncIterator<T>, JsValue>;
-    #[wasm_bindgen(method, js_name = "asyncEntries")]
-    pub fn async_entries(this: &KeyValueStore) -> AsyncIterator<ArrayTuple<(JsString, JsValue)>>;
     #[wasm_bindgen(method, catch, js_name = "asyncEntries")]
-    pub fn try_async_entries(
+    pub fn async_entries(
         this: &KeyValueStore,
     ) -> Result<AsyncIterator<ArrayTuple<(JsString, JsValue)>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "asyncEntries")]
+    #[wasm_bindgen(method, catch, js_name = "asyncEntries")]
     pub fn async_entries_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStore,
-    ) -> AsyncIterator<ArrayTuple<(JsString, T)>>;
-    #[wasm_bindgen(method, catch, js_name = "asyncEntries")]
-    pub fn try_async_entries_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &KeyValueStore,
     ) -> Result<AsyncIterator<ArrayTuple<(JsString, T)>>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn put<T: ::wasm_bindgen::JsGeneric>(this: &KeyValueStore, key: &str, value: &T);
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn try_put<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn put<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStore,
         key: &str,
         value: &T,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get(this: &KeyValueStore, key: &str) -> JsValue;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &KeyValueStore, key: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &KeyValueStore, key: &str) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    pub fn get_typed<T: ::wasm_bindgen::JsGeneric>(this: &KeyValueStore, key: &str) -> Option<T>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn get_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStore,
         key: &str,
     ) -> Result<Option<T>, JsValue>;
@@ -99,14 +65,13 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type KeyValueStoreList<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[doc = " Conformance to the JS iteration protocol — returns the underlying iterator."]
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
+    fn __iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStoreList<T>,
     ) -> Iterator<ArrayTuple<(JsString, T)>>;
     #[doc = " Conformance to the JS iteration protocol — returns the underlying iterator."]
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator<T: ::wasm_bindgen::JsGeneric>(
+    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStoreList<T>,
     ) -> Result<Iterator<ArrayTuple<(JsString, T)>>, JsValue>;
 }
@@ -131,7 +96,7 @@ where
                 false => Some(ArrayTuple::<(JsString, T)>::into_tuple(next.value())),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -141,13 +106,8 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type KeyValueStoreListAsync<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[doc = " Conformance to the JS async iteration protocol — returns the underlying iterator."]
-    #[wasm_bindgen(method, js_name = "[Symbol.asyncIterator]")]
-    pub fn async_iterator<T: ::wasm_bindgen::JsGeneric>(
-        this: &KeyValueStoreListAsync<T>,
-    ) -> AsyncIterator<ArrayTuple<(JsString, T)>>;
-    #[doc = " Conformance to the JS async iteration protocol — returns the underlying iterator."]
     #[wasm_bindgen(method, catch, js_name = "[Symbol.asyncIterator]")]
-    pub fn try_async_iterator<T: ::wasm_bindgen::JsGeneric>(
+    pub fn async_iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &KeyValueStoreListAsync<T>,
     ) -> Result<AsyncIterator<ArrayTuple<(JsString, T)>>, JsValue>;
 }
@@ -156,14 +116,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cursor;
-    #[wasm_bindgen(method)]
-    pub fn walk(this: &Cursor) -> CursorWalk;
+    #[wasm_bindgen(method, catch)]
+    pub fn walk(this: &Cursor) -> Result<CursorWalk, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "walk")]
-    pub fn try_walk(this: &Cursor) -> Result<CursorWalk, JsValue>;
-    #[wasm_bindgen(method, js_name = "walk")]
-    pub fn walk_typed<T: ::wasm_bindgen::JsGeneric>(this: &Cursor) -> CursorWalk<T>;
-    #[wasm_bindgen(method, catch, js_name = "walk")]
-    pub fn try_walk_typed<T: ::wasm_bindgen::JsGeneric>(
+    pub fn walk_typed<T: ::wasm_bindgen::JsGeneric>(
         this: &Cursor,
     ) -> Result<CursorWalk<T>, JsValue>;
 }
@@ -173,12 +129,11 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorWalk<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[doc = " Conformance to the JS iteration protocol — returns the underlying iterator."]
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(this: &CursorWalk<T>) -> Iterator<T>;
+    fn __iterator<T: ::wasm_bindgen::JsGeneric>(this: &CursorWalk<T>) -> Iterator<T>;
     #[doc = " Conformance to the JS iteration protocol — returns the underlying iterator."]
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator<T: ::wasm_bindgen::JsGeneric>(
+    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &CursorWalk<T>,
     ) -> Result<Iterator<T>, JsValue>;
 }
@@ -203,7 +158,7 @@ where
                 false => Some(next.value()),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -213,14 +168,12 @@ extern "C" {
     pub type Pairs;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Pairs, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn set(this: &Pairs, key: &str, value: f64);
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &Pairs, key: &str, value: f64) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &Pairs, key: &str, value: f64) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &Pairs) -> Iterator<ArrayTuple<(JsString, Number)>>;
+    fn __iterator(this: &Pairs) -> Iterator<ArrayTuple<(JsString, Number)>>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(this: &Pairs) -> Result<Iterator<ArrayTuple<(JsString, Number)>>, JsValue>;
+    pub fn iterator(this: &Pairs) -> Result<Iterator<ArrayTuple<(JsString, Number)>>, JsValue>;
 }
 impl<'a> ::core::iter::IntoIterator for &'a Pairs {
     type Item = (JsString, Number);
@@ -240,7 +193,7 @@ impl<'a> ::core::iter::IntoIterator for &'a Pairs {
                 false => Some(ArrayTuple::<(JsString, Number)>::into_tuple(next.value())),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -251,11 +204,9 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new<T: ::wasm_bindgen::JsGeneric>(first: &T, second: &T) -> Result<Rows<T>, JsValue>;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(this: &Rows<T>) -> Iterator<T>;
+    fn __iterator<T: ::wasm_bindgen::JsGeneric>(this: &Rows<T>) -> Iterator<T>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator<T: ::wasm_bindgen::JsGeneric>(
-        this: &Rows<T>,
-    ) -> Result<Iterator<T>, JsValue>;
+    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(this: &Rows<T>) -> Result<Iterator<T>, JsValue>;
 }
 impl<'a, T: ::wasm_bindgen::JsGeneric> ::core::iter::IntoIterator for &'a Rows<T>
 where
@@ -278,7 +229,7 @@ where
                 false => Some(next.value()),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -287,9 +238,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Lines;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &Lines) -> Iterator<JsString>;
+    fn __iterator(this: &Lines) -> Iterator<JsString>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(this: &Lines) -> Result<Iterator<JsString>, JsValue>;
+    pub fn iterator(this: &Lines) -> Result<Iterator<JsString>, JsValue>;
 }
 impl<'a> ::core::iter::IntoIterator for &'a Lines {
     type Item = JsString;
@@ -309,17 +260,13 @@ impl<'a> ::core::iter::IntoIterator for &'a Lines {
                 false => Some(next.value()),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn lines() -> Lines;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "lines")]
-    pub fn try_lines() -> Result<Lines, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn lines() -> Result<Lines, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -328,38 +275,24 @@ extern "C" {
     pub type Table;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Table, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn set(this: &Table, key: &str, value: f64);
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &Table, key: &str, value: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn keys(this: &Table) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "keys")]
-    pub fn try_keys(this: &Table) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn values(this: &Table) -> Iterator<Number>;
-    #[wasm_bindgen(method, catch, js_name = "values")]
-    pub fn try_values(this: &Table) -> Result<Iterator<Number>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn sorted(this: &Table) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "sorted")]
-    pub fn try_sorted(this: &Table) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn distinct(this: &Table) -> Iterator<Number>;
-    #[wasm_bindgen(method, catch, js_name = "distinct")]
-    pub fn try_distinct(this: &Table) -> Result<Iterator<Number>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn cursor(this: &Table) -> TableIterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "cursor")]
-    pub fn try_cursor(this: &Table) -> Result<TableIterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn pages(this: &Table) -> AsyncIterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "pages")]
-    pub fn try_pages(this: &Table) -> Result<AsyncIterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &Table, key: &str, value: f64) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn keys(this: &Table) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn values(this: &Table) -> Result<Iterator<Number>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn sorted(this: &Table) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn distinct(this: &Table) -> Result<Iterator<Number>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn cursor(this: &Table) -> Result<TableIterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn pages(this: &Table) -> Result<AsyncIterator<JsString>, JsValue>;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &Table) -> Iterator<ArrayTuple<(JsString, Number)>>;
+    fn __iterator(this: &Table) -> Iterator<ArrayTuple<(JsString, Number)>>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(this: &Table) -> Result<Iterator<ArrayTuple<(JsString, Number)>>, JsValue>;
+    pub fn iterator(this: &Table) -> Result<Iterator<ArrayTuple<(JsString, Number)>>, JsValue>;
 }
 impl<'a> ::core::iter::IntoIterator for &'a Table {
     type Item = (JsString, Number);
@@ -379,7 +312,7 @@ impl<'a> ::core::iter::IntoIterator for &'a Table {
                 false => Some(ArrayTuple::<(JsString, Number)>::into_tuple(next.value())),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[wasm_bindgen]
@@ -387,10 +320,8 @@ extern "C" {
     # [wasm_bindgen (extends = Iterator , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TableIterator<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(this: &TableIterator<T>) -> TableIterator<T>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator<T: ::wasm_bindgen::JsGeneric>(
+    pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
         this: &TableIterator<T>,
     ) -> Result<TableIterator<T>, JsValue>;
 }

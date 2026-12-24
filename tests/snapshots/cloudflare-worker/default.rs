@@ -29,40 +29,22 @@ extern "C" {
     pub fn new_with_slice(init: &[ArrayTuple<(JsString, JsString)>]) -> Result<Headers, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_record(init: &Object<JsString>) -> Result<Headers, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn append(this: &Headers, name: &str, value: &str);
-    #[wasm_bindgen(method, catch, js_name = "append")]
-    pub fn try_append(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn delete(this: &Headers, name: &str);
-    #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn try_delete(this: &Headers, name: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get(this: &Headers, name: &str) -> Option<String>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Headers, name: &str) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn has(this: &Headers, name: &str) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "has")]
-    pub fn try_has(this: &Headers, name: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn set(this: &Headers, name: &str, value: &str);
-    #[wasm_bindgen(method, catch, js_name = "set")]
-    pub fn try_set(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn entries(this: &Headers) -> Iterator<ArrayTuple<(JsString, JsString)>>;
-    #[wasm_bindgen(method, catch, js_name = "entries")]
-    pub fn try_entries(
-        this: &Headers,
-    ) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn keys(this: &Headers) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "keys")]
-    pub fn try_keys(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn values(this: &Headers) -> Iterator<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "values")]
-    pub fn try_values(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn append(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn delete(this: &Headers, name: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Headers, name: &str) -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn has(this: &Headers, name: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(this: &Headers, name: &str, value: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn entries(this: &Headers) -> Result<Iterator<ArrayTuple<(JsString, JsString)>>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn keys(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn values(this: &Headers) -> Result<Iterator<JsString>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -91,35 +73,33 @@ extern "C" {
     pub fn redirect(this: &Request) -> String;
     #[wasm_bindgen(method, getter)]
     pub fn signal(this: &Request) -> AbortSignal;
-    #[wasm_bindgen(method)]
-    pub fn clone(this: &Request) -> Request;
-    #[wasm_bindgen(method, catch, js_name = "clone")]
-    pub fn try_clone(this: &Request) -> Result<Request, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn clone(this: &Request) -> Result<Request, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub async fn array_buffer(this: &Request) -> Result<ArrayBuffer, JsValue>;
-    #[wasm_bindgen(method, js_name = "arrayBuffer")]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub fn array_buffer_promise(this: &Request) -> Promise<ArrayBuffer>;
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &Request) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "text")]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Request) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Request) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Request) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Request,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &Request) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn blob(this: &Request) -> Result<Blob, JsValue>;
-    #[wasm_bindgen(method, js_name = "blob")]
+    #[wasm_bindgen(method, catch, js_name = "blob")]
     pub fn blob_promise(this: &Request) -> Promise<Blob>;
     #[wasm_bindgen(method, catch, js_name = "formData")]
     pub async fn form_data(this: &Request) -> Result<FormData, JsValue>;
-    #[wasm_bindgen(method, js_name = "formData")]
+    #[wasm_bindgen(method, catch, js_name = "formData")]
     pub fn form_data_promise(this: &Request) -> Promise<FormData>;
 }
 #[wasm_bindgen]
@@ -315,25 +295,14 @@ extern "C" {
         body: &FormData,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response)]
-    pub fn redirect(url: &str) -> Response;
+    # [wasm_bindgen (static_method_of = Response , catch)]
+    pub fn redirect(url: &str) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "redirect")]
-    pub fn try_redirect(url: &str) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "redirect")]
-    pub fn redirect_with_status(url: &str, status: f64) -> Response;
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "redirect")]
-    pub fn try_redirect_with_status(url: &str, status: f64) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_static(data: &JsValue) -> Response;
+    pub fn redirect_with_status(url: &str, status: f64) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_static(data: &JsValue) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_static_with_init(data: &JsValue, init: &ResponseInit) -> Response;
+    pub fn json_static(data: &JsValue) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_static_with_init(
-        data: &JsValue,
-        init: &ResponseInit,
-    ) -> Result<Response, JsValue>;
+    pub fn json_static_with_init(data: &JsValue, init: &ResponseInit) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn status(this: &Response) -> f64;
     #[wasm_bindgen(method, getter, js_name = "statusText")]
@@ -348,35 +317,33 @@ extern "C" {
     pub fn body_used(this: &Response) -> bool;
     #[wasm_bindgen(method, getter)]
     pub fn url(this: &Response) -> String;
-    #[wasm_bindgen(method)]
-    pub fn clone(this: &Response) -> Response;
-    #[wasm_bindgen(method, catch, js_name = "clone")]
-    pub fn try_clone(this: &Response) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn clone(this: &Response) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub async fn array_buffer(this: &Response) -> Result<ArrayBuffer, JsValue>;
-    #[wasm_bindgen(method, js_name = "arrayBuffer")]
+    #[wasm_bindgen(method, catch, js_name = "arrayBuffer")]
     pub fn array_buffer_promise(this: &Response) -> Promise<ArrayBuffer>;
     #[wasm_bindgen(method, catch)]
     pub async fn text(this: &Response) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "text")]
+    #[wasm_bindgen(method, catch, js_name = "text")]
     pub fn text_promise(this: &Response) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Response) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Response) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T: ::wasm_bindgen::JsGeneric + ::wasm_bindgen::convert::FromWasmAbi>(
         this: &Response,
     ) -> Result<T, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_typed_promise<T: ::wasm_bindgen::JsGeneric>(this: &Response) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn blob(this: &Response) -> Result<Blob, JsValue>;
-    #[wasm_bindgen(method, js_name = "blob")]
+    #[wasm_bindgen(method, catch, js_name = "blob")]
     pub fn blob_promise(this: &Response) -> Promise<Blob>;
     #[wasm_bindgen(method, catch, js_name = "formData")]
     pub async fn form_data(this: &Response) -> Result<FormData, JsValue>;
-    #[wasm_bindgen(method, js_name = "formData")]
+    #[wasm_bindgen(method, catch, js_name = "formData")]
     pub fn form_data_promise(this: &Response) -> Promise<FormData>;
 }
 #[wasm_bindgen]
@@ -464,14 +431,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ExecutionContext;
-    #[wasm_bindgen(method, js_name = "waitUntil")]
-    pub fn wait_until(this: &ExecutionContext, promise: &Promise);
     #[wasm_bindgen(method, catch, js_name = "waitUntil")]
-    pub fn try_wait_until(this: &ExecutionContext, promise: &Promise) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "passThroughOnException")]
-    pub fn pass_through_on_exception(this: &ExecutionContext);
+    pub fn wait_until(this: &ExecutionContext, promise: &Promise) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "passThroughOnException")]
-    pub fn try_pass_through_on_exception(this: &ExecutionContext) -> Result<(), JsValue>;
+    pub fn pass_through_on_exception(this: &ExecutionContext) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -572,10 +535,8 @@ extern "C" {
     pub fn scheduled_time(this: &ScheduledController) -> f64;
     #[wasm_bindgen(method, getter)]
     pub fn cron(this: &ScheduledController) -> String;
-    #[wasm_bindgen(method, js_name = "noRetry")]
-    pub fn no_retry(this: &ScheduledController);
     #[wasm_bindgen(method, catch, js_name = "noRetry")]
-    pub fn try_no_retry(this: &ScheduledController) -> Result<(), JsValue>;
+    pub fn no_retry(this: &ScheduledController) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -584,7 +545,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_promise(input: &Request) -> Promise<Response>;
 }
 #[wasm_bindgen]
@@ -594,7 +555,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_str_promise(input: &str) -> Promise<Response>;
 }
 #[wasm_bindgen]
@@ -604,7 +565,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_init_promise(input: &Request, init: &RequestInit) -> Promise<Response>;
 }
 #[wasm_bindgen]
@@ -617,7 +578,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_str_and_init_promise(input: &str, init: &RequestInit) -> Promise<Response>;
 }
 #[wasm_bindgen(private, fallback)]

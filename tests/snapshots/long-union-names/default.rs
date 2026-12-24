@@ -84,22 +84,13 @@ pub enum Language {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " An argument, a return and a property of one union share its enum."]
-    pub fn speak(voice: SpeakVoice);
+    #[wasm_bindgen(catch)]
+    pub fn speak(voice: SpeakVoice) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[doc = " An argument, a return and a property of one union share its enum."]
-    #[wasm_bindgen(catch, js_name = "speak")]
-    pub fn try_speak(voice: SpeakVoice) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn spoken() -> SpokenResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "spoken")]
-    pub fn try_spoken() -> Result<SpokenResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn spoken() -> Result<SpokenResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -145,47 +136,25 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn content() -> ContentResult;
+    #[wasm_bindgen(catch)]
+    pub fn content() -> Result<ContentResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "content")]
-    pub fn try_content() -> Result<ContentResult, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn send(content: &str);
+    #[wasm_bindgen(catch)]
+    pub fn send(content: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send(content: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "send")]
     pub fn send_with_workers_ai_text_generation_messages_content_part_image_url(
-        content: &WorkersAiTextGenerationMessagesContentPartImageUrl,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send_with_workers_ai_text_generation_messages_content_part_image_url(
         content: &WorkersAiTextGenerationMessagesContentPartImageUrl,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "send")]
-    pub fn send_with_workers_ai_text_generation_messages_content_part_input_audio(
-        content: &WorkersAiTextGenerationMessagesContentPartInputAudio,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send_with_workers_ai_text_generation_messages_content_part_input_audio(
+    pub fn send_with_workers_ai_text_generation_messages_content_part_input_audio(
         content: &WorkersAiTextGenerationMessagesContentPartInputAudio,
     ) -> Result<(), JsValue>;
 }
@@ -246,63 +215,34 @@ impl Connection {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn attach(part: &MessagePart) -> MessagePart;
+    #[wasm_bindgen(catch)]
+    pub fn attach(part: &MessagePart) -> Result<MessagePart, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "attach")]
-    pub fn try_attach(part: &MessagePart) -> Result<MessagePart, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "attach")]
     pub fn attach_with_workers_ai_text_generation_messages_content_part_image_url(
         part: &WorkersAiTextGenerationMessagesContentPartImageUrl,
-    ) -> MessagePart;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "attach")]
-    pub fn try_attach_with_workers_ai_text_generation_messages_content_part_image_url(
-        part: &WorkersAiTextGenerationMessagesContentPartImageUrl,
     ) -> Result<MessagePart, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "attach")]
+    #[wasm_bindgen(catch, js_name = "attach")]
     pub fn attach_with_workers_ai_text_generation_messages_content_part_input_audio(
         part: &WorkersAiTextGenerationMessagesContentPartInputAudio,
-    ) -> MessagePart;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "attach")]
-    pub fn try_attach_with_workers_ai_text_generation_messages_content_part_input_audio(
-        part: &WorkersAiTextGenerationMessagesContentPartInputAudio,
     ) -> Result<MessagePart, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "attach")]
+    #[wasm_bindgen(catch, js_name = "attach")]
     pub fn attach_with_workers_ai_text_generation_messages_content_part_image_url_with_detail(
         part: &WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
-    ) -> MessagePart;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "attach")]
-    pub fn try_attach_with_workers_ai_text_generation_messages_content_part_image_url_with_detail(
-        part: &WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
     ) -> Result<MessagePart, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn attached() -> AttachedResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "attached")]
-    pub fn try_attached() -> Result<AttachedResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn attached() -> Result<AttachedResult, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

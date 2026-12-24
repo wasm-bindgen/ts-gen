@@ -21,28 +21,22 @@ extern "C" {
     pub fn set_m(this: &C, val: &A);
     #[wasm_bindgen(method, setter, js_name = "m")]
     fn __set_m_with_null(this: &C, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method)]
-    pub fn g(this: &C) -> Option<A>;
-    #[wasm_bindgen(method, catch, js_name = "g")]
-    pub fn try_g(this: &C) -> Result<Option<A>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn g(this: &C) -> Result<Option<A>, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn o(this: &C) -> Option<A>;
     #[wasm_bindgen(method, setter)]
     pub fn set_o(this: &C, val: &A);
-    #[wasm_bindgen(method)]
-    pub fn gn(this: &C) -> Option<A>;
-    #[wasm_bindgen(method, catch, js_name = "gn")]
-    pub fn try_gn(this: &C) -> Result<Option<A>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn gn(this: &C) -> Result<Option<A>, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn i(this: &C) -> Option<A>;
     #[wasm_bindgen(method, setter)]
     pub fn set_i(this: &C, val: &A);
     #[wasm_bindgen(method, setter, js_name = "i")]
     fn __set_i_with_null(this: &C, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method)]
-    pub fn h(this: &C) -> Option<A>;
-    #[wasm_bindgen(method, catch, js_name = "h")]
-    pub fn try_h(this: &C) -> Result<Option<A>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn h(this: &C) -> Result<Option<A>, JsValue>;
 }
 impl C {
     pub fn set_m_with_null(&self) {

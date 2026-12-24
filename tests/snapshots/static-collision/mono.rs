@@ -74,9 +74,11 @@ impl From<ResponseInit> for ResponseInitBuilder {
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Counter;
+    pub type Loader;
     #[wasm_bindgen(method, catch)]
-    pub fn count(this: &Counter) -> Result<f64, JsValue>;
+    pub async fn load(this: &Loader) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    pub fn load_promise_2(this: &Loader) -> Promise<Number>;
     #[wasm_bindgen(method, catch)]
-    pub fn try_count(this: &Counter) -> Result<f64, JsValue>;
+    pub fn load_promise(this: &Loader) -> Result<f64, JsValue>;
 }

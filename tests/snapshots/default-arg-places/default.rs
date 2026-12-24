@@ -119,13 +119,8 @@ pub mod ns {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "NS")]
-        pub fn inside(g: &G, h: &H, list: &List, aliased: &Aliased, maybe: &Maybe);
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "inside", js_namespace = "NS")]
-        pub fn try_inside(
+        #[wasm_bindgen(catch, js_namespace = "NS")]
+        pub fn inside(
             g: &G,
             h: &H,
             list: &List,
@@ -138,12 +133,8 @@ pub mod ns {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn bare(g: &ns::G, h: &ns::H, list: &ns::List, aliased: &ns::Aliased, maybe: &ns::Maybe);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bare")]
-    pub fn try_bare(
+    #[wasm_bindgen(catch)]
+    pub fn bare(
         g: &ns::G,
         h: &ns::H,
         list: &ns::List,
@@ -153,12 +144,8 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn named(g: &ns::G, h: &ns::H, list: &ns::List, aliased: &ns::Aliased, maybe: &ns::Maybe);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "named")]
-    pub fn try_named(
+    #[wasm_bindgen(catch)]
+    pub fn named(
         g: &ns::G,
         h: &ns::H,
         list: &ns::List,
@@ -168,33 +155,19 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn outside(
         g: &ns::G<D>,
         h: &ns::H<ns::G<D>>,
         list: &ns::List<Array<D>>,
         aliased: &ns::Aliased<D>,
         maybe: &ns::Maybe<JsNullable<D>>,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "outside")]
-    pub fn try_outside(
-        g: &ns::G<D>,
-        h: &ns::H<ns::G<D>>,
-        list: &ns::List<Array<D>>,
-        aliased: &ns::Aliased<D>,
-        maybe: &ns::Maybe<JsNullable<D>>,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn passed<D: ::wasm_bindgen::JsGeneric>(g: &ns::G<D>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "passed")]
-    pub fn try_passed<D: ::wasm_bindgen::JsGeneric>(g: &ns::G<D>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn passed<D: ::wasm_bindgen::JsGeneric>(g: &ns::G<D>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -209,14 +182,10 @@ extern "C" {
     pub fn named(this: &Holder) -> ns::G;
     #[wasm_bindgen(method, setter)]
     pub fn set_named(this: &Holder, val: &ns::G);
-    #[wasm_bindgen(method)]
-    pub fn take(this: &Holder, g: &ns::G<D>) -> ns::G<D>;
-    #[wasm_bindgen(method, catch, js_name = "take")]
-    pub fn try_take(this: &Holder, g: &ns::G<D>) -> Result<ns::G<D>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn keep(this: &Holder, g: &ns::G) -> ns::G;
-    #[wasm_bindgen(method, catch, js_name = "keep")]
-    pub fn try_keep(this: &Holder, g: &ns::G) -> Result<ns::G, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn take(this: &Holder, g: &ns::G<D>) -> Result<ns::G<D>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn keep(this: &Holder, g: &ns::G) -> Result<ns::G, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -243,23 +212,13 @@ pub mod other {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Other")]
-        pub fn own(g: &super::ns::G<D>);
+        #[wasm_bindgen(catch, js_namespace = "Other")]
+        pub fn own(g: &super::ns::G<D>) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "own", js_namespace = "Other")]
-        pub fn try_own(g: &super::ns::G<D>) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_namespace = "Other")]
-        pub fn named(g: &super::ns::G);
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "named", js_namespace = "Other")]
-        pub fn try_named(g: &super::ns::G) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Other")]
+        pub fn named(g: &super::ns::G) -> Result<(), JsValue>;
     }
 }
 #[wasm_bindgen]
@@ -293,50 +252,28 @@ impl<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric> Pair<A, B> {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn pair() -> Pair;
+    #[wasm_bindgen(catch)]
+    pub fn pair() -> Result<Pair, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair() -> Result<Pair, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn strings(pair: &Pair) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn strings(pair: &Pair);
+    #[wasm_bindgen(catch)]
+    pub fn numbers(pair: &Pair<Number>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "strings")]
-    pub fn try_strings(pair: &Pair) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn mixed(pair: &Pair<JsString, Number>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn numbers(pair: &Pair<Number>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "numbers")]
-    pub fn try_numbers(pair: &Pair<Number>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn mixed(pair: &Pair<JsString, Number>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "mixed")]
-    pub fn try_mixed(pair: &Pair<JsString, Number>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn generic<A: ::wasm_bindgen::JsGeneric>(pair: &Pair<JsString, A>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "generic")]
-    pub fn try_generic<A: ::wasm_bindgen::JsGeneric>(
-        pair: &Pair<JsString, A>,
-    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn generic<A: ::wasm_bindgen::JsGeneric>(pair: &Pair<JsString, A>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -409,10 +346,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Emitter;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Emitter, kind: &str, listener: &Function<fn(Signal) -> JsValue>);
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(
+    #[wasm_bindgen(method, catch)]
+    pub fn on(
         this: &Emitter,
         kind: &str,
         listener: &Function<fn(Signal) -> JsValue>,
@@ -422,17 +357,8 @@ impl Emitter {
     pub fn on_typed<K: MapKey<SignalMap>>(
         &self,
         listener: &Function<fn(<K as MapKey<SignalMap>>::Value) -> JsValue>,
-    ) {
-        self.on(
-            <K as MapKey<SignalMap>>::KEY,
-            ::wasm_bindgen::JsCast::unchecked_ref(listener),
-        )
-    }
-    pub fn try_on_typed<K: MapKey<SignalMap>>(
-        &self,
-        listener: &Function<fn(<K as MapKey<SignalMap>>::Value) -> JsValue>,
     ) -> Result<(), JsValue> {
-        self.try_on(
+        self.on(
             <K as MapKey<SignalMap>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(listener),
         )
@@ -476,12 +402,8 @@ pub mod place {
     }
     #[wasm_bindgen(module = "place")]
     extern "C" {
-        pub fn inside(g: &G);
-    }
-    #[wasm_bindgen(module = "place")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "inside")]
-        pub fn try_inside(g: &G) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch)]
+        pub fn inside(g: &G) -> Result<(), JsValue>;
     }
 }
 #[doc = " Bindings of the `elsewhere` module."]
@@ -500,21 +422,13 @@ pub mod elsewhere {
     }
     #[wasm_bindgen(module = "elsewhere")]
     extern "C" {
-        pub fn own(g: &super::place::G<D>);
+        #[wasm_bindgen(catch)]
+        pub fn own(g: &super::place::G<D>) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "elsewhere")]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "own")]
-        pub fn try_own(g: &super::place::G<D>) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(module = "elsewhere")]
-    extern "C" {
-        pub fn named(g: &super::place::G);
-    }
-    #[wasm_bindgen(module = "elsewhere")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "named")]
-        pub fn try_named(g: &super::place::G) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch)]
+        pub fn named(g: &super::place::G) -> Result<(), JsValue>;
     }
 }
 #[doc = r" A key of the map `M`: the property it names, and the type"]

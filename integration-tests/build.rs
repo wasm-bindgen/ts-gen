@@ -32,8 +32,7 @@ use ts_gen_wasm_bindgen::PromiseReturns;
 /// The snapshot tests render every fixture under each codegen configuration,
 /// so a configuration flag belongs to the test file rather than the fixture:
 /// a `//! @ts-gen --experimental-generic-mono` header on the test `.rs`
-/// compiles it against the per-monomorphization bindings, and
-/// `//! @ts-gen --fallible` against the single `Result` forms,
+/// compiles it against the per-monomorphization bindings,
 /// `//! @ts-gen --strict-nullable` against the fixture's
 /// `<name>.strict.tw`, the IR with three-state `T | null | undefined`, and
 /// `//! @ts-gen --promise-returns <mode>` against that binding of promise
@@ -44,8 +43,8 @@ use ts_gen_wasm_bindgen::PromiseReturns;
 /// A test of a declaration file too large to bind whole names its IR and
 /// what it takes of it: `//! @ts-gen --ir dom/dom.tw --export Headers` is
 /// `Headers` of the web platform, and the types its bindings reach, under
-/// the arguments that head the IR: `dom.tw`'s `--fallible`. None of them
-/// is `web_sys`'s, and the standard library is `js_sys`'s.
+/// the arguments that head the IR. None of them is `web_sys`'s, and the
+/// standard library is `js_sys`'s.
 fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let crate_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -293,8 +292,6 @@ struct Directive {
     externals: Vec<String>,
     /// Whether `--experimental-generic-mono` is present.
     experimental_generic_mono: bool,
-    /// Whether `--fallible` is present.
-    fallible: bool,
     /// Whether `--strict-nullable` is present.
     strict_nullable: bool,
     /// The `--promise-returns <mode>`, `both` when absent.
@@ -327,7 +324,6 @@ fn parse_directive<'a>(lines: impl Iterator<Item = &'a str>) -> Directive {
             "--external" | "-e" => d.externals.extend(values),
             "--export" | "-E" => d.exports.extend(values),
             "--experimental-generic-mono" => d.experimental_generic_mono = true,
-            "--fallible" => d.fallible = true,
             "--strict-nullable" => d.strict_nullable = true,
             "--promise-returns" => {
                 d.promise_returns = Some(match value.as_deref() {
@@ -375,7 +371,6 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
 
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(entry.test.experimental_generic_mono)
-        .fallible(entry.test.fallible || entry.fixture.fallible)
         .promise_returns(entry.test.promise_returns.unwrap_or(PromiseReturns::Both))
         .features(entry.fixture.cargo_features)
         .roots(roots);

@@ -9,8 +9,8 @@ extern "C" {
     #[doc = " Retains the received array for `first()` to read."]
     #[doc = ""]
     #[doc = " * `data` - consumed synchronously by the host"]
-    #[wasm_bindgen(js_name = "keepView")]
-    pub fn keep_view(data: &Float64Array);
+    #[wasm_bindgen(catch, js_name = "keepView")]
+    pub fn keep_view(data: &Float64Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
@@ -18,23 +18,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `data` - consumed synchronously by the host"]
     #[wasm_bindgen(catch, js_name = "keepView")]
-    pub fn try_keep_view(data: &Float64Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " Retains the received array for `first()` to read."]
-    #[doc = ""]
-    #[doc = " * `data` - consumed synchronously by the host"]
-    #[wasm_bindgen(js_name = "keepView")]
-    pub fn keep_view_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f64]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " Retains the received array for `first()` to read."]
-    #[doc = ""]
-    #[doc = " * `data` - consumed synchronously by the host"]
-    #[wasm_bindgen(catch, js_name = "keepView")]
-    pub fn try_keep_view_with_slice(
+    pub fn keep_view_with_slice(
         #[wasm_bindgen(slice = "copy")] data: &[f64],
     ) -> Result<(), JsValue>;
 }
@@ -43,180 +27,96 @@ extern "C" {
     #[doc = " Retains the received array for `first()` to read."]
     #[doc = ""]
     #[doc = " * `data` - consumed synchronously by the host"]
-    #[wasm_bindgen(js_name = "keepView")]
-    pub fn keep_view_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[f64]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " Retains the received array for `first()` to read."]
-    #[doc = ""]
-    #[doc = " * `data` - consumed synchronously by the host"]
     #[wasm_bindgen(catch, js_name = "keepView")]
-    pub fn try_keep_view_with_data_slice(
+    pub fn keep_view_with_data_slice(
         #[wasm_bindgen(slice = "view")] data: &[f64],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepCopy")]
-    pub fn keep_copy(data: &Float64Array);
+    #[wasm_bindgen(catch, js_name = "keepCopy")]
+    pub fn keep_copy(data: &Float64Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepCopy")]
-    pub fn try_keep_copy(data: &Float64Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepCopy")]
-    pub fn keep_copy_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f64]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(catch, js_name = "keepCopy")]
-    pub fn try_keep_copy_with_slice(
+    pub fn keep_copy_with_slice(
         #[wasm_bindgen(slice = "copy")] data: &[f64],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " Reads element 0 of the last retained array."]
-    pub fn first() -> f64;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " Reads element 0 of the last retained array."]
-    #[wasm_bindgen(catch, js_name = "first")]
-    pub fn try_first() -> Result<f64, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn first() -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `values` - a plain `Array` instead of the typed copy"]
-    pub fn entries(values: &BigInt64Array) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn entries(values: &BigInt64Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `values` - a plain `Array` instead of the typed copy"]
     #[wasm_bindgen(catch, js_name = "entries")]
-    pub fn try_entries(values: &BigInt64Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
-    #[wasm_bindgen(js_name = "entries")]
-    pub fn entries_with_slice(#[wasm_bindgen(slice = "array")] values: &[i64]) -> String;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
-    #[wasm_bindgen(catch, js_name = "entries")]
-    pub fn try_entries_with_slice(
+    pub fn entries_with_slice(
         #[wasm_bindgen(slice = "array")] values: &[i64],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `values` - a plain `Array` instead of the typed copy"]
-    pub fn bytes(values: &Uint8Array) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn bytes(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `values` - a plain `Array` instead of the typed copy"]
     #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn try_bytes(values: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
-    #[wasm_bindgen(js_name = "bytes")]
-    pub fn bytes_with_slice(#[wasm_bindgen(slice = "array")] values: &[u8]) -> String;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
-    #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn try_bytes_with_slice(
+    pub fn bytes_with_slice(
         #[wasm_bindgen(slice = "array")] values: &[u8],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `values`"]
-    #[wasm_bindgen(js_name = "listCopy")]
-    pub fn list_copy(#[wasm_bindgen(slice = "copy")] values: &[f64]) -> String;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `values`"]
     #[wasm_bindgen(catch, js_name = "listCopy")]
-    pub fn try_list_copy(#[wasm_bindgen(slice = "copy")] values: &[f64])
-        -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `values` - read before the call returns"]
-    #[wasm_bindgen(js_name = "listView")]
-    pub fn list_view(#[wasm_bindgen(slice = "view")] values: &[f64]) -> String;
+    pub fn list_copy(#[wasm_bindgen(slice = "copy")] values: &[f64]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `values` - read before the call returns"]
     #[wasm_bindgen(catch, js_name = "listView")]
-    pub fn try_list_view(#[wasm_bindgen(slice = "view")] values: &[f64])
-        -> Result<String, JsValue>;
+    pub fn list_view(#[wasm_bindgen(slice = "view")] values: &[f64]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `bytes`"]
-    pub fn digest(bytes: &Uint8Array) -> String;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `bytes`"]
-    #[wasm_bindgen(catch, js_name = "digest")]
-    pub fn try_digest(bytes: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `bytes`"]
-    #[wasm_bindgen(js_name = "digest")]
-    pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] bytes: &[u8]) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn digest(bytes: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `bytes`"]
     #[wasm_bindgen(catch, js_name = "digest")]
-    pub fn try_digest_with_slice(
+    pub fn digest_with_slice(
         #[wasm_bindgen(slice = "copy")] bytes: &[u8],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepUnsharedView")]
-    pub fn keep_unshared_view(data: &Uint8Array);
+    #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
+    pub fn keep_unshared_view(data: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
-    pub fn try_keep_unshared_view(data: &Uint8Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepUnsharedView")]
-    pub fn keep_unshared_view_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
-    pub fn try_keep_unshared_view_with_slice(
+    pub fn keep_unshared_view_with_slice(
         #[wasm_bindgen(slice = "copy")] data: &[u8],
     ) -> Result<(), JsValue>;
 }
@@ -224,131 +124,70 @@ extern "C" {
 extern "C" {
     #[cfg(not(target_feature = "atomics"))]
     #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepUnsharedView")]
-    pub fn keep_unshared_view_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]);
-    #[cfg(target_feature = "atomics")]
-    #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepUnsharedView")]
-    pub fn keep_unshared_view_with_data_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[cfg(not(target_feature = "atomics"))]
-    #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
-    pub fn try_keep_unshared_view_with_data_slice(
+    pub fn keep_unshared_view_with_data_slice(
         #[wasm_bindgen(slice = "view")] data: &[u8],
     ) -> Result<(), JsValue>;
     #[cfg(target_feature = "atomics")]
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepUnsharedView")]
-    pub fn try_keep_unshared_view_with_data_slice(
+    pub fn keep_unshared_view_with_data_slice(
         #[wasm_bindgen(slice = "copy")] data: &[u8],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepSharedView")]
-    pub fn keep_shared_view(data: &Uint8Array);
+    #[wasm_bindgen(catch, js_name = "keepSharedView")]
+    pub fn keep_shared_view(data: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepSharedView")]
-    pub fn try_keep_shared_view(data: &Uint8Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepSharedView")]
-    pub fn keep_shared_view_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(catch, js_name = "keepSharedView")]
-    pub fn try_keep_shared_view_with_slice(
+    pub fn keep_shared_view_with_slice(
         #[wasm_bindgen(slice = "copy")] data: &[u8],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "keepSharedView")]
-    pub fn keep_shared_view_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "keepSharedView")]
-    pub fn try_keep_shared_view_with_data_slice(
+    pub fn keep_shared_view_with_data_slice(
         #[wasm_bindgen(slice = "view")] data: &[u8],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `buf` - filled by the host"]
-    #[wasm_bindgen(js_name = "fillView")]
-    pub fn fill_view(buf: &Uint8Array);
+    #[wasm_bindgen(catch, js_name = "fillView")]
+    pub fn fill_view(buf: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `buf` - filled by the host"]
     #[wasm_bindgen(catch, js_name = "fillView")]
-    pub fn try_fill_view(buf: &Uint8Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `buf` - filled by the host"]
-    #[wasm_bindgen(js_name = "fillView")]
-    pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]);
+    pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `buf` - filled by the host"]
     #[wasm_bindgen(catch, js_name = "fillView")]
-    pub fn try_fill_view_with_slice(
-        #[wasm_bindgen(slice = "copy")] buf: &[u8],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `buf` - filled by the host"]
-    #[wasm_bindgen(js_name = "fillView")]
-    pub fn fill_view_with_buf_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `buf` - filled by the host"]
-    #[wasm_bindgen(catch, js_name = "fillView")]
-    pub fn try_fill_view_with_buf_slice(
+    pub fn fill_view_with_buf_slice(
         #[wasm_bindgen(slice = "view")] buf: &mut [u8],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `buf`"]
-    #[wasm_bindgen(js_name = "fillUnsharedView")]
-    pub fn fill_unshared_view(buf: &Uint8Array);
+    #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
+    pub fn fill_unshared_view(buf: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
     #[doc = " * `buf`"]
     #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
-    pub fn try_fill_unshared_view(buf: &Uint8Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `buf`"]
-    #[wasm_bindgen(js_name = "fillUnsharedView")]
-    pub fn fill_unshared_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[doc = " * `buf`"]
-    #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
-    pub fn try_fill_unshared_view_with_slice(
+    pub fn fill_unshared_view_with_slice(
         #[wasm_bindgen(slice = "copy")] buf: &[u8],
     ) -> Result<(), JsValue>;
 }
@@ -356,15 +195,8 @@ extern "C" {
 extern "C" {
     #[cfg(not(target_feature = "atomics"))]
     #[doc = " * `buf`"]
-    #[wasm_bindgen(js_name = "fillUnsharedView")]
-    pub fn fill_unshared_view_with_buf_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
-    #[cfg(not(target_feature = "atomics"))]
-    #[doc = " * `buf`"]
     #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
-    pub fn try_fill_unshared_view_with_buf_slice(
+    pub fn fill_unshared_view_with_buf_slice(
         #[wasm_bindgen(slice = "view")] buf: &mut [u8],
     ) -> Result<(), JsValue>;
 }
@@ -435,13 +267,8 @@ impl From<Target> for TargetBuilder {
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describeTarget")]
-    pub fn describe_target(target: &Target) -> String;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describeTarget")]
-    pub fn try_describe_target(target: &Target) -> Result<String, JsValue>;
+    pub fn describe_target(target: &Target) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
@@ -514,13 +341,8 @@ impl From<Weights> for WeightsBuilder {
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describeWeights")]
-    pub fn describe_weights(weights: &Weights) -> String;
-}
-#[wasm_bindgen(module = "slice-hints")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "describeWeights")]
-    pub fn try_describe_weights(weights: &Weights) -> Result<String, JsValue>;
+    pub fn describe_weights(weights: &Weights) -> Result<String, JsValue>;
 }
 #[doc = " The `data` argument of `keepView`."]
 #[wasm_bindgen(private)]

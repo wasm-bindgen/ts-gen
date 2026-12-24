@@ -10,11 +10,11 @@ use ts_gen_integration_tests::namespace_merge::{
 // the exact parameter types, which deref coercion to `&JsValue` would hide.
 #[allow(dead_code)]
 fn namespace_merge_compiles(bar: &Bar, shape: &Shape) {
-    let _: fn(&Foo, &Options) = Foo::m;
-    let _: fn(&Config) = make;
-    let _: Foo = make_foo();
-    let _: Bar = bar.power(Power::On);
-    shape.axis(Axis::X);
+    let _: fn(&Foo, &Options) -> Result<(), wasm_bindgen::JsValue> = Foo::m;
+    let _: fn(&Config) -> Result<(), wasm_bindgen::JsValue> = make;
+    let _: Foo = make_foo().unwrap();
+    let _: Bar = bar.power(Power::On).unwrap();
+    shape.axis(Axis::X).unwrap();
     let _ = Options::new("a");
     let _ = Config::new("c");
 }

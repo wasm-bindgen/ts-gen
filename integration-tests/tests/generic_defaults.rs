@@ -13,8 +13,8 @@ use ts_gen_integration_tests::generic_defaults::{
 // while explicit arguments still work.
 #[allow(dead_code)]
 fn defaults_compile(holder: Holder, boxed: Box_, options: Options) {
-    let _: JsValue = holder.get();
-    let _: Box_<JsValue> = holder.boxed();
+    let _: JsValue = holder.get().unwrap();
+    let _: Box_<JsValue> = holder.boxed().unwrap();
     let _: JsValue = boxed.value();
     let _: Option<Box_<JsString>> = options.initial();
     let _: Holder<JsString, Box_<JsString>> = JsValue::UNDEFINED.unchecked_into();
@@ -26,19 +26,19 @@ fn defaults_compile(holder: Holder, boxed: Box_, options: Options) {
 // spelled-out instantiations.
 #[allow(dead_code)]
 fn trimmed_defaults_compile() {
-    let _: Box_<JsValue> = loose_box();
-    let _: Holder<JsValue, Box_<JsValue>> = loose_holder();
-    let _: Holder<JsString, Box_<JsString>> = string_holder();
-    let _: Holder<JsString, Box_<JsValue>> = mixed_holder();
+    let _: Box_<JsValue> = loose_box().unwrap();
+    let _: Holder<JsValue, Box_<JsValue>> = loose_holder().unwrap();
+    let _: Holder<JsString, Box_<JsString>> = string_holder().unwrap();
+    let _: Holder<JsString, Box_<JsValue>> = mixed_holder().unwrap();
 }
 
 // An uninferrable `V` in `Holder<string, V>` skips `U`'s default `Box<T>`,
 // which names Holder's own `T`, and erases to `any`.
 #[allow(dead_code)]
 fn erased_past_dependent_default_compile() {
-    let _: Holder<JsString, JsValue> = make_holder();
-    let _: Holder<JsString, Number> = make_holder_typed::<Number>();
-    let _: Holder<JsString, JsValue> = Holder::make();
+    let _: Holder<JsString, JsValue> = make_holder().unwrap();
+    let _: Holder<JsString, Number> = make_holder_typed::<Number>().unwrap();
+    let _: Holder<JsString, JsValue> = Holder::make().unwrap();
 }
 
 // A method type parameter no argument infers reads at its default under
@@ -68,18 +68,18 @@ async fn uninferrable_type_params_compile(
     let _: Row<Number> = store.run_typed::<Number>().await?;
     let _: Map<JsString, JsValue> = store.list().await?;
     let _: Map<JsString, Number> = store.list_typed::<Number>().await?;
-    let _: Cursor<JsString> = store.scan();
-    let _: Cursor<Number> = store.scan_typed::<Number>();
-    let _: Cursor = store.pick();
-    let _: Cursor<Number> = store.pick_typed::<Cursor<Number>>();
-    let _: f64 = store.schedule(callback, &[]);
-    let _: Row = store.append(&[JsValue::from(1)]);
-    let _: Row<Number> = store.append_typed::<Number>(&[JsValue::from(1)]);
-    let _: Row = of(&[JsValue::from(1)]);
-    let _: JsValue = enter_span("span", callback, &[]);
-    let _: JsString = enter_span_typed::<JsString>("span", callback, &[]);
-    let _: Map<JsString, Number> = lookup();
-    let _: Map<JsString, JsString> = lookup_typed::<JsString>();
-    lookup_with_key("k");
+    let _: Cursor<JsString> = store.scan()?;
+    let _: Cursor<Number> = store.scan_typed::<Number>()?;
+    let _: Cursor = store.pick()?;
+    let _: Cursor<Number> = store.pick_typed::<Cursor<Number>>()?;
+    let _: f64 = store.schedule(callback, &[])?;
+    let _: Row = store.append(&[JsValue::from(1)])?;
+    let _: Row<Number> = store.append_typed::<Number>(&[JsValue::from(1)])?;
+    let _: Row = of(&[JsValue::from(1)])?;
+    let _: JsValue = enter_span("span", callback, &[])?;
+    let _: JsString = enter_span_typed::<JsString>("span", callback, &[])?;
+    let _: Map<JsString, Number> = lookup()?;
+    let _: Map<JsString, JsString> = lookup_typed::<JsString>()?;
+    lookup_with_key("k")?;
     Ok(())
 }

@@ -6,7 +6,7 @@
 // naming a specific type are unaffected.
 
 interface Foo {
-  /** Plain method — the `try_` companion uses the configured error type. */
+  /** Plain method — fails with the configured error type. */
   bar(x: number): string;
 
   /** Async method — `Result<T, crate::Error>`. */

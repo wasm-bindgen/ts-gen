@@ -25,21 +25,21 @@ async fn intersection_bindings_compile(
     let alias = Refined::new(&Conditional::new());
     let _: Conditional = alias.only_if();
 
-    store.refine(derived);
+    store.refine(derived).unwrap();
     // The member that is every other is the one written, listed first or
     // not; with none, a write is untyped.
-    store.covered(derived);
-    store.covered_with_again(derived, derived);
+    store.covered(derived).unwrap();
+    store.covered_with_again(derived, derived).unwrap();
     shelf.set_top(derived);
     let _: Derived = shelf.top();
     let _: Derived = Shelf::spare();
     Shelf::set_spare(derived);
     Shelf::set_odd(derived);
-    store.unrelated(derived);
-    store.same(derived);
-    store.generic(derived);
-    store.primitive("x");
-    store.anything(&JsValue::NULL);
+    store.unrelated(derived).unwrap();
+    store.same(derived).unwrap();
+    store.generic(derived).unwrap();
+    store.primitive("x").unwrap();
+    store.anything(&JsValue::NULL).unwrap();
 
     // Deref reaches the first parent; the rest through AsRef.
     let both: &Both = &JsValue::NULL.unchecked_into();

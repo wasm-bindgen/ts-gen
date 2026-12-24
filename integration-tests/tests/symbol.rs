@@ -11,15 +11,15 @@ use ts_gen_integration_tests::symbol::{
 // coverage that `symbol` lowers to `js_sys::Symbol` in every position.
 #[allow(dead_code)]
 fn symbol_signatures_compile(symbol: &Symbol, callback: &Function<fn(Symbol) -> Undefined>) {
-    let _: String = describe(symbol);
-    let _: Symbol = create();
-    let _: Option<Symbol> = find("name");
-    let _: Vec<Symbol> = all();
-    for_each(callback);
+    let _: String = describe(symbol).unwrap();
+    let _: Symbol = create().unwrap();
+    let _: Option<Symbol> = find("name").unwrap();
+    let _: Vec<Symbol> = all().unwrap();
+    for_each(callback).unwrap();
 
-    set_key("key");
-    set_key_with_symbol(symbol);
-    match lookup() {
+    set_key("key").unwrap();
+    set_key_with_symbol(symbol).unwrap();
+    match lookup().unwrap() {
         LookupResult::String(_) => {}
         LookupResult::Symbol(_) => {}
     }

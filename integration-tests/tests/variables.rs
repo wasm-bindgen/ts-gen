@@ -81,9 +81,9 @@ fn a_namespace_s_variable_is_read_and_written_through_it() {
 #[wasm_bindgen_test]
 fn a_module_s_export_is_read_each_time() {
     let before = count();
-    bump();
+    bump().unwrap();
     assert_eq!(count(), before + 1.0);
-    bump();
+    bump().unwrap();
     assert_eq!(count(), before + 2.0);
     assert_eq!(fixed(), 4.0);
 }
@@ -92,8 +92,8 @@ fn a_module_s_export_is_read_each_time() {
 #[wasm_bindgen_test]
 fn a_module_namespace_s_variable_is_written() {
     config::set_depth(3.0);
-    assert_eq!(config_depth(), 3.0);
+    assert_eq!(config_depth().unwrap(), 3.0);
     assert_eq!(config::depth(), 3.0);
     config::set_depth(8.0);
-    assert_eq!(config_depth(), 8.0);
+    assert_eq!(config_depth().unwrap(), 8.0);
 }

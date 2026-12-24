@@ -1,16 +1,14 @@
 //! @ts-gen --error-type crate::Error
 
-// Fixture: the `--fallible` policy (applied by the `mono` configuration)
-// on a class surface — sync methods, static methods, free functions and
-// constructors emit one `Result`-returning binding under the primary name
-// (no panicking variant, no `try_` prefix). Getters/setters stay
-// infallible unless annotated `@throws {X}`, which catches under either
-// policy; `@throws {never}` makes a callable plain.
+// Fixture: what throws on a class surface — sync methods, static methods,
+// free functions and constructors emit one `Result`-returning binding
+// under their own name. Getters/setters stay infallible unless annotated
+// `@throws {X}`, which catches; `@throws {never}` makes a callable plain.
 
 declare class Headers {
   constructor(init?: Record<string, string>);
 
-  /** Sync method — `Result<Nullable<String>, crate::Error>`, no `try_get`. */
+  /** Sync method — `Result<Nullable<String>, crate::Error>`. */
   get(name: string): string | null;
 
   /**
@@ -25,7 +23,7 @@ declare class Headers {
    */
   has(name: string): boolean;
 
-  /** Async — unchanged: already a single `Result` form. */
+  /** Async — a single `Result` form too. */
   text(): Promise<string>;
 
   /** Getter — infallible by default. */

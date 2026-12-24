@@ -33,19 +33,14 @@ extern "C" {
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
     #[doc = " Always rejects."]
-    #[wasm_bindgen(js_name = "rejectLater")]
+    #[wasm_bindgen(catch, js_name = "rejectLater")]
     pub fn reject_later_promise(message: &str) -> Promise<Undefined>;
 }
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
     #[doc = " The string overload returns; the number overload throws."]
-    pub fn check(value: &str) -> String;
-}
-#[wasm_bindgen(module = "never-returns")]
-extern "C" {
-    #[doc = " The string overload returns; the number overload throws."]
-    #[wasm_bindgen(catch, js_name = "check")]
-    pub fn try_check(value: &str) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn check(value: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
@@ -71,21 +66,12 @@ pub fn raise_range(message: &str) -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "read")]
-    fn __read_text(kind: &str) -> String;
-}
-#[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
-pub fn read_text() -> String {
-    __read_text("text")
-}
-#[wasm_bindgen(module = "never-returns")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __try_read_text(kind: &str) -> Result<String, JsValue>;
+    fn __read_text(kind: &str) -> Result<String, JsValue>;
 }
 #[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
-pub fn try_read_text() -> Result<String, JsValue> {
-    __try_read_text("text")
+pub fn read_text() -> Result<String, JsValue> {
+    __read_text("text")
 }
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
@@ -115,7 +101,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "failLater")]
     pub async fn fail_later(this: &Guard) -> Result<(), JsValue>;
     #[doc = " Always rejects."]
-    #[wasm_bindgen(method, js_name = "failLater")]
+    #[wasm_bindgen(method, catch, js_name = "failLater")]
     pub fn fail_later_promise(this: &Guard) -> Promise<Undefined>;
     # [wasm_bindgen (static_method_of = Guard , catch)]
     pub fn unreachable(reason: &str) -> Result<(), JsValue>;
@@ -142,10 +128,8 @@ extern "C" {
     pub fn new() -> Result<Halt, JsValue>;
     # [wasm_bindgen (static_method_of = Halt , catch)]
     pub fn stop(code: f64) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn ok(this: &Halt) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "ok")]
-    pub fn try_ok(this: &Halt) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn ok(this: &Halt) -> Result<bool, JsValue>;
 }
 #[doc = " The `kind` argument of `raise`."]
 #[wasm_bindgen(private)]

@@ -24,12 +24,8 @@ impl InspectOptions {
 }
 #[wasm_bindgen(module = "module-namespace-values")]
 extern "C" {
-    pub fn inspect(value: &JsValue) -> String;
-}
-#[wasm_bindgen(module = "module-namespace-values")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "inspect")]
-    pub fn try_inspect(value: &JsValue) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn inspect(value: &JsValue) -> Result<String, JsValue>;
 }
 pub mod inspect {
     #[allow(unused_imports)]
@@ -41,23 +37,16 @@ pub mod inspect {
     }
     #[wasm_bindgen(module = "module-namespace-values")]
     extern "C" {
-        #[wasm_bindgen(js_name = "withDepth", js_namespace = "inspect")]
-        pub fn with_depth(depth: f64) -> Formatter<JsString>;
-    }
-    #[wasm_bindgen(module = "module-namespace-values")]
-    extern "C" {
         #[wasm_bindgen(catch, js_name = "withDepth", js_namespace = "inspect")]
-        pub fn try_with_depth(depth: f64) -> Result<Formatter<JsString>, JsValue>;
+        pub fn with_depth(depth: f64) -> Result<Formatter<JsString>, JsValue>;
     }
     #[wasm_bindgen(module = "module-namespace-values")]
     extern "C" {
         # [wasm_bindgen (extends = Object , js_namespace = "inspect")]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Formatter<T: ::wasm_bindgen::JsGeneric = JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn format<T: ::wasm_bindgen::JsGeneric>(this: &Formatter<T>, value: &T) -> String;
-        #[wasm_bindgen(method, catch, js_name = "format")]
-        pub fn try_format<T: ::wasm_bindgen::JsGeneric>(
+        #[wasm_bindgen(method, catch)]
+        pub fn format<T: ::wasm_bindgen::JsGeneric>(
             this: &Formatter<T>,
             value: &T,
         ) -> Result<String, JsValue>;
@@ -82,13 +71,8 @@ pub mod outer {
         }
         #[wasm_bindgen(module = "module-namespace-values")]
         extern "C" {
-            # [wasm_bindgen (js_namespace = ["outer" , "inner"])]
-            pub fn run(style: super::super::inspect::Style) -> String;
-        }
-        #[wasm_bindgen(module = "module-namespace-values")]
-        extern "C" {
-            # [wasm_bindgen (catch , js_name = "run" , js_namespace = ["outer" , "inner"])]
-            pub fn try_run(style: super::super::inspect::Style) -> Result<String, JsValue>;
+            # [wasm_bindgen (catch , js_namespace = ["outer" , "inner"])]
+            pub fn run(style: super::super::inspect::Style) -> Result<String, JsValue>;
         }
     }
 }

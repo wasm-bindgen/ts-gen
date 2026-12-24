@@ -9,10 +9,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Stub<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Stub<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Stub<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Stub<T>) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
@@ -26,23 +24,16 @@ extern "C" {
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
-    #[wasm_bindgen(js_name = "unwrapText")]
-    pub fn unwrap_text(stub: &Stub<JsString>) -> String;
-}
-#[wasm_bindgen(module = "alias-constructors")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "unwrapText")]
-    pub fn try_unwrap_text(stub: &Stub<JsString>) -> Result<String, JsValue>;
+    pub fn unwrap_text(stub: &Stub<JsString>) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Labelled;
-    #[wasm_bindgen(method)]
-    pub fn text(this: &Labelled) -> String;
-    #[wasm_bindgen(method, catch, js_name = "text")]
-    pub fn try_text(this: &Labelled) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn text(this: &Labelled) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
@@ -110,10 +101,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Proto;
-    #[wasm_bindgen(method)]
-    pub fn p(this: &Proto);
-    #[wasm_bindgen(method, catch, js_name = "p")]
-    pub fn try_p(this: &Proto) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn p(this: &Proto) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
@@ -130,24 +119,18 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Wrapped<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Wrapped<T>) -> T;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Wrapped<T>) -> Result<T, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Wrapped<T>) -> Result<T, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StaticNew;
-    # [wasm_bindgen (static_method_of = StaticNew)]
-    pub fn new() -> StaticNew;
-    # [wasm_bindgen (static_method_of = StaticNew , catch , js_name = "new")]
-    pub fn try_new() -> Result<StaticNew, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn y(this: &StaticNew);
-    #[wasm_bindgen(method, catch, js_name = "y")]
-    pub fn try_y(this: &StaticNew) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = StaticNew , catch)]
+    pub fn new() -> Result<StaticNew, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn y(this: &StaticNew) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
@@ -159,10 +142,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CapNew;
-    #[wasm_bindgen(method, js_name = "New")]
-    pub fn new(this: &CapNew);
     #[wasm_bindgen(method, catch, js_name = "New")]
-    pub fn try_new(this: &CapNew) -> Result<(), JsValue>;
+    pub fn new(this: &CapNew) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
@@ -174,10 +155,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Counter;
-    #[wasm_bindgen(method)]
-    pub fn count(this: &Counter) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "count")]
-    pub fn try_count(this: &Counter) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn count(this: &Counter) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
@@ -189,10 +168,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MultiA;
-    #[wasm_bindgen(method)]
-    pub fn a(this: &MultiA) -> String;
-    #[wasm_bindgen(method, catch, js_name = "a")]
-    pub fn try_a(this: &MultiA) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn a(this: &MultiA) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {
@@ -204,10 +181,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MultiB;
-    #[wasm_bindgen(method)]
-    pub fn b(this: &MultiB) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "b")]
-    pub fn try_b(this: &MultiB) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn b(this: &MultiB) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors")]
 extern "C" {

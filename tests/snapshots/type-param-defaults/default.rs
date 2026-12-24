@@ -36,30 +36,18 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn named(value: &str) -> Named;
+    #[wasm_bindgen(catch)]
+    pub fn named(value: &str) -> Result<Named, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "named")]
-    pub fn try_named(value: &str) -> Result<Named, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn counted(value: f64) -> Result<Counted, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn counted(value: f64) -> Counted;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "counted")]
-    pub fn try_counted(value: f64) -> Result<Counted, JsValue>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    pub fn flagged(value: bool) -> Flagged;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "flagged")]
-    pub fn try_flagged(value: bool) -> Result<Flagged, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn flagged(value: bool) -> Result<Flagged, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
@@ -71,39 +59,23 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn label(value: &str) -> Label;
+    #[wasm_bindgen(catch)]
+    pub fn label(value: &str) -> Result<Label, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "label")]
-    pub fn try_label(value: &str) -> Result<Label, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn same(named: &Named) -> Result<Named, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn same(named: &Named) -> Named;
+    #[wasm_bindgen(catch)]
+    pub fn numbered(value: f64) -> Result<Named<Number>, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "same")]
-    pub fn try_same(named: &Named) -> Result<Named, JsValue>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    pub fn numbered(value: f64) -> Named<Number>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "numbered")]
-    pub fn try_numbered(value: f64) -> Result<Named<Number>, JsValue>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    pub fn double(named: &Named<Number>) -> Named<Number>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "double")]
-    pub fn try_double(named: &Named<Number>) -> Result<Named<Number>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn double(named: &Named<Number>) -> Result<Named<Number>, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
@@ -131,30 +103,18 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn pair(first: &str, second: &str) -> Pair;
+    #[wasm_bindgen(catch)]
+    pub fn pair(first: &str, second: &str) -> Result<Pair, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(first: &str, second: &str) -> Result<Pair, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn numbers(first: f64, second: f64) -> Result<Pair<Number>, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn numbers(first: f64, second: f64) -> Pair<Number>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "numbers")]
-    pub fn try_numbers(first: f64, second: f64) -> Result<Pair<Number>, JsValue>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    pub fn mixed(first: &str, second: f64) -> Pair<JsString, Number>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "mixed")]
-    pub fn try_mixed(first: &str, second: f64) -> Result<Pair<JsString, Number>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn mixed(first: &str, second: f64) -> Result<Pair<JsString, Number>, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
@@ -168,21 +128,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn stamped(time: f64) -> Stamped;
+    #[wasm_bindgen(catch)]
+    pub fn stamped(time: f64) -> Result<Stamped, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "stamped")]
-    pub fn try_stamped(time: f64) -> Result<Stamped, JsValue>;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    pub fn restamp(stamped: &Stamped) -> Stamped;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "restamp")]
-    pub fn try_restamp(stamped: &Stamped) -> Result<Stamped, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn restamp(stamped: &Stamped) -> Result<Stamped, JsValue>;
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
@@ -242,10 +194,6 @@ impl<T: ::wasm_bindgen::JsGeneric> From<Options<T>> for OptionsBuilder<T> {
 }
 #[wasm_bindgen(module = "type-param-defaults")]
 extern "C" {
-    pub fn describe(options: &Options) -> String;
-}
-#[wasm_bindgen(module = "type-param-defaults")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe(options: &Options) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn describe(options: &Options) -> Result<String, JsValue>;
 }

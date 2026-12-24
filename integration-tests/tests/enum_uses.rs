@@ -10,8 +10,8 @@ fn each_use_reads_its_enum(reasoning: &Reasoning, pen: &Pen) {
     let _: Option<ReasoningSummary> = reasoning.summary();
     reasoning.set_summary(ReasoningSummary::Auto);
     reasoning.set_generate_summary(ReasoningGenerateSummary::Concise);
-    reasoning.retry(ReasoningSummary::Concise);
-    let _: ReasoningSwapResult = reasoning.swap(ReasoningMode::Fast);
+    reasoning.retry(ReasoningSummary::Concise).unwrap();
+    let _: ReasoningSwapResult = reasoning.swap(ReasoningMode::Fast).unwrap();
 
     let _: PenTip = Pen::tip();
     Pen::set_cap(PenCap::Fine);

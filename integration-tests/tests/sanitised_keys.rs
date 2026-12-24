@@ -19,22 +19,22 @@ fn sanitised_bindings_compile(pair: &Pair) {
     pair.set_public("x");
     let _: String = Pair::cf_model();
     Pair::set_cf_model("x");
-    pair.emit("event");
-    pair.cf_run();
-    let _: Pair = Pair::create();
+    pair.emit("event").unwrap();
+    pair.cf_run().unwrap();
+    let _: Pair = Pair::create().unwrap();
 
     let _ = Store::new();
-    let _: Store = Store::create();
+    let _: Store = Store::create().unwrap();
     let _: f64 = Store::count();
     Store::set_count(1.0);
 
-    let _: Pair = dollar_2("#id");
+    let _: Pair = dollar_2("#id").unwrap();
     let _: String = version();
 
-    let _: Vec<Pair> = dollar_dollar("#id");
+    let _: Vec<Pair> = dollar_dollar("#id").unwrap();
     let _: f64 = underscore_underscore();
-    each(1.0, "x");
-    compare(Op::LtEq);
+    each(1.0, "x").unwrap();
+    compare(Op::LtEq).unwrap();
     let symbols = DollarUnderscore::new().unwrap();
     symbols.set_underscore(&symbols.underscore());
     let _ = [Sigil::Dollar, Sigil::Underscore];
@@ -57,15 +57,15 @@ fn colliding_names_compile(
     init.set_foo_bar_2(3.0);
     let _ = CollideInit::new(1.0, 2.0);
 
-    methods.data();
+    methods.data().unwrap();
     let _: String = methods.data_2();
     methods.set_data_2("x");
-    methods.set_foo();
+    methods.set_foo().unwrap();
     let _: String = methods.foo();
     methods.set_foo_2("x");
-    methods.call();
-    methods.call_with_a("x");
-    methods.call_with_a_2(1.0);
+    methods.call().unwrap();
+    methods.call_with_a("x").unwrap();
+    methods.call_with_a_2(1.0).unwrap();
 
     let setters = SetterCollide::new("a", "b");
     let _: String = setters.set_foo();
@@ -77,17 +77,17 @@ fn colliding_names_compile(
     numbers.set_data_3("x");
     let _: String = numbers.data_2();
     numbers.set_data_2("x");
-    numbers.set_data();
+    numbers.set_data().unwrap();
 
     let _: String = readonly.value();
-    readonly.set_value("x");
+    readonly.set_value("x").unwrap();
     let _: f64 = ReadonlyCollide::level();
-    ReadonlyCollide::set_level(1.0);
+    ReadonlyCollide::set_level(1.0).unwrap();
 
-    ajax("/a");
-    ajax_2("/b");
-    collide_args("a", 1.0, "b", 2.0);
-    dollar();
+    ajax("/a").unwrap();
+    ajax_2("/b").unwrap();
+    collide_args("a", 1.0, "b", 2.0).unwrap();
+    dollar().unwrap();
 
     let reserved: ReservedInit = ReservedInit::builder("a", "b")
         .builder_(1.0)
@@ -102,12 +102,12 @@ fn colliding_names_compile(
     let class = ReservedClass::new().unwrap();
     let _: String = class.new_();
     class.set_new("x");
-    ReservedMethod::new().unwrap().new_2();
+    ReservedMethod::new().unwrap().new_2().unwrap();
 
-    fetch_url(&url());
+    fetch_url(&url()).unwrap();
     let _: String = val();
     let _: f64 = inner();
-    scoped::fetch_url("x");
+    scoped::fetch_url("x").unwrap();
     let _: f64 = ns::x();
     let _: String = ns::x_2();
 }

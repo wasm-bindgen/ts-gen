@@ -7,7 +7,7 @@
 
 // The js_sys error classes resolve as `@throws` types. `URIError` is
 // spelled `UriError` in js_sys and gets aliased; `AggregateError` comes
-// from the glob. The `try_` forms return them as the error type; the union
+// from the glob. The bindings return them as the error type; the union
 // collapses to the common ancestor `Error`.
 export declare class Codec {
   /** @throws {URIError} on a malformed escape sequence */

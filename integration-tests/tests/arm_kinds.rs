@@ -64,7 +64,7 @@ fn install() -> Inbox {
         }",
     )
     .unwrap();
-    inbox()
+    inbox().unwrap()
 }
 
 fn next(read: InboxNextResult) -> String {
@@ -97,16 +97,13 @@ fn next(read: InboxNextResult) -> String {
 #[wasm_bindgen_test]
 fn a_message_is_told_by_what_its_content_holds() {
     let inbox = install();
-    assert_eq!(next(inbox.next("listed")), "input:user:2");
-    assert_eq!(next(inbox.next("easy")), "easy:user:hi");
-    assert_eq!(next(inbox.next("system")), "input:system:0");
-    assert_eq!(next(inbox.next("told")), "easy:system:be brief");
+    assert_eq!(next(inbox.next("listed").unwrap()), "input:user:2");
+    assert_eq!(next(inbox.next("easy").unwrap()), "easy:user:hi");
+    assert_eq!(next(inbox.next("system").unwrap()), "input:system:0");
+    assert_eq!(next(inbox.next("told").unwrap()), "easy:system:be brief");
     // A role the first doesn't declare is the second's, whatever it holds.
-    assert_eq!(next(inbox.next("assistant")), "easy:assistant:1");
-    assert_eq!(next(inbox.next("inherited")), "input:user:1");
-    // Through a result.
-    assert_eq!(next(inbox.try_next("listed").unwrap()), "input:user:2");
-    assert_eq!(next(inbox.try_next("easy").unwrap()), "easy:user:hi");
+    assert_eq!(next(inbox.next("assistant").unwrap()), "easy:assistant:1");
+    assert_eq!(next(inbox.next("inherited").unwrap()), "input:user:1");
 }
 
 // `EasyMessage | InputMessage` is tested as `InputMessage | EasyMessage`
@@ -115,10 +112,10 @@ fn a_message_is_told_by_what_its_content_holds() {
 fn the_arms_are_told_apart_however_the_union_is_written() {
     let inbox = install();
     assert!(
-        matches!(inbox.last("listed"), InboxLastResult::InputMessage(m) if m.content().len() == 2)
+        matches!(inbox.last("listed").unwrap(), InboxLastResult::InputMessage(m) if m.content().len() == 2)
     );
     assert!(matches!(
-        inbox.last("easy"),
+        inbox.last("easy").unwrap(),
         InboxLastResult::EasyMessage(m) if matches!(m.content(), EasyMessageContent::String(s) if s == "hi")
     ));
 }
@@ -127,16 +124,16 @@ fn the_arms_are_told_apart_however_the_union_is_written() {
 fn an_optional_value_is_told_apart_too() {
     let inbox = install();
     assert!(matches!(
-        inbox.find("listed"),
+        inbox.find("listed").unwrap(),
         Some(InboxFindResult::InputMessage(_))
     ));
     assert!(matches!(
-        inbox.find("easy"),
+        inbox.find("easy").unwrap(),
         Some(InboxFindResult::EasyMessage(_))
     ));
-    assert!(inbox.find("none").is_none());
+    assert!(inbox.find("none").unwrap().is_none());
     assert!(matches!(
-        inbox.try_find("told"),
+        inbox.find("told"),
         Ok(Some(InboxFindResult::EasyMessage(_)))
     ));
 }
@@ -153,7 +150,7 @@ async fn an_awaited_value_is_told_apart_too() {
 #[wasm_bindgen_test]
 fn each_element_of_a_list_is_told_apart() {
     let inbox = install();
-    let all = inbox.all();
+    let all = inbox.all().unwrap();
     assert!(matches!(
         &all[..],
         [
@@ -171,11 +168,14 @@ fn a_written_arm_is_passed_as_it_is() {
     let inbox = install();
     let parts = [InputPart::new("a"), InputPart::new("b")];
     let input = InputMessage::new(InputMessageRole::User, &parts);
-    assert_eq!(inbox.send(&input), "user:2");
+    assert_eq!(inbox.send(&input).unwrap(), "user:2");
     let easy = EasyMessage::new_with_str(EasyMessageRole::User, "hi");
-    assert_eq!(inbox.send_with_easy_message(&easy), "user:hi");
+    assert_eq!(inbox.send_with_easy_message(&easy).unwrap(), "user:hi");
     let listed = EasyMessage::new_with_slice(EasyMessageRole::Assistant, &parts);
-    assert_eq!(inbox.send_with_easy_message(&listed), "assistant:2");
+    assert_eq!(
+        inbox.send_with_easy_message(&listed).unwrap(),
+        "assistant:2"
+    );
     assert!(matches!(InboxItem::from(input), InboxItem::InputMessage(_)));
     assert!(matches!(InboxItem::from(&easy), InboxItem::EasyMessage(_)));
 }
@@ -222,13 +222,21 @@ fn a_property_of_no_such_kind_is_the_later_arm() {
 #[wasm_bindgen_test]
 fn a_boolean_a_number_and_a_bigint_tell_arms_apart() {
     let inbox = install();
-    assert!(matches!(inbox.value("flag"), InboxValueResult::Flag(f) if f.value()));
-    assert!(matches!(inbox.value("size"), InboxValueResult::Size(s) if s.value() == 2.0));
-    assert!(matches!(inbox.value("big"), InboxValueResult::Big(b) if b.value() == 3));
-    assert!(matches!(inbox.value("label"), InboxValueResult::Label(l) if l.value() == "four"));
-    assert!(matches!(inbox.value("wider"), InboxValueResult::Size(s) if s.tag() == SizeTag::B));
-    assert!(matches!(inbox.value("widest"), InboxValueResult::Big(b) if b.tag() == BigTag::C));
-    assert!(matches!(inbox.value("last"), InboxValueResult::Label(l) if l.tag() == LabelTag::D));
+    assert!(matches!(inbox.value("flag").unwrap(), InboxValueResult::Flag(f) if f.value()));
+    assert!(matches!(inbox.value("size").unwrap(), InboxValueResult::Size(s) if s.value() == 2.0));
+    assert!(matches!(inbox.value("big").unwrap(), InboxValueResult::Big(b) if b.value() == 3));
+    assert!(
+        matches!(inbox.value("label").unwrap(), InboxValueResult::Label(l) if l.value() == "four")
+    );
+    assert!(
+        matches!(inbox.value("wider").unwrap(), InboxValueResult::Size(s) if s.tag() == SizeTag::B)
+    );
+    assert!(
+        matches!(inbox.value("widest").unwrap(), InboxValueResult::Big(b) if b.tag() == BigTag::C)
+    );
+    assert!(
+        matches!(inbox.value("last").unwrap(), InboxValueResult::Label(l) if l.tag() == LabelTag::D)
+    );
     // A boolean under a tag the first arm doesn't declare is the last
     // arm's, whose own test is its tag.
     let other = js_sys::eval("({ tag: 'b', value: true })").unwrap();
@@ -242,10 +250,14 @@ fn a_boolean_a_number_and_a_bigint_tell_arms_apart() {
 #[wasm_bindgen_test]
 fn a_property_the_later_arm_doesnt_declare_tells_them_apart() {
     let inbox = install();
-    assert!(matches!(inbox.note("titled"), InboxNoteResult::Titled(t) if t.title() == "a title"));
-    assert!(matches!(inbox.note("counted"), InboxNoteResult::Counted(c) if c.count() == 2.0));
     assert!(
-        matches!(inbox.note("tally"), InboxNoteResult::Counted(c) if c.kind() == CountedKind::Tally)
+        matches!(inbox.note("titled").unwrap(), InboxNoteResult::Titled(t) if t.title() == "a title")
+    );
+    assert!(
+        matches!(inbox.note("counted").unwrap(), InboxNoteResult::Counted(c) if c.count() == 2.0)
+    );
+    assert!(
+        matches!(inbox.note("tally").unwrap(), InboxNoteResult::Counted(c) if c.kind() == CountedKind::Tally)
     );
 }
 
@@ -255,10 +267,14 @@ fn a_property_the_later_arm_doesnt_declare_tells_them_apart() {
 #[wasm_bindgen_test]
 fn an_accessor_that_is_no_field_tells_arms_apart() {
     let inbox = install();
-    assert!(matches!(inbox.draft("draft"), InboxDraftResult::Draft(d) if d.title() == "a draft"));
-    assert!(matches!(inbox.draft("numbered"), InboxDraftResult::Sheet(s) if s.title() == 2.0));
     assert!(
-        matches!(inbox.draft("sheet"), InboxDraftResult::Sheet(s) if s.kind() == SheetKind::Sheet)
+        matches!(inbox.draft("draft").unwrap(), InboxDraftResult::Draft(d) if d.title() == "a draft")
+    );
+    assert!(
+        matches!(inbox.draft("numbered").unwrap(), InboxDraftResult::Sheet(s) if s.title() == 2.0)
+    );
+    assert!(
+        matches!(inbox.draft("sheet").unwrap(), InboxDraftResult::Sheet(s) if s.kind() == SheetKind::Sheet)
     );
 }
 
@@ -267,8 +283,11 @@ fn an_accessor_that_is_no_field_tells_arms_apart() {
 #[wasm_bindgen_test]
 fn arms_no_property_tells_apart_are_read_as_before() {
     let inbox = install();
-    assert!(matches!(inbox.mail("mail"), InboxMailResult::Signed(_)));
-    assert!(matches!(inbox.mail("card"), InboxMailResult::Posted(p) if p.by() == "post"));
+    assert!(matches!(
+        inbox.mail("mail").unwrap(),
+        InboxMailResult::Signed(_)
+    ));
+    assert!(matches!(inbox.mail("card").unwrap(), InboxMailResult::Posted(p) if p.by() == "post"));
 }
 
 #[wasm_bindgen_test]

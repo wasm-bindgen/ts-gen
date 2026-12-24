@@ -9,10 +9,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type UsesBar;
-    #[wasm_bindgen(method)]
-    pub fn method(this: &UsesBar, b: &Bar);
-    #[wasm_bindgen(method, catch, js_name = "method")]
-    pub fn try_method(this: &UsesBar, b: &Bar) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn method(this: &UsesBar, b: &Bar) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {

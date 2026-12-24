@@ -26,59 +26,33 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn write(v: &Foo);
+    #[wasm_bindgen(catch)]
+    pub fn write(v: &Foo) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "write")]
-    pub fn try_write(v: &Foo) -> Result<(), JsValue>;
+    pub fn write_with_bar(v: &Bar) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "write")]
-    pub fn write_with_bar(v: &Bar);
+    #[wasm_bindgen(catch)]
+    pub fn read() -> Result<ReadResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "write")]
-    pub fn try_write_with_bar(v: &Bar) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn grade() -> Result<GradeResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn read() -> ReadResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "read")]
-    pub fn try_read() -> Result<ReadResult, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn grade() -> GradeResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<GradeResult, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn value(v: &str);
+    #[wasm_bindgen(catch)]
+    pub fn value(v: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "value")]
-    pub fn try_value(v: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "value")]
-    pub fn value_with_f64(v: f64);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "value")]
-    pub fn try_value_with_f64(v: f64) -> Result<(), JsValue>;
+    pub fn value_with_f64(v: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -123,12 +97,8 @@ impl Held {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn either() -> EitherResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "either")]
-    pub fn try_either() -> Result<EitherResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn either() -> Result<EitherResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -282,12 +252,8 @@ pub mod other {
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn get() -> FooOrBar;
-    }
-    #[wasm_bindgen(module = "other")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "get")]
-        pub fn try_get() -> Result<FooOrBar, JsValue>;
+        #[wasm_bindgen(catch)]
+        pub fn get() -> Result<FooOrBar, JsValue>;
     }
 }
 #[doc = " Bindings of the `writer` module."]
@@ -367,41 +333,23 @@ pub mod writer {
     }
     #[wasm_bindgen(module = "writer")]
     extern "C" {
-        pub fn write(v: &Foo);
+        #[wasm_bindgen(catch)]
+        pub fn write(v: &Foo) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "writer")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "write")]
-        pub fn try_write(v: &Foo) -> Result<(), JsValue>;
+        pub fn write_with_bar(v: &Bar) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "writer")]
     extern "C" {
-        #[wasm_bindgen(js_name = "write")]
-        pub fn write_with_bar(v: &Bar);
-    }
-    #[wasm_bindgen(module = "writer")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "write")]
-        pub fn try_write_with_bar(v: &Bar) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(module = "writer")]
-    extern "C" {
-        pub fn value(v: &str);
+        #[wasm_bindgen(catch)]
+        pub fn value(v: &str) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "writer")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "value")]
-        pub fn try_value(v: &str) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(module = "writer")]
-    extern "C" {
-        #[wasm_bindgen(js_name = "value")]
-        pub fn value_with_bool(v: bool);
-    }
-    #[wasm_bindgen(module = "writer")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "value")]
-        pub fn try_value_with_bool(v: bool) -> Result<(), JsValue>;
+        pub fn value_with_bool(v: bool) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "writer")]
     extern "C" {
@@ -416,14 +364,10 @@ pub mod writer {
         pub fn set_kept(this: &Keeper, val: &str);
         #[wasm_bindgen(method, setter, js_name = "kept")]
         pub fn set_kept_with_bool(this: &Keeper, val: bool);
-        #[wasm_bindgen(method)]
-        pub fn keep(this: &Keeper, v: &Foo);
+        #[wasm_bindgen(method, catch)]
+        pub fn keep(this: &Keeper, v: &Foo) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "keep")]
-        pub fn try_keep(this: &Keeper, v: &Foo) -> Result<(), JsValue>;
-        #[wasm_bindgen(method, js_name = "keep")]
-        pub fn keep_with_bar(this: &Keeper, v: &Bar);
-        #[wasm_bindgen(method, catch, js_name = "keep")]
-        pub fn try_keep_with_bar(this: &Keeper, v: &Bar) -> Result<(), JsValue>;
+        pub fn keep_with_bar(this: &Keeper, v: &Bar) -> Result<(), JsValue>;
     }
     #[doc = " The `v` argument of `write`."]
     #[wasm_bindgen(private)]

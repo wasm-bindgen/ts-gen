@@ -118,7 +118,7 @@ test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
     for name in {{names}}; do
         case $name in
             workers_types) generate $workers $name & ;;
-            workers_types_mono) generate $workers $name -- --experimental-generic-mono --fallible & ;;
+            workers_types_mono) generate $workers $name -- --experimental-generic-mono & ;;
             # The IR `tests/dom.rs` holds to lib.dom, under the arguments that
             # head it, left out of mono: its bindings there don't compile yet.
             dom) generate dom/dom.tw $name -- $(sed -n '1s|^// ts-gen-wasm-bindgen||p' dom/dom.tw) & ;;

@@ -26,8 +26,8 @@ async fn erased_type_params_mono_compile(store: &Store) -> Result<(), JsValue> {
         let _: Option<JsValue> = key.metadata();
     }
     let _: String = result.cursor();
-    store.tag("info", 1.0);
-    let _: f64 = store.bump(2.0);
+    store.tag("info", 1.0)?;
+    let _: f64 = store.bump(2.0)?;
     Ok(())
 }
 

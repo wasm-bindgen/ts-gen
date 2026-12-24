@@ -43,38 +43,38 @@ fn nullability_mono_signatures_compile(
         .key_with_null()
         .build();
 
-    optional_with_x("x");
-    nullable(String::from("x"));
-    nullable_with_null();
-    let _: Option<String> = both_with_x(js_string);
-    let _: Option<JsString> = both_js_string();
-    scalar();
-    scalar_with_str("x");
-    scalar_with_str(js_string);
-    scalar_with_f64(1.0);
-    scalar_null_with_f64(1.0);
-    scalar_null("x");
-    scalar_optional_with_str(js_string);
-    let _: Option<JsString> = generic(js_string.clone());
-    let _: Option<f64> = generic(1.0);
-    let _: Option<f64> = generic_with_null_typed();
-    let _: Option<String> = generic_both_with_x(String::from("x"));
+    optional_with_x("x").unwrap();
+    nullable(String::from("x")).unwrap();
+    nullable_with_null().unwrap();
+    let _: Option<String> = both_with_x(js_string).unwrap();
+    let _: Option<JsString> = both_js_string().unwrap();
+    scalar().unwrap();
+    scalar_with_str("x").unwrap();
+    scalar_with_str(js_string).unwrap();
+    scalar_with_f64(1.0).unwrap();
+    scalar_null_with_f64(1.0).unwrap();
+    scalar_null("x").unwrap();
+    scalar_optional_with_str(js_string).unwrap();
+    let _: Option<JsString> = generic(js_string.clone()).unwrap();
+    let _: Option<f64> = generic(1.0).unwrap();
+    let _: Option<f64> = generic_with_null_typed().unwrap();
+    let _: Option<String> = generic_both_with_x(String::from("x")).unwrap();
 
-    pair(js_string);
-    pair_with_f64(1.0);
+    pair(js_string).unwrap();
+    pair_with_f64(1.0).unwrap();
     // `None` needs no turbofish: a string that can be `None` is `&str`.
-    leading(Some("a"), 1.0);
-    leading(None, 1.0);
-    chain_with_a_and_b(None, 1.0);
-    chain_three_with_a_and_b_and_c(None, Some(1.0), true);
-    chain_union_with_str(js_string);
-    chain_union_with_str_and_b(None, 1.0);
-    chain_union_with_str_and_b(Some("a"), 1.0);
-    chain_alias_with_str(js_string);
-    chain_alias_with_registry(registry_value);
-    chain_alias_with_str_and_b(Some("a"), 1.0);
-    chain_alias_with_registry_and_b(registry_value, 1.0);
-    chain_alias_with_str_and_b(None, 1.0);
+    leading(Some("a"), 1.0).unwrap();
+    leading(None, 1.0).unwrap();
+    chain_with_a_and_b(None, 1.0).unwrap();
+    chain_three_with_a_and_b_and_c(None, Some(1.0), true).unwrap();
+    chain_union_with_str(js_string).unwrap();
+    chain_union_with_str_and_b(None, 1.0).unwrap();
+    chain_union_with_str_and_b(Some("a"), 1.0).unwrap();
+    chain_alias_with_str(js_string).unwrap();
+    chain_alias_with_registry(registry_value).unwrap();
+    chain_alias_with_str_and_b(Some("a"), 1.0).unwrap();
+    chain_alias_with_registry_and_b(registry_value, 1.0).unwrap();
+    chain_alias_with_str_and_b(None, 1.0).unwrap();
 
     let _: Upload = Upload::builder_file("path").build();
     let _: Cover = Cover::new_image(js_string);
@@ -86,10 +86,10 @@ fn nullability_mono_signatures_compile(
     // keep the `JsGeneric` handles their `T: JsGeneric` APIs need.
     let _: Promise<Option<JsString>> = registry_value.pending();
     let _: Promise<Option<Number>> = registry_value.settled();
-    let _: Nullable<String> = holder_value.get();
-    let _: Holder<Option<f64>> = holder(holder_value);
-    let _: Option<f64> = holder(holder_value).get();
-    let _: Object<JsOption<Number>> = record(&Object::new_typed());
+    let _: Nullable<String> = holder_value.get().unwrap();
+    let _: Holder<Option<f64>> = holder(holder_value).unwrap();
+    let _: Option<f64> = holder(holder_value).unwrap().get().unwrap();
+    let _: Object<JsOption<Number>> = record(&Object::new_typed()).unwrap();
     let _: Nullable<String> = Nullable::Null;
     let _: MaybeStr = Nullable::Value(String::from("x"));
     let _: JsNullable<JsString> = JsNullable::new();

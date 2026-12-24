@@ -19,10 +19,8 @@ extern "C" {
     ) -> Result<Holder<Value>, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn value<Value: ::wasm_bindgen::JsGeneric>(this: &Holder<Value>) -> Option<Value>;
-    #[wasm_bindgen(method)]
-    pub fn reset<Value: ::wasm_bindgen::JsGeneric>(this: &Holder<Value>) -> Holder<Value>;
-    #[wasm_bindgen(method, catch, js_name = "reset")]
-    pub fn try_reset<Value: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn reset<Value: ::wasm_bindgen::JsGeneric>(
         this: &Holder<Value>,
     ) -> Result<Holder<Value>, JsValue>;
 }
@@ -36,12 +34,8 @@ extern "C" {
         first: &A,
         second: &B,
     ) -> Result<Pair<A, B>, JsValue>;
-    # [wasm_bindgen (static_method_of = Pair)]
+    # [wasm_bindgen (static_method_of = Pair , catch)]
     pub fn swap<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric>(
-        pair: &Pair<A, B>,
-    ) -> Pair<B, A>;
-    # [wasm_bindgen (static_method_of = Pair , catch , js_name = "swap")]
-    pub fn try_swap<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric>(
         pair: &Pair<A, B>,
     ) -> Result<Pair<B, A>, JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -94,13 +88,8 @@ extern "C" {
         source: &I,
         capacity: f64,
     ) -> Result<Channel<I, O>, JsValue>;
-    #[wasm_bindgen(method)]
+    #[wasm_bindgen(method, catch)]
     pub fn send<I: ::wasm_bindgen::JsGeneric, O: ::wasm_bindgen::JsGeneric>(
-        this: &Channel<I, O>,
-        item: &I,
-    ) -> O;
-    #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send<I: ::wasm_bindgen::JsGeneric, O: ::wasm_bindgen::JsGeneric>(
         this: &Channel<I, O>,
         item: &I,
     ) -> Result<O, JsValue>;

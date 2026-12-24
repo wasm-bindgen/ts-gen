@@ -26,30 +26,18 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn value() -> Value;
+    #[wasm_bindgen(catch)]
+    pub fn value() -> Result<Value, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "value")]
-    pub fn try_value() -> Result<Value, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn step() -> Result<Step, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn step() -> Step;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "step")]
-    pub fn try_step() -> Result<Step, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn either() -> EitherResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "either")]
-    pub fn try_either() -> Result<EitherResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn either() -> Result<EitherResult, JsValue>;
 }
 pub mod shadow {
     #[allow(unused_imports)]
@@ -66,33 +54,18 @@ pub mod shadow {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Shadow")]
-        pub fn value() -> Value;
+        #[wasm_bindgen(catch, js_namespace = "Shadow")]
+        pub fn value() -> Result<Value, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "value", js_namespace = "Shadow")]
-        pub fn try_value() -> Result<Value, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Shadow")]
+        pub fn step() -> Result<Step, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Shadow")]
-        pub fn step() -> Step;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "step", js_namespace = "Shadow")]
-        pub fn try_step() -> Result<Step, JsValue>;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(js_namespace = "Shadow")]
-        pub fn either() -> EitherResult;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
-        pub fn try_either() -> Result<EitherResult, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Shadow")]
+        pub fn either() -> Result<EitherResult, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -211,13 +184,8 @@ pub mod twice {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Twice")]
-        pub fn outer() -> OuterResult;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "outer", js_namespace = "Twice")]
-        pub fn try_outer() -> Result<OuterResult, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Twice")]
+        pub fn outer() -> Result<OuterResult, JsValue>;
     }
     pub mod inner {
         #[allow(unused_imports)]
@@ -235,13 +203,8 @@ pub mod twice {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Twice")]
-        pub fn inner() -> InnerResult;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "inner", js_namespace = "Twice")]
-        pub fn try_inner() -> Result<InnerResult, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Twice")]
+        pub fn inner() -> Result<InnerResult, JsValue>;
     }
     #[doc = " What `outer` returns."]
     #[wasm_bindgen(private)]
@@ -314,25 +277,16 @@ pub mod kept {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn kept() -> KeptResult;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "kept")]
-    pub fn try_kept() -> Result<KeptResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn kept() -> Result<KeptResult, JsValue>;
 }
 pub mod again {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Again")]
-        pub fn kept() -> KeptResult;
-    }
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "kept", js_namespace = "Again")]
-        pub fn try_kept() -> Result<KeptResult, JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Again")]
+        pub fn kept() -> Result<KeptResult, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {

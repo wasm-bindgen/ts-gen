@@ -13,52 +13,28 @@ pub enum Unit {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    #[wasm_bindgen(js_name = "roundTo")]
-    pub fn round_to(unit: RoundToUnit);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "roundTo")]
-    pub fn try_round_to(unit: RoundToUnit) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(js_name = "pickUnit")]
-    pub fn pick_unit(unit: PickUnitUnit);
+    pub fn round_to(unit: RoundToUnit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickUnit")]
-    pub fn try_pick_unit(unit: PickUnitUnit) -> Result<(), JsValue>;
+    pub fn pick_unit(unit: PickUnitUnit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn present(value: &str);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "present")]
-    pub fn try_present(value: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(js_name = "presentAlias")]
-    pub fn present_alias(value: &Options) -> Options;
+    #[wasm_bindgen(catch)]
+    pub fn present(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "presentAlias")]
-    pub fn try_present_alias(value: &Options) -> Result<Options, JsValue>;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(js_name = "presentOf")]
-    pub fn present_of<T: ::wasm_bindgen::JsGeneric>(value: &T) -> String;
+    pub fn present_alias(value: &Options) -> Result<Options, JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "presentOf")]
-    pub fn try_present_of<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<String, JsValue>;
+    pub fn present_of<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -125,19 +101,8 @@ impl From<Options> for OptionsBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn configure(
-        partial: &PartialOptions,
-        required: &RequiredOptions,
-        frozen: &ReadonlyOptions,
-        picked: &PickOptionsNameOrSize,
-        omitted: &OmitOptionsFixed,
-        unchanged: &PickOptionsSize,
-    );
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "configure")]
-    pub fn try_configure(
         partial: &PartialOptions,
         required: &RequiredOptions,
         frozen: &ReadonlyOptions,
@@ -212,12 +177,8 @@ pub enum NotMinute {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn keyed(picked: &PickOptionsExcludeOptionKeyFixed);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "keyed")]
-    pub fn try_keyed(picked: &PickOptionsExcludeOptionKeyFixed) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn keyed(picked: &PickOptionsExcludeOptionKeyFixed) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -339,17 +300,8 @@ impl From<Mixed> for MixedBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn mapped(
-        loose: &LooseOptions,
-        strict: &StrictOptions,
-        flags: &FlagsAOrB,
-        patch: &PatchOptions,
-    );
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "mapped")]
-    pub fn try_mapped(
         loose: &LooseOptions,
         strict: &StrictOptions,
         flags: &FlagsAOrB,
@@ -358,21 +310,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn patch(open: &JsValue);
+    #[wasm_bindgen(catch)]
+    pub fn patch(open: &JsValue) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "patch")]
-    pub fn try_patch(open: &JsValue) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    pub fn size(opts: &Options) -> Option<f64>;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "size")]
-    pub fn try_size(opts: &Options) -> Result<Option<f64>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn size(opts: &Options) -> Result<Option<f64>, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -386,12 +330,8 @@ pub enum Plural {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn plural(all: Plural, some: PluralSome);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "plural")]
-    pub fn try_plural(all: Plural, some: PluralSome) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn plural(all: Plural, some: PluralSome) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -469,12 +409,8 @@ impl<U: ::wasm_bindgen::JsGeneric> From<Rounding<U>> for RoundingBuilder<U> {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn round(opts: &Rounding<JsString>);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "round")]
-    pub fn try_round(opts: &Rounding<JsString>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn round(opts: &Rounding<JsString>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -575,12 +511,8 @@ impl From<Extended> for ExtendedBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn extended(keys: ExtendedKeys, partial: &PartialExtended);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "extended")]
-    pub fn try_extended(keys: ExtendedKeys, partial: &PartialExtended) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn extended(keys: ExtendedKeys, partial: &PartialExtended) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -648,29 +580,16 @@ pub mod scoped {
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
-        #[wasm_bindgen(js_name = "apply", js_namespace = "Scoped")]
-        fn __apply_slow(settings: &PartialSettings, mode: &str);
+        #[wasm_bindgen(catch, js_name = "apply", js_namespace = "Scoped")]
+        fn __apply_slow(settings: &PartialSettings, mode: &str) -> Result<(), JsValue>;
     }
-    pub fn apply_slow(settings: &PartialSettings) {
+    pub fn apply_slow(settings: &PartialSettings) -> Result<(), JsValue> {
         __apply_slow(settings, "slow")
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
-        #[wasm_bindgen(catch, js_name = "apply", js_namespace = "Scoped")]
-        fn __try_apply_slow(settings: &PartialSettings, mode: &str) -> Result<(), JsValue>;
-    }
-    pub fn try_apply_slow(settings: &PartialSettings) -> Result<(), JsValue> {
-        __try_apply_slow(settings, "slow")
-    }
-    #[wasm_bindgen(module = "type-eval")]
-    extern "C" {
-        #[wasm_bindgen(js_namespace = "Scoped")]
-        pub fn reset(options: &super::PartialOptions);
-    }
-    #[wasm_bindgen(module = "type-eval")]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "reset", js_namespace = "Scoped")]
-        pub fn try_reset(options: &super::PartialOptions) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Scoped")]
+        pub fn reset(options: &super::PartialOptions) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
@@ -737,28 +656,18 @@ extern "C" {
     pub fn size(this: &Widget) -> f64;
     #[wasm_bindgen(method, setter)]
     pub fn set_size(this: &Widget, val: f64);
-    #[wasm_bindgen(method)]
-    pub fn render(this: &Widget);
-    #[wasm_bindgen(method, catch, js_name = "render")]
-    pub fn try_render(this: &Widget) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn render(this: &Widget) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn widget(partial: &Widget);
+    #[wasm_bindgen(catch)]
+    pub fn widget(partial: &Widget) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "widget")]
-    pub fn try_widget(partial: &Widget) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    pub fn unbound<T: ::wasm_bindgen::JsGeneric>(keys: &JsValue, partial: &T);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "unbound")]
-    pub fn try_unbound<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(catch)]
+    pub fn unbound<T: ::wasm_bindgen::JsGeneric>(
         keys: &JsValue,
         partial: &T,
     ) -> Result<(), JsValue>;
@@ -768,23 +677,15 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Leads;
-    #[wasm_bindgen(method)]
-    pub fn lead(this: &Leads, x: &Function<fn() -> PartialOptions>);
-    #[wasm_bindgen(method, catch, js_name = "lead")]
-    pub fn try_lead(this: &Leads, x: &Function<fn() -> PartialOptions>) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn lead_s(this: &Leads, x: &Function<fn() -> PartialOptions>);
-    #[wasm_bindgen(method, catch, js_name = "lead_s")]
-    pub fn try_lead_s(this: &Leads, x: &Function<fn() -> PartialOptions>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn lead(this: &Leads, x: &Function<fn() -> PartialOptions>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn lead_s(this: &Leads, x: &Function<fn() -> PartialOptions>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn listed() -> Vec<PartialOptions>;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "listed")]
-    pub fn try_listed() -> Result<Vec<PartialOptions>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn listed() -> Result<Vec<PartialOptions>, JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -793,17 +694,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    #[wasm_bindgen(js_name = "later")]
+    #[wasm_bindgen(catch, js_name = "later")]
     pub fn later_promise() -> Promise<PartialOptions>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn omitted(o: &OmitOptionsFixed);
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "omitted")]
-    pub fn try_omitted(o: &OmitOptionsFixed) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn omitted(o: &OmitOptionsFixed) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -835,12 +732,8 @@ impl Indexed {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn indexed() -> Unit;
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "indexed")]
-    pub fn try_indexed() -> Result<Unit, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn indexed() -> Result<Unit, JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {

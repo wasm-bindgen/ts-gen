@@ -16,8 +16,8 @@ extern "C" {
 fn test_cased_class_binds_its_js_name() {
     let url = Url2::new("https://example.com/").unwrap();
     assert!(JsValue::from(url).is_instance_of::<Url2>());
-    assert!(Url2::can_parse("https://example.com"));
-    assert!(!Url2::can_parse("not a url"));
+    assert!(Url2::can_parse("https://example.com").unwrap());
+    assert!(!Url2::can_parse("not a url").unwrap());
 }
 
 #[wasm_bindgen_test]

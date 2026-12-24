@@ -15,40 +15,26 @@ extern "C" {
     # [wasm_bindgen (extends = Object , js_name = "SE")]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Se;
-    #[wasm_bindgen(method)]
-    pub fn init(this: &Se, r#type: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn init(this: &Se, r#type: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init(this: &Se, r#type: &str) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "init")]
-    pub fn init_with_bubbles(this: &Se, r#type: &str, bubbles: bool);
+    pub fn init_with_bubbles(this: &Se, r#type: &str, bubbles: bool) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles(this: &Se, r#type: &str, bubbles: bool) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "init")]
-    pub fn init_with_bubbles_and_key(this: &Se, r#type: &str, bubbles: Option<bool>, key: &str);
-    #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles_and_key(
+    pub fn init_with_bubbles_and_key(
         this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: &str,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "init")]
+    #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value(
         this: &Se,
         r#type: &str,
         bubbles: Option<bool>,
         key: Option<&str>,
         old_value: &str,
-    );
-    #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles_and_key_and_old_value(
-        this: &Se,
-        r#type: &str,
-        bubbles: Option<bool>,
-        key: Option<&str>,
-        old_value: &str,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "init")]
+    #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_str(
         this: &Se,
         r#type: &str,
@@ -56,17 +42,8 @@ extern "C" {
         key: Option<&str>,
         old_value: Option<&str>,
         url: &str,
-    );
-    #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles_and_key_and_old_value_and_str(
-        this: &Se,
-        r#type: &str,
-        bubbles: Option<bool>,
-        key: Option<&str>,
-        old_value: Option<&str>,
-        url: &str,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "init")]
+    #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_c(
         this: &Se,
         r#type: &str,
@@ -74,17 +51,8 @@ extern "C" {
         key: Option<&str>,
         old_value: Option<&str>,
         url: &C,
-    );
-    #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles_and_key_and_old_value_and_c(
-        this: &Se,
-        r#type: &str,
-        bubbles: Option<bool>,
-        key: Option<&str>,
-        old_value: Option<&str>,
-        url: &C,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "init")]
+    #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_str_and_area(
         this: &Se,
         r#type: &str,
@@ -93,29 +61,9 @@ extern "C" {
         old_value: Option<&str>,
         url: Option<&str>,
         area: &C,
-    );
-    #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles_and_key_and_old_value_and_str_and_area(
-        this: &Se,
-        r#type: &str,
-        bubbles: Option<bool>,
-        key: Option<&str>,
-        old_value: Option<&str>,
-        url: Option<&str>,
-        area: &C,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "init")]
-    pub fn init_with_bubbles_and_key_and_old_value_and_c_and_area(
-        this: &Se,
-        r#type: &str,
-        bubbles: Option<bool>,
-        key: Option<&str>,
-        old_value: Option<&str>,
-        url: &C,
-        area: &C,
-    );
     #[wasm_bindgen(method, catch, js_name = "init")]
-    pub fn try_init_with_bubbles_and_key_and_old_value_and_c_and_area(
+    pub fn init_with_bubbles_and_key_and_old_value_and_c_and_area(
         this: &Se,
         r#type: &str,
         bubbles: Option<bool>,

@@ -1,5 +1,3 @@
-//! @ts-gen --fallible
-
 #![cfg(target_arch = "wasm32")]
 
 use js_sys::{Number, Promise, RangeError};

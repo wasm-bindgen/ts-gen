@@ -9,7 +9,7 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NeverThrows;
-    #[doc = " Always succeeds — no `try_safe_op` companion."]
+    #[doc = " Always succeeds — a plain `String`."]
     #[wasm_bindgen(method, js_name = "safeOp")]
     pub fn safe_op(this: &NeverThrows, x: f64) -> String;
     #[doc = " Promise, declared infallible — a plain `Promise<Loaded>`."]
@@ -18,30 +18,16 @@ extern "C" {
     #[doc = " Promise, declared infallible — a plain `Promise<Loaded>`."]
     #[wasm_bindgen(method, js_name = "loaded")]
     pub fn loaded_promise(this: &NeverThrows) -> Promise<Loaded>;
-    #[doc = " Sync method without `@throws {never}` — keeps the `try_normal_op`"]
-    #[doc = " companion as usual."]
-    #[wasm_bindgen(method, js_name = "normalOp")]
-    pub fn normal_op(this: &NeverThrows, x: f64) -> String;
-    #[doc = " Sync method without `@throws {never}` — keeps the `try_normal_op`"]
-    #[doc = " companion as usual."]
+    #[doc = " Sync method without `@throws {never}` — catches as usual."]
     #[wasm_bindgen(method, catch, js_name = "normalOp")]
-    pub fn try_normal_op(this: &NeverThrows, x: f64) -> Result<String, JsValue>;
-    #[doc = " Sync with a typed throws — keeps `try_typed_op` returning the"]
-    #[doc = " typed error. `Throws::Type` is the existing behavior."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, js_name = "typedOp")]
-    pub fn typed_op(this: &NeverThrows, x: f64) -> String;
-    #[doc = " Sync with a typed throws — keeps `try_typed_op` returning the"]
-    #[doc = " typed error. `Throws::Type` is the existing behavior."]
+    pub fn normal_op(this: &NeverThrows, x: f64) -> Result<String, JsValue>;
+    #[doc = " Sync with a typed throws — returns the typed error."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
     #[wasm_bindgen(method, catch, js_name = "typedOp")]
-    pub fn try_typed_op(this: &NeverThrows, x: f64) -> Result<String, RangeError>;
+    pub fn typed_op(this: &NeverThrows, x: f64) -> Result<String, RangeError>;
     #[doc = " Constructor declared infallible — `new(name) -> NeverThrows`, no"]
     #[doc = " `catch`."]
     #[wasm_bindgen(constructor)]
@@ -70,7 +56,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[doc = " Free function with `@throws {never}` — no `try_pure_compute`."]
+    #[doc = " Free function with `@throws {never}` — a plain `f64`."]
     #[wasm_bindgen(js_name = "pureCompute")]
     pub fn pure_compute(x: f64) -> f64;
 }

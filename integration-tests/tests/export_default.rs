@@ -13,8 +13,8 @@ use ts_gen_integration_tests::export_default::{
 fn default_exports_bind_as_default() {
     let processor = Processor::new("a").unwrap();
     assert_eq!(processor.name(), "a");
-    assert_eq!(Processor::named("b").name(), "named b");
-    assert_eq!(create("c"), "created c");
+    assert_eq!(Processor::named("b").unwrap().name(), "named b");
+    assert_eq!(create("c").unwrap(), "created c");
     assert_eq!(version(), "2.0");
 }
 
@@ -22,14 +22,14 @@ fn default_exports_bind_as_default() {
 // the name the merged function is exported as, which names their module.
 #[wasm_bindgen_test]
 fn merged_namespaces_bind_through_the_export() {
-    assert_eq!(merged::make(), "made");
-    assert_eq!(merged::make::helper(), "helped");
-    assert_eq!(renamed::create(), "made");
-    assert_eq!(renamed::create::helper(), "helped");
+    assert_eq!(merged::make().unwrap(), "made");
+    assert_eq!(merged::make::helper().unwrap(), "helped");
+    assert_eq!(renamed::create().unwrap(), "made");
+    assert_eq!(renamed::create::helper().unwrap(), "helped");
 }
 
 // A namespace alone exported as the default binds through `default`.
 #[wasm_bindgen_test]
 fn default_namespaces_bind_as_default() {
-    assert_eq!(namespace::n::f(), "f");
+    assert_eq!(namespace::n::f().unwrap(), "f");
 }

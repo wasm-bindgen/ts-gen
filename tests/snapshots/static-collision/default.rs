@@ -9,24 +9,15 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Response;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_static(data: &JsValue) -> Response;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_static(data: &JsValue) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_static_with_init(data: &JsValue, init: &ResponseInit) -> Response;
+    pub fn json_static(data: &JsValue) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_static_with_init(
-        data: &JsValue,
-        init: &ResponseInit,
-    ) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response)]
-    pub fn error() -> Response;
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "error")]
-    pub fn try_error() -> Result<Response, JsValue>;
+    pub fn json_static_with_init(data: &JsValue, init: &ResponseInit) -> Result<Response, JsValue>;
+    # [wasm_bindgen (static_method_of = Response , catch)]
+    pub fn error() -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Response) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Response) -> Promise;
     #[wasm_bindgen(method, getter)]
     pub fn ok(this: &Response) -> bool;
@@ -83,13 +74,11 @@ impl From<ResponseInit> for ResponseInitBuilder {
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Counter;
-    #[wasm_bindgen(method)]
-    pub fn count(this: &Counter) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "count")]
-    pub fn try_count_2(this: &Counter) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn try_count(this: &Counter) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "try_count")]
-    pub fn try_try_count(this: &Counter) -> Result<f64, JsValue>;
+    pub type Loader;
+    #[wasm_bindgen(method, catch)]
+    pub async fn load(this: &Loader) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    pub fn load_promise_2(this: &Loader) -> Promise<Number>;
+    #[wasm_bindgen(method, catch)]
+    pub fn load_promise(this: &Loader) -> Result<f64, JsValue>;
 }

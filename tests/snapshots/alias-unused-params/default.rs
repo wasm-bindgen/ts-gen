@@ -53,30 +53,18 @@ impl<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric> Pair<A, B> {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn brand(value: &Local);
+    #[wasm_bindgen(catch)]
+    pub fn brand(value: &Local) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "brand")]
-    pub fn try_brand(value: &Local) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn erase(value: &JsValue) -> Result<Local, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn erase(value: &JsValue) -> Local;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "erase")]
-    pub fn try_erase(value: &JsValue) -> Result<Local, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn skip(value: &Pair<JsString, Boolean>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "skip")]
-    pub fn try_skip(value: &Pair<JsString, Boolean>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn skip(value: &Pair<JsString, Boolean>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -126,19 +114,8 @@ pub mod ns {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn defaults(
-        a: &Pair<Number, JsString>,
-        b: &Pair<Number, Number>,
-        c: &Pair<Undefined, Undefined>,
-        d: &Pair<JsString, JsString>,
-        e: &Pair<JsString, ns::Inner>,
-        f: &Pair<Undefined, Undefined>,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "defaults")]
-    pub fn try_defaults(
         a: &Pair<Number, JsString>,
         b: &Pair<Number, Number>,
         c: &Pair<Undefined, Undefined>,
@@ -149,23 +126,13 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "defaultReturn")]
-    pub fn default_return() -> Pair<Number, JsString>;
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "defaultReturn")]
-    pub fn try_default_return() -> Result<Pair<Number, JsString>, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "skipReturn")]
-    pub fn skip_return() -> Pair<Number, Boolean>;
+    pub fn default_return() -> Result<Pair<Number, JsString>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "skipReturn")]
-    pub fn try_skip_return() -> Result<Pair<Number, Boolean>, JsValue>;
+    pub fn skip_return() -> Result<Pair<Number, Boolean>, JsValue>;
 }
 pub mod cf {
     #[allow(unused_imports)]
@@ -197,55 +164,34 @@ pub enum Color {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn misc(
         handler: &Function<fn(cf::Env) -> Undefined>,
         color: Color,
         qualified: Color,
         chosen: Color,
         given: &Pair<Number, JsString>,
-    );
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "misc")]
-    pub fn try_misc(
-        handler: &Function<fn(cf::Env) -> Undefined>,
-        color: Color,
-        qualified: Color,
-        chosen: Color,
-        given: &Pair<Number, JsString>,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "qualifiedReturn")]
-    pub fn qualified_return() -> Pair<JsString, ns::Inner>;
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "qualifiedReturn")]
-    pub fn try_qualified_return() -> Result<Pair<JsString, ns::Inner>, JsValue>;
+    pub fn qualified_return() -> Result<Pair<JsString, ns::Inner>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Holder<T: ::wasm_bindgen::JsGeneric = JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> JsValue;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn take<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>, value: &Pair<T, JsString>);
-    #[wasm_bindgen(method, catch, js_name = "take")]
-    pub fn try_take<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn take<T: ::wasm_bindgen::JsGeneric>(
         this: &Holder<T>,
         value: &Pair<T, JsString>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn entry<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> JsValue;
-    #[wasm_bindgen(method, catch, js_name = "entry")]
-    pub fn try_entry<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn entry<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<JsValue, JsValue>;
 }
 #[allow(dead_code)]
 pub type Handler = Function<fn(cf::Env) -> Undefined>;

@@ -109,24 +109,6 @@ struct Cli {
     #[arg(long = "errors-as-error")]
     errors_as_error: bool,
 
-    /// Emit one `Result` form per sync method and function instead of a
-    /// trapping primary plus a `try_<name>` companion.
-    ///
-    /// TypeScript carries no throw information, so by default every sync
-    /// callable is bound twice. With this flag the primary name catches
-    /// and returns `Result<T, E>`; `E` follows the usual rules
-    /// (`@throws {T}`, else `JsValue`, or `js_sys::Error` under
-    /// `--errors-as-error`). `@throws {never}` keeps a binding
-    /// infallible. A getter or a setter the IR states a bare `throws` on,
-    /// which no `.d.ts` lowers to, catches under this flag alone, and
-    /// returns a `Result` too. Constructors and every other getter and
-    /// setter are unchanged, and so is an `async fn` or a returned
-    /// `Promise<T, E>`, which reports a throw as a rejection. A sync
-    /// `name_promise()` form catches too, and returns a throw as its
-    /// promise's rejection.
-    #[arg(long = "fallible")]
-    fallible: bool,
-
     /// How a `Promise`-returning method or function is bound.
     ///
     /// `both` binds an `async fn name()` beside a sync `name_promise()`
@@ -186,7 +168,6 @@ fn main() -> Result<()> {
     let roots = cli.export.iter().map(|spec| Root::named(spec, &ir));
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .errors_as_error(cli.errors_as_error)
-        .fallible(cli.fallible)
         .promise_returns(cli.promise_returns.into())
         .experimental_generic_mono(cli.experimental_generic_mono)
         .features(cli.cargo_features.is_some())

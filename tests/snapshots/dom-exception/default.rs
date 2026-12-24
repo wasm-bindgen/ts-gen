@@ -14,11 +14,6 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `DOMException` — when the codec is closed"]
-    #[wasm_bindgen(method)]
-    pub fn encode(this: &Codec, input: &str) -> Uint8Array;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `DOMException` — when the codec is closed"]
-    #[wasm_bindgen(method, catch, js_name = "encode")]
-    pub fn try_encode(this: &Codec, input: &str) -> Result<Uint8Array, DomException>;
+    #[wasm_bindgen(method, catch)]
+    pub fn encode(this: &Codec, input: &str) -> Result<Uint8Array, DomException>;
 }

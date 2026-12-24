@@ -12,37 +12,23 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method)]
-    pub fn click(this: &Clickable) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn click(this: &Clickable) -> Result<f64, RangeError>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
     #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click(this: &Clickable) -> Result<f64, RangeError>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, js_name = "click")]
-    pub fn click_with_times(this: &Clickable, times: f64) -> f64;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click_with_times(this: &Clickable, times: f64) -> Result<f64, RangeError>;
+    pub fn click_with_times(this: &Clickable, times: f64) -> Result<f64, RangeError>;
     #[wasm_bindgen(method, getter)]
     pub fn onclick(this: &Clickable) -> Option<Function<fn(Number) -> Undefined>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_onclick(this: &Clickable, val: &Function<fn(Number) -> Undefined>);
     #[wasm_bindgen(method, setter, js_name = "onclick")]
     fn __set_onclick_with_null(this: &Clickable, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, js_name = "on")]
-    fn __on_click(this: &Clickable, event: &str, times: f64) -> String;
     #[wasm_bindgen(method, catch, js_name = "on")]
-    fn __try_on_click(this: &Clickable, event: &str, times: f64) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Clickable, event: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(this: &Clickable, event: &str) -> Result<String, JsValue>;
+    fn __on_click(this: &Clickable, event: &str, times: f64) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(this: &Clickable, event: &str) -> Result<String, JsValue>;
 }
 impl Clickable {
     pub fn set_onclick_with_null(&self) {
@@ -50,11 +36,8 @@ impl Clickable {
     }
 }
 impl Clickable {
-    pub fn on_click(&self, times: f64) -> String {
+    pub fn on_click(&self, times: f64) -> Result<String, JsValue> {
         self.__on_click("click", times)
-    }
-    pub fn try_on_click(&self, times: f64) -> Result<String, JsValue> {
-        self.__try_on_click("click", times)
     }
 }
 #[wasm_bindgen(module = "mixins")]
@@ -66,16 +49,10 @@ extern "C" {
     pub fn label<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>) -> T;
     #[wasm_bindgen(method, setter)]
     pub fn set_label<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>, val: &T);
-    #[wasm_bindgen(method)]
-    pub fn describe<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>) -> String;
-    #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn try_describe<T: ::wasm_bindgen::JsGeneric>(
-        this: &Labelled<T>,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn relabel<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>, label: &T) -> Labelled<T>;
-    #[wasm_bindgen(method, catch, js_name = "relabel")]
-    pub fn try_relabel<T: ::wasm_bindgen::JsGeneric>(
+    #[wasm_bindgen(method, catch)]
+    pub fn describe<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn relabel<T: ::wasm_bindgen::JsGeneric>(
         this: &Labelled<T>,
         label: &T,
     ) -> Result<Labelled<T>, JsValue>;
@@ -93,14 +70,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Hoverable;
-    #[wasm_bindgen(method)]
-    pub fn describe(this: &Hoverable) -> String;
-    #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn try_describe(this: &Hoverable) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn hover(this: &Hoverable) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "hover")]
-    pub fn try_hover(this: &Hoverable) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn describe(this: &Hoverable) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn hover(this: &Hoverable) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "mixins")]
 extern "C" {
@@ -122,51 +95,33 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method)]
-    pub fn click(this: &Button) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn click(this: &Button) -> Result<f64, RangeError>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
     #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click(this: &Button) -> Result<f64, RangeError>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, js_name = "click")]
-    pub fn click_with_times(this: &Button, times: f64) -> f64;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click_with_times(this: &Button, times: f64) -> Result<f64, RangeError>;
+    pub fn click_with_times(this: &Button, times: f64) -> Result<f64, RangeError>;
     #[wasm_bindgen(method, getter)]
     pub fn onclick(this: &Button) -> Option<Function<fn(Number) -> Undefined>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_onclick(this: &Button, val: &Function<fn(Number) -> Undefined>);
     #[wasm_bindgen(method, setter, js_name = "onclick")]
     fn __set_onclick_with_null(this: &Button, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, js_name = "on")]
-    fn __on_click(this: &Button, event: &str, times: f64) -> String;
     #[wasm_bindgen(method, catch, js_name = "on")]
-    fn __try_on_click(this: &Button, event: &str, times: f64) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Button, event: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(this: &Button, event: &str) -> Result<String, JsValue>;
+    fn __on_click(this: &Button, event: &str, times: f64) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(this: &Button, event: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn title(this: &Button) -> String;
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &Button) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Button, val: &str);
-    #[wasm_bindgen(method)]
-    pub fn describe(this: &Button) -> String;
-    #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn try_describe(this: &Button) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn relabel(this: &Button, label: &str) -> Button;
-    #[wasm_bindgen(method, catch, js_name = "relabel")]
-    pub fn try_relabel(this: &Button, label: &str) -> Result<Button, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn describe(this: &Button) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn relabel(this: &Button, label: &str) -> Result<Button, JsValue>;
 }
 impl Button {
     pub fn set_onclick_with_null(&self) {
@@ -174,11 +129,8 @@ impl Button {
     }
 }
 impl Button {
-    pub fn on_click(&self, times: f64) -> String {
+    pub fn on_click(&self, times: f64) -> Result<String, JsValue> {
         self.__on_click("click", times)
-    }
-    pub fn try_on_click(&self, times: f64) -> Result<String, JsValue> {
-        self.__try_on_click("click", times)
     }
 }
 #[wasm_bindgen(module = "mixins")]
@@ -190,52 +142,34 @@ extern "C" {
     pub fn new(href: &str) -> Result<Link, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn href(this: &Link) -> String;
-    #[wasm_bindgen(method)]
-    pub fn describe(this: &Link) -> String;
-    #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn try_describe(this: &Link) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn describe(this: &Link) -> Result<String, JsValue>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method)]
-    pub fn click(this: &Link) -> f64;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click(this: &Link) -> Result<f64, RangeError>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, js_name = "click")]
-    pub fn click_with_times(this: &Link, times: f64) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn click(this: &Link) -> Result<f64, RangeError>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
     #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click_with_times(this: &Link, times: f64) -> Result<f64, RangeError>;
+    pub fn click_with_times(this: &Link, times: f64) -> Result<f64, RangeError>;
     #[wasm_bindgen(method, getter)]
     pub fn onclick(this: &Link) -> Option<Function<fn(Number) -> Undefined>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_onclick(this: &Link, val: &Function<fn(Number) -> Undefined>);
     #[wasm_bindgen(method, setter, js_name = "onclick")]
     fn __set_onclick_with_null(this: &Link, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, js_name = "on")]
-    fn __on_click(this: &Link, event: &str, times: f64) -> String;
     #[wasm_bindgen(method, catch, js_name = "on")]
-    fn __try_on_click(this: &Link, event: &str, times: f64) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Link, event: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(this: &Link, event: &str) -> Result<String, JsValue>;
+    fn __on_click(this: &Link, event: &str, times: f64) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(this: &Link, event: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &Link) -> f64;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Link, val: f64);
-    #[wasm_bindgen(method)]
-    pub fn relabel(this: &Link, label: f64) -> Link;
-    #[wasm_bindgen(method, catch, js_name = "relabel")]
-    pub fn try_relabel(this: &Link, label: f64) -> Result<Link, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn relabel(this: &Link, label: f64) -> Result<Link, JsValue>;
 }
 impl Link {
     pub fn set_onclick_with_null(&self) {
@@ -243,11 +177,8 @@ impl Link {
     }
 }
 impl Link {
-    pub fn on_click(&self, times: f64) -> String {
+    pub fn on_click(&self, times: f64) -> Result<String, JsValue> {
         self.__on_click("click", times)
-    }
-    pub fn try_on_click(&self, times: f64) -> Result<String, JsValue> {
-        self.__try_on_click("click", times)
     }
 }
 #[wasm_bindgen(module = "mixins")]
@@ -262,37 +193,23 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method)]
-    pub fn click(this: &Toggle) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn click(this: &Toggle) -> Result<f64, RangeError>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
     #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click(this: &Toggle) -> Result<f64, RangeError>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, js_name = "click")]
-    pub fn click_with_times(this: &Toggle, times: f64) -> f64;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click_with_times(this: &Toggle, times: f64) -> Result<f64, RangeError>;
+    pub fn click_with_times(this: &Toggle, times: f64) -> Result<f64, RangeError>;
     #[wasm_bindgen(method, getter)]
     pub fn onclick(this: &Toggle) -> Option<Function<fn(Number) -> Undefined>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_onclick(this: &Toggle, val: &Function<fn(Number) -> Undefined>);
     #[wasm_bindgen(method, setter, js_name = "onclick")]
     fn __set_onclick_with_null(this: &Toggle, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, js_name = "on")]
-    fn __on_click(this: &Toggle, event: &str, times: f64) -> String;
     #[wasm_bindgen(method, catch, js_name = "on")]
-    fn __try_on_click(this: &Toggle, event: &str, times: f64) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Toggle, event: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(this: &Toggle, event: &str) -> Result<String, JsValue>;
+    fn __on_click(this: &Toggle, event: &str, times: f64) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(this: &Toggle, event: &str) -> Result<String, JsValue>;
 }
 impl Toggle {
     pub fn set_onclick_with_null(&self) {
@@ -300,11 +217,8 @@ impl Toggle {
     }
 }
 impl Toggle {
-    pub fn on_click(&self, times: f64) -> String {
+    pub fn on_click(&self, times: f64) -> Result<String, JsValue> {
         self.__on_click("click", times)
-    }
-    pub fn try_on_click(&self, times: f64) -> Result<String, JsValue> {
-        self.__try_on_click("click", times)
     }
 }
 #[wasm_bindgen(module = "mixins")]
@@ -317,49 +231,31 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method)]
-    pub fn click(this: &Surface) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn click(this: &Surface) -> Result<f64, RangeError>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
     #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click(this: &Surface) -> Result<f64, RangeError>;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, js_name = "click")]
-    pub fn click_with_times(this: &Surface, times: f64) -> f64;
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, catch, js_name = "click")]
-    pub fn try_click_with_times(this: &Surface, times: f64) -> Result<f64, RangeError>;
+    pub fn click_with_times(this: &Surface, times: f64) -> Result<f64, RangeError>;
     #[wasm_bindgen(method, getter)]
     pub fn onclick(this: &Surface) -> Option<Function<fn(Number) -> Undefined>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_onclick(this: &Surface, val: &Function<fn(Number) -> Undefined>);
     #[wasm_bindgen(method, setter, js_name = "onclick")]
     fn __set_onclick_with_null(this: &Surface, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, js_name = "on")]
-    fn __on_click(this: &Surface, event: &str, times: f64) -> String;
     #[wasm_bindgen(method, catch, js_name = "on")]
-    fn __try_on_click(this: &Surface, event: &str, times: f64) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn on(this: &Surface, event: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "on")]
-    pub fn try_on(this: &Surface, event: &str) -> Result<String, JsValue>;
+    fn __on_click(this: &Surface, event: &str, times: f64) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn on(this: &Surface, event: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &Surface) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Surface, val: &str);
-    #[wasm_bindgen(method)]
-    pub fn describe(this: &Surface) -> String;
-    #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn try_describe(this: &Surface) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn relabel(this: &Surface, label: &str) -> Surface;
-    #[wasm_bindgen(method, catch, js_name = "relabel")]
-    pub fn try_relabel(this: &Surface, label: &str) -> Result<Surface, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn describe(this: &Surface) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn relabel(this: &Surface, label: &str) -> Result<Surface, JsValue>;
 }
 impl Surface {
     pub fn set_onclick_with_null(&self) {
@@ -367,11 +263,8 @@ impl Surface {
     }
 }
 impl Surface {
-    pub fn on_click(&self, times: f64) -> String {
+    pub fn on_click(&self, times: f64) -> Result<String, JsValue> {
         self.__on_click("click", times)
-    }
-    pub fn try_on_click(&self, times: f64) -> Result<String, JsValue> {
-        self.__try_on_click("click", times)
     }
 }
 #[wasm_bindgen(module = "mixins")]
@@ -383,14 +276,10 @@ extern "C" {
     pub fn new(id: &str, icon: &str) -> Result<IconButton, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn icon(this: &IconButton) -> String;
-    #[wasm_bindgen(method)]
-    pub fn describe(this: &IconButton) -> String;
-    #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn try_describe(this: &IconButton) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn hover(this: &IconButton) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "hover")]
-    pub fn try_hover(this: &IconButton) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn describe(this: &IconButton) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn hover(this: &IconButton) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "mixins")]
 extern "C" {
@@ -403,18 +292,12 @@ extern "C" {
     pub fn label(this: &Chip) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Chip, val: &str);
-    #[wasm_bindgen(method)]
-    pub fn describe(this: &Chip) -> String;
-    #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn try_describe(this: &Chip) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn relabel(this: &Chip, label: &str) -> Chip;
-    #[wasm_bindgen(method, catch, js_name = "relabel")]
-    pub fn try_relabel(this: &Chip, label: &str) -> Result<Chip, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn hover(this: &Chip) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "hover")]
-    pub fn try_hover(this: &Chip) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn describe(this: &Chip) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn relabel(this: &Chip, label: &str) -> Result<Chip, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn hover(this: &Chip) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(module = "mixins")]
 extern "C" {
@@ -428,12 +311,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "mixins")]
 extern "C" {
-    pub fn clicks(target: &Clickable) -> f64;
-}
-#[wasm_bindgen(module = "mixins")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "clicks")]
-    pub fn try_clicks(target: &Clickable) -> Result<f64, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn clicks(target: &Clickable) -> Result<f64, JsValue>;
 }
 #[doc = " The `event` argument of `Clickable.on`."]
 #[wasm_bindgen(private)]

@@ -37,9 +37,8 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [Discriminated unions](#discriminated-unions)
 * [Module-scoped constructor variables](#module-scoped-constructor-variables)
 * [Signature flattening](#signature-flattening)
-* [Methods + the `try_<name>` companion](#methods--the-try_name-companion)
-  * [`--fallible` — single `Result` form](#--fallible--single-result-form)
-  * [`never` returns keep only the catching form](#never-returns-keep-only-the-catching-form)
+* [A callable that throws returns a `Result`](#a-callable-that-throws-returns-a-result)
+  * [A `never` return always catches](#a-never-return-always-catches)
   * [`toString()` is `Display`](#tostring-is-display)
 * [`Promise<T>` returns become `async fn`](#promiset-returns-become-async-fn)
 * [`Iterator<T>` / `IterableIterator<T>` map to `js_sys::Iterator<T>`](#iteratort--iterableiteratort-map-to-js_sysiteratort)
@@ -83,8 +82,8 @@ TypeScript each is written for.
 position vs return position. Argument-position container types are
 borrowed by reference; return-position container types are owned.
 
-A callable returning `never` binds only its catching form, typed `()`
-(see [`never` returns](#never-returns-keep-only-the-catching-form)).
+A callable returning `never` always catches, and is typed `()`
+(see [`never` returns](#a-never-return-always-catches)).
 
 ## Optional and nullable types
 
@@ -436,9 +435,9 @@ copy (`_with_<param>_slice`). For `writeBuffer(offset: number, data:
 Uint8Array | number[])` hinted `view`:
 
 ```rs
-pub fn write_buffer(this: &GpuQueue, offset: f64, data: &Uint8Array);
-pub fn write_buffer_with_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "copy")] data: &[u8]);
-pub fn write_buffer_with_data_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]);
+pub fn write_buffer(this: &GpuQueue, offset: f64, data: &Uint8Array) -> Result<(), JsValue>;
+pub fn write_buffer_with_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
+pub fn write_buffer_with_data_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]) -> Result<(), JsValue>;
 ```
 
 `view` is the author asserting, as a fact about the host API, that the
@@ -451,9 +450,9 @@ writes into the view, so the slice is `&mut [T]` and the writes land in
 it (`fillView(buf: Uint8Array)` hinted `mut view`):
 
 ```rs
-pub fn fill_view(buf: &Uint8Array);
-pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]);
-pub fn fill_view_with_buf_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
+pub fn fill_view(buf: &Uint8Array) -> Result<(), JsValue>;
+pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]) -> Result<(), JsValue>;
+pub fn fill_view_with_buf_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]) -> Result<(), JsValue>;
 ```
 
 A `*T[]` is a shared `&[T]`, which the callee must only read. An
@@ -469,12 +468,12 @@ the view is emitted twice, a view for builds without
 (`digest(data: Uint8Array<ArrayBuffer>)` hinted `view`):
 
 ```rs
-pub fn digest(data: &Uint8Array);
-pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
+pub fn digest(data: &Uint8Array) -> Result<(), JsValue>;
+pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
 #[cfg(not(target_feature = "atomics"))]
-pub fn digest_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]);
+pub fn digest_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> Result<(), JsValue>;
 #[cfg(target_feature = "atomics")]
-pub fn digest_with_data_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
+pub fn digest_with_data_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
 ```
 
 The split is on the whole function because wasm-bindgen doesn't evaluate
@@ -503,10 +502,10 @@ nothing of its own, an `arr<bigint>` beside a 64-bit array and a list
 of the typed array's own element (`Float32Array | arr<f32>`) included:
 
 ```rs
-pub fn take(values: &Uint8Array);
-pub fn take_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]); // a fresh `Uint8Array`
-pub fn take64(values: &BigInt64Array);
-pub fn take64_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a fresh `BigInt64Array`
+pub fn take(values: &Uint8Array) -> Result<(), JsValue>;
+pub fn take_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> Result<(), JsValue>; // a fresh `Uint8Array`
+pub fn take64(values: &BigInt64Array) -> Result<(), JsValue>;
+pub fn take64_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]) -> Result<(), JsValue>; // a fresh `BigInt64Array`
 ```
 
 The enum itself is one more binding where the program holds one
@@ -519,8 +518,8 @@ An enum of a typed array and an `arr<f64>`, as `Uint8ClampedArray |
 number[]` is, has the plain `Array` of numbers for its array:
 
 ```rs
-pub fn fill(data: &Uint8ClampedArray);
-pub fn fill_with_slice(#[wasm_bindgen(slice = "array")] data: &[f64]);
+pub fn fill(data: &Uint8ClampedArray) -> Result<(), JsValue>;
+pub fn fill_with_slice(#[wasm_bindgen(slice = "array")] data: &[f64]) -> Result<(), JsValue>;
 ```
 
 Where `undefined` cannot be omitted the slice keeps it
@@ -770,15 +769,14 @@ or caught.
   a `buffer` as its bytes beside `_js_buffer()`), a setter's
   [arms](#union-setters) (`set_absent_with_null()`), and the
   [names](#naming-conversion) a function has.
-* A read is infallible unless the IR names what it throws: `get
+* A read is infallible unless the IR states that it throws: `get
   guarded(): f64 throws RangeErr;` is `#[wasm_bindgen(getter, catch)]
   pub fn guarded() -> Result<f64, RangeError>`, [as a getter's
-  is](#throws-x-on-getters), with or without `--fallible`. A variable's
-  accessors catch by the rule a property's do: a write the IR names the
-  classes of (`set guarded(value: f64) throws RangeErr;`) is `setter,
-  catch` returning `Result<(), RangeError>` under either policy, and a
-  bare `throws` on a read or a write catches under `--fallible` alone,
-  as `Result<_, JsValue>`. `set_x()` of a global JS has not defined
+  is](#throws-x-on-getters). A variable's accessors catch by the rule a
+  property's do: a write the IR names the classes of (`set
+  guarded(value: f64) throws RangeErr;`) is `setter, catch` returning
+  `Result<(), RangeError>`, and a bare `throws` on a read or a write
+  catches as `Result<_, JsValue>`. `set_x()` of a global JS has not defined
   throws a `ReferenceError`, the assignment being strict mode code, which
   is caught only where the IR states `throws` on the write.
 * A getter with no setter (`declare const`, a module's export) is the
@@ -858,9 +856,9 @@ and what it throws bind as a method's do, and a parent's are
   and `at_with_i(i: u32)`. The setter of a value that may be
   `null` passes it [through a wrapper](#inline-wrappers),
   `set_at_with_null(key)`.
-* **Throws**: the IR's `throws` is the method rule
-  ([`try_<name>`](#methods--the-try_name-companion), or the one `Result`
-  under `--fallible`). An index signature lowers without one, so its
+* **Throws**: the IR's `throws` is the [method
+  rule](#a-callable-that-throws-returns-a-result), a catching binding
+  that returns a `Result`. An index signature lowers without one, so its
   access doesn't catch.
 * **A rest parameter** has no element to be, and the member is skipped
   with a warning.
@@ -1130,8 +1128,8 @@ doesn't hold, is skipped with a warning.
   characters, and within each of those to the first declared. So `ajax`
   keeps `ajax` and `$ajax` becomes `ajax_2` in either order, and
   reordering a `.d.ts` only renames bindings within one of those groups.
-  A declared name also outranks a derived one: a method `try_count()`
-  keeps its name, and `count()`'s fallible variant becomes `try_count_2`.
+  A declared name also outranks a derived one: a method `load_promise()`
+  keeps its name, and `load()`'s un-awaited form becomes `load_promise_2`.
   * Free functions and variables share their module's value namespace:
     a function `foo_bar` and variables `fooBar` and `FOO_BAR` become
     `foo_bar`, `foo_bar_2` and `foo_bar_3`. A function and a variable of
@@ -1155,7 +1153,7 @@ doesn't hold, is skipped with a warning.
     constructor's `new` or a dictionary's `new`, `builder` and `build`,
     can only clash with that one name, so it takes a trailing underscore
     instead: `new_` / `set_new`, with `new_` as its factory parameter and
-    builder method. A method's derived names (`try_new`, `new_with_x`)
+    builder method. A method's derived names (`new_with_x`, `new_promise`)
     can clash more than once, so a method `new()` is numbered `new_2`.
   * Instance and static members share one extern block, and an instance
     member keeps its name whatever the declaration order: a static named
@@ -1286,7 +1284,7 @@ interface Titled extends Labelled<Str> { … }
 #[wasm_bindgen(extends = Widget, extends = Clickable, extends = Titled,
                extends = Labelled<JsString>, extends = Object)]
 pub type Button;
-pub fn click(this: &Button);          // the IR's own member of `Button`
+pub fn click(this: &Button) -> Result<(), JsValue>; // the IR's own member of `Button`
 
 #[wasm_bindgen(extends = Button, extends = Widget, extends = Hoverable,
                extends = Clickable, extends = Titled,
@@ -1991,7 +1989,7 @@ JS threw it, as it does for any other property of a dictionary: no
 error is made of it, so the type of
 [`--error-type`](#--error-type-path--configurable-default-error) has
 only to be `From<JsValue>` here too. For `get text(): str?; set
-text(value: str) throws;` under `--fallible`:
+text(value: str) throws;`:
 
 ```rust
 #[wasm_bindgen]
@@ -2327,17 +2325,18 @@ the later declaration's first, so the later one gets the bare name (the
 `parse` and `Stream` of LOWERING.md's examples):
 
 ```rust
-pub fn parse(input: &str) -> Object;
-#[wasm_bindgen(js_name = "parse")]
-pub fn parse_with_array_buffer(input: &ArrayBuffer) -> Object;
-#[wasm_bindgen(js_name = "parse")]
-pub fn parse_with_reviver(input: &str, reviver: &Function) -> Object;
-#[wasm_bindgen(method)]
-pub fn write(this: &Stream, data: f64);
-#[wasm_bindgen(method, js_name = "write")]
-pub fn write_with_str(this: &Stream, data: &str);
-#[wasm_bindgen(method)]
-pub fn now(this: &Stream) -> Date;
+#[wasm_bindgen(catch)]
+pub fn parse(input: &str) -> Result<Object, JsValue>;
+#[wasm_bindgen(catch, js_name = "parse")]
+pub fn parse_with_array_buffer(input: &ArrayBuffer) -> Result<Object, JsValue>;
+#[wasm_bindgen(catch, js_name = "parse")]
+pub fn parse_with_reviver(input: &str, reviver: &Function) -> Result<Object, JsValue>;
+#[wasm_bindgen(method, catch)]
+pub fn write(this: &Stream, data: f64) -> Result<(), JsValue>;
+#[wasm_bindgen(method, catch, js_name = "write")]
+pub fn write_with_str(this: &Stream, data: &str) -> Result<(), JsValue>;
+#[wasm_bindgen(method, catch)]
+pub fn now(this: &Stream) -> Result<Date, JsValue>;
 ```
 
 ### The pipeline
@@ -2414,8 +2413,8 @@ For every JS callable, `ts-gen`:
 The output is a list of `{ overload, name_suffix, params }`, each with
 the constants it passes — a focused parameter-axis result. The
 per-callable layer (`signatures::build_signatures`) then
-handles the orthogonal decisions (base name, async-ness, `try_`
-companions, doc, error type), reading each from the binding's own
+handles the orthogonal decisions (base name, async-ness, `catch`, doc,
+error type), reading each from the binding's own
 overload. A setter is not a callable in this sense: it is bound with its
 property (see [Property accessors](#property-accessors)).
 
@@ -2462,11 +2461,11 @@ last two over the enum's arms to four bindings: `(string)`, `(number)`,
 empty `()`. Step 3 assigns suffixes:
 
 ```rust
-pub fn show();
-pub fn show_with_str(value: &str);
-pub fn show_with_f64(value: f64);
-pub fn show_with_str_and_opts(value: &str, opts: &ShowOpts);
-pub fn show_with_f64_and_opts(value: f64, opts: &ShowOpts);
+pub fn show() -> Result<(), JsValue>;
+pub fn show_with_str(value: &str) -> Result<(), JsValue>;
+pub fn show_with_f64(value: f64) -> Result<(), JsValue>;
+pub fn show_with_str_and_opts(value: &str, opts: &ShowOpts) -> Result<(), JsValue>;
+pub fn show_with_f64_and_opts(value: f64, opts: &ShowOpts) -> Result<(), JsValue>;
 ```
 
 `variant_names_with` in `abi/src/naming.rs` handles the suffix
@@ -2485,10 +2484,10 @@ until(other: PlainDate | string, options?: DifferenceOptions): Duration;
 ```
 
 ```rust
-pub fn until(this: &PlainDate, other: &PlainDate) -> Duration;
-pub fn until_with_str(this: &PlainDate, other: &str) -> Duration;
-pub fn until_with_options(this: &PlainDate, other: &PlainDate, options: &DifferenceOptions) -> Duration;
-pub fn until_with_str_and_options(this: &PlainDate, other: &str, options: &DifferenceOptions) -> Duration;
+pub fn until(this: &PlainDate, other: &PlainDate) -> Result<Duration, JsValue>;
+pub fn until_with_str(this: &PlainDate, other: &str) -> Result<Duration, JsValue>;
+pub fn until_with_options(this: &PlainDate, other: &PlainDate, options: &DifferenceOptions) -> Result<Duration, JsValue>;
+pub fn until_with_str_and_options(this: &PlainDate, other: &str, options: &DifferenceOptions) -> Result<Duration, JsValue>;
 ```
 
 The `other` of `until_with_options` is the primary's own, so it goes
@@ -2514,9 +2513,9 @@ addEventListener(type: string, options?: ListenerOptions | boolean): void;
 ```rust
 pub fn decrypt(this: &Crypto, algorithm: &str, ...);
 pub fn decrypt_with_algorithm(this: &Crypto, algorithm: &EncryptAlgorithm, ...);
-pub fn add_event_listener(this: &Target, r#type: &str);
-pub fn add_event_listener_with_options(this: &Target, r#type: &str, options: &ListenerOptions);
-pub fn add_event_listener_with_bool(this: &Target, r#type: &str, options: bool);
+pub fn add_event_listener(this: &Target, r#type: &str) -> Result<(), JsValue>;
+pub fn add_event_listener_with_options(this: &Target, r#type: &str, options: &ListenerOptions) -> Result<(), JsValue>;
+pub fn add_event_listener_with_bool(this: &Target, r#type: &str, options: bool) -> Result<(), JsValue>;
 ```
 
 Two dictionaries at one parameter are told apart by their type names, as
@@ -2571,77 +2570,56 @@ snake-cases its full path, like its Rust path (`A.X` → `a::X` →
 enum is named as its use would write it: `C` beside it in
 `NS` is `_with_c`, and `_with_ns_c` from outside.
 
-## Methods + the `try_<name>` companion
+## A callable that throws returns a `Result`
 
 A callable the IR states `throws` can throw
 ([IR.md §15](IR.md#15-exceptions)), and TypeScript carries no throw
 information, so every function, method and constructor is `throws`
-unless [annotated](LOWERING.md#throws-jsdoc).
-For sync methods and free functions, every primary binding gets a fallible
-companion that catches synchronous JS exceptions:
+unless [annotated](LOWERING.md#throws-jsdoc). The binding of one that
+throws catches, and returns what was thrown as the `Err` of a `Result`;
+one the IR states no `throws` for is a plain call:
 
 ```rust
-#[wasm_bindgen(method)]
-pub fn frobnicate(this: &Foo) -> String;
-
-#[wasm_bindgen(method, catch, js_name = "frobnicate")]
-pub fn try_frobnicate(this: &Foo) -> Result<String, JsValue>;
-```
-
-The non-`try_` form panics on JS throw; the `try_` form returns `Result`.
-Setters and constructors don't get a `try_` companion: a setter catches
-[as a getter does](#throws-x-on-getters), and a constructor unless
-annotated `@throws {never}`.
-
-### `--fallible` — single `Result` form
-
-TypeScript carries no throw information, so the pair above is emitted for
-every sync method and function. A surface that wants the `Result` form
-everywhere pays double the API, and the trapping primary is a footgun.
-`--fallible` (`GenerateOptions::fallible(true)`) folds the pair into one
-binding under the primary name:
-
-```rust
-// default
-#[wasm_bindgen(method)]
-pub fn frobnicate(this: &Foo) -> String;
-#[wasm_bindgen(method, catch, js_name = "frobnicate")]
-pub fn try_frobnicate(this: &Foo) -> Result<String, JsValue>;
-
-// --fallible
+// frobnicate(): str throws;
 #[wasm_bindgen(method, catch)]
 pub fn frobnicate(this: &Foo) -> Result<String, JsValue>;
+
+// measure(): f64;
+#[wasm_bindgen(method)]
+pub fn measure(this: &Foo) -> f64;
 ```
 
-Every expansion that would have had a `try_` companion (flattened
-overloads, `_with_` forms, the `_js_string` return variant) becomes a
-single catching form; no `try_` name is declared. The error type is
-unchanged: `@throws {T}` → `T`, otherwise `JsValue`, or `js_sys::Error`
-under `--errors-as-error`, so the two flags compose. `@throws {never}`
-keeps a sync binding infallible (no `catch`, plain `T`) and is the only
-way to get one under the flag, constructors included. Async callables,
-other constructors (always catch) and the property accessors a `.d.ts`
-lowers to are not affected: a getter annotated `@throws {X}` catches
-under either policy, and a getter or a setter the IR states a bare
-`throws` on catches under the flag alone (see
-[`@throws {X}` on getters](#throws-x-on-getters)). An async callable's
-sync `<name>_promise` form (below) catches under the flag like any
-other sync primary, and stays a `Promise<T>`, which a synchronous throw
-rejects.
-A parameterless `toString()` keeps its `try_to_string` name, since
-`to_string` is [`ToString`'s](#tostring-is-display).
-Without the flag, output is identical to the default.
+* A callable has one binding, under its own name: no trapping form
+  stands beside the catching one. Each of its expansions (flattened
+  overloads, `_with_` forms, the `_js_string` return variant) is a
+  single catching form too.
+* The error is what the IR says is thrown: `@throws {T}` → `T`,
+  otherwise `JsValue`, or the
+  [`--error-type`](#--error-type-path--configurable-default-error)
+  default.
+* [`@throws {never}`](#throws-never--a-callable-that-never-throws) is
+  the only way to a plain binding (no `catch`, a bare `T`), for a
+  constructor as for a method. A throw out of one aborts, as out of any
+  import that doesn't catch.
+* A getter or a setter catches by the same rule. A property of a
+  `.d.ts` lowers without a `throws`, so its accessors are plain unless
+  the getter is annotated (see
+  [`@throws {X}` on getters](#throws-x-on-getters)).
+* An async callable fails with its promise's rejection, and its sync
+  [`<name>_promise` form](#name_promise--the-un-awaited-form) catches
+  like any other sync binding: it stays a `Promise<T>`, which a
+  synchronous throw rejects.
+* A parameterless `toString()` that throws is `try_to_string`, since
+  `to_string` is [`ToString`'s](#tostring-is-display).
 
-### `never` returns keep only the catching form
+### A `never` return always catches
 
 A callable whose return type is `never` cannot complete normally: it
 throws (`valueOf(): never` on the Temporal classes), or never returns at
 all (`process.exit(): never`, an assertion helper). A plain binding
 could only trap, so a function, method or static method returning
-`never`, a variable typed as such a function included, emits only its
-catching form, and its success type is `()`. That form takes the bare
-name under every policy: `try_` marks the catching twin of a plain
-form, and here there is no plain form for it to tell apart.
+`never`, a variable typed as such a function included, catches whatever
+the IR states of its `throws`, and its success type is `()`.
 
 ```ts
 declare class PlainDate {
@@ -2651,14 +2629,13 @@ declare function rejectLater(message: string): Promise<never>;
 ```
 
 ```rust
-// default and --fallible alike: no plain form, no `try_value_of`
 #[wasm_bindgen(method, catch, js_name = "valueOf")]
 pub fn value_of(this: &PlainDate) -> Result<(), JsValue>;
 
 // `Promise<never>`: the usual async pair, awaiting `()`
 #[wasm_bindgen(catch, js_name = "rejectLater")]
 pub async fn reject_later(message: &str) -> Result<(), JsValue>;
-#[wasm_bindgen(js_name = "rejectLater")]
+#[wasm_bindgen(catch, js_name = "rejectLater")]
 pub fn reject_later_promise(message: &str) -> Promise<Undefined>;
 ```
 
@@ -2667,27 +2644,24 @@ pub fn reject_later_promise(message: &str) -> Promise<Undefined>;
 * The error type follows the usual rules: `@throws {T}` → `T`,
   otherwise the `--error-type` default.
 * `@throws {never}` contradicts a `never` return. The return type wins
-  and the annotation is ignored, as it is on a constructor: the binding
-  catches with the default error type.
-* `Promise<never>` keeps its `async fn` and `_promise` forms (whose
-  `catch` follows the [usual policy](#name_promise--the-un-awaited-form)).
+  and the annotation is ignored: the binding catches with the default
+  error type.
+* `Promise<never>` keeps its `async fn` and `_promise` forms, which
+  both catch, even under `@throws {never}`.
   Both are typed as for `Promise<void>`: `Result<(), E>` and
   `Promise<Undefined>`. Under `--promise-returns promise` it is a
   catching `Promise<()>`, even under `@throws {never}`, in either
   generics mode: it never resolves, so its argument needn't be a JS type.
-* The rule applies per overload and per expansion: with
-  `check(value: string): string` and `check(value: number): never`,
-  the string form keeps `check` + `try_check`, and the number form is
-  a catching `check_with_f64` alone. The arms of a
-  [literal-keyed cohort](#inline-wrappers) follow suit: beside
-  `read(kind: "text"): string`'s `read_text` + `try_read_text`,
-  `read(kind: "fail"): never` gets only a catching `read_fail()` wrapper
-  over a catching `__read_fail` binding.
-* No `try_` name is reserved for the missing twin.
+* The rule applies per overload and per expansion: where
+  `check(value: string): string` and `check(value: number): never` are
+  both annotated `@throws {never}`, the string form is a plain `check`
+  and the number form a catching `check_with_f64`. The arms of a
+  [literal-keyed cohort](#inline-wrappers) follow suit:
+  `read(kind: "fail"): never` is a catching `read_fail()` wrapper over a
+  catching `__read_fail` binding.
 * Only a literal `never` return counts, not an alias of it. A property
   typed `never` has no binding, as the IR doesn't declare it
-  ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)), and
-  constructors are unchanged: they always catch.
+  ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)).
 * Inside a type `never` is any value: nothing is read as it, and the
   type that holds it is still one Rust names. A function type's
   `never` result is `JsValue`, a `future<never>` a type holds is the
@@ -2717,10 +2691,11 @@ declare class PlainDate {
 ```rust
 #[wasm_bindgen(method, catch, js_name = "toString")]
 pub fn try_to_string(this: &PlainDate) -> Result<String, JsValue>;
-#[wasm_bindgen(method, js_name = "toString")]
-pub fn to_string_with_options(this: &PlainDate, options: &PlainDateToStringOptions) -> String;
 #[wasm_bindgen(method, catch, js_name = "toString")]
-pub fn try_to_string_with_options(/* … */) -> Result<String, JsValue>;
+pub fn to_string_with_options(
+    this: &PlainDate,
+    options: &PlainDateToStringOptions,
+) -> Result<String, JsValue>;
 
 impl core::fmt::Display for PlainDate {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -2729,15 +2704,13 @@ impl core::fmt::Display for PlainDate {
 }
 ```
 
-* Only the bare `to_string` binding is replaced. The catching
-  `try_to_string` stays, typed by the error model (`@throws`,
-  `--error-type`), and is the form that keeps the JS error. Under
-  `--fallible` the single catching form is `try_to_string` too, since
-  `to_string` belongs to `ToString`. A throwing `toString` makes `fmt`
-  return `fmt::Error`, which `format!` and `.to_string()` turn into a
-  panic.
-* `@throws {never}` leaves no catching form, so `fmt` calls a private
-  `__to_string` extern instead.
+* Only the parameterless binding is renamed. Its catching form is
+  `try_to_string`, since `to_string` belongs to `ToString`, typed by the
+  error model (`@throws`, `--error-type`), and is the form that keeps
+  the JS error. A throwing `toString` makes `fmt` return `fmt::Error`,
+  which `format!` and `.to_string()` turn into a panic.
+* `@throws {never}` leaves no public catching form, so `fmt` calls a
+  private `__to_string` extern instead, which catches.
 * The overloads with parameters (`to_string_with_options`) and the
   per-monomorphization `to_string_js_string` variant keep their
   bindings.
@@ -2759,12 +2732,10 @@ A callable whose result is a `future<T, E>`
 pub async fn fetch(url: &str) -> Result<Response, JsValue>;
 ```
 
-* The async + catch form is already fallible — no `try_fetch` companion.
-  Its `Err` is the promise's rejection. A function that throws before it
-  returns a promise is not one an `async fn` import can call: wasm-bindgen
-  awaits the returned value without looking at the caught exception. Its
-  `_promise` form under `--fallible`, or `--promise-returns promise`,
-  reports that throw, as the promise's rejection.
+* Its `Err` is the promise's rejection, or what the function throws
+  before it returns a promise. Its `_promise` form, or
+  `--promise-returns promise`, reports that throw as the promise's
+  rejection.
 * `wasm-bindgen` rewraps the `T` as `Promise<T>` on the JS side.
 * Constructors and setters never become async.
 * A `Promise`-typed *property* is a getter of the promise itself.
@@ -2785,10 +2756,6 @@ emits a sync sibling returning the typed promise itself:
 ```rust
 #[wasm_bindgen(catch)]
 pub async fn fetch(url: &str) -> Result<Response, JsValue>;
-#[wasm_bindgen(js_name = "fetch")]
-pub fn fetch_promise(url: &str) -> Promise<Response>;
-
-// --fallible
 #[wasm_bindgen(catch, js_name = "fetch")]
 pub fn fetch_promise(url: &str) -> Promise<Response>;
 ```
@@ -2799,12 +2766,11 @@ pub fn fetch_promise(url: &str) -> Promise<Response>;
   failures are the rejection
   ([IR.md §16](IR.md#16-async)), which travels inside the promise
   (`Promise<T, E>: IntoFuture<Output = Result<T, E>>`). So the form
-  returns `Promise<T>` under every policy, wherever the callable is
-  bound (a module, the global object) and whether or not it is declared
-  `async`. Under the default policy it is plain, like every other sync
-  primary, and a synchronous throw traps. Under `--fallible` it catches,
-  and wasm-bindgen returns a synchronous throw as a promise rejected
-  with it. `@throws {never}` makes it plain again.
+  returns `Promise<T>`, wherever the callable is bound (a module, the
+  global object) and whether or not it is declared `async`. It catches,
+  like every other sync binding of what throws, and wasm-bindgen returns
+  a synchronous throw as a promise rejected with it. `@throws {never}`
+  makes it plain.
 * The `async fn` returns a synchronous throw as its `Err` too, as it
   does a rejection.
 * Only where the IR states the throw apart from the rejection
@@ -2835,11 +2801,11 @@ function text(): Promise<string>;
 // both (the default)
 #[wasm_bindgen(catch)]
 pub async fn parse(input: &str) -> Result<f64, TypeError>;
-#[wasm_bindgen(js_name = "parse")]
+#[wasm_bindgen(catch, js_name = "parse")]
 pub fn parse_promise(input: &str) -> Promise<Number, TypeError>;
 #[wasm_bindgen(catch)]
 pub async fn text() -> Result<String, JsValue>;
-#[wasm_bindgen(js_name = "text")]
+#[wasm_bindgen(catch, js_name = "text")]
 pub fn text_promise() -> Promise<JsString>;
 
 // promise
@@ -2861,8 +2827,7 @@ pub async fn text() -> Result<String, JsValue>;
   * The call starts when the binding is called, so the promise can be
     handed on at once, and callers write `name().await`.
   * It is a catching import whose synchronous throw becomes the
-    promise's rejection, so `--fallible` changes nothing, and awaiting
-    it yields `Result<T, E>`.
+    promise's rejection, and awaiting it yields `Result<T, E>`.
   * `E` is typed like any catching form, and `@throws {never}` drops
     `catch`: a plain `Promise<T>`.
   * Awaiting converts the settled value through `FromWasmAbi`, so `T`
@@ -2966,13 +2931,13 @@ symbol's (`@js(symbol = iterator) iterator(): Iterator<Tuple<str, T>>`,
 ```rust
 pub type SyncKvStorageList<T: ::wasm_bindgen::JsGeneric = JsValue>;
 
-#[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
+#[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
 pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
     this: &SyncKvStorageList<T>,
-) -> Iterator<ArrayTuple<(JsString, T)>>;
+) -> Result<Iterator<ArrayTuple<(JsString, T)>>, JsValue>;
 
-#[wasm_bindgen(method)]
-pub fn list(this: &SyncKvStorage) -> SyncKvStorageList;
+#[wasm_bindgen(method, catch)]
+pub fn list(this: &SyncKvStorage) -> Result<SyncKvStorageList, JsValue>;
 ```
 
 The bracketed `js_name` form matches wasm-bindgen's computed-property
@@ -2984,9 +2949,9 @@ parameters](#uninferrable-method-type-parameters)).
 
 ## `[Symbol.iterator]()` makes a reference iterable
 
-A declared `[Symbol.iterator]()` binds as `iterator()` with its
-`try_iterator` companion, like the one a synthesized `Iterable<T>`
-wrapper has, and either makes a reference to the type iterable:
+A declared `[Symbol.iterator]()` binds as `iterator()`, like the one a
+synthesized `Iterable<T>` wrapper has, and either makes a reference to
+the type iterable:
 
 ```ts
 declare class Headers {
@@ -3003,14 +2968,16 @@ for (name, value) in &headers {
 The item is what the iterator yields: a tuple `[K, V]` as the Rust tuple
 `(K, V)`, any other as itself (`SqlStorageCursor<T>` yields `T`). A
 throwing `[Symbol.iterator]()` or `next()` rethrows, as `for…of` does;
-`try_iterator()` and `Iterator::next()` catch it.
+`iterator()` and `Iterator::next()` catch it. The impl reads the
+iterator through a private `__iterator` import that doesn't catch, where
+`iterator()` does.
 
 On a generic type the impl bounds each item type that names a parameter
 by `JsGeneric + FromWasmAbi`, which is what js-sys needs to read it out
 of the iterator with and without `js_sys_unstable_apis`. Async iteration
 has no such impl: a declared `[Symbol.asyncIterator]()` binds as
-`async_iterator()` with its `try_async_iterator` companion, under
-`js_name = "[Symbol.asyncIterator]"`, returning the type it declares.
+`async_iterator()`, under `js_name = "[Symbol.asyncIterator]"`,
+returning the type it declares.
 A method of any other well-known symbol binds the same way, named for
 the symbol whatever the IR names the member: `@js(symbol = hasInstance)
 test(value: Any): bool` is `has_instance(value)` under
@@ -3226,8 +3193,8 @@ keeps it for the caller to name. The rule, per parameter:
    it is `&[JsValue]` and mentions nothing, while under
    `--experimental-generic-mono` a rest array lowers to a slice, so
    `of<T>(...items: T[]): Row<T>` keeps `T` (`fn of<T>(items: &[T]) ->
-   Row<T>`) where the default has `of(items: &[JsValue]) -> Row` and
-   `of_typed::<T>`.
+   Result<Row<T>, JsValue>`) where the default has `of(items:
+   &[JsValue]) -> Result<Row, JsValue>` and `of_typed::<T>`.
 2. Otherwise the plain name reads it as TypeScript infers it with
    nothing to go on: the default declared by the generic type `T`
    instantiates in the return (`Row<T = Record<string, unknown>>` →
@@ -3243,7 +3210,7 @@ keeps it for the caller to name. The rule, per parameter:
 
 `_typed` closes the binding's name, after any `_with_` suffix and before
 the forms derived from it: `first_with_col_name_typed`,
-`list_typed_promise`, `try_scan_typed`. Each overload of a method or free
+`list_typed_promise`. Each overload of a method or free
 function applies the rule to its own type parameters, and so does each
 arm of a [literal-keyed overload](#inline-wrappers): workers-types'
 `get(key, "json")` is `get_json(key)` beside `get_json_typed::<Row>(key)`.
@@ -3270,7 +3237,7 @@ pub async fn run(this: &Store) -> Result<Row, JsValue>; // Row<Object>, the defa
 pub async fn run_typed<T: JsGeneric>(this: &Store) -> Result<Row<T>, JsValue>;
 pub async fn list(this: &Store) -> Result<Map<JsString, JsValue>, JsValue>;
 pub async fn list_typed<T: JsGeneric>(this: &Store) -> Result<Map<JsString, T>, JsValue>;
-pub fn schedule(this: &Store, callback: &Function, args: &[JsValue]) -> f64;
+pub fn schedule(this: &Store, callback: &Function, args: &[JsValue]) -> Result<f64, JsValue>;
 ```
 
 ### Keyed members
@@ -3313,14 +3280,14 @@ pub mod socket_event_map {
     pub struct Close; // Value = Event, KEY = "close"
 }
 impl<EventMap: JsGeneric> EventTarget<EventMap> {
-    pub fn add_event_listener_typed<K: MapKey<EventMap>>(&self, handler: &Function<fn(K::Value) -> Undefined>);
+    pub fn add_event_listener_typed<K: MapKey<EventMap>>(&self, handler: &Function<fn(K::Value) -> Undefined>) -> Result<(), JsValue>;
 }
 impl Socket {
-    pub fn add_event_listener_typed<K: MapKey<SocketEventMap>>(&self, handler: &Function<fn(K::Value) -> Undefined>);
+    pub fn add_event_listener_typed<K: MapKey<SocketEventMap>>(&self, handler: &Function<fn(K::Value) -> Undefined>) -> Result<(), JsValue>;
 }
 
-socket.add_event_listener_typed::<socket_event_map::Message>(&on_message); // fn(MessageEvent)
-socket.add_event_listener("message", &on_event); // fn(Event), as before
+socket.add_event_listener_typed::<socket_event_map::Message>(&on_message)?; // fn(MessageEvent)
+socket.add_event_listener("message", &on_event)?; // fn(Event), as before
 ```
 
 * `MapKey` is emitted once, with a module per declared map a twin can
@@ -3332,7 +3299,7 @@ socket.add_event_listener("message", &on_event); // fn(Event), as before
   is the same under `--experimental-generic-mono`. `_typed` closes the
   name as it does for an
   [uninferrable parameter](#uninferrable-method-type-parameters):
-  `try_add_event_listener_typed`,
+  `add_event_listener_typed`,
   `add_event_listener_with_event_listener_object_typed`.
 * A subclass derefs to its parent at the parent's default map, so where
   the map is the parent's type parameter, each non-generic class that
@@ -3644,19 +3611,22 @@ function send(to: Target | string | number): void;
 ```
 
 ```rust
-pub fn set_value(value: impl ::wasm_bindgen::JsStringLike);
-#[wasm_bindgen(js_name = "setValue")]
-pub fn set_value_with_f64(value: f64);
-pub fn has_key(key: impl ::wasm_bindgen::JsStringLike) -> bool;
-#[wasm_bindgen(js_name = "hasKey")]
-pub fn has_key_with_f64(key: f64) -> bool;
-#[wasm_bindgen(js_name = "hasKey")]
-pub fn has_key_with_symbol(key: &Symbol) -> bool;
-pub fn send(to: &Target);
-#[wasm_bindgen(js_name = "send")]
-pub fn send_with_str(to: impl ::wasm_bindgen::JsStringLike);
-#[wasm_bindgen(js_name = "send")]
-pub fn send_with_f64(to: f64);
+#[wasm_bindgen(catch, js_name = "setValue")]
+pub fn set_value(value: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+#[wasm_bindgen(catch, js_name = "setValue")]
+pub fn set_value_with_f64(value: f64) -> Result<(), JsValue>;
+#[wasm_bindgen(catch, js_name = "hasKey")]
+pub fn has_key(key: impl ::wasm_bindgen::JsStringLike) -> Result<bool, JsValue>;
+#[wasm_bindgen(catch, js_name = "hasKey")]
+pub fn has_key_with_f64(key: f64) -> Result<bool, JsValue>;
+#[wasm_bindgen(catch, js_name = "hasKey")]
+pub fn has_key_with_symbol(key: &Symbol) -> Result<bool, JsValue>;
+#[wasm_bindgen(catch)]
+pub fn send(to: &Target) -> Result<(), JsValue>;
+#[wasm_bindgen(catch, js_name = "send")]
+pub fn send_with_str(to: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+#[wasm_bindgen(catch, js_name = "send")]
+pub fn send_with_f64(to: f64) -> Result<(), JsValue>;
 ```
 
 A parameter of a named alias expands the same way (`lookup(id: Id)`
@@ -3685,7 +3655,7 @@ ancestor, and the output imports that class alone.
 
 ### `--error-type <path>` — configurable default error
 
-Without `@throws`, fallible bindings default to `Result<T, JsValue>`.
+Without `@throws`, a catching binding defaults to `Result<T, JsValue>`.
 `--error-type <path>` (library: `GenerateOptions::error_type`) replaces
 that default with any Rust type path. wasm-bindgen's `catch` lowers to
 `take_last_exception()?`, so the type only has to implement
@@ -3714,16 +3684,13 @@ with `JsValue` or use an enum with a checked `From<JsValue>`.
 
 ### `@throws {X}` on getters
 
-Getters and setters are infallible: property access in JS does not
-normally throw, and a `Result` on every field read would be noise. A
-getter annotated `@throws {X}` is the exception. It emits `getter,
-catch` returning `Result<T, X>`, for instance and static getters and a
-[variable](#variables)'s read alike.
-This applies with or without `--fallible`: there is no `try_` form for a
-getter, so an explicit annotation has only one possible lowering. A
-getter the IR states a bare `throws` on (`get plain(): f64 throws;`),
-which no `.d.ts` lowers to, catches under `--fallible` alone, as
-`Result<T, JsValue>`.
+A property of a `.d.ts` lowers to a getter and a setter with no
+`throws`: property access in JS does not normally throw, and a `Result`
+on every field read would be noise. A getter annotated `@throws {X}` is
+the exception. It emits `getter, catch` returning `Result<T, X>`, for
+instance and static getters and a [variable](#variables)'s read alike.
+A getter the IR states a bare `throws` on (`get plain(): f64 throws;`),
+which no `.d.ts` lowers to, catches as `Result<T, JsValue>`.
 The annotation is the input's own: a side file's
 or an `--attr`'s leaves the getter's IR without a `throws`
 ([LOWERING.md](LOWERING.md#--annotate-side-files)), so it stays
@@ -3747,15 +3714,14 @@ A setter catches by the same rule, on a `throws` only the IR states: no
 `.d.ts` lowers to one ([LOWERING.md](LOWERING.md#throws-jsdoc)), and
 `dom/dom.tw` has those `dom/throws.txt` lists as `Interface.property=`.
 One that names its classes (`set href(value: str) throws UrlErr;`)
-catches under either policy, and a bare one (`set href(value: str)
-throws;`) under `--fallible` alone, a plain setter without it. It emits
+catches as a bare one does (`set href(value: str) throws;`). It emits
 `setter, catch` returning `Result<(), E>`, `E` as a getter's is, for
 instance and static setters and a [variable](#variables)'s write alike,
 and for every binding of the value it takes (`set_x_with_null`,
 `set_x_with_slice`):
 
 ```rust
-// set href(value: str) throws;  with --fallible
+// set href(value: str) throws;
 #[wasm_bindgen(method, setter, catch)]
 pub fn set_href(this: &URL, val: &str) -> Result<(), JsValue>;
 ```
@@ -3856,15 +3822,15 @@ Rules:
   that globs both the bindings and the prelude would find the name
   ambiguous.
 
-### `@throws {never}` — opting out of fallible variants
+### `@throws {never}` — a callable that never throws
 
 A member the IR states no `throws` for, or whose future never rejects,
-has no fallible variant. `@throws {never}` is the annotation that
+has a plain binding. `@throws {never}` is the annotation that
 lowers to it ([LOWERING.md](LOWERING.md#throws-jsdoc)): `safeOp(x: f64):
 str;`, `loaded(): future<Loaded, never>;` and `pureCompute(x: f64):
 f64;` emit:
 ```rust
-// Sync methods/functions: no `try_<name>` companion.
+// Sync methods/functions: no `catch`, no `Result`.
 #[wasm_bindgen(method, js_name = "safeOp")]
 pub fn safe_op(this: &NeverThrows, x: f64) -> String;
 
@@ -3880,8 +3846,7 @@ pub fn pure_compute(x: f64) -> f64;
 
 * **Async callables** (`foo(): future<T, never>`) drop the
   `Result<T, _>` wrapper and the `catch` attribute. The binding becomes
-  `pub async fn foo() -> T`; its `foo_promise` form is plain under
-  every policy.
+  `pub async fn foo() -> T`; its `foo_promise` form is plain too.
 * **Constructors** catch by default (JS `new` can throw); annotated
   `@throws {never}` the binding drops `catch` and returns the type
   bare (`pub fn new(name: &str) -> Foo`). wasm-bindgen accepts a
@@ -3998,24 +3963,24 @@ impl KvNamespace {
 
   ```rust
   extern "C" {
-      #[wasm_bindgen(method, js_name = "getAll")]
-      fn __get_all_set_cookie(this: &Headers, name: &str) -> Vec<String>;
-      pub fn close(this: &File);
+      #[wasm_bindgen(method, catch, js_name = "getAll")]
+      fn __get_all_set_cookie(this: &Headers, name: &str) -> Result<Vec<String>, JsValue>;
+      pub fn close(this: &File) -> Result<(), JsValue>;
       // …
   }
   impl Headers {
-      pub fn get_all_set_cookie(&self) -> Vec<String> {
+      pub fn get_all_set_cookie(&self) -> Result<Vec<String>, JsValue> {
           self.__get_all_set_cookie("Set-Cookie")
       }
   }
   impl File {
-      pub fn seek_start(&self) { /* "start" */ }
-      pub fn seek_start_with_offset(&self, offset: f64) { /* "start" */ }
-      pub fn close_now(&self) { /* "now" */ }
+      pub fn seek_start(&self) -> Result<(), JsValue> { /* "start" */ }
+      pub fn seek_start_with_offset(&self, offset: f64) -> Result<(), JsValue> { /* "start" */ }
+      pub fn close_now(&self) -> Result<(), JsValue> { /* "now" */ }
   }
   impl BrowserRun {
-      pub fn quick_action_pdf(&self, options: &PdfOptions) -> Response { /* "pdf" */ }
-      pub fn quick_action_screenshot(&self, options: &ScreenshotOptions) -> Response { /* … */ }
+      pub fn quick_action_pdf(&self, options: &PdfOptions) -> Result<Response, JsValue> { /* "pdf" */ }
+      pub fn quick_action_screenshot(&self, options: &ScreenshotOptions) -> Result<Response, JsValue> { /* … */ }
   }
   ```
 
@@ -4064,9 +4029,8 @@ impl KvNamespace {
   `__` prefix (`__describe_jwk`, `__describe_raw`, `__get_json`), as the
   IR has an overload for each. Its literal's position is named by its
   index (`arg1: &str`), since the IR names no parameter there.
-* The `_promise` and `try_` companions follow per arm
-  (`get_json_promise`, `try_describe_raw`) over their own extern
-  (`__get_json_promise`, `__try_describe_raw`), and so, under
+* The `_promise` form follows per arm (`get_json_promise`) over its own
+  extern (`__get_json_promise`), and so, under
   `--experimental-generic-mono`, does the `_js_string` return variant
   (`describe_raw_js_string` over `__describe_raw_js_string`). The prefix,
   rather than a suffix, keeps a private binding from reading as one of
@@ -4092,11 +4056,11 @@ impl KvNamespace {
 
   ```rust
   extern "C" {
-      pub fn pick(this: &Picker, mode: PickerMode, x: &ArrayBuffer);
-      fn __pick_with_null(this: &Picker, mode: PickerMode, x: &JsValue);
+      pub fn pick(this: &Picker, mode: PickerMode, x: &ArrayBuffer) -> Result<(), JsValue>;
+      fn __pick_with_null(this: &Picker, mode: PickerMode, x: &JsValue) -> Result<(), JsValue>;
   }
   impl Picker {
-      pub fn pick_with_null(&self, mode: PickerMode) {
+      pub fn pick_with_null(&self, mode: PickerMode) -> Result<(), JsValue> {
           self.__pick_with_null(mode, &JsValue::NULL)
       }
   }
@@ -4154,9 +4118,9 @@ getReader(options: { mode: "byob" }): ReadableStreamBYOBReader;
 ```
 
 ```rs
-pub fn get_reader(this: &ReadableStream) -> ReadableStreamDefaultReader;
+pub fn get_reader(this: &ReadableStream) -> Result<ReadableStreamDefaultReader, JsValue>;
 impl ReadableStream {
-    pub fn get_reader_byob(&self) -> ReadableStreamByobReader {
+    pub fn get_reader_byob(&self) -> Result<ReadableStreamByobReader, JsValue> {
         let options = Object::new();
         let _ = Reflect::set_str(&options, &"mode".into(), &"byob".into());
         self.__get_reader_byob(options.unchecked_ref())
@@ -4173,7 +4137,7 @@ the Rust scalar; wasm-bindgen converts the JS number at the boundary:
 
 ```rust
 pub fn status(this: &Response) -> u16;
-pub fn with_status(this: &Response, status: u16) -> u32;
+pub fn with_status(this: &Response, status: u16) -> Result<u32, JsValue>;
 pub async fn count(this: &Response) -> Result<u32, JsValue>;
 ```
 
@@ -4267,12 +4231,12 @@ extern "C" {
     pub fn set_to(this: &Options, val: &OptionsTo);
     pub fn set_to_with_str(this: &Options, val: &str);
     pub fn set_to_with_slice(this: &Options, val: &[String]);
-    pub fn compare(one: &TimeZoneLike, two: &TimeZoneLike) -> f64;
-    pub fn compare_with_str_and_time_zone_like(one: &str, two: &TimeZoneLike) -> f64;
-    pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
-    pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+    pub fn compare(one: &TimeZoneLike, two: &TimeZoneLike) -> Result<f64, JsValue>;
+    pub fn compare_with_str_and_time_zone_like(one: &str, two: &TimeZoneLike) -> Result<f64, JsValue>;
+    pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> Result<f64, JsValue>;
+    pub fn compare_with_str_and_str(one: &str, two: &str) -> Result<f64, JsValue>;
     // … and the rest of the nine, each `&TimeZoneLike` beside the arms
-    pub fn zones(all: &[TimeZoneLike]) -> Vec<TimeZoneLike>;
+    pub fn zones(all: &[TimeZoneLike]) -> Result<Vec<TimeZoneLike>, JsValue>;
 }
 ```
 
@@ -4480,7 +4444,7 @@ interface Onset { info(): OnsetInfoResult throws; }
 pub type OnsetInfoResult = Object;
 
 extern "C" {
-    pub fn info(this: &Onset) -> Object;
+    pub fn info(this: &Onset) -> Result<Object, JsValue>;
 }
 ```
 
@@ -4577,8 +4541,8 @@ The IR states an intersection as one of its members, the most specific
 so a read and a write take that member's type alike:
 
 ```rust
-pub fn covered(this: &Store, value: &Derived); // `value: Base & Derived`
-pub fn unrelated(this: &Store, value: &Derived); // `value: Derived & Unrelated`
+pub fn covered(this: &Store, value: &Derived) -> Result<(), JsValue>; // `value: Base & Derived`
+pub fn unrelated(this: &Store, value: &Derived) -> Result<(), JsValue>; // `value: Derived & Unrelated`
 pub fn set_stamp(this: &Settings, val: &Moment); // `stamp?: Moment & Tagged`
 ```
 
@@ -4823,8 +4787,8 @@ filter. A nested namespace nests its `pub mod`, and its members carry the
 full segment chain as an array:
 
 ```rust
-#[wasm_bindgen(js_namespace = ["Outer", "Inner"])]
-pub fn run();
+#[wasm_bindgen(catch, js_namespace = ["Outer", "Inner"])]
+pub fn run() -> Result<(), JsValue>;
 ```
 
 A namespace none of whose members is emitted has no `pub mod`: one the
@@ -4874,7 +4838,8 @@ is a property of the exported function `inspect`, not an export of
 pub mod util {
     #[wasm_bindgen(module = "util")]
     extern "C" {
-        pub fn inspect(object: &JsValue) -> String;
+        #[wasm_bindgen(catch)]
+        pub fn inspect(object: &JsValue) -> Result<String, JsValue>;
     }
     pub mod inspect {
         #[wasm_bindgen(module = "util")]
@@ -4910,8 +4875,8 @@ pub mod node {
     pub mod assert {
         #[wasm_bindgen(module = "node:assert")]
         extern "C" {
-            #[wasm_bindgen(js_name = "default")]
-            pub fn assert(value: &JsValue);
+            #[wasm_bindgen(catch, js_name = "default")]
+            pub fn assert(value: &JsValue) -> Result<(), JsValue>;
         }
     }
 }
@@ -4947,12 +4912,12 @@ declare module "m" {
 ```rust
 pub mod m {
     // …
-    pub fn create();
+    pub fn create() -> Result<(), JsValue>;
     pub mod create {
         #[wasm_bindgen(module = "m")]
         extern "C" {
-            #[wasm_bindgen(js_namespace = "create")]
-            pub fn helper();
+            #[wasm_bindgen(catch, js_namespace = "create")]
+            pub fn helper() -> Result<(), JsValue>;
         }
     }
 }
@@ -5015,8 +4980,8 @@ and a `module` block lists what it exports, and under which names
   pub type Skip<A, C> = Pair<A, C>;
   pub type WithDefault<T, U = JsString> = Pair<T, U>;
   pub type Chained<U> = Pair<U, U>;
-  pub fn skip(value: &Pair<JsString, Boolean>) -> JsValue;
-  pub fn defaults(a: &Pair<Number, JsString>, b: &Pair<Number, Number>);
+  pub fn skip(value: &Pair<JsString, Boolean>) -> Result<JsValue, JsValue>;
+  pub fn defaults(a: &Pair<Number, JsString>, b: &Pair<Number, Number>) -> Result<(), JsValue>;
   ```
 
   `Erased` has no declaration: a conditional type has no IR form, so the
@@ -5345,8 +5310,8 @@ their results: a dictionary interface or an enum, each under the name
 the producer gives it. Rust binds each as it binds any other.
 
 ```rust
-pub fn round_to(unit: RoundToUnit);
-pub fn configure(partial: &PartialOptions, picked: &PickOptionsName);
+pub fn round_to(unit: RoundToUnit) -> Result<(), JsValue>;
+pub fn configure(partial: &PartialOptions, picked: &PickOptionsName) -> Result<(), JsValue>;
 
 pub enum RoundToUnit { Minute = "minute", Second = "second" }
 pub enum OptionKey { Name = "name", Size = "size", Fixed = "fixed" }
@@ -5490,9 +5455,9 @@ declare function load(): Response;
 use ::web_sys::Response;
 pub type Empty;
 pub type Secret;
-pub fn make() -> Empty;
-pub fn use_secret(s: &Secret);
-pub fn load() -> Response;
+pub fn make() -> Result<Empty, JsValue>;
+pub fn use_secret(s: &Secret) -> Result<(), JsValue>;
+pub fn load() -> Result<Response, JsValue>;
 ```
 
 A name used with type arguments is declared with as many type
@@ -5544,19 +5509,19 @@ declare class PlainDate {
 ```
 
 ```rust
-pub fn to_locale_string(this: &PlainDate) -> String;
-pub fn to_locale_string_with_str(this: &PlainDate, locales: &str) -> String;
-pub fn to_locale_string_with_slice(this: &PlainDate, locales: &[String]) -> String;
+pub fn to_locale_string(this: &PlainDate) -> Result<String, JsValue>;
+pub fn to_locale_string_with_str(this: &PlainDate, locales: &str) -> Result<String, JsValue>;
+pub fn to_locale_string_with_slice(this: &PlainDate, locales: &[String]) -> Result<String, JsValue>;
 pub fn to_locale_string_with_str_and_options(
     this: &PlainDate,
     locales: Option<&str>, // `None` is the default locale
     options: &::js_sys::Intl::DateTimeFormatOptions,
-) -> String;
+) -> Result<String, JsValue>;
 pub fn to_locale_string_with_slice_and_options(
     this: &PlainDate,
     locales: &[String],
     options: &::js_sys::Intl::DateTimeFormatOptions,
-) -> String;
+) -> Result<String, JsValue>;
 ```
 
 ## Deprecation
@@ -5614,7 +5579,7 @@ pub fn set_protocol(this: &Socket, val: &str);
 
 | IR                                          | Rust                                                        |
 | ------------------------------------------- | ----------------------------------------------------------- |
-| a method, static, getter, setter, constructor | `#[deprecated]` on each binding of it: its `try_` companion, its `_promise` form, each `_with_` variant of that overload, its `_typed` twin |
+| a method, static, getter, setter, constructor | `#[deprecated]` on each binding of it: its `_promise` form, each `_with_` variant of that overload, its `_typed` twin |
 | a function, a variable                      | `#[deprecated]` on the `fn`s: a variable's getter and its setter, each by its own |
 | a [constant](#constants)                    | `#[deprecated] pub const`, in its type's `impl` or in its module |
 | a dictionary's getter and setter            | those, and the builder's method of the setter               |

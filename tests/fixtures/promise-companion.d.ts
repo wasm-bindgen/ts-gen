@@ -2,9 +2,7 @@
 // `<name>_promise` form returning the `Promise<T>` itself, for callers
 // that must start the call now rather than when the future is polled.
 // Rejection travels in the promise, typed by `@throws` as the `async fn`'s
-// error is. Under the default policy the form is
-// plain (a sync throw aborts, as the primary of any sync callable does).
-// Under `--fallible` it catches, and a synchronous throw is its promise's
+// error is. The form catches, and a synchronous throw is its promise's
 // rejection. The `promise` and `async` snapshots render the other
 // `--promise-returns` modes.
 
@@ -22,7 +20,7 @@ declare class State {
   delete(key: string): Promise<boolean>;
   /**
    * `@throws {never}` drops `catch` from the async form; the promise
-   * form is plain under every policy.
+   * form is plain too.
    * @throws {never}
    */
   ready(): Promise<boolean>;

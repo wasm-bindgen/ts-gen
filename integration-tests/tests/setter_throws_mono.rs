@@ -1,10 +1,9 @@
-//! @ts-gen --experimental-generic-mono --fallible
+//! @ts-gen --experimental-generic-mono
 
 #![cfg(target_arch = "wasm32")]
 
-// `ir/setter-throws.tw` under `--fallible`, where a bare `throws` is
-// caught too, as the `--error-type` of its header: one that is only
-// `From<JsValue>`.
+// `ir/setter-throws.tw` under mono: a bare `throws` is caught as the
+// `--error-type` of its header, one that is only `From<JsValue>`.
 use js_sys::{JsString, Object, RangeError, ReferenceError, TypeError};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::*;

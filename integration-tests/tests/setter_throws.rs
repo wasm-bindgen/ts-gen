@@ -1,16 +1,17 @@
 #![cfg(target_arch = "wasm32")]
 
 // The tests of a setter that throws, which no `.d.ts` lowers to, from the
-// IR written by hand in `ir/setter-throws.tw`, under the default policy:
-// a setter catches the classes its `throws` names, and a bare `throws`
-// nothing.
-use js_sys::{Function, JsString, Object, RangeError};
+// IR written by hand in `ir/setter-throws.tw`: a setter catches the
+// classes its `throws` names, and a bare `throws` as the `--error-type`
+// of the IR's header.
+use js_sys::{Function, JsString, Object, RangeError, TypeError};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::setter_throws::{
     gauge, set_gauge, Kept, Meter, Reading, ReadingBuilder, Sample,
 };
+use ts_gen_integration_tests::CaughtError;
 
 // The IR has no backing module, so the globals are installed before the
 // tests read them. A `GuardedReading` is a `Reading` whose writes throw.
@@ -91,8 +92,10 @@ fn a_setter_is_an_error_of_the_class_it_names() {
     assert_eq!(meter.level(), 0.0);
     assert!(meter.set_level(2.0).is_ok());
     assert_eq!(meter.level(), 2.0);
-    // A bare `throws` is caught under `--fallible` alone.
-    let _: () = meter.set_label("b");
+    // A bare `throws` is an error of the error type.
+    let CaughtError(error) = meter.set_label("").unwrap_err();
+    assert!(error.is_instance_of::<TypeError>());
+    assert!(meter.set_label("b").is_ok());
     assert_eq!(meter.label(), "b");
 }
 
@@ -103,17 +106,20 @@ fn a_static_setter_is_an_error_of_the_class_it_names() {
     assert_eq!(error.message(), "a limit below zero");
     assert!(Meter::set_limit(5.0).is_ok());
     assert_eq!(Meter::limit(), 5.0);
-    let _: () = Meter::set_unit("psi");
+    let CaughtError(error) = Meter::set_unit("").unwrap_err();
+    assert!(error.is_instance_of::<TypeError>());
+    assert!(Meter::set_unit("psi").is_ok());
     assert_eq!(Meter::unit(), "psi");
 }
 
 // A variable's accessors catch by the rule a property's do.
 #[wasm_bindgen_test]
-fn a_variable_s_bare_throws_is_caught_under_fallible_alone() {
+fn a_variable_s_bare_throws_is_a_result_of_the_error_type() {
     eval("globalThis.gauge = 2");
-    let read: f64 = gauge();
-    assert_eq!(read, 2.0);
-    let _: () = set_gauge(3.0);
+    let read: Result<f64, CaughtError> = gauge();
+    assert_eq!(read.unwrap(), 2.0);
+    let written: Result<(), CaughtError> = set_gauge(3.0);
+    assert!(written.is_ok());
     assert_eq!(eval("globalThis.gauge"), 3.0);
 }
 

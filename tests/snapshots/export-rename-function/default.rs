@@ -6,13 +6,8 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "_listen")]
-    pub fn listen(host: &str);
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "_listen")]
-    pub fn try_listen(host: &str) -> Result<(), JsValue>;
+    pub fn listen(host: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -21,7 +16,7 @@ extern "C" {
     pub type Socket;
     #[wasm_bindgen(method, catch)]
     pub async fn close(this: &Socket) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "close")]
+    #[wasm_bindgen(method, catch, js_name = "close")]
     pub fn close_promise(this: &Socket) -> Promise<Undefined>;
 }
 #[doc = " Bindings of the `node:` modules."]
@@ -34,40 +29,23 @@ pub mod node {
         use super::*;
         #[wasm_bindgen(module = "node:thing")]
         extern "C" {
-            pub fn connect(address: &str) -> super::super::Socket;
+            #[wasm_bindgen(catch)]
+            pub fn connect(address: &str) -> Result<super::super::Socket, JsValue>;
         }
         #[wasm_bindgen(module = "node:thing")]
         extern "C" {
-            #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect(address: &str) -> Result<super::super::Socket, JsValue>;
-        }
-        #[wasm_bindgen(module = "node:thing")]
-        extern "C" {
-            pub fn serve(port: f64);
-        }
-        #[wasm_bindgen(module = "node:thing")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "serve")]
-            pub fn try_serve(port: f64) -> Result<(), JsValue>;
-        }
-        #[wasm_bindgen(module = "node:thing")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "listenOn")]
-            pub fn listen_on(port: f64);
+            #[wasm_bindgen(catch)]
+            pub fn serve(port: f64) -> Result<(), JsValue>;
         }
         #[wasm_bindgen(module = "node:thing")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "listenOn")]
-            pub fn try_listen_on(port: f64) -> Result<(), JsValue>;
+            pub fn listen_on(port: f64) -> Result<(), JsValue>;
         }
         #[wasm_bindgen(module = "node:thing")]
         extern "C" {
-            pub fn shutdown();
-        }
-        #[wasm_bindgen(module = "node:thing")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "shutdown")]
-            pub fn try_shutdown() -> Result<(), JsValue>;
+            #[wasm_bindgen(catch)]
+            pub fn shutdown() -> Result<(), JsValue>;
         }
         #[wasm_bindgen(module = "node:thing")]
         extern "C" {
@@ -81,10 +59,8 @@ pub mod node {
             pub type Server;
             #[wasm_bindgen(constructor, catch)]
             pub fn new(port: f64) -> Result<Server, JsValue>;
-            #[wasm_bindgen(method)]
-            pub fn stop(this: &Server);
-            #[wasm_bindgen(method, catch, js_name = "stop")]
-            pub fn try_stop(this: &Server) -> Result<(), JsValue>;
+            #[wasm_bindgen(method, catch)]
+            pub fn stop(this: &Server) -> Result<(), JsValue>;
         }
     }
     #[doc = " Bindings of the `node:other` module."]
@@ -93,13 +69,8 @@ pub mod node {
         use super::*;
         #[wasm_bindgen(module = "node:other")]
         extern "C" {
-            #[wasm_bindgen(js_name = "_close")]
-            pub fn close() -> bool;
-        }
-        #[wasm_bindgen(module = "node:other")]
-        extern "C" {
             #[wasm_bindgen(catch, js_name = "_close")]
-            pub fn try_close() -> Result<bool, JsValue>;
+            pub fn close() -> Result<bool, JsValue>;
         }
     }
 }

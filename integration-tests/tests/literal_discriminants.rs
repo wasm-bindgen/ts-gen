@@ -15,27 +15,27 @@ fn literal_discriminants_compile(feedback: &Feedback) {
     let _: Scaled = Scaled::new(-1.0);
     let _: Scaled = Scaled::new(0.5);
 
-    match level() {
+    match level().unwrap() {
         LevelResult::_0 | LevelResult::_1 | LevelResult::_2 => {}
     }
-    match direction() {
+    match direction().unwrap() {
         DirectionResult::_Neg1 | DirectionResult::_0 | DirectionResult::_1 => {}
     }
     match feedback.value() {
         Some(FeedbackValue::_Neg1 | FeedbackValue::_1) | None => {}
     }
 
-    let _: f64 = ratio();
-    let _: [CountResult; 3] = [count(), CountResult::_0, 2.0.into()];
-    let _: f64 = wide();
-    let _: [SizeResult; 3] = [size(), SizeResult::Auto, SizeResult::_0];
+    let _: f64 = ratio().unwrap();
+    let _: [CountResult; 3] = [count().unwrap(), CountResult::_0, 2.0.into()];
+    let _: f64 = wide().unwrap();
+    let _: [SizeResult; 3] = [size().unwrap(), SizeResult::Auto, SizeResult::_0];
     let _: [RepeatResult; 4] = [
-        repeat(),
+        repeat().unwrap(),
         RepeatResult::True,
         RepeatResult::X,
         RepeatResult::Y,
     ];
-    match flag() {
+    match flag().unwrap() {
         FlagResult::Bool(_) | FlagResult::ArrayBuffer(_) => {}
     }
 }

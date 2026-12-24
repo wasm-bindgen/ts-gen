@@ -484,8 +484,7 @@ mod tests {
     fn a_keyed_member_has_a_twin_wrapping_its_plain_binding() {
         let ir = format!("{MAP}class Port {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any), once: bool) throws; }}\non<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any)): future<unit>;");
         let out = rust(&ir, &GenerateOptions::new());
-        has(&out, "impl Port { pub fn on_typed<K: MapKey<Signals>>( &self, handler: &Function<fn(<K as MapKey<Signals>>::Value) -> Undefined>, once: bool, ) { self.on( <K as MapKey<Signals>>::KEY, ::wasm_bindgen::JsCast::unchecked_ref(handler), once, ) }");
-        has(&out, "pub fn try_on_typed<K: MapKey<Signals>>(");
+        has(&out, "impl Port { pub fn on_typed<K: MapKey<Signals>>( &self, handler: &Function<fn(<K as MapKey<Signals>>::Value) -> Undefined>, once: bool, ) -> Result<(), JsValue> { self.on( <K as MapKey<Signals>>::KEY, ::wasm_bindgen::JsCast::unchecked_ref(handler), once, ) }");
         // A function's stands beside it, and awaits as it does.
         has(&out, "pub async fn on_typed<K: MapKey<Signals>>( handler: &Function<fn(<K as MapKey<Signals>>::Value) -> Undefined>, ) -> Result<(), JsValue> { on( <K as MapKey<Signals>>::KEY, ::wasm_bindgen::JsCast::unchecked_ref(handler), ) .await }");
         has(&out, "pub fn on_typed_promise<K: MapKey<Signals>>(");

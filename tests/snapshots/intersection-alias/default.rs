@@ -160,7 +160,7 @@ extern "C" {
         this: &Endpoint<T>,
         input: &str,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Endpoint<T>,
         input: &str,

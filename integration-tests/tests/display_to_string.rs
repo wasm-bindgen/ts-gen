@@ -46,7 +46,7 @@ fn display_calls_to_string() {
     let owned: String = stamp.to_string();
     assert_eq!(owned, "stamp");
     assert_eq!(stamp.try_to_string().unwrap(), "stamp");
-    assert_eq!(stamp.to_string_with_options(&upper), "STAMP");
+    assert_eq!(stamp.to_string_with_options(&upper).unwrap(), "STAMP");
 
     // `ToString` is reached on the parent through `Deref`.
     let sub: SubStamp = js_sys::eval("new SubStamp('sub')")
@@ -56,15 +56,15 @@ fn display_calls_to_string() {
 
     let moment = Moment::new("moment").unwrap();
     assert_eq!(format!("[{moment}]"), "[moment]");
-    assert_eq!(moment.to_string_with_options(&upper), "MOMENT");
+    assert_eq!(moment.to_string_with_options(&upper).unwrap(), "MOMENT");
 
     assert_eq!(Pure::new("pure").unwrap().to_string(), "pure");
     let boxed = Boxed::new(&JsString::from("v")).unwrap();
     assert_eq!(format!("{boxed}"), "Boxed(v)");
-    assert_eq!(format!("{}", labelled("l")), "l");
+    assert_eq!(format!("{}", labelled("l").unwrap()), "l");
 }
 
-// A throwing `toString` is a `fmt::Error`; the `try_` form keeps the error.
+// A throwing `toString` is a `fmt::Error`; `try_to_string` keeps the error.
 #[wasm_bindgen_test]
 fn throwing_to_string_is_a_fmt_error() {
     install();

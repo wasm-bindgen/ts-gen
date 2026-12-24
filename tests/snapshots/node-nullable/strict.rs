@@ -69,128 +69,69 @@ impl From<Options> for OptionsBuilder {
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " `null` disables the fallback; `undefined` takes the default `\"anon\"`."]
-    pub fn describe(name: &str) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn describe(name: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    #[doc = " `null` disables the fallback; `undefined` takes the default `\"anon\"`."]
     #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe(name: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
-    fn __describe_with_null(name: &::wasm_bindgen::JsValue) -> String;
+    fn __describe_with_null(name: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
 }
 #[doc = " `null` disables the fallback; `undefined` takes the default `\"anon\"`."]
-pub fn describe_with_null() -> String {
+pub fn describe_with_null() -> Result<String, JsValue> {
     __describe_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "describe")]
-    fn __try_describe_with_null(name: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
-}
-#[doc = " `null` disables the fallback; `undefined` takes the default `\"anon\"`."]
-pub fn try_describe_with_null() -> Result<String, JsValue> {
-    __try_describe_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
     #[doc = " `undefined` takes the default `1`."]
-    pub fn repeat() -> String;
+    #[wasm_bindgen(catch)]
+    pub fn repeat() -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " `undefined` takes the default `1`."]
     #[wasm_bindgen(catch, js_name = "repeat")]
-    pub fn try_repeat() -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " `undefined` takes the default `1`."]
-    #[wasm_bindgen(js_name = "repeat")]
-    pub fn repeat_with_count(count: f64) -> String;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " `undefined` takes the default `1`."]
-    #[wasm_bindgen(catch, js_name = "repeat")]
-    pub fn try_repeat_with_count(count: f64) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[wasm_bindgen(js_name = "between")]
-    fn __between(first: &str, arg1: &::wasm_bindgen::JsValue, last: &str) -> String;
-}
-#[doc = " A parameter that is only `undefined` takes its default `\"mid\"`."]
-pub fn between(first: &str, last: &str) -> String {
-    __between(first, &::wasm_bindgen::JsValue::UNDEFINED, last)
+    pub fn repeat_with_count(count: f64) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "between")]
-    fn __try_between(
+    fn __between(
         first: &str,
         arg1: &::wasm_bindgen::JsValue,
         last: &str,
     ) -> Result<String, JsValue>;
 }
 #[doc = " A parameter that is only `undefined` takes its default `\"mid\"`."]
-pub fn try_between(first: &str, last: &str) -> Result<String, JsValue> {
-    __try_between(first, &::wasm_bindgen::JsValue::UNDEFINED, last)
+pub fn between(first: &str, last: &str) -> Result<String, JsValue> {
+    __between(first, &::wasm_bindgen::JsValue::UNDEFINED, last)
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
-    pub fn greet() -> String;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
-    #[wasm_bindgen(catch, js_name = "greet")]
-    pub fn try_greet() -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
-    #[wasm_bindgen(js_name = "greet")]
-    pub fn greet_with_name(name: &str) -> String;
+    #[wasm_bindgen(catch)]
+    pub fn greet() -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
     #[wasm_bindgen(catch, js_name = "greet")]
-    pub fn try_greet_with_name(name: &str) -> Result<String, JsValue>;
+    pub fn greet_with_name(name: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    #[wasm_bindgen(js_name = "greet")]
-    fn __greet_with_null(name: &::wasm_bindgen::JsValue) -> String;
+    #[wasm_bindgen(catch, js_name = "greet")]
+    fn __greet_with_null(name: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
 }
 #[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
-pub fn greet_with_null() -> String {
+pub fn greet_with_null() -> Result<String, JsValue> {
     __greet_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "greet")]
-    fn __try_greet_with_null(name: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
-}
-#[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
-pub fn try_greet_with_null() -> Result<String, JsValue> {
-    __try_greet_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
     #[doc = " Returns `null` for an unknown key and `undefined` for a known empty one."]
-    pub fn lookup(key: &str) -> Option<Nullable<String>>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " Returns `null` for an unknown key and `undefined` for a known empty one."]
-    #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup(key: &str) -> Result<Option<Nullable<String>>, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn lookup(key: &str) -> Result<Option<Nullable<String>>, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
@@ -201,7 +142,7 @@ extern "C" {
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " `lookup`, resolved asynchronously."]
-    #[wasm_bindgen(js_name = "lookupAsync")]
+    #[wasm_bindgen(catch, js_name = "lookupAsync")]
     pub fn lookup_async_promise(key: &str) -> Promise<JsNullable<JsString>>;
 }
 #[wasm_bindgen(module = "node-nullable")]
@@ -213,7 +154,7 @@ extern "C" {
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " Resolves to `null` for an unknown key."]
-    #[wasm_bindgen(js_name = "find")]
+    #[wasm_bindgen(catch, js_name = "find")]
     pub fn find_promise(key: &str) -> Promise<JsNullable<Options>>;
 }
 #[wasm_bindgen(module = "node-nullable")]
@@ -241,156 +182,83 @@ extern "C" {
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    pub fn pending(key: &str) -> Pending;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "pending")]
-    pub fn try_pending(key: &str) -> Result<Pending, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn pending(key: &str) -> Result<Pending, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " Tells `undefined`, `null` and a value apart."]
-    pub fn classify() -> String;
+    #[wasm_bindgen(catch)]
+    pub fn classify() -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " Tells `undefined`, `null` and a value apart."]
     #[wasm_bindgen(catch, js_name = "classify")]
-    pub fn try_classify() -> Result<String, JsValue>;
+    pub fn classify_with_value(value: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    #[doc = " Tells `undefined`, `null` and a value apart."]
-    #[wasm_bindgen(js_name = "classify")]
-    pub fn classify_with_value(value: &str) -> String;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " Tells `undefined`, `null` and a value apart."]
     #[wasm_bindgen(catch, js_name = "classify")]
-    pub fn try_classify_with_value(value: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[wasm_bindgen(js_name = "classify")]
-    fn __classify_with_null(value: &::wasm_bindgen::JsValue) -> String;
+    fn __classify_with_null(value: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
 }
 #[doc = " Tells `undefined`, `null` and a value apart."]
-pub fn classify_with_null() -> String {
+pub fn classify_with_null() -> Result<String, JsValue> {
     __classify_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "classify")]
-    fn __try_classify_with_null(value: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
-}
-#[doc = " Tells `undefined`, `null` and a value apart."]
-pub fn try_classify_with_null() -> Result<String, JsValue> {
-    __try_classify_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
     #[doc = " An `Options` whose `label` is missing, `undefined`, `null` or `\"x\"`."]
-    pub fn options(label: &str) -> Options;
+    #[wasm_bindgen(catch)]
+    pub fn options(label: &str) -> Result<Options, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
-    #[doc = " An `Options` whose `label` is missing, `undefined`, `null` or `\"x\"`."]
-    #[wasm_bindgen(catch, js_name = "options")]
-    pub fn try_options(label: &str) -> Result<Options, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    pub fn configure(options: &Options) -> String;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "configure")]
-    pub fn try_configure(options: &Options) -> Result<String, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn configure(options: &Options) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " How many arguments arrived, and what the last one was."]
-    pub fn arity() -> String;
+    #[wasm_bindgen(catch)]
+    pub fn arity() -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " How many arguments arrived, and what the last one was."]
     #[wasm_bindgen(catch, js_name = "arity")]
-    pub fn try_arity() -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " How many arguments arrived, and what the last one was."]
-    #[wasm_bindgen(js_name = "arity")]
-    pub fn arity_with_a(a: &str) -> String;
+    pub fn arity_with_a(a: &str) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " How many arguments arrived, and what the last one was."]
     #[wasm_bindgen(catch, js_name = "arity")]
-    pub fn try_arity_with_a(a: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " How many arguments arrived, and what the last one was."]
-    #[wasm_bindgen(js_name = "arity")]
-    pub fn arity_with_a_and_b(a: Option<&str>, b: f64) -> String;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " How many arguments arrived, and what the last one was."]
-    #[wasm_bindgen(catch, js_name = "arity")]
-    pub fn try_arity_with_a_and_b(a: Option<&str>, b: f64) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[wasm_bindgen(js_name = "arity")]
-    fn __arity_with_a_and_null(a: Option<&str>, b: &::wasm_bindgen::JsValue) -> String;
-}
-#[doc = " How many arguments arrived, and what the last one was."]
-pub fn arity_with_a_and_null(a: Option<&str>) -> String {
-    __arity_with_a_and_null(a, &::wasm_bindgen::JsValue::NULL)
+    pub fn arity_with_a_and_b(a: Option<&str>, b: f64) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "arity")]
-    fn __try_arity_with_a_and_null(
+    fn __arity_with_a_and_null(
         a: Option<&str>,
         b: &::wasm_bindgen::JsValue,
     ) -> Result<String, JsValue>;
 }
 #[doc = " How many arguments arrived, and what the last one was."]
-pub fn try_arity_with_a_and_null(a: Option<&str>) -> Result<String, JsValue> {
-    __try_arity_with_a_and_null(a, &::wasm_bindgen::JsValue::NULL)
+pub fn arity_with_a_and_null(a: Option<&str>) -> Result<String, JsValue> {
+    __arity_with_a_and_null(a, &::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[doc = " A non-trailing `undefined` is passed, not omitted."]
-    pub fn pick(a: Option<&str>, b: f64) -> String;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[doc = " A non-trailing `undefined` is passed, not omitted."]
-    #[wasm_bindgen(catch, js_name = "pick")]
-    pub fn try_pick(a: Option<&str>, b: f64) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "node-nullable")]
-extern "C" {
-    #[wasm_bindgen(js_name = "onlyNull")]
-    fn __only_null_with_null(arg0: &::wasm_bindgen::JsValue) -> String;
-}
-#[doc = " Reports how many arguments arrived and the first."]
-pub fn only_null_with_null() -> String {
-    __only_null_with_null(&::wasm_bindgen::JsValue::NULL)
+    #[wasm_bindgen(catch)]
+    pub fn pick(a: Option<&str>, b: f64) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "onlyNull")]
-    fn __try_only_null_with_null(arg0: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
+    fn __only_null_with_null(arg0: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
 }
 #[doc = " Reports how many arguments arrived and the first."]
-pub fn try_only_null_with_null() -> Result<String, JsValue> {
-    __try_only_null_with_null(&::wasm_bindgen::JsValue::NULL)
+pub fn only_null_with_null() -> Result<String, JsValue> {
+    __only_null_with_null(&::wasm_bindgen::JsValue::NULL)
 }

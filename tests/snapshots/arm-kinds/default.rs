@@ -390,59 +390,35 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Inbox;
-    #[wasm_bindgen(method)]
-    pub fn next(this: &Inbox, key: &str) -> InboxNextResult;
-    #[wasm_bindgen(method, catch, js_name = "next")]
-    pub fn try_next(this: &Inbox, key: &str) -> Result<InboxNextResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn last(this: &Inbox, key: &str) -> InboxLastResult;
-    #[wasm_bindgen(method, catch, js_name = "last")]
-    pub fn try_last(this: &Inbox, key: &str) -> Result<InboxLastResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn find(this: &Inbox, key: &str) -> Option<InboxFindResult>;
-    #[wasm_bindgen(method, catch, js_name = "find")]
-    pub fn try_find(this: &Inbox, key: &str) -> Result<Option<InboxFindResult>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn next(this: &Inbox, key: &str) -> Result<InboxNextResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn last(this: &Inbox, key: &str) -> Result<InboxLastResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn find(this: &Inbox, key: &str) -> Result<Option<InboxFindResult>, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn load(this: &Inbox, key: &str) -> Result<InboxLoadResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "load")]
+    #[wasm_bindgen(method, catch, js_name = "load")]
     pub fn load_promise(this: &Inbox, key: &str) -> Promise;
-    #[wasm_bindgen(method)]
-    pub fn all(this: &Inbox) -> Vec<InboxAllResult>;
-    #[wasm_bindgen(method, catch, js_name = "all")]
-    pub fn try_all(this: &Inbox) -> Result<Vec<InboxAllResult>, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn send(this: &Inbox, item: &InputMessage) -> String;
+    #[wasm_bindgen(method, catch)]
+    pub fn all(this: &Inbox) -> Result<Vec<InboxAllResult>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn send(this: &Inbox, item: &InputMessage) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send(this: &Inbox, item: &InputMessage) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "send")]
-    pub fn send_with_easy_message(this: &Inbox, item: &EasyMessage) -> String;
-    #[wasm_bindgen(method, catch, js_name = "send")]
-    pub fn try_send_with_easy_message(this: &Inbox, item: &EasyMessage) -> Result<String, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn value(this: &Inbox, key: &str) -> InboxValueResult;
-    #[wasm_bindgen(method, catch, js_name = "value")]
-    pub fn try_value(this: &Inbox, key: &str) -> Result<InboxValueResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn note(this: &Inbox, key: &str) -> InboxNoteResult;
-    #[wasm_bindgen(method, catch, js_name = "note")]
-    pub fn try_note(this: &Inbox, key: &str) -> Result<InboxNoteResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn mail(this: &Inbox, key: &str) -> InboxMailResult;
-    #[wasm_bindgen(method, catch, js_name = "mail")]
-    pub fn try_mail(this: &Inbox, key: &str) -> Result<InboxMailResult, JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn draft(this: &Inbox, key: &str) -> InboxDraftResult;
-    #[wasm_bindgen(method, catch, js_name = "draft")]
-    pub fn try_draft(this: &Inbox, key: &str) -> Result<InboxDraftResult, JsValue>;
+    pub fn send_with_easy_message(this: &Inbox, item: &EasyMessage) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn value(this: &Inbox, key: &str) -> Result<InboxValueResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn note(this: &Inbox, key: &str) -> Result<InboxNoteResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn mail(this: &Inbox, key: &str) -> Result<InboxMailResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn draft(this: &Inbox, key: &str) -> Result<InboxDraftResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn inbox() -> Inbox;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "inbox")]
-    pub fn try_inbox() -> Result<Inbox, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn inbox() -> Result<Inbox, JsValue>;
 }
 #[doc = " A value of `InputMessage.role`."]
 #[wasm_bindgen(private)]

@@ -18,15 +18,10 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_summary(this: &Reasoning, val: ReasoningSummary);
     #[doc = " The same name under the same owner shares the property's enum."]
-    #[wasm_bindgen(method)]
-    pub fn retry(this: &Reasoning, summary: ReasoningSummary);
-    #[doc = " The same name under the same owner shares the property's enum."]
-    #[wasm_bindgen(method, catch, js_name = "retry")]
-    pub fn try_retry(this: &Reasoning, summary: ReasoningSummary) -> Result<(), JsValue>;
-    #[wasm_bindgen(method)]
-    pub fn swap(this: &Reasoning, mode: ReasoningMode) -> ReasoningSwapResult;
-    #[wasm_bindgen(method, catch, js_name = "swap")]
-    pub fn try_swap(this: &Reasoning, mode: ReasoningMode) -> Result<ReasoningSwapResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn retry(this: &Reasoning, summary: ReasoningSummary) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn swap(this: &Reasoning, mode: ReasoningMode) -> Result<ReasoningSwapResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {

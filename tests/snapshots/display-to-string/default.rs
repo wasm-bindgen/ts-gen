@@ -59,13 +59,8 @@ extern "C" {
     pub fn new(label: &str) -> Result<Stamp, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "toString")]
     pub fn try_to_string(this: &Stamp) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "toString")]
-    pub fn to_string_with_options(this: &Stamp, options: &StampOptions) -> String;
     #[wasm_bindgen(method, catch, js_name = "toString")]
-    pub fn try_to_string_with_options(
-        this: &Stamp,
-        options: &StampOptions,
-    ) -> Result<String, JsValue>;
+    pub fn to_string_with_options(this: &Stamp, options: &StampOptions) -> Result<String, JsValue>;
 }
 impl core::fmt::Display for Stamp {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -87,13 +82,9 @@ extern "C" {
     pub fn new(label: &str) -> Result<Moment, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "toString")]
     pub fn try_to_string(this: &Moment) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "toString")]
-    pub fn to_string_with_options(this: &Moment, options: &StampOptions) -> String;
     #[wasm_bindgen(method, catch, js_name = "toString")]
-    pub fn try_to_string_with_options(
-        this: &Moment,
-        options: &StampOptions,
-    ) -> Result<String, JsValue>;
+    pub fn to_string_with_options(this: &Moment, options: &StampOptions)
+        -> Result<String, JsValue>;
 }
 impl core::fmt::Display for Moment {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -171,10 +162,8 @@ extern "C" {
     pub type Radix;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Radix, JsValue>;
-    #[wasm_bindgen(method, js_name = "toString")]
-    pub fn to_string(this: &Radix, radix: f64) -> String;
     #[wasm_bindgen(method, catch, js_name = "toString")]
-    pub fn try_to_string(this: &Radix, radix: f64) -> Result<String, JsValue>;
+    pub fn to_string(this: &Radix, radix: f64) -> Result<String, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -183,17 +172,11 @@ extern "C" {
     pub type Opaque;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Opaque, JsValue>;
-    #[wasm_bindgen(method, js_name = "toString")]
-    pub fn to_string(this: &Opaque) -> f64;
     #[wasm_bindgen(method, catch, js_name = "toString")]
-    pub fn try_to_string(this: &Opaque) -> Result<f64, JsValue>;
+    pub fn to_string(this: &Opaque) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn labelled(label: &str) -> Labelled;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "labelled")]
-    pub fn try_labelled(label: &str) -> Result<Labelled, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn labelled(label: &str) -> Result<Labelled, JsValue>;
 }

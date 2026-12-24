@@ -48,23 +48,13 @@ impl Default for Labelled {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "tagEntries")]
-    pub fn tag_entries(key: &str) -> Tagged;
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "tagEntries")]
-    pub fn try_tag_entries(key: &str) -> Result<Tagged, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "labelEntries")]
-    pub fn label_entries(key: &str) -> LabelEntriesResult;
+    pub fn tag_entries(key: &str) -> Result<Tagged, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "labelEntries")]
-    pub fn try_label_entries(key: &str) -> Result<LabelEntriesResult, JsValue>;
+    pub fn label_entries(key: &str) -> Result<LabelEntriesResult, JsValue>;
 }
 #[wasm_bindgen(module = "std-class-names")]
 extern "C" {
@@ -85,12 +75,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "std-class-names")]
 extern "C" {
-    pub fn chart(key: &str) -> ChartResult;
-}
-#[wasm_bindgen(module = "std-class-names")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "chart")]
-    pub fn try_chart(key: &str) -> Result<ChartResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn chart(key: &str) -> Result<ChartResult, JsValue>;
 }
 #[doc = " A value of `Pinned.kind`."]
 #[wasm_bindgen(private)]

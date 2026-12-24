@@ -24,18 +24,8 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `Fault | SubFault | TypeError | RangeError`"]
-    pub fn raise(kind: &str) -> String;
-}
-#[wasm_bindgen(module = "error-enum-node")]
-extern "C" {
-    #[doc = " Throws per `kind`: `sub`, `fault`, `type`, `range`, `string`, `number` or"]
-    #[doc = " `opaque`."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `Fault | SubFault | TypeError | RangeError`"]
-    #[wasm_bindgen(catch, js_name = "raise")]
-    pub fn try_raise(kind: &str) -> Result<String, JsException>;
+    #[wasm_bindgen(catch)]
+    pub fn raise(kind: &str) -> Result<String, JsException>;
 }
 #[wasm_bindgen(module = "error-enum-node")]
 extern "C" {
@@ -66,30 +56,14 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `Other | CodesFault | Codes.Fault`"]
-    #[wasm_bindgen(js_name = "raiseNamed")]
-    pub fn raise_named(kind: &str) -> String;
-}
-#[wasm_bindgen(module = "error-enum-node")]
-extern "C" {
-    #[doc = " Throws per `kind`: `other`, `codes-fault` or `codes.fault`."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `Other | CodesFault | Codes.Fault`"]
     #[wasm_bindgen(catch, js_name = "raiseNamed")]
-    pub fn try_raise_named(kind: &str) -> Result<String, JsException>;
-}
-#[wasm_bindgen(module = "error-enum-node")]
-extern "C" {
-    #[doc = " `raise` without a `@throws`: the `crate::CaughtError` default."]
-    #[wasm_bindgen(js_name = "raiseUntyped")]
-    pub fn raise_untyped(kind: &str) -> String;
+    pub fn raise_named(kind: &str) -> Result<String, JsException>;
 }
 #[wasm_bindgen(module = "error-enum-node")]
 extern "C" {
     #[doc = " `raise` without a `@throws`: the `crate::CaughtError` default."]
     #[wasm_bindgen(catch, js_name = "raiseUntyped")]
-    pub fn try_raise_untyped(kind: &str) -> Result<String, crate::CaughtError>;
+    pub fn raise_untyped(kind: &str) -> Result<String, crate::CaughtError>;
 }
 #[wasm_bindgen(module = "error-enum-node")]
 extern "C" {
@@ -109,17 +83,16 @@ extern "C" {
 #[wasm_bindgen(module = "error-enum-node")]
 extern "C" {
     #[doc = " Iterable where every binding catches: `iterator()` is a `Result` of the"]
-    #[doc = " `--error-type` default under `--fallible`, which only converts from a"]
-    #[doc = " thrown value."]
+    #[doc = " `--error-type` default, which only converts from a thrown value."]
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Kinds;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Kinds, crate::CaughtError>;
     #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
-    pub fn iterator(this: &Kinds) -> Iterator<JsString>;
+    fn __iterator(this: &Kinds) -> Iterator<JsString>;
     #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
-    pub fn try_iterator(this: &Kinds) -> Result<Iterator<JsString>, crate::CaughtError>;
+    pub fn iterator(this: &Kinds) -> Result<Iterator<JsString>, crate::CaughtError>;
 }
 impl<'a> ::core::iter::IntoIterator for &'a Kinds {
     type Item = JsString;
@@ -139,7 +112,7 @@ impl<'a> ::core::iter::IntoIterator for &'a Kinds {
                 false => Some(next.value()),
             }
         };
-        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.iterator(), read)
+        ::core::iter::Iterator::scan(::core::iter::repeat(()), self.__iterator(), read)
     }
 }
 #[doc = " Every JS error class named by a `@throws` in these bindings; `Other` is any other thrown value. `Display` is the error's `message`."]

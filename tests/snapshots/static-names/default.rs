@@ -36,12 +36,8 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn foo_bar();
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "foo_bar")]
-    pub fn try_foo_bar() -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn foo_bar() -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {

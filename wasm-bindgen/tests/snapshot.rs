@@ -35,10 +35,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// The generator's configurations every IR is rendered under, as
 /// `(snapshot file stem, CLI args)`. A feature's snapshots are named after
 /// it: `strict` and `mono-strict`.
-const CONFIGS: &[(&str, &[&str])] = &[
-    ("default", &[]),
-    ("mono", &["--experimental-generic-mono", "--fallible"]),
-];
+const CONFIGS: &[(&str, &[&str])] = &[("default", &[]), ("mono", &["--experimental-generic-mono"])];
 
 /// The `--promise-returns` modes [`PROMISE_FIXTURES`] are rendered under
 /// too: a flag whose effect is confined to one feature is snapshotted on

@@ -257,7 +257,7 @@ fn rejects() {
         bin()
             .args(["--ir", "-i"])
             .arg(&tw)
-            .args(["--", "--fallible"]),
+            .args(["--", "--errors-as-error"]),
     );
     assert!(e.contains("after `--`"), "{e}");
     let e = error(bin().args(["--lang", "../evil", "-i"]).arg(&dts));
@@ -465,7 +465,7 @@ mod generators {
             .args(["--lang", "fake-lang", "-i"])
             .arg(d.join("a.d.ts"))
             .args(["-o", "out", "--lib-name", "lib", "--strict-nullable"])
-            .args(["--", "--fallible", "--export", "a b"])
+            .args(["--", "--errors-as-error", "--export", "a b"])
             .output()
             .unwrap();
         assert_eq!(out.status.code(), Some(7));
@@ -479,7 +479,7 @@ mod generators {
                 "lib",
                 "--output",
                 "out",
-                "--fallible",
+                "--errors-as-error",
                 "--export",
                 "a b"
             ]
@@ -628,13 +628,20 @@ mod generators {
         };
         let all = ["--mono", "--export", "b.d.ts", "Other", "none.d.ts"];
         stdout(
-            &run(&[&all[..], &["-E", "none.d.ts", "--fallible"]].concat())
+            &run(&[&all[..], &["-E", "none.d.ts", "--errors-as-error"]].concat())
                 .output()
                 .unwrap(),
         );
         assert_eq!(
             lines(&log)[4..],
-            ["--mono", "--export", ".Win", ".f", "Other", "--fallible"]
+            [
+                "--mono",
+                "--export",
+                ".Win",
+                ".f",
+                "Other",
+                "--errors-as-error"
+            ]
         );
         // `--export=<value>` is the same value.
         let joined = ["--export=b.d.ts", "--export=Other", "-E=none.d.ts"];

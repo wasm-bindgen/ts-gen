@@ -45,8 +45,8 @@ A language generator is its own binary, and its input is the IR alone.
 `--ir` does, and runs the generator with the arguments after `--`:
 
 ```sh
-ts-gen --input types.d.ts --output src/bindings.rs -- --fallible
-# ts-gen-wasm-bindgen --input <input.tw> --with <std.tw> --output src/bindings.rs --fallible
+ts-gen --input types.d.ts --output src/bindings.rs -- --errors-as-error
+# ts-gen-wasm-bindgen --input <input.tw> --with <std.tw> --output src/bindings.rs --errors-as-error
 ```
 
 The generator is run as `ts-gen-<L> --input <ir.tw> --with <lib.tw>...
@@ -270,13 +270,6 @@ codegen:
 
 ```sh
 ts-gen --input types.d.ts --output src/bindings.rs -- --experimental-generic-mono
-```
-
-Emit one `Result` form per sync method and function instead of a trapping
-primary plus a `try_<name>` companion:
-
-```sh
-ts-gen --input types.d.ts --output src/bindings.rs -- --fallible
 ```
 
 Choose how a `Promise`-returning method or function is bound. `both`, the

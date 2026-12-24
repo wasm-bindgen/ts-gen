@@ -76,30 +76,18 @@ extern "C" {
 }
 #[wasm_bindgen(module = "module-arms")]
 extern "C" {
-    pub fn draw(key: &str) -> DrawResult;
+    #[wasm_bindgen(catch)]
+    pub fn draw(key: &str) -> Result<DrawResult, JsValue>;
 }
 #[wasm_bindgen(module = "module-arms")]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "draw")]
-    pub fn try_draw(key: &str) -> Result<DrawResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn fail(key: &str) -> Result<FailResult, JsValue>;
 }
 #[wasm_bindgen(module = "module-arms")]
 extern "C" {
-    pub fn fail(key: &str) -> FailResult;
-}
-#[wasm_bindgen(module = "module-arms")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fail")]
-    pub fn try_fail(key: &str) -> Result<FailResult, JsValue>;
-}
-#[wasm_bindgen(module = "module-arms")]
-extern "C" {
-    pub fn abort(key: &str) -> AbortResult;
-}
-#[wasm_bindgen(module = "module-arms")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "abort")]
-    pub fn try_abort(key: &str) -> Result<AbortResult, JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn abort(key: &str) -> Result<AbortResult, JsValue>;
 }
 #[doc = " A value of `Square.kind`."]
 #[wasm_bindgen(private)]
@@ -269,21 +257,13 @@ pub mod module_arms {
         }
         #[wasm_bindgen(module = "module-arms/solids")]
         extern "C" {
-            pub fn cast(key: &str) -> CastResult;
+            #[wasm_bindgen(catch)]
+            pub fn cast(key: &str) -> Result<CastResult, JsValue>;
         }
         #[wasm_bindgen(module = "module-arms/solids")]
         extern "C" {
-            #[wasm_bindgen(catch, js_name = "cast")]
-            pub fn try_cast(key: &str) -> Result<CastResult, JsValue>;
-        }
-        #[wasm_bindgen(module = "module-arms/solids")]
-        extern "C" {
-            pub fn lay(key: &str) -> LayResult;
-        }
-        #[wasm_bindgen(module = "module-arms/solids")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "lay")]
-            pub fn try_lay(key: &str) -> Result<LayResult, JsValue>;
+            #[wasm_bindgen(catch)]
+            pub fn lay(key: &str) -> Result<LayResult, JsValue>;
         }
         #[doc = " A value of `Cube.kind`."]
         #[wasm_bindgen(private)]

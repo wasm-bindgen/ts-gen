@@ -9,10 +9,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Foo;
-    #[doc = " Plain method — fallible variant uses the new default error type."]
+    #[doc = " Plain method — fails with the new default error type."]
     #[wasm_bindgen(method, catch)]
     pub fn bar(this: &Foo, x: f64) -> Result<String, ::js_sys::Error>;
-    #[doc = " Plain method — fallible variant uses the new default error type."]
+    #[doc = " Plain method — fails with the new default error type."]
     #[wasm_bindgen(method, catch, js_name = "bar")]
     pub fn bar_js_string(this: &Foo, x: f64) -> Result<JsString, ::js_sys::Error>;
     #[doc = " Async method — `Result<T, Error>` instead of `Result<T, JsValue>`."]

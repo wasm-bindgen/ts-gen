@@ -25,8 +25,8 @@ fn install() {
 fn a_reference_iterates_what_the_iterator_yields() {
     install();
     let pairs = Pairs::new().unwrap();
-    pairs.set("a", 1.0);
-    pairs.set("b", 2.0);
+    pairs.set("a", 1.0).unwrap();
+    pairs.set("b", 2.0).unwrap();
     let mut seen = Vec::new();
     for (key, value) in &pairs {
         seen.push((String::from(key), value.value_of()));
@@ -37,7 +37,7 @@ fn a_reference_iterates_what_the_iterator_yields() {
     let rows: Vec<JsString> = (&rows).into_iter().collect();
     assert_eq!(rows, ["x", "y"]);
 
-    let lines: Vec<String> = lines().into_iter().map(String::from).collect();
+    let lines: Vec<String> = lines().unwrap().into_iter().map(String::from).collect();
     assert_eq!(lines, ["one", "two"]);
 }
 
@@ -45,22 +45,22 @@ fn a_reference_iterates_what_the_iterator_yields() {
 fn a_built_in_iterator_object_is_an_iterator() {
     install();
     let table = Table::new().unwrap();
-    table.set("b", 1.0);
-    table.set("a", 1.0);
+    table.set("b", 1.0).unwrap();
+    table.set("a", 1.0).unwrap();
     let mut seen = Vec::new();
     for (key, value) in &table {
         seen.push((String::from(key), value.value_of()));
     }
     assert_eq!(seen, [("b".to_string(), 1.0), ("a".to_string(), 1.0)]);
 
-    let first: JsString = table.sorted().next().unwrap().value();
+    let first: JsString = table.sorted().unwrap().next().unwrap().value();
     assert_eq!(first, "a");
-    let distinct = table.distinct();
+    let distinct = table.distinct().unwrap();
     assert_eq!(distinct.next().unwrap().value().value_of(), 1.0);
     assert!(distinct.next().unwrap().done());
 
     // A type that extends one has its `next()`.
-    let cursor = table.cursor();
+    let cursor = table.cursor().unwrap();
     assert_eq!(
         cursor.next().unwrap().value().as_string().as_deref(),
         Some("b")
@@ -70,7 +70,7 @@ fn a_built_in_iterator_object_is_an_iterator() {
 // Compile-only: a synthesized `Iterable<T>` wrapper iterates the same way.
 #[allow(dead_code)]
 fn wrappers_iterate(store: &KeyValueStore) {
-    for (key, value) in &store.list() {
+    for (key, value) in &store.list().unwrap() {
         let _: (JsString, wasm_bindgen::JsValue) = (key, value);
     }
 }

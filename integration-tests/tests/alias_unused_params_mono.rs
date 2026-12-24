@@ -15,9 +15,9 @@ use wasm_bindgen::JsValue;
 // `_js_string` variants either.
 #[allow(dead_code)]
 fn alias_unused_params_mono_compile() {
-    let _: fn(&Branded<Local>) = brand;
-    let _: fn(&JsValue) -> Partly = erase;
-    let _: fn(&Skip<String, bool>) = skip;
+    let _: fn(&Branded<Local>) -> Result<(), JsValue> = brand;
+    let _: fn(&JsValue) -> Result<Partly, JsValue> = erase;
+    let _: fn(&Skip<String, bool>) -> Result<(), JsValue> = skip;
     let _: fn(
         &WithDefault<f64>,
         &Chained<f64>,
@@ -25,12 +25,18 @@ fn alias_unused_params_mono_compile() {
         &Fetcher<String>,
         &ns::WithInner<String>,
         &Pair<(), ()>,
-    ) = defaults;
-    let _: fn() -> WithDefault<f64> = default_return;
-    let _: fn() -> Skip<f64, bool> = skip_return;
-    let _: fn(&Handler, ColorAlias, ns::ColorOf, Color, &Pair<Chosen<f64>, String>) = misc;
-    let _: fn() -> ns::WithInner<String> = qualified_return;
-    let _: fn() -> ns::WithInner<JsString> = qualified_return_js_string;
+    ) -> Result<(), JsValue> = defaults;
+    let _: fn() -> Result<WithDefault<f64>, JsValue> = default_return;
+    let _: fn() -> Result<Skip<f64, bool>, JsValue> = skip_return;
+    let _: fn(
+        &Handler,
+        ColorAlias,
+        ns::ColorOf,
+        Color,
+        &Pair<Chosen<f64>, String>,
+    ) -> Result<(), JsValue> = misc;
+    let _: fn() -> Result<ns::WithInner<String>, JsValue> = qualified_return;
+    let _: fn() -> Result<ns::WithInner<JsString>, JsValue> = qualified_return_js_string;
     let _: Option<WithDefault<f64>> = None::<Pair<f64, String>>;
     let _: Option<ColorAlias> = None::<Color>;
 }

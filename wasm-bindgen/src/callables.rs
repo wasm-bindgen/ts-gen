@@ -1,9 +1,10 @@
 //! One IR member as its Rust bindings.
 //!
 //! A member is bound in forms: one per string variant of its result
-//! (`_js_string`), per way of reaching a promise (`async`, `_promise`) and
-//! per way of meeting a throw (`try_`). Each form is one extern function,
-//! which declares the type parameters its signature names.
+//! (`_js_string`) and per way of reaching a promise (`async`, `_promise`).
+//! A form of a member that throws catches, and returns a `Result`. Each
+//! form is one extern function, which declares the type parameters its
+//! signature names.
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
@@ -190,7 +191,6 @@ impl<'a> Gen<'a> {
         // names its own after.
         let fresh_name = |p: &&TypeParam| of_type.iter().all(|t| t.name != p.name);
         let own: Vec<&TypeParam> = m.tparams.iter().filter(fresh_name).collect();
-        let typed = self.catches(&failure);
         let fails = failure.is_some();
         let error = failure.map_or_else(|| self.error_type(), |f| f.error);
         let ns = js_namespace_attr(&self.js_namespace(at));
@@ -449,15 +449,14 @@ impl<'a> Gen<'a> {
                     };
                     // A catching import keeps the promise, which a throw
                     // rejects, but for a throw the IR states apart.
-                    let catch = self.options.fallible && throws;
                     let name = naming.name(&format!("{}_promise", names[0]));
                     out.push(finish(Function {
-                        attrs: attrs(catch),
+                        attrs: attrs(throws),
                         js: stated(&name),
                         name,
                         params: &params,
                         value: None,
-                        ret: Some(match catch && m.throws.is_some() {
+                        ret: Some(match m.throws.is_some() {
                             true => quote! { Result<#promise, #error> },
                             false => promise,
                         }),
@@ -466,34 +465,17 @@ impl<'a> Gen<'a> {
                     return Ok(out);
                 }
                 let values = self.values(&m.result, &bytes, cx, at)?;
-                let suffixes = || values.iter().map(|v| v.0);
-                let plain = naming.names(name, suffixes());
-                let primary = plain[0].clone();
-                // The trapping bindings stand before the catching ones.
-                let forms = match (throws, self.options.fallible || diverges) {
-                    (false, _) => vec![(false, plain)],
-                    (true, true) => vec![(true, plain)],
-                    (true, false) => {
-                        let tried = naming.names(&format!("try_{}", plain[0]), suffixes());
-                        vec![(false, plain), (true, tried)]
-                    }
-                };
-                let mut bound = Vec::new();
-                for (catch, names) in forms {
-                    bound.extend(
-                        names
-                            .into_iter()
-                            .zip(&values)
-                            .map(|(n, v)| (catch, n, &v.1)),
-                    );
-                }
+                let names = naming.names(name, values.iter().map(|v| v.0));
+                let primary = names[0].clone();
+                let mut bound: Vec<_> =
+                    names.into_iter().zip(values.iter().map(|v| &v.1)).collect();
                 // `toString()` is `Display`, which `ToString` reads: only
                 // the catching binding stands, `Display` calling it.
                 let display = !m.is_static && v.args.is_empty() && m.result == Type::Str;
                 let display = display && indexing.is_none();
                 if let (true, "toString", Owner::Type { path, .. }) = (display, js, owner) {
                     let read = &values[0].1;
-                    bound.retain(|(_, _, value)| !std::ptr::eq(*value, read));
+                    bound.retain(|(_, value)| !std::ptr::eq(*value, read));
                     let caller = match throws {
                         true => naming.name(&format!("try_{primary}")),
                         false => "__to_string".to_string(),
@@ -519,13 +501,13 @@ impl<'a> Gen<'a> {
                     }
                     naming.display(&doc, &caller);
                 }
-                for (catch, name, value) in bound {
+                for (name, value) in bound {
                     out.push(finish(Function {
-                        attrs: attrs(catch),
+                        attrs: attrs(throws),
                         js: stated(&name),
                         name,
                         params: &params,
-                        ret: match catch {
+                        ret: match throws {
                             true => Some(caught(value)),
                             false => value.clone(),
                         },
@@ -554,20 +536,19 @@ impl<'a> Gen<'a> {
                 let values = self.values(read, &bytes, cx, at)?;
                 let names = naming.names(name, values.iter().map(|v| v.0));
                 for (name, (_, value)) in names.into_iter().zip(values) {
-                    // A getter catches only an error the IR names. A name
-                    // only a twin's import states follows the catch.
+                    // A name only a twin's import states follows the catch.
                     let mut attrs = attrs.clone();
                     let late = !needs_js_name(&fn_ident(&name), js);
                     let stated = stated(&name).map(|js| quote! { js_name = #js });
                     attrs.extend(stated.clone().filter(|_| !late));
-                    attrs.extend(typed.then(|| quote! { catch }));
+                    attrs.extend(fails.then(|| quote! { catch }));
                     attrs.extend(stated.filter(|_| late));
                     out.push(emit(Function {
                         attrs,
                         js: None,
                         name,
                         params: &params,
-                        ret: match typed {
+                        ret: match fails {
                             true => Some(caught(&value)),
                             false => value.clone(),
                         },
@@ -590,7 +571,7 @@ impl<'a> Gen<'a> {
                     }
                 };
                 attrs.push(quote! { setter });
-                attrs.extend(typed.then(|| quote! { catch }));
+                attrs.extend(fails.then(|| quote! { catch }));
                 // wasm-bindgen reads a setter's JS name off its own.
                 let name = &naming.name(name);
                 let inferred = fn_ident(name).to_string();
@@ -601,7 +582,7 @@ impl<'a> Gen<'a> {
                     name: name.to_string(),
                     params: &params,
                     value: None,
-                    ret: typed.then(|| caught(&None)),
+                    ret: fails.then(|| caught(&None)),
                     asyncness: false,
                 })])
             }
@@ -806,16 +787,8 @@ mod tests {
             "#[wasm_bindgen(method, indexing_getter)] pub fn at(this: &C, i: u32) -> Option<A>;",
         );
         has(&out, "#[wasm_bindgen(method, indexing_getter)] pub fn at_with_key(this: &C, key: &str) -> Option<A>;");
-        has(
-            &out,
-            "#[wasm_bindgen(method, indexing_setter)] pub fn set_at(this: &C, i: u32, value: &A);",
-        );
-        has(&out, "#[wasm_bindgen(method, indexing_setter, catch)] pub fn try_set_at(this: &C, i: u32, value: &A) -> Result<(), JsValue>;");
-        has(
-            &out,
-            "#[wasm_bindgen(method, indexing_deleter)] pub fn remove_at(this: &C, key: &str);",
-        );
-        has(&out, "#[wasm_bindgen(method, indexing_deleter, catch)] pub fn try_remove_at(this: &C, key: &str) -> Result<(), JsValue>;");
+        has(&out, "#[wasm_bindgen(method, indexing_setter, catch)] pub fn set_at(this: &C, i: u32, value: &A) -> Result<(), JsValue>;");
+        has(&out, "#[wasm_bindgen(method, indexing_deleter, catch)] pub fn remove_at(this: &C, key: &str) -> Result<(), JsValue>;");
         has(&out, "# [wasm_bindgen (static_method_of = C , indexing_getter)] pub fn at_static(key: &str) -> Option<f64>;");
         has(&out, "# [wasm_bindgen (static_method_of = C , indexing_deleter)] pub fn remove_at_static(key: &str);");
         assert!(!out.contains("js_name"), "{out}");
@@ -979,7 +952,7 @@ mod tests {
         let out = rust(ir, &GenerateOptions::new());
         has(
             &out,
-            "pub fn run(this: &C, done: &Function) -> Function<fn(Number) -> JsValue>;",
+            "pub fn run(this: &C, done: &Function) -> Result<Function<fn(Number) -> JsValue>, JsValue>;",
         );
         has(&out, "pub fn wait(this: &C, p: &Promise) -> Vec<Promise>;");
         has(

@@ -1,7 +1,7 @@
 //! @ts-gen --lib-name promise-builtins --export promise-builtins --export tests/fixtures/promise-builtins.d.ts
 //! @ts-gen --export node:fs --export fs --export cloudflare:sockets --export bun:sqlite --export user-lib --export npm:lodash --export jsr:@std/path --export https://esm.sh/foo
 
-// Fixture: under `--fallible` (the `mono` snapshot) an async callable's
+// Fixture: an async callable's
 // sync `_promise` form catches and returns its `Promise<T>`, which a
 // synchronous throw rejects. That holds wherever the callable is bound
 // (the `--lib-name` module, a `declare module` of any specifier, the

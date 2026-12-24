@@ -12,61 +12,36 @@ pub mod tree {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn step(next: &Next<JsString>, ping: &Ping);
+    #[wasm_bindgen(catch)]
+    pub fn step(next: &Next<JsString>, ping: &Ping) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "step")]
-    pub fn try_step(next: &Next<JsString>, ping: &Ping) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn grow(next: &Grow<JsString>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grow(next: &Grow<JsString>);
+    #[wasm_bindgen(catch)]
+    pub fn wrapped(w: &Wrapped, nested: &[Array<JsString>]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "grow")]
-    pub fn try_grow(next: &Grow<JsString>) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn chain(s: &Next<Number>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn wrapped(w: &Wrapped, nested: &[Array<JsString>]);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "wrapped")]
-    pub fn try_wrapped(w: &Wrapped, nested: &[Array<JsString>]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn chain(s: &Next<Number>);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "chain")]
-    pub fn try_chain(s: &Next<Number>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn tree(node: &Function<fn(JsValue) -> Undefined>, leaf: &tree::Leaf);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "tree")]
-    pub fn try_tree(
+    #[wasm_bindgen(catch)]
+    pub fn tree(
         node: &Function<fn(JsValue) -> Undefined>,
         leaf: &tree::Leaf,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "tree")]
-    pub fn tree_with_object(node: &Object, leaf: &tree::Leaf);
-}
-#[wasm_bindgen]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "tree")]
-    pub fn try_tree_with_object(node: &Object, leaf: &tree::Leaf) -> Result<(), JsValue>;
+    pub fn tree_with_object(node: &Object, leaf: &tree::Leaf) -> Result<(), JsValue>;
 }
 #[allow(dead_code)]
 pub type Next<T> = Function<fn(Next<T>) -> Undefined>;

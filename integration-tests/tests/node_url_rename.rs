@@ -14,11 +14,11 @@ fn test_renamed_class() {
 
 #[wasm_bindgen_test]
 fn test_renamed_class_static() {
-    assert!(Url::can_parse("https://example.com"));
-    assert!(!Url::can_parse("not a url"));
+    assert!(Url::can_parse("https://example.com").unwrap());
+    assert!(!Url::can_parse("not a url").unwrap());
 }
 
 #[wasm_bindgen_test]
 fn test_renamed_function() {
-    assert_eq!(file_url_to_path("file:///tmp/a%20b"), "/tmp/a b");
+    assert_eq!(file_url_to_path("file:///tmp/a%20b").unwrap(), "/tmp/a b");
 }

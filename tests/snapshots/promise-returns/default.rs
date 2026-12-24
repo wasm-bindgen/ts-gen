@@ -13,7 +13,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " A global function."]
-    #[wasm_bindgen(js_name = "promiseReturnsTick")]
+    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
     pub fn promise_returns_tick_promise() -> Promise<JsString>;
 }
 #[wasm_bindgen(private)]
@@ -29,7 +29,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "text")]
+    #[wasm_bindgen(catch, js_name = "text")]
     pub fn text_promise() -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -39,7 +39,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "count")]
+    #[wasm_bindgen(catch, js_name = "count")]
     pub fn count_promise() -> Promise<Number>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -49,7 +49,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "flag")]
+    #[wasm_bindgen(catch, js_name = "flag")]
     pub fn flag_promise() -> Promise<Boolean>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -59,7 +59,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "done")]
+    #[wasm_bindgen(catch, js_name = "done")]
     pub fn done_promise() -> Promise<Undefined>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -69,7 +69,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "tags")]
+    #[wasm_bindgen(catch, js_name = "tags")]
     pub fn tags_promise() -> Promise<Array<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -79,7 +79,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "maybeTags")]
+    #[wasm_bindgen(catch, js_name = "maybeTags")]
     pub fn maybe_tags_promise() -> Promise<JsNullable<Array<JsString>>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -89,7 +89,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "rows")]
+    #[wasm_bindgen(catch, js_name = "rows")]
     pub fn rows_promise() -> Promise<Array<Array<JsString>>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -99,7 +99,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "lookup")]
+    #[wasm_bindgen(catch, js_name = "lookup")]
     pub fn lookup_promise(key: &str) -> Promise<JsNullable<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -109,7 +109,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "find")]
+    #[wasm_bindgen(catch, js_name = "find")]
     pub fn find_promise(key: &str) -> Promise<JsOption<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -119,7 +119,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "peek")]
+    #[wasm_bindgen(catch, js_name = "peek")]
     pub fn peek_promise(key: &str) -> Promise<JsOption<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -129,7 +129,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "mode")]
+    #[wasm_bindgen(catch, js_name = "mode")]
     pub fn mode_promise() -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -139,7 +139,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "anything")]
+    #[wasm_bindgen(catch, js_name = "anything")]
     pub fn anything_promise() -> Promise;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -151,7 +151,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "identity")]
+    #[wasm_bindgen(catch, js_name = "identity")]
     pub fn identity_promise<T: ::wasm_bindgen::JsGeneric>(value: &T) -> Promise<T>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -163,7 +163,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
     #[doc = " Rejects: the error comes out of the `await`."]
-    #[wasm_bindgen(js_name = "reject")]
+    #[wasm_bindgen(catch, js_name = "reject")]
     pub fn reject_promise(message: &str) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -175,7 +175,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
     #[doc = " Throws before returning a promise."]
-    #[wasm_bindgen(js_name = "throwNow")]
+    #[wasm_bindgen(catch, js_name = "throwNow")]
     pub fn throw_now_promise(message: &str) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -195,7 +195,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — on a malformed input"]
-    #[wasm_bindgen(js_name = "parse")]
+    #[wasm_bindgen(catch, js_name = "parse")]
     pub fn parse_promise(input: &str) -> Promise<Number, TypeError>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -215,17 +215,17 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError` — on a negative value"]
-    #[wasm_bindgen(js_name = "sqrt")]
+    #[wasm_bindgen(catch, js_name = "sqrt")]
     pub fn sqrt_promise(value: f64) -> Promise<Number, RangeError>;
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[doc = " Plain under every policy."]
+    #[doc = " Plain in both forms."]
     pub async fn ready() -> bool;
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[doc = " Plain under every policy."]
+    #[doc = " Plain in both forms."]
     #[wasm_bindgen(js_name = "ready")]
     pub fn ready_promise() -> Promise<Boolean>;
 }
@@ -238,7 +238,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
     #[doc = " Declared `async`, which changes nothing."]
-    #[wasm_bindgen(js_name = "size")]
+    #[wasm_bindgen(catch, js_name = "size")]
     pub fn size_promise() -> Promise<Number>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -250,7 +250,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
     #[doc = " A `null` argument arm gets each form too."]
-    #[wasm_bindgen(js_name = "store")]
+    #[wasm_bindgen(catch, js_name = "store")]
     pub fn store_promise(key: &str, value: &str) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -267,7 +267,7 @@ pub async fn store_with_null(key: &str) -> Result<String, JsValue> {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "store")]
+    #[wasm_bindgen(catch, js_name = "store")]
     fn __store_with_null_promise(key: &str, value: &::wasm_bindgen::JsValue) -> Promise<JsString>;
 }
 #[doc = " A `null` argument arm gets each form too."]
@@ -283,7 +283,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
     #[doc = " A callback's `Promise` is an inner position, the same in every mode."]
-    #[wasm_bindgen(js_name = "run")]
+    #[wasm_bindgen(catch, js_name = "run")]
     pub fn run_promise(callback: &Function<fn() -> Promise<JsString>>) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -311,7 +311,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "boxed")]
+    #[wasm_bindgen(catch, js_name = "boxed")]
     pub fn boxed_promise() -> Promise<Wrapper<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -325,21 +325,21 @@ extern "C" {
     pub fn name(this: &Item) -> String;
     #[wasm_bindgen(method, catch)]
     pub async fn rename(this: &Item, name: &str) -> Result<Item, JsValue>;
-    #[wasm_bindgen(method, js_name = "rename")]
+    #[wasm_bindgen(method, catch, js_name = "rename")]
     pub fn rename_promise(this: &Item, name: &str) -> Promise<Item>;
     # [wasm_bindgen (static_method_of = Item , catch)]
     pub async fn load(name: &str) -> Result<Item, JsValue>;
-    # [wasm_bindgen (static_method_of = Item , js_name = "load")]
+    # [wasm_bindgen (static_method_of = Item , catch , js_name = "load")]
     pub fn load_promise(name: &str) -> Promise<Item>;
     #[doc = " Overloads: each expansion gets each form."]
     #[wasm_bindgen(method, catch)]
     pub async fn describe(this: &Item) -> Result<String, JsValue>;
     #[doc = " Overloads: each expansion gets each form."]
-    #[wasm_bindgen(method, js_name = "describe")]
+    #[wasm_bindgen(method, catch, js_name = "describe")]
     pub fn describe_promise(this: &Item) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "describe")]
     pub async fn describe_with_prefix(this: &Item, prefix: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "describe")]
+    #[wasm_bindgen(method, catch, js_name = "describe")]
     pub fn describe_with_prefix_promise(this: &Item, prefix: &str) -> Promise<JsString>;
     #[doc = " A `Promise`-typed property: a getter, sync in every mode."]
     #[wasm_bindgen(method, getter)]
@@ -352,7 +352,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "items")]
+    #[wasm_bindgen(catch, js_name = "items")]
     pub fn items_promise() -> Promise<Array<Item>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
@@ -362,7 +362,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[wasm_bindgen(js_name = "maybeItem")]
+    #[wasm_bindgen(catch, js_name = "maybeItem")]
     pub fn maybe_item_promise(name: &str) -> Promise<JsNullable<Item>>;
 }
 #[allow(dead_code)]

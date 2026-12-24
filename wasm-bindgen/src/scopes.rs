@@ -138,7 +138,7 @@ fn declare_constants(taken: &mut LocalScope, constants: &[(&str, String)]) -> Ve
 /// The names of one Rust scope: a type's extern block and constants, or
 /// a module's functions, variables and constants. The declared names are
 /// chosen up front and held until their bindings are emitted, so a
-/// derived name (`try_count`, `set_data`) yields to a declared one and is
+/// derived name (`load_promise`, `set_data`) yields to a declared one and is
 /// numbered.
 #[derive(Default)]
 pub(crate) struct Scope {
@@ -901,11 +901,14 @@ mod tests {
     #[test]
     fn a_derived_name_yields_to_a_declared_one() {
         has(
-            "class C { count(): f64 throws; try_count(): f64 throws; }",
+            "class C { load(): future<f64>; load_promise(): f64; toString(): str throws; try_to_string(): f64; }",
             &[
-                "pub fn count(this: &C) -> f64;",
-                "js_name = \"count\")]\n    pub fn try_count_2(this: &C) -> Result<f64, JsValue>;",
-                "#[wasm_bindgen(method)]\n    pub fn try_count(this: &C) -> f64;",
+                "pub async fn load(this: &C) -> Result<f64, JsValue>;",
+                "js_name = \"load\")]\n    pub fn load_promise_2(this: &C) -> Promise<Number>;",
+                "#[wasm_bindgen(method)]\n    pub fn load_promise(this: &C) -> f64;",
+                "js_name = \"toString\")]\n    pub fn try_to_string_2(this: &C) -> Result<String, JsValue>;",
+                "#[wasm_bindgen(method)]\n    pub fn try_to_string(this: &C) -> f64;",
+                "f.write_str(&self.try_to_string_2().map_err(|_| core::fmt::Error)?)",
             ],
         );
     }
@@ -1221,14 +1224,14 @@ mod tests {
     #[test]
     fn a_constant_spelled_as_a_binding_of_its_scope_is_numbered() {
         has(
-            "\"値\"();\nconst \"値\": u8 = 1;\nclass C { static \"値\"(): f64 throws; static const \"値\": u8 = 2; static const try_: u8 = 3; }",
+            "\"値\"();\nconst \"値\": u8 = 1;\nclass C { static \"値\"(): future<f64>; static const \"値\": u8 = 2; static const _promise: u8 = 3; }",
             &[
                 "pub fn 値();",
                 "pub const 値_2: u8 = 1;",
-                "pub fn 値() -> f64;",
-                "pub fn try_値() -> Result<f64, JsValue>;",
+                "pub async fn 値() -> Result<f64, JsValue>;",
+                "pub fn 値_promise() -> Promise<Number>;",
                 "pub const 値_2: u8 = 2;",
-                "pub const TRY: u8 = 3;",
+                "pub const PROMISE: u8 = 3;",
             ],
         );
     }

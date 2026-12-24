@@ -9,10 +9,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , js_name = "DOMTokenList")]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DomTokenList;
-    #[wasm_bindgen(method)]
-    pub fn add(this: &DomTokenList, token: &str);
-    #[wasm_bindgen(method, catch, js_name = "add")]
-    pub fn try_add(this: &DomTokenList, token: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn add(this: &DomTokenList, token: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -49,10 +47,8 @@ extern "C" {
     pub fn level() -> f64;
     # [wasm_bindgen (static_method_of = Element , setter)]
     pub fn set_level(val: &str);
-    #[wasm_bindgen(method, js_name = "getTitle")]
-    pub fn get_title(this: &Element) -> String;
     #[wasm_bindgen(method, catch, js_name = "getTitle")]
-    pub fn try_get_title(this: &Element) -> Result<String, JsValue>;
+    pub fn get_title(this: &Element) -> Result<String, JsValue>;
 }
 impl Element {
     pub fn set_owner_with_null(&self) {

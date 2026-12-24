@@ -1,15 +1,14 @@
 //! @ts-gen --lib-name fallible --export fallible
 
-// Fixture: `--fallible` folds the trapping primary + `try_<name>` pair into
-// one catching `Result` form under the primary name. `@throws {never}` keeps
-// a binding infallible; `@throws {T}` types the error; constructors and
-// async callables are unchanged.
+// Fixture: a callable that throws is one catching `Result` form under its
+// own name. `@throws {never}` keeps a binding infallible; `@throws {T}`
+// types the error; constructors and async callables catch as any other.
 
 /** Throws when `n` is negative. */
 export declare function checkedSqrt(n: number): number;
 
 /**
- * Pure arithmetic — stays a plain `f64` return under `--fallible`.
+ * Pure arithmetic — a plain `f64` return.
  * @throws {never}
  */
 export declare function double(n: number): number;

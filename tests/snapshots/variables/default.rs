@@ -100,12 +100,8 @@ extern "C" {
 }
 #[wasm_bindgen(module = "variables")]
 extern "C" {
-    pub fn bump();
-}
-#[wasm_bindgen(module = "variables")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bump")]
-    pub fn try_bump() -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn bump() -> Result<(), JsValue>;
 }
 pub mod config {
     #[allow(unused_imports)]
@@ -123,11 +119,6 @@ pub mod config {
 }
 #[wasm_bindgen(module = "variables")]
 extern "C" {
-    #[wasm_bindgen(js_name = "configDepth")]
-    pub fn config_depth() -> f64;
-}
-#[wasm_bindgen(module = "variables")]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "configDepth")]
-    pub fn try_config_depth() -> Result<f64, JsValue>;
+    pub fn config_depth() -> Result<f64, JsValue>;
 }

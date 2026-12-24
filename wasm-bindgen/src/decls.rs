@@ -1074,9 +1074,7 @@ mod tests {
     }
 
     fn mono() -> GenerateOptions {
-        GenerateOptions::new()
-            .experimental_generic_mono(true)
-            .fallible(true)
+        GenerateOptions::new().experimental_generic_mono(true)
     }
 
     const CONSTANTS: &str = "ir 1;\nclass Node {\n  /// An element.\n  static const ELEMENT_NODE: u16 = 1;\n  static make(): Node;\n  static const TIMEOUT_IGNORED: f64 = -1;\n}\n\

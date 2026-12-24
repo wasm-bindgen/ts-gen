@@ -15,9 +15,9 @@ async fn ensure_init() {
 async fn test_parse_static_import() {
     ensure_init().await;
 
-    // parse(source) returns ArrayTuple directly (no catch).
+    // parse(source) returns its ArrayTuple in a `Result`.
     // All types infer through get0/get1/get.
-    let result = parse("import { foo } from 'bar'");
+    let result = parse("import { foo } from 'bar'").unwrap();
 
     let imports = result.get0();
     let exports = result.get1();
@@ -46,7 +46,7 @@ async fn test_parse_static_import() {
 async fn test_parse_dynamic_import() {
     ensure_init().await;
 
-    let result = parse("import('foo')");
+    let result = parse("import('foo')").unwrap();
     let imports = result.get0();
 
     assert_eq!(imports.length(), 1);
@@ -67,7 +67,7 @@ async fn test_parse_dynamic_import() {
 async fn test_parse_exports() {
     ensure_init().await;
 
-    let result = parse("export const answer = 42");
+    let result = parse("export const answer = 42").unwrap();
     let exports = result.get1();
 
     assert_eq!(exports.length(), 1);
@@ -82,7 +82,7 @@ async fn test_parse_reexport() {
     ensure_init().await;
 
     let source = "export { foo as bar } from 'baz'";
-    let result = parse(source);
+    let result = parse(source).unwrap();
 
     let imports = result.get0();
     let exports = result.get1();
@@ -107,7 +107,7 @@ async fn test_parse_multiple_imports() {
         import('mod-c')
     "#;
 
-    let result = parse(source);
+    let result = parse(source).unwrap();
     let imports = result.get0();
 
     assert_eq!(imports.length(), 3);
@@ -132,7 +132,7 @@ async fn test_import_specifier_offsets() {
     ensure_init().await;
 
     let source = "import { a } from 'asdf'";
-    let result = parse(source);
+    let result = parse(source).unwrap();
     let imports = result.get0();
 
     let spec = imports.iter().next().unwrap();

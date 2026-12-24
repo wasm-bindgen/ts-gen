@@ -849,9 +849,7 @@ mod tests {
     use crate::{rust, GenerateOptions};
 
     fn mono() -> GenerateOptions {
-        GenerateOptions::new()
-            .experimental_generic_mono(true)
-            .fallible(true)
+        GenerateOptions::new().experimental_generic_mono(true)
     }
 
     /// `ir` as Rust on one line, its `wasm_bindgen` paths bare.
@@ -943,7 +941,7 @@ mod tests {
                 "pub fn each<Array2: JsGeneric, Promise2: JsGeneric>(this: &Bag<Array2>, x: &Promise2) -> Array2;",
                 "pub type Held<Self2: JsGeneric = JsValue>;",
                 "pub fn get<Self2: JsGeneric>(this: &Held<Self2>) -> Self2;",
-                "pub fn try_get<Result2: JsGeneric>(this: &Tried<Result2>) -> Result<Result2, JsValue>;",
+                "pub fn get<Result2: JsGeneric>(this: &Tried<Result2>) -> Result<Result2, JsValue>;",
                 "pub fn pick_promise<Promise2: JsGeneric>(x: &Promise2) -> Promise<Promise2>;",
                 "pub fn take<Array2: JsGeneric>(b: &Bag<Array2>);",
                 "pub fn keep<T: JsGeneric, Item: JsGeneric>(x: &T, y: &Item) -> Item;",
@@ -1254,12 +1252,13 @@ mod tests {
 
     #[test]
     fn typed_closes_the_name_before_the_forms_derived_from_it() {
-        let ir = format!("{STORE}interface Store {{ scan<T>(): Cursor<T> throws; load<T>(): future<Row<T>>; get<T>(key: str): T; get<T>(key: str, n: f64): T; }}");
+        let ir = format!("{STORE}interface Store {{ scan<T>(): Cursor<T> throws; load<T>(): future<Row<T>>; get<T>(key: str): T; get<T>(key: str, n: f64): T; peek<T>(): T; static peek<T>(): T; }}");
         let out = bound(&ir, &GenerateOptions::new());
         let named = [
-            "pub fn try_scan_typed<T: JsGeneric>(",
+            "pub fn scan_typed<T: JsGeneric>(this: &Store) -> Result<Cursor<T>, JsValue>;",
             "pub fn load_typed_promise<T: JsGeneric>(",
             "pub fn get_with_n_typed<T: JsGeneric>(",
+            "pub fn peek_static_typed<T: JsGeneric>(",
         ];
         has(&out, &named);
         // Every plain binding stands before the first twin.
@@ -1276,9 +1275,7 @@ mod tests {
     #[test]
     fn a_reading_compared_warns_of_nothing_no_binding_states() {
         let ir = "ir 1;\ninterface S { a<M>(): future<buffer, never>; }";
-        let only = GenerateOptions::new()
-            .promise_returns(crate::PromiseReturns::Async)
-            .fallible(true);
+        let only = GenerateOptions::new().promise_returns(crate::PromiseReturns::Async);
         assert_eq!(crate::warnings(ir, &only), "");
         let erased =
             "union `ArrayBuffer | ArrayBufferView` has no common supertype, erased to JsValue";

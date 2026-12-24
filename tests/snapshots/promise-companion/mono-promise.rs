@@ -55,7 +55,7 @@ extern "C" {
     pub fn delete(this: &State, key: impl ::wasm_bindgen::JsStringLike)
         -> Promise<bool, TypeError>;
     #[doc = " `@throws {never}` drops `catch` from the async form; the promise"]
-    #[doc = " form is plain under every policy."]
+    #[doc = " form is plain too."]
     #[wasm_bindgen(method)]
     pub fn ready(this: &State) -> Promise<bool>;
     #[doc = " Sync methods are untouched."]
