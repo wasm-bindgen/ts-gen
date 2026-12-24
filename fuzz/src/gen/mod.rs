@@ -3,6 +3,7 @@
 
 pub mod data;
 pub mod dts;
+pub mod matrix;
 pub mod mutate;
 pub mod profile;
 pub mod syntax;

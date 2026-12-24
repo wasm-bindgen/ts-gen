@@ -115,6 +115,14 @@ pub struct Options {
     /// they lower as an erasing reading has them: the key a string, the
     /// index the union of the map's values.
     pub keyed: bool,
+    /// Declarations a value is one of, by their IR paths (`Name`,
+    /// `NS.Name`, `"spec".Name`), whatever names them (§4): none is a
+    /// `type interface`.
+    pub roots: Vec<String>,
+    /// State an interface the declarations name only as a map a `type
+    /// interface` (§4). Otherwise the input states none, as if each were
+    /// a root, but what extends a lib's `type interface`.
+    pub type_interfaces: bool,
 }
 
 /// A lib IR to produce: `lib <name>;` with the root declarations, at
@@ -138,6 +146,8 @@ impl Default for Options {
             with: Vec::new(),
             strict_nullable: false,
             keyed: true,
+            roots: Vec::new(),
+            type_interfaces: true,
         }
     }
 }
@@ -359,6 +369,154 @@ fn settle_heritage(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
         });
     }
     warnings
+}
+
+/// The declaration of `ir` that `spec` names: a path of IR names, or a
+/// global by its JS name, as a generator's `--export` writes it.
+fn root_named(ir: &abi::Ir, symbols: &Symbols<'_>, spec: &str) -> Option<Location> {
+    let top = Context::default();
+    let path = match ts_gen_abi::text::parse_type(spec) {
+        Ok(abi::Type::Named(r)) if r.args.is_empty() => r.path,
+        _ => abi::Path::new(spec.split('.')),
+    };
+    if symbols.lib_of(&path, &top).is_some() {
+        return None;
+    }
+    if let Some((loc, _)) = symbols.resolve_decl(&path, &top) {
+        return Some(loc);
+    }
+    let renamed = |d: &&abi::Decl| abi::JsEntries::rename(&d.meta().attrs.js[..]) == Some(spec);
+    let name = ir.items.iter().find(renamed)?.name()?;
+    let (loc, _) = symbols.resolve_decl(&abi::Path::rooted([name]), &top)?;
+    Some(loc)
+}
+
+/// Whether `spec` names a class, interface, enum or alias of `ir`, as a
+/// root does ([`Options::roots`]).
+pub fn names_declaration(ir: &abi::Ir, libs: &[abi::Ir], spec: &str) -> bool {
+    let libs: Vec<&abi::Ir> = libs.iter().collect();
+    root_named(ir, &Symbols::with_libs(ir, &libs), spec).is_some()
+}
+
+/// States each interface of `maps` a `type interface` (IR.md §4): its
+/// properties and its parents, and nothing that binds. Returns what one
+/// that had more loses, to warn of.
+fn state_maps(
+    ir: &mut abi::Ir,
+    maps: &HashSet<Location>,
+    heirs: &HashSet<Location>,
+) -> Vec<String> {
+    use ts_gen_abi::reach;
+    type Maps = HashSet<Location>;
+    fn state(
+        items: &mut [abi::Decl],
+        at: &mut Location,
+        (maps, heirs): (&Maps, &Maps),
+        lost: &mut Vec<String>,
+    ) {
+        for d in items {
+            match d {
+                abi::Decl::Namespace(n) => {
+                    at.path.push(n.name.clone());
+                    state(&mut n.items, at, (maps, heirs), lost);
+                    at.path.pop();
+                }
+                abi::Decl::Module(m) => {
+                    let mut inner = Location {
+                        module: Some(m.spec.clone()),
+                        path: Vec::new(),
+                    };
+                    state(&mut m.items, &mut inner, (maps, heirs), lost);
+                }
+                abi::Decl::Class(c) => {
+                    at.path.push(c.name.clone());
+                    if maps.contains(at) {
+                        // A dictionary's constructor, its setters and the
+                        // writer of an open map build and write a value,
+                        // which a map has none of.
+                        // An heir of a lib's map is one whatever it
+                        // declares, a dictionary too.
+                        let heir = heirs.contains(at);
+                        let written = |m: &&abi::Member| match &m.kind {
+                            _ if m.is_static => true,
+                            abi::MemberKind::Set(_) => heir,
+                            abi::MemberKind::New(None) => {
+                                heir || abi::JsEntries::object(&m.meta.attrs.js[..]).is_none()
+                            }
+                            _ => m.indexing().is_none() && !reach::is_property(m),
+                        };
+                        let mut names: Vec<String> = Vec::new();
+                        for m in c.members.iter().filter(written) {
+                            let name = match &m.kind {
+                                abi::MemberKind::Set(_) => "setters".to_string(),
+                                kind => format!("`{}`", kind.name().unwrap_or("new")),
+                            };
+                            if !names.contains(&name) {
+                                names.push(name);
+                            }
+                        }
+                        if let Some((last, rest)) = names.split_last() {
+                            let name = at.path.join(".");
+                            let names = match rest {
+                                [] => last.clone(),
+                                rest => format!("{} and {last}", rest.join(", ")),
+                            };
+                            lost.push(match heir {
+                                true => format!(
+                                    "`{name}`: nothing names it and it extends a lib's `type interface`, which no value is, so it is one without its {names}"
+                                ),
+                                false => format!(
+                                    "`{name}`: nothing but a `keyof` or an index names it, so it is a `type interface` without its {names}; `--root {name}` keeps it whole"
+                                ),
+                            });
+                        }
+                        reach::as_map(c);
+                    }
+                    at.path.pop();
+                }
+                abi::Decl::Enum(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+            }
+        }
+    }
+    let mut lost = Vec::new();
+    if !maps.is_empty() {
+        let mut at = Location {
+            module: None,
+            path: Vec::new(),
+        };
+        state(&mut ir.items, &mut at, (maps, heirs), &mut lost);
+    }
+    lost
+}
+
+/// The interface classes of `items`, by location.
+fn interfaces<'a>(
+    items: &'a [abi::Decl],
+    at: &mut Location,
+    out: &mut HashMap<Location, &'a abi::Class>,
+) {
+    for d in items {
+        match d {
+            abi::Decl::Namespace(n) => {
+                at.path.push(n.name.clone());
+                interfaces(&n.items, at, out);
+                at.path.pop();
+            }
+            abi::Decl::Module(m) => {
+                let mut inner = Location {
+                    module: Some(m.spec.clone()),
+                    path: Vec::new(),
+                };
+                interfaces(&m.items, &mut inner, out);
+            }
+            abi::Decl::Class(c) if c.kind == abi::ClassKind::Interface => {
+                at.path.push(c.name.clone());
+                out.insert(at.clone(), c);
+                at.path.pop();
+            }
+            _ => {}
+        }
+    }
 }
 
 fn addr(m: &abi::Member) -> usize {
@@ -686,6 +844,15 @@ pub(crate) struct Place {
 }
 
 impl Place {
+    /// Where the IR has the declaration `name` of this place.
+    pub(crate) fn location(&self, name: &str) -> Location {
+        let ns = self.ns.iter().map(|s| names::escape_type(s));
+        Location {
+            module: self.module.clone(),
+            path: ns.chain([name.to_string()]).collect(),
+        }
+    }
+
     fn of(cx: &ModuleContext) -> Place {
         Place {
             module: cx.specifier().map(Into::into),
@@ -854,6 +1021,9 @@ pub(crate) struct Lowerer<'a> {
     reached: std::cell::RefCell<HashMap<String, HashSet<String>>>,
     /// The stubs of names nothing declares, a lib type's or not.
     nowhere: indexmap::IndexSet<String>,
+    /// The warnings of a constructor that requires nothing, each with
+    /// where its interface is.
+    requires_nothing: Vec<(Location, String)>,
     /// The `Record` interfaces referenced, by name.
     records: indexmap::IndexSet<&'static str>,
     /// The key parameters of the signature being lowered as written.
@@ -884,6 +1054,10 @@ pub(crate) struct Lowerer<'a> {
     literals: HashMap<(Option<String>, Vec<String>), Vec<String>>,
     /// The `--bound` keys a type parameter took.
     bounds_used: HashSet<String>,
+    /// The type parameters in scope where a copy is written that aren't
+    /// where it is read (IR.md §4): a declaration of such a name is
+    /// named from the root, past the parameter.
+    hides: Vec<String>,
     pending_assoc: HashMap<TypeId, Vec<assoc::Pending>>,
     /// Each associated type's name, by its declaration and TS spelling.
     assoc_names: HashMap<(TypeId, String), String>,
@@ -980,6 +1154,7 @@ impl<'a> Lowerer<'a> {
             stubs: IndexMap::new(),
             reached: Default::default(),
             nowhere: indexmap::IndexSet::new(),
+            requires_nothing: Vec::new(),
             records: Default::default(),
             keyed: Vec::new(),
             lib_written: lib_written(&opts.with, &lib_types),
@@ -991,6 +1166,7 @@ impl<'a> Lowerer<'a> {
             pulled: indexmap::IndexSet::new(),
             literals: HashMap::new(),
             bounds_used: HashSet::new(),
+            hides: Vec::new(),
             pending_assoc: HashMap::new(),
             assoc_names: HashMap::new(),
             assocs: HashMap::new(),
@@ -1693,6 +1869,7 @@ impl<'a> Lowerer<'a> {
                 assoc: Vec::new(),
                 meta: abi::Meta::default(),
                 kind: abi::ClassKind::Interface,
+                type_level: false,
                 export: false,
                 name: name.to_string(),
                 tparams: vec![abi::TypeParam {
@@ -1738,6 +1915,7 @@ impl<'a> Lowerer<'a> {
                 assoc: Vec::new(),
                 meta: abi::Meta::default(),
                 kind,
+                type_level: false,
                 export: false,
                 name,
                 tparams: names::stub_tparams(arity),
@@ -1794,6 +1972,27 @@ impl<'a> Lowerer<'a> {
             self.warn(warning);
         }
         refine::arms(&mut ir, &self.opts.with);
+        // Once every pass above has run: which interfaces the IR has, and
+        // which have a JS value of their own, is read from it. The reads
+        // below are of what is left, so a map warns of none.
+        let lib_roots = self.opts.lib.iter().flat_map(|l| &l.roots);
+        let roots: Vec<String> = lib_roots.chain(&self.opts.roots).cloned().collect();
+        let [mut maps, heirs, of_libs] = self.maps(&ir, &roots);
+        if !self.opts.type_interfaces {
+            // What extends a lib's map is one by the lib's statement.
+            maps.retain(|map| of_libs.contains(map));
+        }
+        let lost = state_maps(&mut ir, &maps, &heirs);
+        let built = std::mem::take(&mut self.requires_nothing);
+        let gone = built.into_iter().filter(|b| maps.contains(&b.0));
+        let gone: Vec<String> = gone.map(|b| b.1).collect();
+        let kept = |d: &String| !gone.contains(d);
+        let reads = self.diagnostics[..reads].iter().filter(|d| kept(d)).count();
+        self.diagnostics.retain(kept);
+        for warning in lost {
+            self.warn(warning);
+        }
+        unnamed::sweep(&mut ir, &self.opts.with, &made_up);
         let mut found = indistinct_reads(&ir, &self.opts.with, false, &written);
         let mut seen = HashSet::new();
         found.retain(|w| !self.diagnostics.contains(w) && seen.insert(w.clone()));
@@ -1812,6 +2011,98 @@ impl<'a> Lowerer<'a> {
             stray_tags: self.stray_tags,
             redeclared: self.redeclared,
         }
+    }
+
+    /// The interfaces of `ir` the source reads as a map alone
+    /// ([`crate::parse::maps`]), those of them that are one for the
+    /// lib's map they extend alone, and every interface that extends a
+    /// lib's map. `roots` are declarations a value is one of whatever
+    /// reads them.
+    fn maps(&self, ir: &abi::Ir, roots: &[String]) -> [HashSet<Location>; 3] {
+        use ts_gen_abi::reach;
+        use ts_gen_abi::resolve::{Target, TypeDecl};
+        let libs: Vec<&abi::Ir> = self.opts.with.iter().collect();
+        let symbols = Symbols::with_libs(ir, &libs);
+        let mut stated = HashMap::new();
+        let mut at = Location {
+            module: None,
+            path: Vec::new(),
+        };
+        interfaces(&ir.items, &mut at, &mut stated);
+        let located = |id: &TypeId| self.info.get(id).map(|i| i.place.location(&i.name));
+        let named = roots
+            .iter()
+            .filter_map(|spec| root_named(ir, &symbols, spec));
+        let named: HashSet<Location> = named.collect();
+        // What exists at runtime, and what the IR states as no interface:
+        // a class, an interface with a JS value of its own.
+        let mut real = HashSet::new();
+        let mut ids = HashMap::new();
+        // A declaration TypeScript's lib has too is more than the input
+        // writes of it: one a lib IR declares, or an interface with no JS
+        // value of its own that the producer reads undeclared.
+        let mut shared = HashSet::new();
+        for (id, decl) in self.gctx.iter_types() {
+            let Some(loc) = located(&id) else {
+                continue;
+            };
+            let own = stated.get(&loc).is_some_and(|c| reach::is_real(c));
+            let undeclared = match (&decl.kind, &loc.path[..]) {
+                (TypeKind::Interface(_), [name]) => Self::reads_undeclared(name) && !own,
+                _ => false,
+            };
+            let of_a_lib = self.lib_types.contains_key(&loc.path.join("."));
+            if loc.module.is_none() && (of_a_lib || undeclared) {
+                shared.insert(id);
+            }
+            let whole = match (&decl.kind, stated.get(&loc)) {
+                (TypeKind::Interface(_), Some(c)) => reach::is_real(c) || named.contains(&loc),
+                (TypeKind::Interface(_), None) | (TypeKind::Class(_), _) => true,
+                _ => named.contains(&loc),
+            };
+            if whole {
+                real.insert(id);
+            }
+            if matches!(decl.kind, TypeKind::Interface(_)) {
+                ids.insert(loc, id);
+            }
+        }
+        // An interface that extends a lib's `type interface` is no value
+        // either, and nor is what extends it in turn: the lib binds
+        // nothing of its map.
+        let mut heirs: HashSet<TypeId> = HashSet::new();
+        loop {
+            let before = heirs.len();
+            for (loc, c) in &stated {
+                let cx = loc.context().with_class(c);
+                let of_a_map = c.extends.iter().any(|parent| {
+                    let Some(Target::Decl(at, decl)) = symbols.resolve(&parent.path, &cx) else {
+                        return false;
+                    };
+                    match (symbols.lib_of(&parent.path, &cx), decl) {
+                        (Some(_), TypeDecl::Class(parent)) => parent.type_level,
+                        (None, _) => ids.get(at).is_some_and(|id| heirs.contains(id)),
+                        _ => false,
+                    }
+                });
+                if let Some(id) = ids.get(loc).filter(|_| of_a_map) {
+                    heirs.insert(*id);
+                }
+            }
+            if heirs.len() == before {
+                break;
+            }
+        }
+        let read = crate::parse::maps::settle(self.gctx, &real, &heirs, &shared);
+        let locate = |ids: &HashSet<TypeId>| -> HashSet<Location> {
+            let located = ids.iter().filter_map(located);
+            located.filter(|loc| stated.contains_key(loc)).collect()
+        };
+        [
+            locate(&read.interfaces),
+            locate(&read.heirs),
+            locate(&heirs),
+        ]
     }
 
     /// Reports a `@tw-abi` tag on the numeric literal `literal` of `at`,

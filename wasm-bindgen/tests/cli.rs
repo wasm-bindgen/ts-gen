@@ -54,6 +54,55 @@ fn an_ir_input_generates() {
     }
 }
 
+/// A `type interface` declares nothing by itself, so a root that names
+/// one is reported: `ts-gen` lowers a declaration it is told to export
+/// as a value's, which an IR lowered before isn't.
+#[test]
+fn a_root_naming_a_type_interface_is_reported() {
+    let ir = "ir 1;\n\ntype interface Settings {\n  get depth(): f64;\n}\n\nget<K in keyof Settings>(key: K): Settings[K] = f64 throws;\n";
+    let (out, rust) = run(
+        "generator-cli-type-interface",
+        ir,
+        &["--export", "Settings"],
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+    let warning = "[ts-gen warning]: `--export Settings`: `Settings` is a `type interface` in the IR, which declares nothing by itself in Rust; `ts-gen --root Settings` keeps it a dictionary";
+    assert!(stderr.contains(warning), "{stderr}");
+    let rust = rust.unwrap();
+    assert!(!rust.contains("Settings"), "{rust}");
+
+    // Beside what it types, it is still no dictionary.
+    let (out, rust) = run(
+        "generator-cli-type-interface-beside",
+        ir,
+        &["--export", ".Settings", "get"],
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("`--export .Settings`: `.Settings` is a `type interface`"),
+        "{stderr}"
+    );
+    let rust = rust.unwrap();
+    assert!(
+        rust.contains("pub fn get(key: &str) -> Result<f64, JsValue>;")
+            && !rust.contains("Settings"),
+        "{rust}"
+    );
+
+    // The same interface as `ts-gen --root Settings` lowers it.
+    let (out, rust) = run(
+        "generator-cli-type-interface-rooted",
+        &ir.replace("type interface", "interface"),
+        &["--export", "Settings"],
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!stderr.contains("warning"), "{stderr}");
+    assert!(rust
+        .unwrap()
+        .contains("pub fn depth(this: &Settings) -> f64;"));
+}
+
 /// Rust binds std through `js-sys`, and has no bindings of another lib.
 #[test]
 fn another_lib_is_refused() {

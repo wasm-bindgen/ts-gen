@@ -105,26 +105,18 @@ namespace Feeds {
   }
 }
 
-interface FeedEvents {
-  @js(object = { notice = notice, opened = opened, tick = tick })
-  new(notice: Notice, opened: Date, tick: Feeds.Tick);
+type interface FeedEvents {
   get notice(): Notice;
-  set notice(value: Notice);
   get opened(): Date;
-  set opened(value: Date);
   get tick(): Feeds.Tick;
-  set tick(value: Feeds.Tick);
 }
 
 class Feed extends Listeners<FeedEvents> {
   latest(): Notice throws;
 }
 
-interface HiddenEvents {
-  @js(object = { secret = secret })
-  new(secret: Secret);
+type interface HiddenEvents {
   get secret(): Secret;
-  set secret(value: Secret);
 }
 
 class Hidden extends Listeners<HiddenEvents> {}

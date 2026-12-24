@@ -83,7 +83,9 @@ class DurableObject {
   set ctx(value: DurableObjectState);
   get env(): Record<Any>;
   set env(value: Record<Any>);
+  @js(optional)
   alarm(): future<unit>;
+  @js(optional)
   webSocketMessage(ws: WebSocket, message: DurableObjectMessage): future<unit>;
 }
 

@@ -133,6 +133,8 @@ class DeclL(
     /** An enum's layout as `tw:box` takes it, a function arm the language's: `boxed`, else `layout`. */
     val boxed get() = raw.given("boxed") ?: raw.obj("layout")
     val deprecated get() = DeprecatedL.of(raw)
+    /** A `type interface`: no value is one, so no member is its. Its `props` are for typing a key, which Kotlin erases. */
+    val typeLevel get() = raw.bool("type_level")
     /** An enum's own arms that are deprecated, by name. */
     val deprecatedArms get() = (raw["arms"] as List<*>?).orEmpty().map { it.obj("arm") }
         .mapNotNull { a -> DeprecatedL.of(a)?.let { a.str("name") to it } }.toMap()

@@ -100,84 +100,6 @@ val Strict.fixed: Boolean
         return (r0 != 0)
     }
 
-external interface I : JsAny
-
-var I.p: List<PartialD>
-    get() {
-        val r0 = fixtures.evaluated.flat.I_get_p(this)
-        return r0!!.unsafeCast<JsArray<PartialD>>().let { a -> a.toList() }
-    }
-    set(value) {
-        fixtures.evaluated.flat.I_set_p_arr_PartialD(this, value.toJsArray())
-    }
-
-var I.inline: List<IInline>
-    get() {
-        val r0 = fixtures.evaluated.flat.I_get_inline(this)
-        return r0!!.unsafeCast<JsArray<IInline>>().let { a -> a.toList() }
-    }
-    set(value) {
-        fixtures.evaluated.flat.I_set_inline_arr_IInline(this, value.toJsArray())
-    }
-
-var I.q: A
-    get() {
-        val r0 = fixtures.evaluated.flat.I_get_q(this)
-        return r0!!.unsafeCast<A>()
-    }
-    set(value) {
-        fixtures.evaluated.flat.I_set_q_A(this, value)
-    }
-
-external interface Late : JsAny
-
-var Late.p: List<PartialD>
-    get() {
-        val r0 = fixtures.evaluated.flat.Late_get_p(this)
-        return r0!!.unsafeCast<JsArray<PartialD>>().let { a -> a.toList() }
-    }
-    set(value) {
-        fixtures.evaluated.flat.Late_set_p_arr_PartialD(this, value.toJsArray())
-    }
-
-var Late.inline: List<LateInline>
-    get() {
-        val r0 = fixtures.evaluated.flat.Late_get_inline(this)
-        return r0!!.unsafeCast<JsArray<LateInline>>().let { a -> a.toList() }
-    }
-    set(value) {
-        fixtures.evaluated.flat.Late_set_inline_arr_LateInline(this, value.toJsArray())
-    }
-
-var Late.q: A
-    get() {
-        val r0 = fixtures.evaluated.flat.Late_get_q(this)
-        return r0!!.unsafeCast<A>()
-    }
-    set(value) {
-        fixtures.evaluated.flat.Late_set_q_A(this, value)
-    }
-
-external interface Box<T : JsAny?> : JsAny
-
-var <T : JsAny?> Box<T>.p: List<BoxP<T>>
-    get() {
-        val r0 = fixtures.evaluated.flat.Box_get_p(this)
-        return r0!!.unsafeCast<JsArray<BoxP<T>>>().let { a -> a.toList() }
-    }
-    set(value) {
-        fixtures.evaluated.flat.Box_set_p_arr_BoxP_T(this, value.toJsArray())
-    }
-
-var <T : JsAny?> Box<T>.q: BoxQ<T>
-    get() {
-        val r0 = fixtures.evaluated.flat.Box_get_q(this)
-        return r0!!.unsafeCast<BoxQ<T>>()
-    }
-    set(value) {
-        fixtures.evaluated.flat.Box_set_q_BoxQ_T(this, value)
-    }
-
 external interface Scored : JsAny
 
 var Scored.score: Double
@@ -478,11 +400,6 @@ fun Strict(name: String, size: Double, fixed: Boolean): Strict {
     return r0!!.unsafeCast<Strict>()
 }
 
-fun I(p: List<PartialD>, inline: List<IInline>, q: A): I {
-    val r0 = fixtures.evaluated.flat.I_new_arr_PartialD_arr_IInline_A(p.toJsArray(), inline.toJsArray(), q)
-    return r0!!.unsafeCast<I>()
-}
-
 fun k(): A {
     val r0 = try { fixtures.evaluated.flat.k() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<A>()
@@ -491,16 +408,6 @@ fun k(): A {
 fun early(): A {
     val r0 = try { fixtures.evaluated.flat.early() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<A>()
-}
-
-fun Late(p: List<PartialD>, inline: List<LateInline>, q: A): Late {
-    val r0 = fixtures.evaluated.flat.Late_new_arr_PartialD_arr_LateInline_A(p.toJsArray(), inline.toJsArray(), q)
-    return r0!!.unsafeCast<Late>()
-}
-
-fun <T : JsAny?> Box(p: List<BoxP<out T>>, q: BoxQ<out T>): Box<T> {
-    val r0 = fixtures.evaluated.flat.Box_new_arr_BoxP_T_BoxQ_T(p.toJsArray(), q)
-    return r0!!.unsafeCast<Box<T>>()
 }
 
 fun unbox(): BoxQ2 {

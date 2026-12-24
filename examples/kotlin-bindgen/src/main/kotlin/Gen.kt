@@ -32,6 +32,13 @@ private val reserved = setOf(
  * modules become ESM imports of the glue), so every import is a `@JsFun`
  * listed in [links], to be renamed to its key in the compiled module.
  *
+ * A `type interface` is no value's type, so nothing of it is bound: it is
+ * an `external interface` with no member and no supertype but `JsAny`,
+ * for the type argument that names it as a map
+ * (`EventTarget<WebSocketEventMap>`). One no type names is not written,
+ * but in a lib's bindings. A keyed member reads erased, its key a
+ * `String`, and names no map.
+ *
  * What the IR states `@deprecated` is `@Deprecated` in the typed API, with
  * its note or `"Deprecated"` where it has none: an interface, an enum and
  * its arms, a `typealias`, a namespace's object and a member, a `var`'s
@@ -131,8 +138,14 @@ class Gen(
 
     private fun typeName(path: String) = names[path] ?: libNames[path] ?: sanitize(path)
 
+    /** The declarations a type of the bindings names, by path. */
+    private val named = HashSet<String>()
+
     /** A type reference: lib types are already package-qualified. */
-    private fun typeRef(path: String) = if (path in libNames) typeName(path) else qual + typeName(path)
+    private fun typeRef(path: String): String {
+        named += path
+        return if (path in libNames) typeName(path) else qual + typeName(path)
+    }
 
     /**
      * The package prefix for type references, set where nested names can
@@ -1829,8 +1842,14 @@ class Gen(
 
     private fun typedText(): String {
         val out = StringBuilder()
+        val tparams = { d: DeclL -> if (d.tparams.isEmpty()) "" else "<${d.tparams.joinToString { "${sanitize(it.name)} : JsAny?" }}>" }
+        val maps = mutableListOf<Pair<Int, DeclL>>()
         for (d in classes.values) {
             if (d.path in libNames) continue
+            if (d.typeLevel) {
+                maps += out.length to d
+                continue
+            }
             val statics = groups[d.path]?.statics?.takeIf { it.isNotEmpty() }?.let { deprecated("", d.deprecated) + "object ${typeName(d.path)}Static {\n${it.toString().trimEnd()}\n}\n\n" } ?: ""
             // An exported class is the app's, and its constants are still the bindings'.
             if (d.kind == "class" && d.export) {
@@ -1843,9 +1862,15 @@ class Gen(
                 hostType(pd.path, base.args)
             }.ifEmpty { listOf("JsAny") }
             out.append(kdoc("", assocDoc(d))).append(deprecated("", d.deprecated))
-            out.append("external interface ${typeName(d.path)}${if (d.tparams.isEmpty()) "" else "<${d.tparams.joinToString { "${sanitize(it.name)} : JsAny?" }}>"} : ${parents.joinToString()}\n\n")
+            out.append("external interface ${typeName(d.path)}${tparams(d)} : ${parents.joinToString()}\n\n")
             groups[d.path]?.let { out.append(it.methods) }
             out.append(statics)
+        }
+        // A `type interface` is the type alone, at its place: where a type names it as a map, and in a lib's
+        // bindings, which the bindings over them name it from.
+        for ((at, d) in maps.asReversed()) {
+            if (low.lib == null && d.path !in named) continue
+            out.insert(at, kdoc("", d.doc) + deprecated("", d.deprecated) + "external interface ${typeName(d.path)}${tparams(d)} : JsAny\n\n")
         }
         out.append(topLevel)
         for ((name, n) in namespaces.children) out.append(nsRender(name, n, top = true)).append("\n\n")

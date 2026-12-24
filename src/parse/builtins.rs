@@ -106,6 +106,11 @@ const BUILTINS: &[&str] = &[
     "URIError",
 ];
 
+/// Whether `name` is a global the model has built in.
+pub(crate) fn is_builtin(name: &str) -> bool {
+    BUILTINS.contains(&name)
+}
+
 /// Register the built-in names in `scope`, with the lib's `Intl` namespace.
 fn populate_builtin_scope(gctx: &mut GlobalContext, scope: ScopeId) {
     for &name in BUILTINS {

@@ -45,6 +45,8 @@ pub struct ParsedModule {
 pub struct GlobalContext {
     pub scopes: ScopeArena,
     pub diagnostics: DiagnosticCollector,
+    /// Every reference the files write, for [`crate::parse::maps::settle`].
+    pub(crate) reads: crate::parse::maps::Reads,
     /// The dictionary fields a call fills with the string literal its
     /// parameter passes as a type argument, by declaration and JS name;
     /// see [`crate::parse::classify::literal_fields_optional`].
@@ -196,6 +198,7 @@ impl GlobalContext {
         Self {
             scopes: ScopeArena::new(),
             diagnostics: DiagnosticCollector::new(),
+            reads: Default::default(),
             literal_fills: Default::default(),
             projections: Default::default(),
             pending_imports: Vec::new(),

@@ -18,8 +18,8 @@
 //!
 //! Fixtures take `//! @ts-gen` directives: `--lib-name`, `--input`,
 //! `--annotate`, `--attr`, `--provides`, `--no-cancel`, `--strict-nullable`,
-//! `--bound` and `--with` are the producer's, and any other argument is
-//! the generator's. To update snapshots after intentional changes:
+//! `--bound`, `--root`, `--no-type-interfaces` and `--with` are the
+//! producer's, and any other argument is the generator's. To update snapshots after intentional changes:
 //!
 //! ```sh
 //! BLESS=1 cargo test --test lower
@@ -137,6 +137,63 @@ fn snapshots() {
         }
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
+/// The first declaration of `stated` that `whole`, the same input
+/// lowered under `--no-type-interfaces`, has another of: a `type
+/// interface` is there the interface it is, with its properties among
+/// what that has.
+fn first_other_difference(
+    stated: &[ts_gen_abi::ir::Decl],
+    whole: &[ts_gen_abi::ir::Decl],
+) -> Option<String> {
+    use ts_gen_abi::ir::Decl;
+    if stated.len() != whole.len() {
+        let (stated, whole) = (stated.len(), whole.len());
+        return Some(format!("{stated} declarations are {whole}"));
+    }
+    stated.iter().zip(whole).find_map(|(x, y)| match (x, y) {
+        (Decl::Namespace(x), Decl::Namespace(y)) if x.name == y.name => {
+            first_other_difference(&x.items, &y.items)
+        }
+        (Decl::Module(x), Decl::Module(y)) if x.spec == y.spec => {
+            first_other_difference(&x.items, &y.items)
+        }
+        (_, Decl::Class(y)) if y.type_level => Some(format!("{y:?} is stated")),
+        (Decl::Class(x), Decl::Class(y)) if x.type_level => {
+            let declared = (&x.name, &x.tparams, &x.extends) == (&y.name, &y.tparams, &y.extends);
+            let read = x.members.iter().all(|m| y.members.contains(m));
+            (!declared || !read).then(|| format!("{x:?}\n  is {y:?}"))
+        }
+        _ => (x != y).then(|| format!("{x:?}\n  is {y:?}")),
+    })
+}
+
+/// `--no-type-interfaces` has the lowering state none, and changes
+/// nothing else of the IR: each fixture lowers to the same declarations
+/// under it, but for those that are a `type interface` without.
+#[test]
+fn without_type_interfaces_only_they_differ() {
+    let ir = |text: String| {
+        let headed = |l: &&str| l.starts_with("//");
+        let skip: usize = text.lines().take_while(headed).map(|l| l.len() + 1).sum();
+        ts_gen_abi::text::parse(&text[skip..]).unwrap()
+    };
+    let mut differ = 0;
+    for snapshot in snapshot_list() {
+        let generator = snapshot.to == For::Generator;
+        let Ok(stated) = produce(&snapshot.fixture, snapshot.to, snapshot.strict) else {
+            continue;
+        };
+        let whole = common::parse(&snapshot.fixture, snapshot.strict).unwrap();
+        let whole = whole.without_type_interfaces().lower(generator, |_| Ok(()));
+        let (stated, whole) = (ir(stated), ir(whole.unwrap()));
+        let different = first_other_difference(&stated.items, &whole.items);
+        assert_eq!(different, None, "{}", snapshot.path.display());
+        differ += usize::from(stated != whole);
+    }
+    // The fixtures state some, for this to hold of.
+    assert!(differ > 0);
 }
 
 /// The README's library example, `parse_source` then `lower_with` against

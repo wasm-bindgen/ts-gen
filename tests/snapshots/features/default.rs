@@ -292,42 +292,9 @@ pub mod d1 {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (is_type_of = | _ | false)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EventMap;
-    #[cfg(feature = "queues")]
-    #[doc = " *This API requires the crate feature `queues`.*"]
-    #[wasm_bindgen(method, getter)]
-    pub fn message(this: &EventMap) -> Message;
-    #[cfg(feature = "queues")]
-    #[doc = " *This API requires the crate feature `queues`.*"]
-    #[wasm_bindgen(method, setter)]
-    pub fn set_message(this: &EventMap, val: &Message);
-    #[cfg(feature = "r2")]
-    #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(method, getter)]
-    pub fn object(this: &EventMap) -> R2Object;
-    #[cfg(feature = "r2")]
-    #[doc = " *This API requires the crate feature `r2`.*"]
-    #[wasm_bindgen(method, setter)]
-    pub fn set_object(this: &EventMap, val: &R2Object);
-    #[wasm_bindgen(method, getter)]
-    pub fn plain(this: &EventMap) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_plain(this: &EventMap, val: &str);
-}
-impl EventMap {
-    #[cfg(all(feature = "queues", feature = "r2"))]
-    #[doc = " Construct a new [`EventMap`]."]
-    #[doc = ""]
-    #[doc = " *This API requires the crate features `queues` and `r2`.*"]
-    pub fn new(message: &Message, object: &R2Object, plain: &str) -> EventMap {
-        let inner: EventMap = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_message(message);
-        inner.set_object(object);
-        inner.set_plain(plain);
-        inner
-    }
 }
 #[wasm_bindgen]
 extern "C" {

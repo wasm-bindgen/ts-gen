@@ -2,7 +2,7 @@
 
 pub mod annotate;
 pub mod attr;
-mod builtins;
+pub(crate) mod builtins;
 pub mod classify;
 pub mod ctx;
 pub mod docs;
@@ -11,6 +11,7 @@ mod erased_args;
 pub(crate) mod eval;
 pub mod first_pass;
 pub mod literal_union;
+pub(crate) mod maps;
 pub mod members;
 pub mod merge;
 pub mod resolve;
@@ -278,6 +279,7 @@ fn parse_single_file(
     );
     gctx.scopes = scopes;
     gctx.diagnostics = diag;
+    maps::read(program, source, file_scope, &gctx.scopes, &mut gctx.reads);
 
     let mut diag = std::mem::take(&mut gctx.diagnostics);
     let merged = merge_declarations(declarations, |decl| binding_scope(gctx, decl), &mut diag);

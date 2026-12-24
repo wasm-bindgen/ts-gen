@@ -21,6 +21,7 @@ pub fn apply(
     agctx: &GlobalContext,
 ) -> Vec<String> {
     let mut errors = Vec::new();
+    gctx.reads.annotated_by(&agctx.reads);
     // A `@retype` member's type is the input's, with the queries it writes.
     gctx.scopes.note_queries_of(&agctx.scopes);
     // What the side file's parse declares for a member's evaluated type

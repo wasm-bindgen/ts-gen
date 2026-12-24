@@ -55,10 +55,15 @@ fn directives(fixture: &Path) -> Directives {
                     .opts
                     .bounds
                     .extend(args.next().map(|b| ts_gen::lower::parse_bound(b).unwrap())),
+                "--root" => d.opts.roots.extend(args.next().map(Into::into)),
+                "--no-type-interfaces" => d.opts.type_interfaces = false,
                 other => d.generator.push(other.into()),
             }
         }
     }
+    // A declaration the generator is told to export by name is a root.
+    let exported = ts_gen::input::exported_names(&d.generator);
+    d.opts.roots.extend(exported);
     d
 }
 
@@ -91,6 +96,13 @@ pub fn parse(fixture: &Path, strict: bool) -> Result<Parsed, String> {
 }
 
 impl Parsed {
+    /// The fixture as `--no-type-interfaces` lowers it.
+    #[allow(dead_code)]
+    pub fn without_type_interfaces(mut self) -> Parsed {
+        self.directives.opts.type_interfaces = false;
+        self
+    }
+
     /// The IR text, headed by its diagnostics, or what's wrong with it:
     /// lowered as `ts-gen --lang wasm-bindgen` lowers it, for the
     /// `generator` it then runs, or as `ts-gen --ir` does. `edit` is given

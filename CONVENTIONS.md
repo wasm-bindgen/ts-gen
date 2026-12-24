@@ -1367,6 +1367,9 @@ An interface is class-like or a dictionary by what the IR states for it
   Rust-side `new()` factory and (usually) a fluent builder.
   Setters/getters are still emitted as wasm-bindgen bindings, the
   builder just calls them. See [Dictionary builders](#dictionary-builders).
+* **Type-level** — a `type interface`, which no value is: `pub type
+  Foo;` alone, and only where the output names it. See [Type
+  interfaces](#type-interfaces).
 
 ### Shapes have no runtime class
 
@@ -1628,6 +1631,91 @@ stay on its own JS global, so `interface Handle extends Base, Resource {}`
 (or `type Handle = Base & Resource`) declares `Resource`'s `id` and
 `close` on `Handle`, but not `Handle::new` or `Handle::open`, which would
 call a `Handle` global that doesn't exist.
+
+### Type interfaces
+
+A [`type interface`](IR.md#type-interfaces) is an interface that the
+declarations name only as a map, the `M` of a `keyof M` and of
+an `M[K]` ([LOWERING.md](LOWERING.md#reach)): no value is one, so it
+binds nothing. In Rust it is the bare type a `_typed` twin names
+([Keyed members](#keyed-members)), and nothing else of an interface:
+
+```ts
+interface SocketEventMap {
+  message: MessageEvent;
+  close: Event;
+}
+declare class Socket {
+  addEventListener<K extends keyof SocketEventMap>(type: K, listener: (event: SocketEventMap[K]) => void): void;
+}
+```
+
+```rust
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(is_type_of = |_| false)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type SocketEventMap;
+}
+pub mod socket_event_map {
+    pub struct Message; // impl MapKey<SocketEventMap>: Value = MessageEvent, KEY = "message"
+    pub struct Close;
+}
+impl Socket {
+    pub fn add_event_listener_typed<K: MapKey<SocketEventMap>>(&self, listener: &Function<fn(K::Value) -> Undefined>) -> Result<(), JsValue>;
+}
+```
+
+Were it a value's, `SocketEventMap` would be a dictionary: getter and
+setter imports for `message` and `close`, and
+`SocketEventMap::new(message, close)`, for an object no API takes or
+returns.
+
+* It has no getter, no setter, no factory, no builder and no `extends`:
+  no import is made for it. A map that extends a map has a marker per
+  key, its parents' with its own, and derefs to none.
+* It is an imported type because a map is a type argument of one
+  (`EventTarget<SocketEventMap>`): the parameter of a generic imported
+  type is bounded by `JsGeneric`
+  (`pub type EventTarget<EventMap: JsGeneric>`, a bound only
+  `--experimental-generic-mono` omits), which needs of the map what the
+  macro implements for an imported type and a type declared in Rust
+  lacks: `JsCast`, `ErasableGeneric` and the upcasts. `MapKey<M>`
+  bounds its `M` by nothing, so the twins alone would take any type.
+  `is_type_of` holds for no value, so `dyn_into` and
+  `dyn_ref` to it never succeed and no `instanceof` is imported; only
+  `unchecked_into`, which checks nothing of any type, makes one.
+* It is declared only where the output names it: as the map of a twin,
+  with its marker module, or as a type argument
+  (`EventTarget<SocketEventMap>`). A name is read as `rustc` reads it,
+  by the module it is written in and the path it is written with
+  (`Keys`, `super::Keys`, `events::Keys`), so a map isn't declared for
+  a type of its name in another module. A path from outside the output,
+  as an `--external` can state one (`crate::events::Keys`), names every
+  map of its name. **A map nothing of the output names
+  emits nothing at all**, no type and no marker module:
+  * one whose only index is a keyed return, which has no twin
+    ([Keyed members](#keyed-members)):
+    `createElement<K extends keyof HTMLElementTagNameMap>(tagName: K):
+    HTMLElementTagNameMap[K]` binds `create_element(tag_name: &str) ->
+    HTMLElement`, and `HTMLElementTagNameMap` isn't in the output.
+    (lib.dom's own is still a dictionary: its `ElementTagNameMap`
+    is an alias of an intersection with it, [a value's
+    reference](LOWERING.md#reach));
+  * one only a `keyof` names (`has<K extends keyof Flags>(key: K):
+    boolean`), whose key is the `&str` it was.
+* A lib's are all declared, for the crates that name them.
+* Its [features](#features) gate the type, its markers and its twins,
+  and its [deprecation](#deprecation) is a line of the type's doc.
+* An interface a signature takes or returns, a class implements or a
+  value-reached interface extends is a value, and binds whole however
+  its keys are named. So does one nothing reaches at all, and one the
+  user names a root (`ts-gen --root Name`, or `-- --export Name`), which
+  is the way to keep a dictionary whose values cross only where the
+  declarations name no type.
+* The generator itself, given an IR, warns of an `--export` that names
+  a `type interface` of it, which declares nothing by itself: the root
+  is `ts-gen`'s to keep whole (`--root Name`).
 
 ## Dictionary builders
 
@@ -2612,6 +2700,10 @@ pub fn measure(this: &Foo) -> f64;
 * A parameterless `toString()` that throws is `try_to_string`, since
   `to_string` is [`ToString`'s](#tostring-is-display).
 
+A method an object needn't have (`@js(optional) stop(): f64 throws;`,
+TypeScript's `stop?()`) binds as any other: its call throws where the
+object has none, which `stop()` returns as its `Err`.
+
 ### A `never` return always catches
 
 A callable whose return type is `never` cannot complete normally: it
@@ -2970,7 +3062,9 @@ The item is what the iterator yields: a tuple `[K, V]` as the Rust tuple
 throwing `[Symbol.iterator]()` or `next()` rethrows, as `for…of` does;
 `iterator()` and `Iterator::next()` catch it. The impl reads the
 iterator through a private `__iterator` import that doesn't catch, where
-`iterator()` does.
+`iterator()` does. Beside a method of the JS name `iterator`, which is
+the type's `iterator()`, the symbol's is `iterator_2()`, and the
+reference iterates a private import of it.
 
 On a generic type the impl bounds each item type that names a parameter
 by `JsGeneric + FromWasmAbi`, which is what js-sys needs to read it out
@@ -3307,6 +3401,10 @@ socket.add_event_listener("message", &on_event)?; // fn(Event), as before
   (`Socket` above).
 * An open map (`Record<string, Event>`) has no markers, since any
   string is a key: the plain name is its only reading.
+* A map only keys and indexes name is a [type
+  interface](#type-interfaces): the type `MapKey<M>` is over and its
+  marker module, and no dictionary. One that nothing of the output
+  names, as the map of a twin or as a type argument, isn't declared.
 * A member keeps the plain name alone where the twin couldn't state it:
   a keyed return, a chained or literal index
   (`AiModelList[Name]["inputs"]`), an argument whose index states an
@@ -4646,9 +4744,12 @@ what actually gets emitted as public Rust code. Three forms:
   that file declares. This form is `ts-gen`'s: the IR is one root with
   no record of its files, so the generator is given each of those
   globals as a declaration (`--export .Request .fetch`, see [Root
-  selection](#root-selection)). A file with no global of its own adds
-  nothing, and it is an error when that leaves no `--export` at all.
-  So is a file when the input is itself an IR.
+  selection](#root-selection)). A [`type interface`](#type-interfaces)
+  is none of them: it is declared where a global that is one names it.
+  A file with no global of its own adds nothing, and it is an error
+  when that leaves no `--export` at all. So is a file when the input is
+  itself an IR, and a file that is no input, where a declaration of its
+  name is meant: that one is `--export .Name`.
 * **Module specifier** (e.g. `--export cloudflare:email`) — emit that
   module's declarations in its `pub mod`, attribute-attached.
 * **Declaration name** (e.g. `--export Request`, `--export
@@ -5798,7 +5899,7 @@ streams = []
 
 What the producer decides reaches Rust only as the IR, and
 [LOWERING.md](LOWERING.md) specifies it: its options
-(`--strict-nullable`, `--annotate`, `--attr`, `--provides`), how
+(`--strict-nullable`, `--annotate`, `--attr`, `--provides`, `--root`), how
 declarations merge and resolve, type-level evaluation, and the
 [warnings](LOWERING.md#ir-lowering-warnings) of what it reads less
 precisely than the TypeScript says. The generator takes none of those

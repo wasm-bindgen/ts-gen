@@ -427,31 +427,9 @@ pub mod feeds {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (is_type_of = | _ | false)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FeedEvents;
-    #[wasm_bindgen(method, getter)]
-    pub fn notice(this: &FeedEvents) -> Notice;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_notice(this: &FeedEvents, val: &Notice);
-    #[wasm_bindgen(method, getter)]
-    pub fn opened(this: &FeedEvents) -> Date;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_opened(this: &FeedEvents, val: &Date);
-    #[wasm_bindgen(method, getter)]
-    pub fn tick(this: &FeedEvents) -> feeds::Tick;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_tick(this: &FeedEvents, val: &feeds::Tick);
-}
-impl FeedEvents {
-    #[doc = " Construct a new [`FeedEvents`]."]
-    pub fn new(notice: &Notice, opened: &Date, tick: &feeds::Tick) -> FeedEvents {
-        let inner: FeedEvents = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_notice(notice);
-        inner.set_opened(opened);
-        inner.set_tick(tick);
-        inner
-    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

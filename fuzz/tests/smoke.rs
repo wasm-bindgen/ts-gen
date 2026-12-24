@@ -99,6 +99,7 @@ const CONSTRUCTS: &[&str] = &[
     "Name",
     "Object",
     "Delete",
+    "Optional",
     "Symbol",
     "This",
     "Args",
@@ -114,7 +115,12 @@ const CONSTRUCTS: &[&str] = &[
     "Deprecated",
 ];
 
-/// The constructs of `CONSTRUCTS` that `generate` never writes.
+/// What a field states that no construct's name says, as the debug
+/// rendering has it: a `type interface` (§4).
+const STATED: &[&str] = &["type_level: true"];
+
+/// The constructs of `CONSTRUCTS` that `generate` never writes, and what
+/// of `STATED` it never states.
 fn never_generated(generate: fn(&mut Source) -> ts_gen_abi::ir::Ir) -> Vec<&'static str> {
     let mut seen = String::new();
     for seed in 0..2000 {
@@ -124,7 +130,8 @@ fn never_generated(generate: fn(&mut Source) -> ts_gen_abi::ir::Ir) -> Vec<&'sta
     let words: std::collections::HashSet<&str> =
         seen.split(|c: char| !c.is_alphanumeric()).collect();
     let missing = CONSTRUCTS.iter().filter(|c| !words.contains(**c));
-    missing.copied().collect()
+    let unstated = STATED.iter().filter(|s| !seen.contains(**s));
+    missing.chain(unstated).copied().collect()
 }
 
 /// The generator reaches every construct of the model, so no production of
@@ -258,6 +265,135 @@ fn classes_implement_interfaces() {
         }
     }
     assert_eq!(reached, [true; 5]);
+}
+
+/// A valid IR names a `type interface` each way no value of it crosses
+/// (§4): as the map of a `keyof`, of a type parameter bounded by it too,
+/// and of an index, as the parent of another, and as the argument of a
+/// class that reads its parameter as a map alone, in a parent and in a
+/// signature. One extends a map a value is, one is an open map, one is
+/// declared in each container, and one is named by nothing.
+#[test]
+fn type_interfaces_are_named_each_way() {
+    use std::collections::BTreeSet;
+    use ts_gen_abi::ir::{Bound, Class, Decl, Indexing, Member, Type};
+    type Found<'a> = Vec<(&'static str, &'a Class)>;
+    fn classes<'a>(items: &'a [Decl], at: &'static str, out: &mut Found<'a>) {
+        for d in items {
+            match d {
+                Decl::Class(c) => out.push((at, c)),
+                Decl::Namespace(n) => classes(&n.items, "a namespace", out),
+                Decl::Module(m) => classes(&m.items, "a module", out),
+                _ => {}
+            }
+        }
+    }
+    fn functions<'a>(items: &'a [Decl], out: &mut Vec<&'a Member>) {
+        for d in items {
+            match d {
+                Decl::Member(m) => out.push(m),
+                Decl::Namespace(n) => functions(&n.items, out),
+                Decl::Module(m) => functions(&m.items, out),
+                _ => {}
+            }
+        }
+    }
+    // The declaration a type names, each of which has a name of its own,
+    // and what bounds the type parameter `M` where it names that.
+    fn named<'a>(t: &'a Type, bound: Option<&'a Bound>) -> Option<(&'a String, bool)> {
+        let Type::Named(r) = t else { return None };
+        match bound {
+            Some(Bound::Subtype(b)) if r.path.segments == ["M"] => {
+                named(b, None).map(|(name, _)| (name, true))
+            }
+            _ => r.path.segments.last().map(|name| (name, false)),
+        }
+    }
+    let mut reached = BTreeSet::new();
+    for seed in 0..2000 {
+        let bytes = seed_bytes(seed);
+        let ir = valid::ir(&mut Source::new(&bytes));
+        let (mut found, mut free) = (Vec::new(), Vec::new());
+        classes(&ir.items, "the top level", &mut found);
+        functions(&ir.items, &mut free);
+        let methods = found.iter().flat_map(|(_, c)| {
+            let bound = c.tparams.first().and_then(|p| p.bound.as_ref());
+            c.members.iter().map(move |m| (m, bound))
+        });
+        let mut uses: Vec<(String, &'static str)> = Vec::new();
+        for (m, bound) in methods.chain(free.iter().map(|m| (*m, None))) {
+            let mut types: Vec<(Type, &'static str)> = Vec::new();
+            for p in &m.tparams {
+                if let Some(Bound::KeyOf(map)) = &p.bound {
+                    types.push((map.clone(), "a `keyof`"));
+                }
+            }
+            for t in m.params.iter().map(|p| &p.ty).chain([&m.result]) {
+                t.walk(&mut |t| match t {
+                    Type::Index(map, ..) => types.push(((**map).clone(), "an index")),
+                    Type::Named(r) => {
+                        let args = r.args.iter().cloned();
+                        types.extend(args.map(|arg| (arg, "an argument of a signature")));
+                    }
+                    _ => {}
+                });
+            }
+            for (t, way) in &types {
+                let Some((name, bounded)) = named(t, bound) else {
+                    continue;
+                };
+                let name = name.clone();
+                uses.extend(bounded.then(|| (name.clone(), "a bound")));
+                uses.push((name, *way));
+            }
+        }
+        let map = |name: &String| found.iter().any(|(_, c)| c.type_level && c.name == *name);
+        for (at, c) in &found {
+            for parent in &c.extends {
+                let name = parent.path.segments.last().unwrap();
+                match c.type_level {
+                    true if map(name) => uses.push((name.clone(), "a parent")),
+                    true => drop(reached.insert("a child of a value's map")),
+                    false => {
+                        let args = parent.args.iter().filter_map(|arg| named(arg, None));
+                        let args = args.map(|(name, _)| name.clone());
+                        uses.extend(args.map(|name| (name, "an argument of a parent")));
+                    }
+                }
+            }
+            if c.type_level {
+                reached.insert(at);
+                let open = |m: &Member| m.indexing() == Some(Indexing::Get);
+                reached.extend(c.members.iter().any(open).then_some("an open map"));
+            }
+        }
+        let unnamed =
+            |(_, c): &(&str, &Class)| c.type_level && !uses.iter().any(|(name, _)| *name == c.name);
+        reached.extend(found.iter().any(unnamed).then_some("named by nothing"));
+        reached.extend(
+            uses.iter()
+                .filter(|(name, _)| map(name))
+                .map(|(_, way)| *way),
+        );
+    }
+    let reached: Vec<&str> = reached.into_iter().collect();
+    assert_eq!(
+        reached,
+        [
+            "a `keyof`",
+            "a bound",
+            "a child of a value's map",
+            "a module",
+            "a namespace",
+            "a parent",
+            "an argument of a parent",
+            "an argument of a signature",
+            "an index",
+            "an open map",
+            "named by nothing",
+            "the top level",
+        ]
+    );
 }
 
 /// A constant is of each number scalar at each edge of what it holds
@@ -795,6 +931,55 @@ mod front {
         "/** @tw-abi ",
         ": 0x8000;",
         ": 1e21;",
+        "<K extends keyof Km",
+        "<K extends keyof D>",
+        "<K extends keyof I",
+        "<K extends keyof C",
+        "<K extends keyof N",
+        "<K extends keyof M>",
+        "<K extends keyof Kg",
+        "(key: K): void;",
+        "(key: K): boolean;",
+        ", cb: (e: ",
+        ", value: ",
+        ", value?: ",
+        "[K];",
+        "[K]>;",
+        "[K] | undefined;",
+        "[K][];",
+        "type Km",
+        "-x\"",
+        " extends Km",
+        " extends I",
+        " extends D ",
+        "static n",
+        "<M extends Record<string, any>> {",
+        "<M extends Record<string, A>> {",
+        "<M> {",
+        "<M>;",
+        ": M;",
+        " extends Kt",
+        " extends Kg",
+        "(): Kt",
+        "(): Kg",
+        ": Kt",
+        ": Kg",
+        ": Km",
+        ": Ki",
+        ": Ks",
+        "<T extends Record<string, any>> {",
+        "<X extends Record<string, any>> {",
+        "(x: { [K in ",
+        "(): { [K in ",
+        "[K in Extract<keyof Km",
+        "[K in Exclude<keyof Km",
+        "[K in keyof Km",
+        "[K in Extract<keyof T, string>]",
+        "[K in Exclude<keyof T, never>]",
+        "[K in keyof T & string]",
+        ": this;",
+        ": this[];",
+        ": (x: this) => void;",
     ];
 
     fn texts(target: For, write: fn(&mut Source, For) -> String) -> Vec<String> {
@@ -814,6 +999,295 @@ mod front {
         };
         assert_eq!(unwritten(For::Ir { strict: false }), [""; 0]);
         assert_eq!(unwritten(For::Rust), [""; 0]);
+    }
+
+    /// What a text's maps are in its IR (LOWERING.md, "Reach"), and what
+    /// names them.
+    const MAPS: [&str; 13] = [
+        "a `type interface`",
+        "a child of a value's map",
+        "a cycle of generics",
+        "a generic keyed by its parameter",
+        "a generic that names itself",
+        "a map a value is",
+        "a map in a namespace",
+        "a map that extends a map",
+        "a map that is a class",
+        "a parameter's argument in a parent",
+        "a parameter's argument in a signature",
+        "a property of a map, a value",
+        "an index of a generic of a cycle",
+    ];
+
+    /// The texts lower to a `type interface`, and to each way a map is
+    /// one or isn't: keyed and a value too, extending a map and a
+    /// dictionary a value is, a class, in a namespace, the argument of a
+    /// generic that keys its parameter, in a parent and in a signature,
+    /// and of one of a cycle of generics, which key each other.
+    #[test]
+    fn maps_are_reached_each_way() {
+        use std::collections::BTreeSet;
+        use ts_gen_abi::ir::{Bound, Class, ClassKind, Decl, Member, Type};
+        use ts_gen_fuzz::oracle::front::lower;
+        type Found<'a> = (Vec<(bool, &'a Class)>, Vec<&'a Member>);
+        fn declared<'a>(items: &'a [Decl], nested: bool, out: &mut Found<'a>) {
+            for d in items {
+                match d {
+                    Decl::Class(c) => out.0.push((nested, c)),
+                    Decl::Member(m) => out.1.push(m),
+                    Decl::Namespace(n) => declared(&n.items, true, out),
+                    _ => {}
+                }
+            }
+        }
+        fn types(m: &Member) -> impl Iterator<Item = &Type> {
+            m.params.iter().map(|p| &p.ty).chain([&m.result])
+        }
+        let mut reached = BTreeSet::new();
+        for text in texts(For::Ir { strict: false }, dts::file) {
+            let ir = lower(&text, false).unwrap_or_else(|f| panic!("{}\n{text}", f.message));
+            let mut found = (Vec::new(), Vec::new());
+            declared(&ir.items, false, &mut found);
+            let (classes, free) = found;
+            // Each declaration of a text has a name of its own.
+            let class = |t: &Type| {
+                let Type::Named(r) = t else { return None };
+                let name = r.path.segments.last()?;
+                classes.iter().find(|(_, c)| c.name == *name)
+            };
+            let parameter = |c: &Class, t: &Type| matches!(t, Type::Named(r) if r.path.segments == [c.tparams[0].name.as_str()]);
+            // The generics that name each other at their own parameter.
+            let generics: Vec<&Class> = classes.iter().map(|(_, c)| *c).collect();
+            let generics: Vec<&Class> = generics
+                .into_iter()
+                .filter(|c| c.tparams.len() == 1)
+                .collect();
+            let mut names: Vec<Vec<bool>> = Vec::new();
+            for g in &generics {
+                let mut row = vec![false; generics.len()];
+                for t in g.members.iter().flat_map(types) {
+                    t.walk(&mut |t| {
+                        let Type::Named(r) = t else { return };
+                        let at = generics
+                            .iter()
+                            .position(|h| Some(&h.name) == r.path.segments.last());
+                        if let Some(at) = at.filter(|_| r.args.iter().any(|arg| parameter(g, arg)))
+                        {
+                            row[at] = true;
+                        }
+                    });
+                }
+                names.push(row);
+            }
+            for i in 0..generics.len() {
+                reached.extend(names[i][i].then_some("a generic that names itself"));
+                let cycle = (0..generics.len()).any(|j| j != i && names[i][j] && names[j][i]);
+                reached.extend(cycle.then_some("a cycle of generics"));
+            }
+            let methods = classes
+                .iter()
+                .flat_map(|(_, c)| c.members.iter().map(move |m| (Some(*c), m)));
+            for (owner, m) in methods.chain(free.iter().map(|m| (None, *m))) {
+                let own = |t: &Type| owner.is_some_and(|c| c.tparams.len() == 1 && parameter(c, t));
+                for p in &m.tparams {
+                    let Some(Bound::KeyOf(map)) = &p.bound else {
+                        continue;
+                    };
+                    reached.extend(own(map).then_some("a generic keyed by its parameter"));
+                    if let Some((_, c)) = class(map) {
+                        let value = !c.type_level && c.kind == ClassKind::Interface;
+                        let variable =
+                            |m: &&Member| class(&m.result).is_some_and(|(_, v)| v.name == c.name);
+                        if value && free.iter().any(variable) {
+                            reached.insert("a map a value is");
+                        }
+                        reached.extend(
+                            (c.kind == ClassKind::Class).then_some("a map that is a class"),
+                        );
+                    }
+                }
+                for t in types(m) {
+                    t.walk(&mut |t| match t {
+                        Type::Index(map, ..) => {
+                            let Type::Named(r) = &**map else { return };
+                            let cycle = class(map).is_some() && r.args.iter().any(own);
+                            reached.extend(cycle.then_some("an index of a generic of a cycle"));
+                        }
+                        Type::Named(r) => {
+                            let map = |arg: &Type| class(arg).is_some_and(|(_, c)| c.type_level);
+                            let way = "a parameter's argument in a signature";
+                            reached.extend(r.args.iter().any(map).then_some(way));
+                        }
+                        _ => {}
+                    });
+                }
+            }
+            for (nested, c) in &classes {
+                let level = |t: &Type| class(t).map(|(_, c)| c.type_level);
+                if !c.type_level {
+                    let args = c.extends.iter().flat_map(|parent| &parent.args);
+                    let map = args.clone().any(|arg| level(arg) == Some(true));
+                    reached.extend(map.then_some("a parameter's argument in a parent"));
+                    continue;
+                }
+                reached.insert("a `type interface`");
+                reached.extend(nested.then_some("a map in a namespace"));
+                for m in &c.members {
+                    let value = level(&m.result) == Some(false);
+                    reached.extend(value.then_some("a property of a map, a value"));
+                }
+                for parent in &c.extends {
+                    reached.insert(match level(&Type::Named(parent.clone())) {
+                        Some(true) => "a map that extends a map",
+                        _ => "a child of a value's map",
+                    });
+                }
+            }
+        }
+        let reached: Vec<&str> = reached.into_iter().collect();
+        assert_eq!(reached, MAPS);
+    }
+
+    /// What marks each erased shape (LOWERING.md, "What the IR doesn't
+    /// state") in a text, without the numbers its names end in: a type
+    /// predicate, a `this` parameter of a function and of a function
+    /// type, a conditional, a constructor type, an intersection, a bound
+    /// that is an array and one that is a union, the object of an index,
+    /// the argument of an alias that is a conditional, a parent that is
+    /// an array, a type parameter's default, what a class implements, a
+    /// computed key, and a construct and a call signature; then a `this`
+    /// parameter of a method and of a function that are keyed, and of a
+    /// method under a `@tw-abi` and a `@tw-nullish`, two conditionals
+    /// and two `this` parameters in the arms of one union, a construct
+    /// and a call signature in a second block of their interface, and a
+    /// `this` parameter in an alias's union; then a class's type
+    /// parameter that a `this` parameter alone names, one that is an arm
+    /// of a union, a constructor type that a utility type copies from
+    /// an interface keyed alone, and a type predicate in a generic
+    /// alias's object type; then a `keyof` in a mapped type's keys, of
+    /// the map and of a type parameter it is the argument of, an `infer`
+    /// name past its true branch, a function type's own type parameter,
+    /// of the map's name and of a class's parameter's, and a `this` in a
+    /// map. Each is with how many maps it names.
+    const ERASED: [(&str, usize); 35] = [
+        ("(x: unknown): x is Km;", 1),
+        ("(this: Km): void;", 1),
+        ("(cb: (this: Km) => void): void;", 1),
+        ("(): Km extends object ? Km : never;", 1),
+        ("(x: new () => Km): void;", 1),
+        ("<T>(x: T & Km): void;", 1),
+        ("<T extends Km[]>(x: T): void;", 1),
+        ("<T extends Km | undefined>(x: T): T;", 1),
+        ("(): [Km, string][0];", 1),
+        ("(): Ku<Km>;", 1),
+        (" extends Array<Km> {", 1),
+        ("<T = Km extends object ? Km : never> {", 1),
+        (" implements Km {", 1),
+        (" { [s]: Km; }", 1),
+        (" { new (): Km; }", 1),
+        (" { (x: Km): void; p", 1),
+        ("<K extends keyof Km>(this: Km, k: K): ", 1),
+        ("<K extends keyof Km>(this: Km, key: K): ", 1),
+        ("(this: Km): number;", 1),
+        ("(this: Km): string | null;", 1),
+        (
+            "(x: (Km extends object ? Km : never) | (Km extends object ? Km : never)): void;",
+            2,
+        ),
+        (
+            "(x: string | ((this: Km) => void) | ((this: Km) => void)): void;",
+            2,
+        ),
+        (" { new (x: Km): Kf }", 1),
+        (" { (x: Km): void; q", 1),
+        (" = string | ((this: Km, ev: ", 1),
+        // A map there too: no value of it crosses.
+        ("(this: Ke<X>): void; }", 0),
+        ("(next: T | ((prev: T) => T)): void; }", 1),
+        (": new () => Km; q", 1),
+        (": (x: unknown) => x is T; q", 1),
+        ("]: Km[K] }", 1),
+        ("]: T[K] }", 1),
+        (" ? never : Km;", 1),
+        ("(cb: <Km>(x: Km) => void): void;", 1),
+        (": <T>(x: T) => T; }", 1),
+        (": this", 1),
+    ];
+
+    /// What marks the last erased shape, by the generic of TypeScript's
+    /// lib its text declares again: a function's result, that generic
+    /// at a map.
+    const REOPENED: [&str; 8] = [
+        "(): Promise<Km>;",
+        "(): PromiseLike<Km>;",
+        "(): Set<Km>;",
+        "(): Map<string, Km>;",
+        "(): WeakMap<object, Km>;",
+        "(): Iterable<Km>;",
+        "(): ArrayLike<Km>;",
+        "(): ReadableStream<Km>;",
+    ];
+
+    /// `text` without the number each of its names ends in.
+    fn unnumbered(text: &str) -> String {
+        let mut named = false;
+        let mut out = String::new();
+        for c in text.chars() {
+            let number = named && c.is_ascii_digit();
+            named = c.is_ascii_alphabetic() || number;
+            if !number {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    /// The generator writes each erased shape, for each stage, and says
+    /// of each text which maps its shapes name, so `lower-total` has a
+    /// map to hold to an `interface` wherever one is written. A text
+    /// declares a generic of the lib again once.
+    #[test]
+    fn maps_are_erased_each_way() {
+        for target in [For::Ir { strict: false }, For::Rust] {
+            let mut written = vec![0; ERASED.len()];
+            let mut reopened = [0; REOPENED.len()];
+            for seed in 0..5000 {
+                let bytes = seed_bytes(seed);
+                let dts::Reordered { text, whole, .. } =
+                    dts::reordered(&mut Source::new(&bytes), target);
+                let plain = unnumbered(&text);
+                let mut named = 0;
+                for (at, (shape, maps)) in ERASED.iter().enumerate() {
+                    let found = plain.matches(shape).count();
+                    written[at] += found;
+                    named += found * maps;
+                }
+                for (at, shape) in REOPENED.iter().enumerate() {
+                    let found = plain.matches(shape).count();
+                    reopened[at] += found;
+                    named += found;
+                    let lib = &shape[4..shape.find('<').unwrap()];
+                    let blocks = text.matches(&format!("interface {lib}<")).count();
+                    assert_eq!(blocks, found.min(1), "seed {seed}: `{lib}`\n{text}");
+                }
+                assert_eq!(named, whole.len(), "seed {seed}\n{text}");
+                for map in &whole {
+                    let declared = text.contains(&format!("interface {map} "))
+                        || text.contains(&format!("type {map} = "));
+                    assert!(declared, "seed {seed}: `{map}`\n{text}");
+                }
+            }
+            let unwritten = |at: &usize| written[*at] < 20;
+            let unwritten: Vec<usize> = (0..ERASED.len()).filter(unwritten).collect();
+            let unwritten: Vec<&str> = unwritten.into_iter().map(|at| ERASED[at].0).collect();
+            assert_eq!(unwritten, [""; 0], "{written:?}");
+            let unopened = |at: &usize| reopened[*at] == 0;
+            let unopened: Vec<usize> = (0..REOPENED.len()).filter(unopened).collect();
+            let unopened: Vec<&str> = unopened.into_iter().map(|at| REOPENED[at]).collect();
+            assert_eq!(unopened, [""; 0], "{reopened:?}");
+            let all: usize = reopened.iter().sum();
+            assert!(all >= 20, "{reopened:?}");
+        }
     }
 
     /// Most sibling members are written, for each stage: a gap leaves

@@ -1,0 +1,125 @@
+// ts-gen-wasm-bindgen
+// `Mapper.pick.U extends T`: only a class, interface or enum bounds a type parameter, and on `Listed` it is `arr<T>`, so it is unbounded
+// `Mapper.only.S extends T`: only a class, interface or enum bounds a type parameter, and on `Listed` it is `arr<T>`, so it is unbounded
+// `Mapper.pick.U extends T`: only a class, interface or enum bounds a type parameter, and on `Label` it is `str`, so it is unbounded
+// `Mapper.only.S extends T`: only a class, interface or enum bounds a type parameter, and on `Label` it is `str`, so it is unbounded
+// `IteratorResult<Str>`: the lib `std` declares `IteratorResult` as an enum, which takes no type arguments, so they are dropped
+ir 1;
+with std;
+
+interface Item {
+  @js(object = { n = n })
+  new(n: f64);
+  get n(): f64;
+  set n(value: f64);
+}
+
+interface Mapper<T> {
+  pick<U: T>(u: U): U throws;
+  or<V = T>(): V throws;
+  or<V = T>(v: V): V throws;
+  only<S: T>(keep: fn(T) -> bool): arr<S> throws;
+}
+
+class Fixed implements Mapper<Item> {
+  new() throws;
+  pick<U: Item>(u: U): U throws;
+  or<V = Item>(): V throws;
+  or<V = Item>(v: V): V throws;
+  only<S: Item>(keep: fn(Item) -> bool): arr<S> throws;
+}
+
+class Listed<T> implements Mapper<Arr<T>> {
+  new() throws;
+  pick<U>(u: U): U throws;
+  or<V = Arr<T>>(): V throws;
+  or<V = Arr<T>>(v: V): V throws;
+  only<S>(keep: fn(arr<T>) -> bool): arr<S> throws;
+}
+
+class Label implements Mapper<Str> {
+  new() throws;
+  pick<U>(u: U): U throws;
+  or<V = Str>(): V throws;
+  or<V = Str>(v: V): V throws;
+  only<S>(keep: fn(str) -> bool): arr<S> throws;
+}
+
+interface HasItem {
+  item(): Item throws;
+  put(i: Item) throws;
+}
+
+class Queue<Item> implements HasItem {
+  new(value: Item) throws;
+  get value(): Item;
+  set value(value: Item);
+  item(): .Item throws;
+  put(i: .Item) throws;
+}
+
+interface U2 {
+  @js(object = { u = u })
+  new(u: f64);
+  get u(): f64;
+  set u(value: f64);
+}
+
+interface Renamed<T> {
+  map<U>(f: fn(T) -> U): U2 throws;
+}
+
+class Slot<U> implements Renamed<U> {
+  new(value: U) throws;
+  map<U2>(f: fn(U) -> U2): .U2 throws;
+}
+
+class Walker implements IterableIterator<Str> {
+  new() throws;
+  next(): IteratorResult throws;
+  @js(symbol = iterator)
+  iterator(): Walker throws;
+}
+
+interface Hooks {
+  start(): f64 throws;
+  @js(optional)
+  stop(): f64 throws;
+}
+
+class Task implements Hooks {
+  new() throws;
+  start(): f64 throws;
+  @js(optional)
+  stop(): f64 throws;
+}
+
+class Base {
+  new() throws;
+  base(): str throws;
+}
+
+interface Mix {
+  mixed(): str throws;
+}
+
+class Merged extends Base implements Mix {
+  new() throws;
+  mixed(): str throws;
+}
+
+interface Named {
+  iterator(): f64 throws;
+}
+
+interface Sym {
+  @js(symbol = iterator)
+  iterator(): Iterator<Str> throws;
+}
+
+class Both implements Named, Sym {
+  new() throws;
+  iterator(): f64 throws;
+  @js(symbol = iterator)
+  iterator2(): Iterator<Str> throws;
+}

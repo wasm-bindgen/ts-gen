@@ -242,6 +242,13 @@ fn collect_in_scope_type_params(
             }
             collect_in_scope_type_params(&sig.return_type, scope, scopes, out);
         }
+        // A nested `{ … }` is an interface of its own in the IR, at the
+        // parameters this one passes on to it.
+        TypeRef::ObjectLiteral(props) => {
+            for p in props {
+                collect_in_scope_type_params(&p.type_ref, scope, scopes, out);
+            }
+        }
         _ => {}
     }
 }
@@ -788,6 +795,9 @@ fn try_synthesize_inline_param(
     // its getters and builder bind them and the reference instantiates
     // them: `CursorNextReturn<T>`.
     let mut tp_names = Vec::new();
+    for parent in &iface.extends {
+        collect_in_scope_type_params(&parent.type_ref, scope, ctx.scopes, &mut tp_names);
+    }
     for member in &iface.members {
         for ty in member_type_refs(member) {
             collect_in_scope_type_params(ty, scope, ctx.scopes, &mut tp_names);

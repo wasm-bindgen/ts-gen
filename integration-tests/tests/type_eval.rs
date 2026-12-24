@@ -4,10 +4,10 @@ use js_sys::JsString;
 use ts_gen_integration_tests::type_eval::scoped::PartialSettings;
 use ts_gen_integration_tests::type_eval::{
     indexed, later_promise, listed, mapped, omitted, patch, ExtendedKeys, FlagsAOrB, Holder,
-    HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Indexed, Leads, LooseOptions, Mixed, Named,
-    NotMinute, OmitOptionsFixed, OptionKey, PartialBox, PartialOptions, PatchOptions,
-    PickOptionsNameOrSize, PluralSome, ReadonlyOptions, RequiredOptions, RoundToUnit, Rounding,
-    Sized_, StrictOptions, Supplier, Unit,
+    HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Leads, LooseOptions, Mixed, Named, NotMinute,
+    OmitOptionsFixed, OptionKey, PartialBox, PartialOptions, PatchOptions, PickOptionsNameOrSize,
+    PluralSome, ReadonlyOptions, RequiredOptions, RoundToUnit, Rounding, Sized_, StrictOptions,
+    Supplier, Unit,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -26,7 +26,6 @@ fn evaluated_types_compile(
     open: &wasm_bindgen::JsValue,
     leads: &Leads,
     supplier: &Supplier,
-    held: &Indexed,
 ) {
     // Each use of a mapped alias takes its instantiation, a dictionary of
     // its own spelling whatever utility has the same members; a use that
@@ -38,9 +37,8 @@ fn evaluated_types_compile(
     // shape holds the dictionary a parameter of it takes.
     leads.lead(supplier).unwrap();
     leads.lead_s(supplier).unwrap();
-    let partials: Vec<PartialOptions> = listed().unwrap();
+    let _: Vec<PartialOptions> = listed().unwrap();
     let _: js_sys::Promise<PartialOptions> = later_promise();
-    held.set_p(&partials);
     let _: Unit = indexed().unwrap();
     let _: f64 = required.size();
     let partial_box: PartialBox<JsString> = holder.partial();

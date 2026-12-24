@@ -46,23 +46,29 @@ interface StreamSink {
 
 interface Actor {
   fetch(request: str): str throws;
+  @js(optional)
   alarm() throws;
 }
 
 interface SubActor extends Actor {
+  @js(optional)
   close() throws;
 }
 
 class Entrypoint {
+  @js(optional)
   fetch(request: str): str throws;
 }
 
 interface Generic {
+  @js(optional)
   pick<T>(value: T): T throws;
 }
 
 interface Overloaded {
+  @js(optional)
   get(key: str): str throws;
+  @js(optional)
   get(key: f64): f64 throws;
 }
 

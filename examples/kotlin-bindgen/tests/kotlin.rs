@@ -942,6 +942,46 @@ fn kotlin_given_error() {
     assert!(!bindings.contains("TimerHandler.toJs()"), "{bindings}");
 }
 
+/// A `type interface` binds nothing: it is an interface with no member
+/// where a type argument names it, and no declaration where none does,
+/// but in a lib's bindings. A member keyed over one reads erased, as it
+/// did.
+#[test]
+fn kotlin_type_interfaces_bind_nothing() {
+    if skipped(false) {
+        return;
+    }
+    let ir = "class Event {}\n\nclass CloseEvent extends Event {}\n\n\
+              interface Record<V> {\n  @js(index)\n  at(key: str): V?;\n}\n\n\
+              type interface SocketEventMap {\n  get close(): CloseEvent;\n  get open(): Event;\n}\n\n\
+              type interface SignalMap {\n  get halt(): Event;\n}\n\n\
+              class EventTarget<M: Record<Event> = Record<Event>> {\n  \
+              addEventListener<K in keyof M>(type: K, handler: fn(M[K] = Event));\n}\n\n\
+              class Socket extends EventTarget<SocketEventMap> {\n  new(url: str);\n}\n\n\
+              listen<K in keyof SignalMap>(type: K, handler: fn(SignalMap[K] = Event));\n";
+    let (skipped, bindings, _) = generated("type-interface", &lowered(&format!("ir 1;\n\n{ir}")));
+    assert_eq!(skipped, BTreeSet::new());
+    for line in [
+        "external interface SocketEventMap : JsAny\n\nexternal interface EventTarget<",
+        "external interface Socket : EventTarget<SocketEventMap>\n",
+        "fun <M : JsAny?> EventTarget<M>.addEventListener(type: String, handler: (Event) -> Unit) {\n",
+        "fun listen(type: String, handler: (Event) -> Unit) {\n",
+    ] {
+        assert!(
+            bindings.contains(line),
+            "no `{}` in:\n{bindings}",
+            line.trim()
+        );
+    }
+    for text in ["SocketEventMap.", "SocketEventMap(", "interface SignalMap"] {
+        assert!(!bindings.contains(text), "`{text}` in:\n{bindings}");
+    }
+    let lib = lowered(&format!("ir 1;\nlib maps;\n\n{ir}"));
+    let (_, bindings, _) = generated("type-interface-lib", &lib);
+    let unnamed = "external interface SignalMap : JsAny\n";
+    assert!(bindings.contains(unnamed), "no `{unnamed}` in:\n{bindings}");
+}
+
 /// Takes `@feature` and `@deprecated` off every declaration, member and arm.
 fn unstate(items: &mut [Decl]) {
     fn meta(m: &mut Meta) {

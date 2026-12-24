@@ -9,7 +9,8 @@
 //! declaration with its kind and type parameters, so the second can refer
 //! to any of them, forwards included, while it writes members, arms and
 //! alias bodies for the position each type stands in. Constants (§6) are
-//! put last, beside every member a constant's name is held against.
+//! put last, beside every member a constant's name is held against, and
+//! `type interface`s (§4) after them, with what names each.
 
 use std::collections::BTreeMap;
 
@@ -72,12 +73,13 @@ pub fn ir(src: &mut Source) -> Ir {
     };
     g.declare();
     let mut ir = g.fill();
+    let bytes = seed_bytes(g.next as u64);
+    annotate(&mut Source::new(&bytes), &mut ir.items);
+    g.type_level(&mut ir);
     let drawn = ir.clone();
     let gapped = gapped(&drawn);
     let stating = (&Symbols::new(&drawn), &gapped[..]);
     state(stating, &drawn.items, &mut ir.items, &Context::default());
-    let bytes = seed_bytes(g.next as u64);
-    annotate(&mut Source::new(&bytes), &mut ir.items);
     ir
 }
 
@@ -546,6 +548,22 @@ fn incoming(m: &Member) -> bool {
 
 fn meta() -> Meta {
     Meta::default()
+}
+
+/// An interface of no members.
+fn interface(name: String) -> Class {
+    Class {
+        meta: meta(),
+        kind: ClassKind::Interface,
+        type_level: false,
+        export: false,
+        name,
+        tparams: Vec::new(),
+        extends: Vec::new(),
+        implements: Vec::new(),
+        assoc: Vec::new(),
+        members: Vec::new(),
+    }
 }
 
 fn param(name: &str, ty: Type) -> Param {
@@ -1204,6 +1222,11 @@ impl Valid<'_, '_> {
         let map = *self.src.pick(&self.world.maps);
         let map = self.class_ref(map, scope);
         self.shadow = outer;
+        self.keyed_by(map, kind)
+    }
+
+    /// [`Valid::keyed`], by a property of `map`.
+    fn keyed_by(&mut self, map: Type, kind: MemberKind) -> Member {
         let key = Type::named(["K"]);
         let index = Type::Index(Box::new(map.clone()), Box::new(key.clone()), None);
         let mut params = vec![param("key", key.clone())];
@@ -1566,38 +1589,33 @@ impl Valid<'_, '_> {
         names
     }
 
-    /// A map's properties: getters, by names the text quotes too.
-    fn map(&mut self, c: usize) -> Class {
+    /// A map's properties: getters, `least` of them or up to two more, by
+    /// names the text quotes too.
+    fn properties(&mut self, least: usize) -> Vec<Member> {
         let mut names: Vec<&str> = Vec::new();
-        for _ in 0..1 + self.src.count(2) {
+        for _ in 0..least + self.src.count(2) {
             let name = *self.src.pick(&KEYS);
             if !names.contains(&name) {
                 names.push(name);
             }
         }
-        let members = names
-            .into_iter()
-            .map(|name| Member {
-                meta: meta(),
-                export: false,
-                is_static: false,
-                kind: MemberKind::Get(name.into()),
-                tparams: Vec::new(),
-                params: Vec::new(),
-                result: self.simple(&[]),
-                throws: None,
-            })
-            .collect();
-        Class {
+        let property = |name: &str| Member {
             meta: meta(),
-            kind: ClassKind::Interface,
             export: false,
-            name: self.world.classes[c].name.clone(),
+            is_static: false,
+            kind: MemberKind::Get(name.into()),
             tparams: Vec::new(),
-            extends: Vec::new(),
-            implements: Vec::new(),
-            assoc: Vec::new(),
-            members,
+            params: Vec::new(),
+            result: self.simple(&[]),
+            throws: None,
+        };
+        names.into_iter().map(property).collect()
+    }
+
+    fn map(&mut self, c: usize) -> Class {
+        Class {
+            members: self.properties(1),
+            ..interface(self.world.classes[c].name.clone())
         }
     }
 
@@ -1706,13 +1724,28 @@ impl Valid<'_, '_> {
             }
             _ => p.clone(),
         };
-        // Overloads are one property.
+        // Overloads are one property. An optional one is left to the
+        // class every other time, which takes nothing from the source.
         let had = has.clone();
+        let optional = |s: &String| {
+            let declares = |m: &&Member| slot(m).as_ref() == Some(s);
+            class
+                .members
+                .iter()
+                .filter(declares)
+                .any(|m: &Member| keyed::is_optional(m))
+        };
+        let mut left = Vec::new();
         for m in &class.members {
-            if let Some(slot) = slot(m).filter(|s| !had.contains(s)) {
-                has.push(slot);
-                out.push(conformed(m, &args, &path));
+            let Some(slot) = slot(m).filter(|s| !had.contains(s)) else {
+                continue;
+            };
+            if left.contains(&slot) || (p + has.len()).is_multiple_of(2) && optional(&slot) {
+                left.push(slot);
+                continue;
             }
+            has.push(slot);
+            out.push(conformed(m, &args, &path));
         }
         for (parent, r) in parents.iter().zip(&class.extends) {
             let erased = |t: &Type| match self.stands(t, &own) {
@@ -1814,6 +1847,12 @@ impl Valid<'_, '_> {
             if role == Role::Import && other.is_none() {
                 other = self.element(&mut m);
             }
+            // An import's method is one its object needn't have, at
+            // times (§6), by the names given so far.
+            let method = matches!(m.kind, MemberKind::Method(_)) && !m.is_static;
+            if role == Role::Import && method && m.indexing().is_none() && self.next % 7 == 3 {
+                m.meta.attrs.js.push(JsEntry::Optional);
+            }
             if let (MemberKind::Get(name), false) = (&m.kind, m.is_static) {
                 self.world.getters.push((c, name.clone()));
             }
@@ -1840,9 +1879,14 @@ impl Valid<'_, '_> {
             let args: Vec<Type> = r.args.iter().map(erased).collect();
             let (mut visited, mut had, mut declared) = (seen.clone(), has.clone(), Vec::new());
             self.conform(p, &args, &scope, (&mut visited, &mut had), &mut declared);
-            // An exported class's members are exports.
+            // An exported class's members are exports, which the
+            // language provides each of.
             if export && !declared.iter().all(incoming) {
                 continue;
+            }
+            if export {
+                let optional = |e: &JsEntry| *e != JsEntry::Optional;
+                (declared.iter_mut()).for_each(|m| m.meta.attrs.js.retain(optional));
             }
             (seen, has) = (visited, had);
             members.extend(declared);
@@ -1860,6 +1904,7 @@ impl Valid<'_, '_> {
         let class = Class {
             meta,
             kind,
+            type_level: false,
             export,
             name,
             tparams,
@@ -2216,6 +2261,165 @@ impl Valid<'_, '_> {
         }
     }
 
+    /// Pass 4: the `type interface`s (§4), each a map of getters, or of an
+    /// `@js(index)` reader, that extends those before it and the maps a
+    /// value is, and what names one where no value of it crosses: a
+    /// function keyed by its properties, and a class or an interface that
+    /// reads its type parameter as a map alone, bounded by one and given
+    /// it or one that extends it, as a parent's argument and a
+    /// signature's. Its properties are of what the IR's source declared,
+    /// so none is a `type interface`. They are after what that source
+    /// wrote, and state a feature and a deprecation as it does.
+    fn type_level(&mut self, ir: &mut Ir) {
+        if !self.src.chance(96) {
+            return;
+        }
+        let mut out: Vec<(Home, Decl)> = Vec::new();
+        // Each with the `type interface`s it extends.
+        let mut maps: Vec<(Home, String, Vec<usize>)> = Vec::new();
+        let valued: Vec<(Home, String)> = (self.world.maps.iter())
+            .map(|c| &self.world.classes[*c])
+            .map(|sig| (sig.home, sig.name.clone()))
+            .collect();
+        for _ in 0..1 + self.src.count(2) {
+            let (home, name) = (self.home(), self.fresh("M"));
+            let (mut extends, mut above) = (Vec::new(), Vec::new());
+            for _ in 0..self.src.count(2) {
+                let p = self.src.below(maps.len() + valued.len());
+                let parent = match (maps.get(p), valued.get(p.saturating_sub(maps.len()))) {
+                    (Some((home, name, _)), _) => {
+                        above.push(p);
+                        self.path(*home, name)
+                    }
+                    (None, Some((home, name))) => self.path(*home, name),
+                    (None, None) => break,
+                };
+                let parent = TypeRef {
+                    path: parent,
+                    args: Vec::new(),
+                };
+                if !extends.contains(&parent) {
+                    extends.push(parent);
+                }
+            }
+            // An open map: every string is a key of it (§13).
+            let mut members = Vec::new();
+            if self.src.chance(48) {
+                let value = self.simple(&[]);
+                members.push(Member {
+                    meta: js(vec![JsEntry::Index]),
+                    export: false,
+                    is_static: false,
+                    kind: MemberKind::Method(self.fresh("m")),
+                    tparams: Vec::new(),
+                    params: vec![param("key", Type::Str)],
+                    result: match self.src.flip() {
+                        false => value,
+                        true => Type::Nullable(Box::new(value), false),
+                    },
+                    throws: None,
+                });
+            }
+            let least = usize::from(members.is_empty() && extends.is_empty());
+            members.extend(self.properties(least));
+            let map = Class {
+                type_level: true,
+                extends,
+                members,
+                ..interface(name.clone())
+            };
+            out.push((home, Decl::Class(map)));
+            for _ in 0..self.src.count(2) {
+                let map = named(self.path(home, &name), Vec::new());
+                let f = MemberKind::Method(self.fresh("f"));
+                out.push((self.home(), Decl::Member(self.keyed_by(map, f))));
+            }
+            maps.push((home, name, above));
+        }
+        if self.src.flip() {
+            self.listener(&maps, &mut out);
+        }
+        for (home, mut d) in out {
+            annotate(self.src, std::slice::from_mut(&mut d));
+            put(&mut ir.items, home, self.world.module, d);
+        }
+    }
+
+    /// A class or an interface that reads its type parameter as a map
+    /// alone (§4), bounded by one of `maps`, and what names it at one that
+    /// is the bound or extends it: a class or an interface that extends
+    /// it, and a function that takes or returns it.
+    fn listener(&mut self, maps: &[(Home, String, Vec<usize>)], out: &mut Vec<(Home, Decl)>) {
+        let bound = self.src.below(maps.len());
+        let map = |g: &Self, m: usize| named(g.path(maps[m].0, &maps[m].1), Vec::new());
+        let (home, name) = (self.home(), self.fresh("C"));
+        let kind = match self.src.flip() {
+            false => ClassKind::Class,
+            true => ClassKind::Interface,
+        };
+        let read = Type::named(["M"]);
+        let members = (0..1 + self.src.count(1))
+            .map(|_| {
+                let m = MemberKind::Method(self.fresh("m"));
+                self.keyed_by(read.clone(), m)
+            })
+            .collect();
+        let listener = Class {
+            kind,
+            tparams: vec![TypeParam {
+                name: "M".into(),
+                bound: Some(Bound::Subtype(map(self, bound))),
+                default: self.src.flip().then(|| map(self, bound)),
+            }],
+            members,
+            ..interface(name.clone())
+        };
+        out.push((home, Decl::Class(listener)));
+        // The maps a value of the bound's type would be.
+        let mut within = vec![bound];
+        for (m, (.., above)) in maps.iter().enumerate().skip(bound + 1) {
+            if above.iter().any(|above| within.contains(above)) {
+                within.push(m);
+            }
+        }
+        for _ in 0..1 + self.src.count(1) {
+            let arg = *self.src.pick(&within);
+            let at = TypeRef {
+                path: self.path(home, &name),
+                args: vec![map(self, arg)],
+            };
+            let home = self.home();
+            let d = match self.src.below(3) {
+                0 => Decl::Class(Class {
+                    // A class extends a class, and an interface either.
+                    kind: match kind {
+                        ClassKind::Class if self.src.flip() => ClassKind::Class,
+                        _ => ClassKind::Interface,
+                    },
+                    extends: vec![at],
+                    ..interface(self.fresh("C"))
+                }),
+                way => {
+                    let (params, result) = match way {
+                        1 => (vec![param("on", Type::Named(at))], Type::Unit),
+                        _ => (Vec::new(), Type::Named(at)),
+                    };
+                    Decl::Member(Member {
+                        meta: meta(),
+                        export: false,
+                        is_static: false,
+                        kind: MemberKind::Method(self.fresh("f")),
+                        tparams: Vec::new(),
+                        params,
+                        result,
+                        throws: None,
+                    })
+                }
+            };
+            out.push((home, d));
+        }
+    }
+
     /// An alias's type goes wherever its reference does, so it's one every
     /// position takes, and it names no other alias.
     fn alias_body(&mut self, a: usize, scope: &[String]) -> Type {
@@ -2323,23 +2527,68 @@ impl Containers {
             Home::Top => self.top.push(d),
             Home::Namespace => self.namespace.push(d),
             Home::Module => {
-                let export = match &d {
-                    Decl::Class(c) if c.kind == ClassKind::Class => Some(c.name.clone()),
-                    // A renamed function is exported by its JS name.
-                    Decl::Member(m) => m
-                        .meta
-                        .attrs
-                        .js
-                        .rename()
-                        .or(m.kind.name())
-                        .map(str::to_string),
-                    _ => None,
-                };
                 self.exports
-                    .extend(export.filter(|n| !self.exports.contains(n)));
+                    .extend(exported(&d).filter(|n| !self.exports.contains(n)));
                 self.module.push(d);
             }
         }
+    }
+}
+
+/// The name a module exports `d` by, where it has a JS value (§5).
+fn exported(d: &Decl) -> Option<String> {
+    match d {
+        Decl::Class(c) if c.kind == ClassKind::Class => Some(c.name.clone()),
+        // A renamed function is exported by its JS name.
+        Decl::Member(m) => m
+            .meta
+            .attrs
+            .js
+            .rename()
+            .or(m.kind.name())
+            .map(str::to_string),
+        _ => None,
+    }
+}
+
+/// Puts `d` after the declarations of `home` in `items`, the top level's,
+/// in a namespace or a module made for it where there is none.
+fn put(items: &mut Vec<Decl>, home: Home, module: &str, d: Decl) {
+    let within = |at: &Decl| match (home, at) {
+        (Home::Namespace, Decl::Namespace(n)) => !n.export && n.name == NAMESPACE,
+        (Home::Module, Decl::Module(_)) => true,
+        _ => false,
+    };
+    let made = match home {
+        Home::Top => return items.push(d),
+        Home::Namespace => Decl::Namespace(Namespace {
+            meta: meta(),
+            export: false,
+            name: NAMESPACE.into(),
+            items: Vec::new(),
+        }),
+        Home::Module => Decl::Module(Module {
+            meta: meta(),
+            spec: module.into(),
+            items: Vec::new(),
+            exports: None,
+        }),
+    };
+    let at = items.iter().position(within).unwrap_or(items.len());
+    if at == items.len() {
+        items.push(made);
+    }
+    match &mut items[at] {
+        Decl::Namespace(n) => n.items.push(d),
+        Decl::Module(m) => {
+            let named = |name: &String| m.exports.iter().flatten().any(|e| e.name == *name);
+            if let Some(name) = exported(&d).filter(|name| !named(name)) {
+                let exports = m.exports.get_or_insert_with(Vec::new);
+                exports.push(ExportName { name, alias: None });
+            }
+            m.items.push(d);
+        }
+        _ => unreachable!(),
     }
 }
 

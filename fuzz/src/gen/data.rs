@@ -502,6 +502,7 @@ fn slots(ty: &Type) -> Decl {
     Decl::Class(Class {
         meta: Meta::default(),
         kind: ClassKind::Class,
+        type_level: false,
         export: false,
         name: "Slots".into(),
         tparams: Vec::new(),

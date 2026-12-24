@@ -138,9 +138,22 @@ struct Cli {
     #[arg(long = "emit-lib", value_name = "NAME", requires = "root")]
     emit_lib: Option<String>,
 
-    /// A root declaration of `--emit-lib`, by global name.
+    /// A declaration a value is one of, whatever reaches it (IR.md §4):
+    /// it is no `type interface`. With `--emit-lib`, a root declaration
+    /// of the lib, by global name.
     #[arg(long = "root", num_args = 1.., value_delimiter = ',')]
     root: Vec<String>,
+
+    /// State no `type interface` (IR.md §4): every interface of the
+    /// input is one a value may be, as under `--root` for each.
+    ///
+    /// By default an interface the declarations name only as a map, the
+    /// operand of a `keyof` or the object of an index, is stated a `type
+    /// interface`, which binds no constructor, property or conversion. A
+    /// lib's are the lib's to state (`--with`) and stay, with what of the
+    /// input extends one.
+    #[arg(long = "no-type-interfaces")]
+    no_type_interfaces: bool,
 
     /// Arguments for the language generator.
     #[arg(last = true, value_name = "GENERATOR ARGS")]
@@ -160,6 +173,7 @@ impl Cli {
             ("--bound", !self.bound.is_empty()),
             ("--emit-lib", self.emit_lib.is_some()),
             ("--root", !self.root.is_empty()),
+            ("--no-type-interfaces", self.no_type_interfaces),
         ]
         .into_iter()
         .find_map(|(flag, given)| given.then_some(flag))
@@ -347,11 +361,21 @@ impl Input {
                 };
                 let globals = globals
                     .get_or_insert_with(|| input::file_globals(module, gctx, &self.ir, libs));
+                let mut input = false;
                 for file in input::resolve_input_files(&[value.into()])? {
                     let file = file.canonicalize().unwrap_or(file);
                     let globals = globals.iter().filter(|(path, _)| *path == file);
-                    let paths = globals.flat_map(|(_, paths)| paths);
+                    let paths = globals.flat_map(|(_, paths)| {
+                        input = true;
+                        paths
+                    });
                     values.extend(paths.map(|p| ts_gen_abi::text::print_path(p).into()));
+                }
+                // A declaration that has the name of a file of the working
+                // directory would be exported as nothing.
+                if !input {
+                    let file = value.to_string_lossy();
+                    bail!("--export: `{file}` is a file that is no input: a declaration of that name is `.{file}`");
                 }
             }
             if !values.is_empty() {
@@ -448,6 +472,7 @@ fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Input> {
         once: ts_gen::parse::attr::once_paths(&attrs),
         cancel: !cli.no_cancel,
         strict_nullable: cli.strict_nullable,
+        type_interfaces: !cli.no_type_interfaces,
         with: libs.to_vec(),
         ..Default::default()
     };
@@ -456,15 +481,33 @@ fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Input> {
             .push(ts_gen::lower::parse_bound(b).map_err(|e| anyhow!("--bound {e}"))?);
     }
     if let Some(spec) = &cli.provides {
-        opts.provides = ts_gen::provides::resolve(spec, &module, &mut gctx)?;
+        // The inputs' diagnostics are printed by now: what the provides
+        // file is read without is found here.
+        let printed = gctx.diagnostics.diagnostics.len();
+        let provides = ts_gen::provides::resolve(spec, &module, &mut gctx);
+        gctx.diagnostics.emit_since(printed);
+        opts.provides = provides?;
     }
-    if let Some(name) = &cli.emit_lib {
-        opts.lib = Some(ts_gen::lower::LibOptions {
-            name: name.clone(),
-            roots: cli.root.clone(),
-        });
+    match &cli.emit_lib {
+        Some(name) => {
+            opts.lib = Some(ts_gen::lower::LibOptions {
+                name: name.clone(),
+                roots: cli.root.clone(),
+            })
+        }
+        None => opts.roots = cli.root.clone(),
     }
+    // A declaration a generator is told to export by name is one too.
+    opts.roots
+        .extend(input::exported_names(&cli.generator_args));
     let lowered = ts_gen::lower::lower_with(&module, &gctx, &opts);
+    if cli.emit_lib.is_none() {
+        for root in &cli.root {
+            if !ts_gen::lower::names_declaration(&lowered.ir, libs, root) {
+                bail!("--root: `{root}` names no class, interface, enum or alias of the input");
+            }
+        }
+    }
     for d in &lowered.diagnostics {
         eprintln!("[ts-gen] ir: {d}");
     }

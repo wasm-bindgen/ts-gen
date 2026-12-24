@@ -125,7 +125,7 @@ export declare function later(): Promise<Partial<Options>>;
 export declare function omitted(o: Omit<Options, "fixed">): void;
 
 // Reading one property declares nothing for the others, which are the
-// interface's own.
+// interface's own, and an interface only read so is a map.
 export interface Indexed {
   p: Partial<Options>[];
   inline: { x: string }[];

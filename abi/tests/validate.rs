@@ -2247,3 +2247,150 @@ fn a_constant_is_a_value_of_its_container() {
         "`C` has no static member `A`",
     );
 }
+
+#[test]
+fn a_type_interface_is_its_properties() {
+    ok("interface E {}
+        type interface M { get open(): E; }
+        type interface N extends M { get close(): E; }
+        type interface Open { @js(index) at(key: str): E?; }
+        type interface G<T> { get item(): T; }
+        on<K in keyof N>(type: K, listener: fn(N[K] = E));
+        any<K in keyof Open>(type: K);
+        item<K in keyof G<E>>(type: K, value: G<E>[K] = E);");
+    let has = "it has its properties' getters alone";
+    bad(
+        "interface E {} type interface M { @js(object) new(); }",
+        has,
+    );
+    bad(
+        "interface E {} type interface M { set open(value: E); }",
+        has,
+    );
+    bad("type interface M { run(); }", has);
+    bad("type interface M { static get open(): Str; }", has);
+    bad("type interface M { static const A: f64 = 1; }", has);
+    bad(
+        "type interface M { @js(index) setAt(key: str, value: Str); }",
+        has,
+    );
+    bad(
+        "@js(instance = [open]) type interface M { get open(): Str; }",
+        "has an `instance`: no value is tested for it",
+    );
+}
+
+#[test]
+fn a_type_interface_is_named_where_no_value_crosses() {
+    let crosses = "`M` is a `type interface`, which no value is, and";
+    let m = "type interface M { get open(): Str; }";
+    bad(
+        &format!("{m} take(m: M);"),
+        "and `take` names it where a value crosses",
+    );
+    bad(&format!("{m} get live(): M;"), crosses);
+    bad(&format!("{m} take(f: fn(M));"), crosses);
+    bad(&format!("{m} take(ms: arr<M>);"), crosses);
+    bad(
+        &format!("{m} class C {{ get m(): M?; }}"),
+        "and `C` names it",
+    );
+    bad(
+        &format!("{m} interface D extends M {{}}"),
+        "and `D` names it",
+    );
+    bad(
+        &format!("{m} class C implements M {{ get open(): Str; }}"),
+        crosses,
+    );
+    bad(
+        &format!("{m} enum U {{ A(M); B(Str); }}"),
+        "and `U` names it",
+    );
+    // An alias is what it stands for, where it is named.
+    ok(&format!("{m} type A = M; on<K in keyof A>(k: K);"));
+    bad(&format!("{m} type A = M; take(a: A);"), "and `A` names it");
+    // A type argument is named as its parameter is.
+    let target = "interface Rec { @js(index) at(key: str): Any?; }
+        class Target<T: Rec> { on<K in keyof T>(k: K, f: fn(T[K] = Any)); }";
+    ok(&format!("{m} {target} class Socket extends Target<M> {{}}"));
+    let holder = "class Holder<T> { get held(): T; }";
+    bad(&format!("{m} {holder} take(h: Holder<M>);"), crosses);
+    // One that nothing names says nothing of its argument.
+    ok(&format!("{m} class Tag<T> {{}} take(t: Tag<M>);"));
+    // An index reads the map's properties, so their types are values.
+    let inner =
+        "type interface Inner { get a(): Str; } type interface Outer { get inner(): Inner; }";
+    ok(&format!(
+        "{inner} keys<K in keyof Outer>(k: K); more<K in keyof Inner>(k: K);"
+    ));
+    bad(
+        &format!("{inner} read<K in keyof Outer>(k: K, v: Outer[K] = Any);"),
+        "`Inner` is a `type interface`, which no value is, and `Outer` names it",
+    );
+}
+
+/// The source's `keyof P` is `Any` in the IR, which so names the
+/// parameter of `Options` nowhere.
+#[test]
+fn a_parameter_passed_to_one_nothing_names_says_nothing_of_its_argument() {
+    ok("interface Rec { @js(index) at(key: str): Any?; }
+        interface Options<T> { get keys(): arr<Any>; }
+        class Store<T: Rec> {
+          get<K in keyof T>(key: K): T[K] = Any;
+          opts(o: Options<T>);
+        }
+        type interface Settings { get depth(): f64; }
+        get s(): Store<Settings>;");
+}
+
+/// The source names it in a `this` parameter alone, which the IR doesn't
+/// state.
+#[test]
+fn a_parameter_no_member_names_says_nothing_of_its_argument() {
+    ok("type interface SockMap { get open(): str; }
+        k<K in keyof SockMap>(k: K);
+        class Sock<X> { m(); }
+        get s(): Sock<SockMap>;");
+}
+
+#[test]
+fn a_parameter_nothing_references_says_nothing_of_its_argument() {
+    ok("type interface M { get a(): str; }
+        k<K in keyof M>(k: K);
+        class C<T> { static make<U>(): C<U>; }
+        get c(): C<M>;");
+}
+
+#[test]
+fn a_parameter_a_member_takes_or_returns_is_a_value() {
+    let m = "type interface M { get a(): str; }";
+    bad(
+        &format!("{m} class Box<T> {{ get(): T; }} get b(): Box<M>;"),
+        "`M` is a `type interface`, which no value is, and `b` names it where a value crosses",
+    );
+    bad(
+        &format!("{m} class Box<T> {{ put(value: T); }} class Of extends Box<M> {{}}"),
+        "and `Of` names it where a value crosses",
+    );
+}
+
+#[test]
+fn a_libs_type_interface_is_held_to_by_the_ir_that_names_it() {
+    let lib = text::parse("ir 1;\nlib maps;\ntype interface M { get open(): Str; }\n").unwrap();
+    let check = |src: &str| {
+        let ir = text::parse(&format!("ir 1;\nwith maps;\n{src}")).unwrap();
+        let libs = std::slice::from_ref(&lib);
+        let opts = Options {
+            libs,
+            ..Default::default()
+        };
+        let errors = validate::validate_with(&ir, opts).err().unwrap_or_default();
+        errors.iter().map(|e| e.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(check("on<K in keyof M>(k: K, f: fn(M[K] = Str));"), [""; 0]);
+    assert_eq!(
+        check("take(m: M);"),
+        ["the lib `maps` declares `M` a `type interface`, which no value is, and `take` names it where a value crosses: the lib keeps it whole as one of its roots (`ts-gen --root M`)"]
+    );
+}

@@ -2,13 +2,13 @@
 //! and a `module` block as a Rust module, a class or interface as an
 //! `extern "C"` block of its type and members.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
-use ts_gen_abi::ir::{Class, ClassKind, Decl, JsEntry, Member, MemberKind, Type, TypeRef};
+use ts_gen_abi::ir::{Class, ClassKind, Decl, Ir, JsEntry, Member, MemberKind, Type, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
-use ts_gen_abi::surface::Held;
+use ts_gen_abi::surface::{surface, Held, Root};
 
 use crate::callables::Owner;
 use crate::dictionaries::{is_object_new, redeclared, Setter};
@@ -115,6 +115,301 @@ impl Mod {
     }
 }
 
+/// A module of the output, as a name written in it is read.
+#[derive(Default)]
+struct Declared {
+    parent: Option<usize>,
+    modules: HashMap<String, usize>,
+    /// The types it declares, and the names its `use`s bring in.
+    types: HashSet<String>,
+    /// The modules a `use` of it brings in whole: its parent's, by the
+    /// `use super::*` each has.
+    globs: Vec<usize>,
+}
+
+/// What a path names in the output.
+enum Place {
+    Module(usize),
+    /// A type declared in that module.
+    Type(usize),
+    /// Nothing the output declares: another crate's, an item of a type.
+    Elsewhere,
+    /// What only the crate the output is part of places: a path from
+    /// `crate`, or from above the output's root.
+    Unplaced,
+}
+
+/// The output's modules, the root first, and what names its `type
+/// interface`s.
+struct Named {
+    modules: Vec<Declared>,
+    /// Each `type interface`, by the module that declares it and its name.
+    maps: HashSet<(usize, String)>,
+    /// The names of `maps`.
+    spelt: HashSet<String>,
+    /// Those of `maps` that something names.
+    named: HashSet<(usize, String)>,
+}
+
+impl Named {
+    /// The modules of `items`, those of the module `at`, with what each
+    /// declares. A `use` of a whole module is left in `globs` as its path.
+    fn declare(&mut self, items: &[syn::Item], at: usize, globs: &mut Vec<(usize, Vec<String>)>) {
+        for item in items {
+            let name = match item {
+                syn::Item::Mod(m) => {
+                    let child = self.modules.len();
+                    self.modules.push(Declared {
+                        parent: Some(at),
+                        ..Declared::default()
+                    });
+                    self.modules[at].modules.insert(m.ident.to_string(), child);
+                    if let Some((_, items)) = &m.content {
+                        self.declare(items, child, globs);
+                    }
+                    continue;
+                }
+                syn::Item::ForeignMod(block) => {
+                    let types = block.items.iter().filter_map(|i| match i {
+                        syn::ForeignItem::Type(t) => Some(t.ident.to_string()),
+                        _ => None,
+                    });
+                    self.modules[at].types.extend(types);
+                    continue;
+                }
+                syn::Item::Use(u) => {
+                    let mut leaves = Vec::new();
+                    crate::gates::uses(&u.tree, &mut Vec::new(), &mut leaves);
+                    for (path, name) in leaves {
+                        match name {
+                            Some(name) => drop(self.modules[at].types.insert(name)),
+                            None if u.leading_colon.is_none() => globs.push((at, path)),
+                            None => {}
+                        }
+                    }
+                    continue;
+                }
+                syn::Item::Struct(i) => &i.ident,
+                syn::Item::Enum(i) => &i.ident,
+                syn::Item::Union(i) => &i.ident,
+                syn::Item::Trait(i) => &i.ident,
+                syn::Item::TraitAlias(i) => &i.ident,
+                syn::Item::Type(i) => &i.ident,
+                syn::Item::ExternCrate(i) => &i.ident,
+                _ => continue,
+            };
+            self.modules[at].types.insert(name.to_string());
+        }
+    }
+
+    /// The module `path` names from the module `at` by the modules each
+    /// declares, as a `use` of a whole module does.
+    fn module(&self, path: &[String], at: usize) -> Option<usize> {
+        path.iter().try_fold(at, |at, name| match name.as_str() {
+            "self" => Some(at),
+            "super" => self.modules[at].parent,
+            name => self.modules[at].modules.get(name).copied(),
+        })
+    }
+
+    /// The module or the type `name` is in the module `at`: its own, else
+    /// one a `use` of a whole module brings in, the nearest first.
+    fn find(&self, at: usize, name: &str) -> Option<Place> {
+        let (mut seen, mut next) = (vec![at], VecDeque::from([at]));
+        while let Some(at) = next.pop_front() {
+            let m = &self.modules[at];
+            if let Some(module) = m.modules.get(name) {
+                return Some(Place::Module(*module));
+            }
+            if m.types.contains(name) {
+                return Some(Place::Type(at));
+            }
+            for glob in &m.globs {
+                if !seen.contains(glob) {
+                    seen.push(*glob);
+                    next.push_back(*glob);
+                }
+            }
+        }
+        None
+    }
+
+    /// What `path` names, written in the module `at`.
+    fn place(&self, path: &[String], at: usize) -> Place {
+        let mut place = Place::Module(at);
+        for segment in path {
+            let Place::Module(at) = place else {
+                return Place::Elsewhere;
+            };
+            place = match segment.as_str() {
+                "self" => Place::Module(at),
+                "crate" => Place::Unplaced,
+                "super" => match self.modules[at].parent {
+                    Some(parent) => Place::Module(parent),
+                    None => Place::Unplaced,
+                },
+                name => self.find(at, name).unwrap_or(Place::Elsewhere),
+            };
+            if matches!(place, Place::Unplaced) {
+                break;
+            }
+        }
+        place
+    }
+
+    /// The `type interface`s `path` names, written in the module `at`:
+    /// each segment spelt as one, where the path to it leads. A path the
+    /// output can't place names every one of the name.
+    fn path(&mut self, path: &[String], at: usize) {
+        for (n, name) in path.iter().enumerate() {
+            if !self.spelt.contains(name) {
+                continue;
+            }
+            match self.place(&path[..=n], at) {
+                Place::Type(module) => drop(self.named.insert((module, name.clone()))),
+                Place::Unplaced => {
+                    let spelt = self.maps.iter().filter(|(_, map)| map == name);
+                    self.named.extend(spelt.cloned());
+                }
+                Place::Module(_) | Place::Elsewhere => {}
+            }
+        }
+    }
+
+    /// The paths of `tokens`, which stand in the module `at`.
+    fn tokens(&mut self, tokens: TokenStream, at: usize) {
+        let tokens: Vec<TokenTree> = tokens.into_iter().collect();
+        let colon = |i| matches!(tokens.get(i), Some(TokenTree::Punct(p)) if p.as_char() == ':');
+        let colons = |i: usize| colon(i) && colon(i + 1);
+        let ident = |i: usize| match tokens.get(i) {
+            Some(TokenTree::Ident(id)) => Some(id.to_string()),
+            _ => None,
+        };
+        let mut i = 0;
+        while i < tokens.len() {
+            if let TokenTree::Group(g) = &tokens[i] {
+                self.tokens(g.stream(), at);
+            }
+            let Some(first) = ident(i) else {
+                i += 1;
+                continue;
+            };
+            // `::path` is another crate's, and `<T>::Name` an item of a type.
+            let led = i >= 2 && colons(i - 2);
+            let mut path = vec![first];
+            i += 1;
+            while let (true, Some(next)) = (colons(i), ident(i + 2)) {
+                path.push(next);
+                i += 3;
+            }
+            if !led {
+                self.path(&path, at);
+            }
+        }
+    }
+
+    /// What the items `items` of the module `at` name: all of each but
+    /// the name a `type interface` is declared by.
+    fn items(&mut self, items: &[syn::Item], at: usize) {
+        use quote::ToTokens;
+        for item in items {
+            match item {
+                syn::Item::Mod(m) => {
+                    let attrs = m.attrs.iter().map(|a| a.to_token_stream());
+                    self.tokens(attrs.collect(), at);
+                    if let Some((_, items)) = &m.content {
+                        self.items(items, self.modules[at].modules[&m.ident.to_string()]);
+                    }
+                }
+                syn::Item::Use(u) => {
+                    let mut leaves = Vec::new();
+                    crate::gates::uses(&u.tree, &mut Vec::new(), &mut leaves);
+                    for (path, name) in leaves {
+                        // A leading `::` is not of the tree's paths.
+                        if name.is_some() && u.leading_colon.is_none() {
+                            self.path(&path, at);
+                        }
+                    }
+                }
+                syn::Item::ForeignMod(block) => {
+                    let attrs = block.attrs.iter().map(|a| a.to_token_stream());
+                    self.tokens(attrs.collect(), at);
+                    for item in &block.items {
+                        let tokens = match item {
+                            syn::ForeignItem::Type(t)
+                                if self.maps.contains(&(at, t.ident.to_string())) =>
+                            {
+                                let attrs = t.attrs.iter().map(|a| a.to_token_stream());
+                                attrs.chain([t.generics.to_token_stream()]).collect()
+                            }
+                            item => item.to_token_stream(),
+                        };
+                        self.tokens(tokens, at);
+                    }
+                }
+                item => self.tokens(item.to_token_stream(), at),
+            }
+        }
+    }
+
+    /// `items`, those of the module `at`, less each `type interface`
+    /// nothing names.
+    fn drop(&self, items: &mut Vec<syn::Item>, at: usize) {
+        let unnamed = |name: &syn::Ident| {
+            let map = (at, name.to_string());
+            self.maps.contains(&map) && !self.named.contains(&map)
+        };
+        for item in items.iter_mut() {
+            match item {
+                syn::Item::Mod(m) => {
+                    if let Some((_, items)) = &mut m.content {
+                        self.drop(items, self.modules[at].modules[&m.ident.to_string()]);
+                    }
+                }
+                syn::Item::ForeignMod(block) => block
+                    .items
+                    .retain(|i| !matches!(i, syn::ForeignItem::Type(t) if unnamed(&t.ident))),
+                _ => {}
+            }
+        }
+        items.retain(|i| !matches!(i, syn::Item::ForeignMod(block) if block.items.is_empty()));
+    }
+}
+
+/// Drops from `file` each of the types `maps`, the output's `type
+/// interface`s by the module that declares each and its name there, that
+/// nothing else of it names: a map no `_typed` twin is over and no type
+/// takes as an argument has no use in Rust.
+///
+/// A name is read as `rustc` reads it, by the path it is written with
+/// and the module it is written in, so a map isn't named by a type of
+/// its name elsewhere. Every word of the output spelt as a map is read
+/// as a name of one, whatever it is there, and a path from outside the
+/// output as one to each map of its name: a map is dropped only where
+/// nothing can name it.
+pub(crate) fn unnamed_maps(file: &mut syn::File, maps: &[(Vec<String>, String)]) {
+    if maps.is_empty() {
+        return;
+    }
+    let mut named = Named {
+        modules: vec![Declared::default()],
+        maps: HashSet::new(),
+        spelt: maps.iter().map(|(_, name)| name.clone()).collect(),
+        named: HashSet::new(),
+    };
+    let mut globs = Vec::new();
+    named.declare(&file.items, 0, &mut globs);
+    for (at, path) in globs {
+        let module = named.module(&path, at);
+        named.modules[at].globs.extend(module);
+    }
+    let declared =
+        |(module, name): &(Vec<String>, String)| Some((named.module(module, 0)?, name.clone()));
+    named.maps = maps.iter().filter_map(declared).collect();
+    named.items(&file.items, 0);
+    named.drop(&mut file.items, 0);
+}
+
 /// Whether `a` and `b` are overloads of one callable: one kind and JS
 /// name, or one element access.
 fn same_callable(a: &Member, b: &Member) -> bool {
@@ -180,7 +475,56 @@ fn site(m: &Member, class: Option<&Class>, at: &At<'_>) -> (String, &'static str
     (format!("{module}{}", path.join(".")), form)
 }
 
+/// The `type interface`s of `items`, those of `at`, each by where it is
+/// declared.
+fn type_interfaces(items: &[Decl], at: &At<'_>, out: &mut Vec<Location>) {
+    for d in items {
+        match d {
+            Decl::Namespace(n) => type_interfaces(&n.items, &at.inside(&n.name), out),
+            Decl::Module(m) => {
+                let inner = At {
+                    module: Some(&m.spec),
+                    ns: Vec::new(),
+                };
+                type_interfaces(&m.items, &inner, out);
+            }
+            Decl::Class(c) if c.type_level => out.push(at.loc(&c.name)),
+            _ => {}
+        }
+    }
+}
+
 impl<'a> Gen<'a> {
+    /// Those of `roots` that name a `type interface` of `ir`, which
+    /// declares nothing for one: a namespace, a module and the globals
+    /// name what binds beside it.
+    pub(crate) fn map_roots<'r>(&self, ir: &Ir, libs: &[&Ir], roots: &'r [Root]) -> Vec<&'r Root> {
+        let mut maps = Vec::new();
+        type_interfaces(&ir.items, &At::default(), &mut maps);
+        let names = |root: &&Root| {
+            let Root::Decl(path) = root else {
+                return false;
+            };
+            // A path ends at the name the declaration has in JS, or at one
+            // its module exports it by.
+            let ends = |loc: &&Location| {
+                let js = self.symbols.js_path(loc.module.as_deref(), &loc.path);
+                let mut names = js.last().into_iter().chain(self.surface.exported_as(loc));
+                let last = path.segments.last();
+                loc.path.len() == path.segments.len() && names.any(|n| last == Some(n))
+            };
+            let named: Vec<&Location> = maps.iter().filter(ends).collect();
+            if named.is_empty() {
+                return false;
+            }
+            // What a root names is the surface's to read: that of this
+            // one alone holds whole what it names.
+            let alone = surface(ir, libs, std::slice::from_ref(*root));
+            named.iter().any(|loc| alone.ty(loc) == Some(Held::Whole))
+        };
+        roots.iter().filter(names).collect()
+    }
+
     /// The declarations `items` of `at`, into `root`.
     pub(crate) fn declare(&self, items: &'a [Decl], at: &At<'a>, root: &mut Mod) {
         let path = self.rust_mod_at(at);
@@ -628,8 +972,39 @@ impl<'a> Gen<'a> {
         out
     }
 
+    /// A `type interface`: the type alone, which no value is one of, for
+    /// what names it as a map. [`unnamed_maps`] drops one nothing names.
+    fn type_level(&self, c: &Class, at: &At<'_>) -> TokenStream {
+        let loc = at.loc(&c.name);
+        let id = self.type_ident(&loc);
+        let cx = self.class_cx(c, at);
+        let tparams = match self.declared_tparams(&c.tparams, None, &cx, at) {
+            Ok(tparams) => tparams,
+            Err(why) => {
+                self.not_bound(&c.name, &why);
+                return quote! {};
+            }
+        };
+        let module = self.rust_mod_at(at);
+        let module = module.iter().map(|m| ident(m).to_string()).collect();
+        self.maps.borrow_mut().push((module, id.to_string()));
+        let deprecated = crate::callables::deprecated_doc(&c.meta);
+        self.extern_block(
+            at,
+            quote! {
+                #deprecated
+                #[wasm_bindgen(is_type_of = |_| false)]
+                #[derive(Debug, Clone, PartialEq, Eq)]
+                pub type #id #tparams;
+            },
+        )
+    }
+
     /// A class or interface: its type and the members held with it.
     fn class(&self, c: &'a Class, at: &At<'a>, held: Held) -> TokenStream {
+        if c.type_level {
+            return self.type_level(c, at);
+        }
         let loc = at.loc(&c.name);
         let id = self.type_ident(&loc);
         let js = self.js_name(&loc);
@@ -779,7 +1154,8 @@ impl<'a> Gen<'a> {
             .iter()
             .flat_map(|set| {
                 let key = Key::member(set[0]);
-                let private = iterator.take_if(|_| crate::sequences::is_iterator(set[0]));
+                let iterates = set.iter().any(|m| crate::sequences::is_iterator(m));
+                let private = iterator.take_if(|_| iterates);
                 let members =
                     self.members(set, &owner, Some(c), at, &scope, key.as_ref(), &mut setters);
                 private.into_iter().chain(members)
@@ -1194,5 +1570,171 @@ mod tests {
             said,
             "`f`: no binding for the type `Unit`; skipped\n`g`: no binding for the type `Unit`; skipped"
         );
+    }
+
+    const MAP: &str = "ir 1;\ninterface E { get type(): str; }\ntype interface M { get open(): E; get close(): E; }\n";
+
+    #[test]
+    fn a_type_interface_is_the_bare_type_a_twin_is_over() {
+        let out = rust(
+            &format!("{MAP}on<K in keyof M>(type: K, f: fn(M[K] = E));"),
+            &GenerateOptions::default(),
+        );
+        has(&out, "#[wasm_bindgen]\nextern \"C\" {\n    # [wasm_bindgen (is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type M;\n}\n");
+        has(&out, "pub fn on_typed<K: MapKey<M>>(");
+        has(&out, "impl MapKey<M> for Open {");
+        for bound in ["this: &M", "impl M ", "MBuilder", "-> M"] {
+            assert!(!out.contains(bound), "{bound} in\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_type_interface_nothing_names_declares_nothing() {
+        // A keyed result has no twin, and a `keyof` alone no marker.
+        let out = rust(
+            &format!(
+                "{MAP}make<K in keyof M>(type: K): M[K] = E;\nhas<K in keyof M>(type: K): bool;"
+            ),
+            &GenerateOptions::default(),
+        );
+        assert!(!out.contains("M;") && !out.contains("MapKey"), "{out}");
+        has(&out, "pub fn make(r#type: &str) -> E;");
+    }
+
+    #[test]
+    fn a_featured_type_interface_gates_what_names_it() {
+        let ir = format!("{MAP}class Bus {{ on<K in keyof M>(type: K, f: fn(M[K] = E)); }}")
+            .replacen(
+                "type interface M",
+                "@feature(\"queues\")\ntype interface M",
+                1,
+            );
+        let out = rust(&ir, &GenerateOptions::new().features(true));
+        has(&out, "#[cfg(feature = \"queues\")]\n#[wasm_bindgen]\nextern \"C\" {\n#[doc = \" *This API requires the crate feature `queues`.*\"]\n# [wasm_bindgen (is_type_of = | _ | false)]");
+        has(
+            &out,
+            "#[cfg(feature = \"queues\")]\nimpl MapKey<M> for Open {",
+        );
+        has(&out, "#[cfg(feature = \"queues\")]\n#[doc = \" *This API requires the crate feature `queues`.*\"]\npub fn on_typed<K: MapKey<M>>");
+        has(
+            &out,
+            "pub fn on(this: &Bus, r#type: &str, f: &Function<fn(E) -> Undefined>);",
+        );
+    }
+
+    #[test]
+    fn a_libs_type_interface_is_declared_for_what_names_the_lib() {
+        let ir = format!("{MAP}has<K in keyof M>(type: K): bool;").replacen(
+            "ir 1;",
+            "ir 1;\nlib maps;",
+            1,
+        );
+        has(&rust(&ir, &GenerateOptions::default()), "pub type M;");
+    }
+
+    #[test]
+    fn a_type_interface_a_type_takes_is_declared() {
+        let ir = format!(
+            "{MAP}interface Rec {{ @js(index) at(key: str): Any?; }}\nclass Target<T: Rec> {{ on<K in keyof T>(k: K, f: fn(T[K] = Any)); }}\nclass Socket extends Target<M> {{}}\n@deprecated(\"Use `M`.\")\ntype interface Old {{ get open(): E; }}\nclass Past extends Target<Old> {{}}"
+        );
+        let out = rust(&ir, &GenerateOptions::default());
+        has(&out, "pub type M;");
+        // A type's deprecation is a line of its doc, as any type's is.
+        has(&out, "#[doc = \" **Deprecated:** Use `M`.\"]\n    # [wasm_bindgen (is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Old;");
+    }
+
+    #[test]
+    fn a_root_that_names_a_type_interface_is_warned_of() {
+        let ir = format!(
+            "{MAP}on<K in keyof M>(type: K, f: fn(M[K] = E));\n\
+             namespace N {{ type interface Keys {{ get a(): E; }} has<K in keyof Keys>(k: K): bool; }}\n\
+             module \"m\" {{ type interface Local {{ get a(): E; }} has<K in keyof Local>(k: K): bool; export {{ Local as Public, has }}; }}"
+        );
+        let said = |roots: &[&str], ir: &str| {
+            let parsed = ts_gen_abi::text::parse(ir).expect("the IR parses");
+            let roots = roots.iter().map(|r| crate::Root::named(r, &parsed));
+            warnings(ir, &GenerateOptions::new().roots(roots.collect()))
+        };
+        let warning = |name: &str| {
+            format!("`--export {name}`: `{name}` is a `type interface` in the IR, which declares nothing by itself in Rust; `ts-gen --root {name}` keeps it a dictionary")
+        };
+        // By each path that names it, a twin over it or none.
+        let named = ["M", ".M", "N.Keys", "\"m\".Public"];
+        assert_eq!(
+            said(&["M", "on", ".M", "E", "N.Keys", "\"m\".Public"], &ir),
+            named.map(warning).join("\n")
+        );
+        // What holds one is named for what binds beside it.
+        assert_eq!(said(&["N", "m", "tw:js/global"], &ir), "");
+        // A lib's is declared.
+        let lib = ir.replacen("ir 1;", "ir 1;\nlib maps;", 1);
+        assert_eq!(said(&["M"], &lib), "");
+    }
+
+    const NAMESAKES: &str = "ir 1;\ninterface E { get type(): str; }\n\
+        namespace A { type interface Keys { get a(): E; } has<K in keyof Keys>(k: K): bool; }\n\
+        namespace B { type interface Keys { get b(): E; } has<K in keyof Keys>(k: K): bool; }\n";
+
+    /// The type `Keys` of a `type interface`, declared first in the
+    /// module `module` of `out`.
+    fn map_of(out: &str, module: &str) {
+        has(out, &format!("pub mod {module} {{ #[allow(unused_imports)] use super::*; #[wasm_bindgen] extern \"C\" {{ # [wasm_bindgen (is_type_of = | _ | false)] #[derive(Debug, Clone, PartialEq, Eq)] pub type Keys; }}"));
+    }
+
+    /// How many `type interface`s named `Keys` `out` declares.
+    fn maps(out: &str) -> usize {
+        let flat = out.split_whitespace().collect::<Vec<_>>().join(" ");
+        let map =
+            "is_type_of = | _ | false)] #[derive(Debug, Clone, PartialEq, Eq)] pub type Keys;";
+        flat.matches(map).count()
+    }
+
+    #[test]
+    fn a_type_interface_is_not_named_by_one_of_its_name_elsewhere() {
+        let out = rust(NAMESAKES, &GenerateOptions::default());
+        assert!(!out.contains("Keys"), "{out}");
+        has(&out, "pub fn has(k: &str) -> bool;");
+        // A twin over one names that one.
+        let out = rust(
+            &format!("{NAMESAKES}on<K in keyof B.Keys>(type: K, f: fn(B.Keys[K] = E));"),
+            &GenerateOptions::default(),
+        );
+        has(&out, "pub fn on_typed<K: MapKey<b::Keys>>(");
+        map_of(&out, "b");
+        assert_eq!(maps(&out), 1, "{out}");
+    }
+
+    #[test]
+    fn a_type_interface_is_named_as_its_module_and_those_inside_it_read_its_name() {
+        // The global is named by nothing: `Keys` in `a` is the interface
+        // there, which the one under it is no more named by.
+        let ir = "ir 1;\ninterface E { get type(): str; }\ninterface Rec { @js(index) at(key: str): Any?; }\n\
+            class Target<T: Rec> { on<K in keyof T>(k: K, f: fn(T[K] = Any)); }\n\
+            type interface Keys { get g(): E; }\nhas<K in keyof Keys>(k: K): bool;\n\
+            namespace A { interface Keys { get a(): E; } take(k: Keys);\n\
+              namespace Inner { type interface Keys { get i(): E; } has<K in keyof Keys>(k: K): bool; } }\n\
+            namespace B { type interface Keys { get b(): E; } namespace Inner { make(): Target<Keys>; } }\n\
+            namespace C { type interface Keys { get c(): E; } make(): Target<Keys>; }";
+        let out = rust(ir, &GenerateOptions::default());
+        has(&out, "pub fn take(k: &Keys);");
+        has(&out, "pub fn make() -> super::super::Target<super::Keys>;");
+        has(&out, "pub fn make() -> super::Target<Keys>;");
+        map_of(&out, "b");
+        map_of(&out, "c");
+        assert_eq!(maps(&out), 2, "{out}");
+    }
+
+    #[test]
+    fn a_path_the_output_cant_place_keeps_each_type_interface_of_its_name() {
+        // `crate` is the output's root only where the output is a crate's.
+        let ir = format!(
+            "{NAMESAKES}@js(instance = Mapped[a]) interface Ext {{}}\nclass C {{ a(): Ext; }}"
+        );
+        let ir = ts_gen_abi::text::parse(&ir).expect("the IR parses");
+        let external = |map: &mut crate::ExternalMap| map.add_mappings("Mapped=crate::a::Keys");
+        let (out, _) =
+            crate::generate_from_ir(ir, None, external, &GenerateOptions::default()).unwrap();
+        has(&out, "is_type_of = crate :: a :: Keys & { a }");
+        assert_eq!(maps(&out), 2, "{out}");
     }
 }

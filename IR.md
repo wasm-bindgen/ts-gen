@@ -537,6 +537,10 @@ its `module` block or rooted.
     the class has a member of that property, which it declares or a
     class it extends does. A class that has none is a validation error.
     A static and a constructor are the interface's alone.
+  * An **optional** property is none the class must have: a method
+    under `@js(optional)` ([§6](#6-members-and-keys)), or a getter that
+    reads `T?`, as a property that isn't there reads. It is optional
+    where any declaration of it is, an overload or a parent's.
   * The class's member is its own, of any form and types: an interface
     states that the property is there. So `implements` adds no member
     to a class, and a generator binds what the class declares.
@@ -574,6 +578,73 @@ interface Body {
 
 class Response implements Body {
   get status(): u16;
+}
+```
+
+### Type interfaces
+
+`type interface` declares an interface that no value is one of: a map,
+which signatures read for its keys and for what its properties are typed
+([§13](#keys)), and name nowhere a value crosses.
+
+```ts
+class Event {}
+class MessageEvent extends Event {}
+type interface SocketEventMap {
+  get message(): MessageEvent;
+  get close(): Event;
+}
+class Socket {
+  on<Type in keyof SocketEventMap>(type: Type, handler: fn(SocketEventMap[Type] = Event));
+}
+```
+
+* Its members are its properties: instance getters, and the `@js(index)`
+  reader of an open map. A setter, a method, a constructor, a static, an
+  associated type and an `instance` are validation errors, and so is
+  `type` on a class.
+* Nothing of it binds. Its getters have no key and no import
+  ([§6](#6-members-and-keys)), and it has no test and no cast: a getter
+  states a property's name and type, which `keyof` and an index read.
+* It extends interfaces, whose properties are its own too, and only a
+  `type interface` extends one.
+* It is named as a map: the `M` of `K in keyof M` and of `M[K]`, and a
+  parent of a `type interface`. A type argument is named as its
+  parameter is, so `Socket<SocketEventMap>` names a map where `Socket<M>`
+  only keys and indexes `M`, and an alias is named as the type it stands
+  for. A declaration that passes its parameter on names it as what it
+  is passed to does, and one whose parameter nothing names, round
+  whatever declarations pass it to each other, says nothing of its
+  argument: no value the IR states crosses as it. A parameter's bound
+  and default are named as the parameter is, and those of a signature's
+  own parameter as a value's besides: a value of what a call infers it
+  to be crosses.
+* Named where a value crosses, it is a validation error: a parameter, a
+  result, a property, an element, a payload, a parent of a class or of an
+  interface a value is one of, and the type an index states (`M[K] =
+  T`), in a member of any declaration but a `type interface`. What an
+  index reads are values, so the types of a `type interface`'s
+  properties are held to this where an index names it.
+* A lib's `type interface` is one to every IR that names it
+  ([§5](#lib-irs)).
+* `@feature` and `@deprecated` state what they do of any declaration
+  ([Features and deprecation](#features-and-deprecation)).
+
+A producer states it of an interface that its source names only as a
+map ([LOWERING.md](LOWERING.md#reach)), and answers for what the source
+names that the IR doesn't state: the IR is held to what it states. It
+may state none ([`--no-type-interfaces`](LOWERING.md#stating-none)): an
+`interface` is valid wherever a `type interface` is named. A
+generator declares of it what its language needs to name the map: no
+constructor, no property and no conversion.
+
+```ts invalid
+class Event {}
+type interface SocketEventMap {
+  get close(): Event;
+}
+class Socket {
+  maps(): SocketEventMap;
 }
 ```
 
@@ -893,6 +964,10 @@ interface Event {
   of (an alias's type, an enum's arms and bases, a class's parents), name
   the lib's declaration, and lay out as they do without the IR's. A
   declaration's `@js(name = "...")` is likewise its own IR's.
+* A lib's [`type interface`](#type-interfaces) is the lib's statement
+  that none of its bindings has a value of it, and an IR that names it
+  where a value crosses is invalid. A lib that is to give one out as a
+  value declares it an `interface`.
 * A generic lib declaration takes the type arguments its lib declares.
 * A lib's enum is named by its path, as its classes are, and takes no
   type arguments. A union alias the lib's source writes over type
@@ -958,6 +1033,14 @@ interface Event {
   beside `get classList(): DOMTokenList`), or without the `null` the
   getter reads; their names take the usual conflict numbering. A
   language may bind them as methods or as the property.
+* `@js(optional) stop(): f64;`: an instance method an object needn't
+  have, TypeScript's `stop?(): number`. It is a method as any other, and
+  its call throws where the object has none; it says only that a class
+  implementing its interface may be without it (§4). It's an import's
+  method, of a class or an interface: a static, a constructor, an
+  accessor, element access, an export and a top-level function are
+  validation errors. A property needs no entry, as its type says the
+  same: `get label(): str?`.
 * `new name(...)` exists for constructors whose keys would otherwise collide
   (hidden constants, §7), and for the constructors of a discriminated
   union's branches ([§7](#object-constructors)).
@@ -3093,8 +3176,10 @@ class Ai {
 * **`K in keyof M`** bounds `K` to the literal types of `M`'s property
   names. `M` is a class or an interface, an alias of one, or a type
   parameter bounded by one. Its properties are its getters, its own before
-  its parents'. An `M` with an `@js(index)` getter (a `Record`) is open:
-  every string is a key, and each has the getter's value.
+  its parents'. An interface nothing names but as a map is a
+  [`type interface`](#type-interfaces), which has those getters alone.
+  An `M` with an `@js(index)` getter (a `Record`) is open: every string
+  is a key, and each has the getter's value.
 * **`M[K]`** is the type of the property `K` names: `K` is a key
   parameter or a literal type, and indexes chain (`M[K]["inputs"]`).
 * **`M[K] = T`** states what a lookup reads as where its key is erased.
@@ -4621,7 +4706,7 @@ decl        = namespace | class | interface | enum | alias | module | member
 alias       = "type" name tparams? "=" type ";"
 namespace   = "export"? "namespace" name "{" item* "}"
 class       = "export"? "class" name tparams? extends? implements? "{" (doc* attr* (assoc | member))* "}"
-interface   = "interface" name tparams? extends? "{" (doc* attr* (assoc | member))* "}"
+interface   = "type"? "interface" name tparams? extends? "{" (doc* attr* (assoc | member))* "}"
 assoc       = "type" name "=" "match" ident "{" row ("," row)* ","? "}" ";"
 row         = type "=>" type
 extends     = "extends" typeref ("," typeref)*
@@ -4664,6 +4749,7 @@ name        = ident | string
 jsentry     = string | number | "true" | "false"        // enum arm literal
             | "instance" "=" instance
             | "name" "=" string | "object" ("=" expr)? | "index" | "delete"
+            | "getter" | "setter" | "optional"
             | "symbol" "=" ident | "this" "=" ident
             | "new" "=" name ("." name)*
             | "args" "=" "(" tmpl? ")" | "super" "=" "(" tmpl? ")"

@@ -1,0 +1,20 @@
+ir 1;
+
+interface Event {
+  @js(object = { type = type })
+  new(type: str);
+  get type(): str;
+}
+
+interface SocketEventMap {
+  @js(object = { open = open, close = close })
+  new(open: Event, close: Event);
+  get open(): Event;
+  set open(value: Event);
+  get close(): Event;
+  set close(value: Event);
+}
+
+class Socket {
+  on<K in keyof SocketEventMap>(type: K, listener: fn(SocketEventMap[K] = Event)) throws;
+}

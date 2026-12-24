@@ -9,6 +9,16 @@
 //! are results, and a type parameter is named only where it's in scope.
 //! Names are numbered across the whole text, so a member is found by its
 //! name alone.
+//!
+//! The keyed shapes (`K extends keyof M`, LOWERING.md, "Reach") are the
+//! one place a declaration is read before it's written: a map is put
+//! before what keys it or after, as TypeScript reads either. The erased
+//! shapes name such a map where the IR states less than is written, in a
+//! declaration that exists at runtime: the source names it a value, so
+//! the map is one all the same. So it is where a name is read as the walk
+//! of the source reads it alone: under a `keyof` in a mapped type's keys,
+//! as an `infer` name past its true branch, as a function type's own
+//! parameter, as `this`, and at a generic TypeScript's lib has too.
 
 use std::fmt::{self, Write as _};
 
@@ -407,6 +417,10 @@ pub struct Dts<'s, 'a> {
     pub(crate) nested: bool,
     /// The `BASE` declarations a type names.
     base: [bool; BASE.len()],
+    /// The text is one that is grown by a second part.
+    pub(crate) grown: bool,
+    /// Writing the erased shapes of that second part.
+    pub(crate) adding: bool,
     /// The type parameter in scope.
     pub(crate) tparam: Option<&'static str>,
     /// The namespace being written, which qualifies its declarations.
@@ -425,6 +439,12 @@ pub struct Dts<'s, 'a> {
     /// The declarations that take no argument, and whether each is a
     /// class, which a later one extends.
     parents: Vec<(String, bool)>,
+    /// The maps declared for a keyed shape, which a later one names too.
+    maps: Vec<Keyed>,
+    /// The maps an erased shape names, which are values for it.
+    whole: Vec<String>,
+    /// The generics of TypeScript's lib the text declares again.
+    reopened: Vec<&'static str>,
 }
 
 struct Owner {
@@ -436,12 +456,37 @@ struct Owner {
 
 /// A whole `.d.ts`.
 pub fn file(src: &mut Source, target: For) -> String {
+    reordered(src, target).text
+}
+
+/// A whole `.d.ts`, and what `lower-total` holds its IR to beside it.
+pub struct Reordered {
+    pub text: String,
+    /// The same declarations in the reverse order, which TypeScript
+    /// reads the same.
+    pub reversed: String,
+    /// The maps an erased shape names, each by its name: an `interface`
+    /// of the IR, and no `type interface`, whatever else names it.
+    pub whole: Vec<String>,
+}
+
+/// A whole `.d.ts`, the same declarations in the reverse order, and the
+/// maps its erased shapes name.
+pub fn reordered(src: &mut Source, target: For) -> Reordered {
     let mut g = Dts::new(src, target);
     for _ in 0..1 + g.src.count(4) {
         let d = g.decl();
         g.push(d);
     }
-    g.finish()
+    let to = g.keyed(g.seen(0, [0; 3]), g.items.len());
+    g.erased(0, to, 0, true);
+    let reversed = g.reversed();
+    let whole = std::mem::take(&mut g.whole);
+    Reordered {
+        text: g.finish(),
+        reversed,
+        whole,
+    }
 }
 
 /// A whole `.d.ts` that states features (LOWERING.md, "Features"): a
@@ -463,6 +508,8 @@ pub fn featured(src: &mut Source, target: For) -> String {
         let d = g.decl();
         g.push(d);
     }
+    let to = g.keyed(g.seen(0, [0; 3]), g.items.len());
+    g.erased(0, to, 0, true);
     g.finish()
 }
 
@@ -471,17 +518,49 @@ pub fn featured(src: &mut Source, target: For) -> String {
 /// the first declares.
 pub fn grown(src: &mut Source, target: For, extend: bool) -> (String, String) {
     let mut g = Dts::new(src, target);
+    g.grown = true;
     for _ in 0..1 + g.src.count(3) {
         let d = g.decl();
         g.push(d);
     }
-    let base = g.items.len();
+    let (mut base, seen) = (g.items.len(), g.seen(0, [0; 3]));
     for _ in 0..1 + g.src.count(2) {
         let d = match extend {
             true => g.extension(),
             false => g.decl(),
         };
         g.push(d);
+    }
+    // The keyed shapes of each part, drawn after both. The first is over
+    // what it declares, and the second over the whole text, or over what
+    // is added alone (`gaps::keys_its_own`).
+    if !extend {
+        let later = g.classes.split_off(seen.classes);
+        base = g.keyed(seen, base);
+        g.classes.extend(later);
+        let added = [seen.dicts, seen.classes, g.maps.len()];
+        let added = match gaps::keys_its_own() {
+            true => Seen {
+                bounded: false,
+                ..g.seen(base, added)
+            },
+            false => g.seen(base, [0; 3]),
+        };
+        let (maps, to) = (g.maps.len(), g.keyed(added, g.items.len()));
+        // The erased shapes of each part, drawn after those. The first
+        // names a map and a class of the first, and the second any: a
+        // map that was one alone is a value for it, which adds names and
+        // takes none. What the second keys is what the keyed shapes of
+        // its part do, and it bounds a type parameter where they do. It
+        // declares no generic of the lib again
+        // (`gaps::reopens_none`).
+        let (later, first) = (g.maps.split_off(maps), base);
+        let classes = g.classes.split_off(seen.classes);
+        base = g.erased(0, base, 0, true);
+        g.maps.extend(later);
+        g.classes.extend(classes);
+        g.adding = true;
+        g.erased(base, to + base - first, added.keyed[2], added.bounded);
     }
     (g.text(base), g.text(g.items.len()))
 }
@@ -501,6 +580,8 @@ impl<'s, 'a> Dts<'s, 'a> {
             inside: 0,
             nested: false,
             base: [false; BASE.len()],
+            grown: false,
+            adding: false,
             tparam: None,
             namespace: None,
             depth: 0,
@@ -509,6 +590,9 @@ impl<'s, 'a> Dts<'s, 'a> {
             features: 0,
             base_docs: Default::default(),
             parents: Vec::new(),
+            maps: Vec::new(),
+            whole: Vec::new(),
+            reopened: Vec::new(),
         }
     }
 
@@ -526,16 +610,32 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     /// The text of the first `upto` declarations.
     fn text(&self, upto: usize) -> String {
-        let [a, docs @ ..] = &self.base_docs;
-        let mut out = format!("{a}declare class A {{}}\n");
-        for ((used, (_, decl)), doc) in self.base.iter().zip(BASE).zip(docs) {
-            if *used {
-                let _ = writeln!(out, "{doc}{decl}");
-            }
-        }
+        let mut out = self.head().concat();
         for item in &self.items[..upto] {
             let _ = writeln!(out, "{item}");
         }
+        out
+    }
+
+    /// `A` and the base declarations the text names, a line each.
+    fn head(&self) -> Vec<String> {
+        let [a, docs @ ..] = &self.base_docs;
+        let mut out = vec![format!("{a}declare class A {{}}\n")];
+        for ((used, (_, decl)), doc) in self.base.iter().zip(BASE).zip(docs) {
+            if *used {
+                out.push(format!("{doc}{decl}\n"));
+            }
+        }
+        out
+    }
+
+    /// The text with its declarations in the reverse order, `A` last.
+    fn reversed(&self) -> String {
+        let mut out = String::new();
+        for item in self.items.iter().rev() {
+            let _ = writeln!(out, "{item}");
+        }
+        out.extend(self.head().into_iter().rev());
         out
     }
 
@@ -660,7 +760,7 @@ impl<'s, 'a> Dts<'s, 'a> {
                 let props = &self.dicts[d].props;
                 let key = props[self.src.below(props.len())].name.clone();
                 let t = Ty::Index(Box::new(Ty::named(&self.dicts[d].name)), key);
-                match gaps::index_unread(self, &t) {
+                match gaps::index_unread(self, &t) || gaps::no_index(self) {
                     true => Ty::named("A"),
                     false => t,
                 }
@@ -1259,6 +1359,847 @@ impl<'s, 'a> Dts<'s, 'a> {
         };
         let doc = self.spare_fails(spare);
         format!("{doc}get {name}(): {get};\nset {name}(value: {set});")
+    }
+}
+
+/// What of a text a keyed shape may name, and where its declarations go.
+#[derive(Clone, Copy)]
+struct Seen {
+    /// The first declaration it is put after.
+    from: usize,
+    /// How many of the text's dictionaries and classes it names.
+    dicts: usize,
+    classes: usize,
+    /// The first dictionary, class and map of this section's that it
+    /// keys. What is before them it names as a value alone.
+    keyed: [usize; 3],
+    /// Whether a generic's type parameter has a bound.
+    bounded: bool,
+}
+
+/// A map, as the type a `keyof` and an index read.
+#[derive(Clone)]
+pub(crate) struct Keyed {
+    ty: String,
+    /// Its properties, its parents' too, each as whether it's optional
+    /// and its type: those of a dictionary or of a map declared for a
+    /// keyed shape. A type parameter has none, and a class's aren't
+    /// known.
+    pub(crate) props: Option<Vec<(bool, Ty)>>,
+    /// Those properties as they are declared, which a class that
+    /// implements the map declares again.
+    declared: Vec<String>,
+}
+
+impl Keyed {
+    /// A generic's type parameter, or a generic at it.
+    fn open(ty: String) -> Keyed {
+        Keyed {
+            ty,
+            props: Some(Vec::new()),
+            declared: Vec::new(),
+        }
+    }
+}
+
+/// A generic's type parameter that its members key, with its bound: an
+/// open map of any value, of `A`, or none, under which the producer reads
+/// no key.
+const BOUNDS: &[&str] = &[
+    "M extends Record<string, any>",
+    "M extends Record<string, A>",
+    "M",
+];
+
+/// `head { members }`, each member's lines indented.
+fn block(head: String, members: &[String]) -> String {
+    let mut out = format!("{head} {{\n");
+    for line in members.iter().flat_map(|m| m.lines()) {
+        let _ = writeln!(out, "  {line}");
+    }
+    out.push('}');
+    out
+}
+
+/// The keyed shapes (LOWERING.md, "Type parameters" and "Reach"): a type
+/// parameter `K extends keyof M`, and `M[K]` where a value of the map's
+/// crosses. They are drawn after everything else a text has and declare
+/// names of their own, so the rest of the text is what its bytes wrote
+/// before, with these among it.
+impl Dts<'_, '_> {
+    /// What the text declares so far, for the shapes put from `from` on,
+    /// which key what is declared from `keyed` on.
+    fn seen(&self, from: usize, keyed: [usize; 3]) -> Seen {
+        Seen {
+            from,
+            dicts: self.dicts.len(),
+            classes: self.classes.len(),
+            keyed,
+            bounded: true,
+        }
+    }
+
+    /// Up to three keyed shapes, each of its declarations put somewhere
+    /// among those of `seen.from..to`: a map before what keys it or after,
+    /// and a generic before one that names it or after. Gives `to`, past
+    /// what was put.
+    fn keyed(&mut self, seen: Seen, mut to: usize) -> usize {
+        for _ in 0..self.src.count(3) {
+            let mut out = Vec::new();
+            match self.src.below(4) {
+                0 => self.keyed_function(seen, &mut out),
+                1 => self.keyed_owner(seen, &mut out),
+                2 => self.keyed_generic(seen, &mut out),
+                _ => self.keyed_cycle(seen, &mut out),
+            }
+            for decl in out {
+                let at = to - self.src.below(to - seen.from + 1);
+                self.items.insert(at, decl);
+                to += 1;
+            }
+        }
+        to
+    }
+
+    /// A map: one declared for this, alone or extending another, one a
+    /// shape before this declared, or a dictionary, a class or an
+    /// interface of the text, which its other declarations name as a
+    /// value or don't.
+    fn map(&mut self, seen: Seen, out: &mut Vec<String>) -> Keyed {
+        let [_, classes, maps] = seen.keyed;
+        match self.src.below(8) {
+            2 | 3 => self.dictionary(seen, out),
+            4 if maps < self.maps.len() => {
+                self.maps[maps + self.src.below(self.maps.len() - maps)].clone()
+            }
+            5 => {
+                let parent = match self.src.below(3) {
+                    1 => self.dictionary(seen, out),
+                    2 if maps < self.maps.len() => {
+                        self.maps[maps + self.src.below(self.maps.len() - maps)].clone()
+                    }
+                    _ => self.declare_map(seen, out, None),
+                };
+                self.declare_map(seen, out, Some(parent))
+            }
+            6 if classes < seen.classes => {
+                let at = classes + self.src.below(seen.classes - classes);
+                let (name, generic) = self.classes[at].clone();
+                let ty = match generic {
+                    true => format!("{name}<A>"),
+                    false => name,
+                };
+                Keyed {
+                    ty,
+                    props: None,
+                    declared: Vec::new(),
+                }
+            }
+            _ => self.declare_map(seen, out, None),
+        }
+    }
+
+    /// A dictionary the text declares, the base one too, as a map.
+    fn dictionary(&mut self, seen: Seen, out: &mut Vec<String>) -> Keyed {
+        let [dicts, ..] = seen.keyed;
+        if dicts >= seen.dicts {
+            return self.declare_map(seen, out, None);
+        }
+        let i = dicts + self.src.below(seen.dicts - dicts);
+        if i == 0 {
+            self.base("D");
+        }
+        let props = &self.dicts[i].props;
+        let declared = |p: &Prop| {
+            let mark = if p.optional { "?" } else { "" };
+            format!("{}{mark}: {};", p.name, p.ty)
+        };
+        Keyed {
+            ty: self.dicts[i].name.clone(),
+            props: Some(props.iter().map(|p| (p.optional, p.ty.clone())).collect()),
+            declared: props.iter().map(declared).collect(),
+        }
+    }
+
+    /// `interface Km1 { e2: A; }`, `interface Km1 extends P { .. }`, or
+    /// `type Km1 = { .. };`, an alias the producer reads as an interface:
+    /// a map nothing else of the text names. Its properties have names of
+    /// their own, so one that extends another redeclares none.
+    fn declare_map(&mut self, seen: Seen, out: &mut Vec<String>, parent: Option<Keyed>) -> Keyed {
+        let parent = parent.filter(|p| !gaps::parent_unread(self, p));
+        let name = self.fresh("Km");
+        let inherited = parent.as_ref().and_then(|p| p.props.clone());
+        let mut props = inherited.unwrap_or_default();
+        let mut own = Vec::new();
+        for _ in 0..1 + self.src.count(2) {
+            let prop = self.fresh("e");
+            // One that is no identifier, which a key's variant is named for.
+            let prop = match self.src.chance(24) {
+                true => format!("\"{prop}-x\""),
+                false => prop,
+            };
+            let optional = self.src.chance(40);
+            let ty = self.map_value(seen);
+            let mark = if optional { "?" } else { "" };
+            own.push(format!("{prop}{mark}: {ty};"));
+            props.push((optional, ty));
+        }
+        let inherited = parent.as_ref().map(|p| p.declared.clone());
+        let mut declared = inherited.unwrap_or_default();
+        declared.extend(own.iter().cloned());
+        let (doc, own) = (self.comment(Vec::new()), own.join(" "));
+        out.push(match parent {
+            Some(parent) => {
+                format!("{doc}interface {name} extends {} {{ {own} }}", parent.ty)
+            }
+            None if self.src.chance(48) => format!("{doc}type {name} = {{ {own} }};"),
+            None => format!("{doc}interface {name} {{ {own} }}"),
+        });
+        self.maps.push(Keyed {
+            ty: name,
+            props: Some(props),
+            declared,
+        });
+        self.maps.last().unwrap().clone()
+    }
+
+    /// The type of a map's property: what an index of the map reads.
+    fn map_value(&mut self, seen: Seen) -> Ty {
+        let a = || Ty::named("A");
+        match self.src.below(10) {
+            2 => Ty::Word(self.src.pick(PRIMITIVES)),
+            3 => Ty::named(&self.base("B")),
+            4 => a().or(&[NULL]),
+            5 => a().or(&[UNDEFINED]),
+            6 => Ty::apply(&self.base("Holder"), a()),
+            // A dictionary of the text, which is a value where the map is
+            // indexed.
+            7 => {
+                let i = self.src.below(seen.dicts);
+                if i == 0 {
+                    self.base("D");
+                }
+                Ty::named(&self.dicts[i].name)
+            }
+            8 => {
+                let param = Param {
+                    name: "a".into(),
+                    optional: false,
+                    rest: false,
+                    ty: a(),
+                };
+                Ty::Fn(vec![param], Box::new(Ty::Word("void")))
+            }
+            9 => Ty::Word("any"),
+            _ => a(),
+        }
+    }
+
+    /// `<K extends keyof M>(key: K): void`, and what reads `M[K]`: a
+    /// callback's parameter, a parameter, an optional one at times, and
+    /// the result, each or none.
+    fn keyed_signature(&mut self, map: &Keyed) -> String {
+        let reads = self.src.below(8);
+        let reads = match gaps::lookup_unread(self, map) {
+            true => 0,
+            false => reads,
+        };
+        let lookup = format!("{}[K]", map.ty);
+        let mut params = vec!["key: K".to_string()];
+        if reads & 2 != 0 {
+            params.push(format!("cb: (e: {lookup}) => void"));
+        }
+        let (plain, optional) = (self.src.below(16), self.src.chance(48));
+        if reads & 1 != 0 && !gaps::lookup_unbound(self, map) {
+            let optional = if optional { "?" } else { "" };
+            params.push(format!("value{optional}: {lookup}"));
+        }
+        let result = match (reads & 4 != 0, plain) {
+            (false, plain) => ["void", "boolean"][plain % 2].to_string(),
+            (true, 13) => format!("Promise<{lookup}>"),
+            (true, 14) => format!("{lookup} | undefined"),
+            (true, 15) => format!("{lookup}[]"),
+            (true, _) => lookup,
+        };
+        let params = params.join(", ");
+        format!("<K extends keyof {}>({params}): {result}", map.ty)
+    }
+
+    /// At times, a variable of `map`'s type: the map is a value too.
+    fn valued(&mut self, map: &Keyed, out: &mut Vec<String>) {
+        if self.src.chance(48) {
+            let name = self.member("w");
+            out.push(format!("declare var {name}: {};", map.ty));
+        }
+    }
+
+    /// `declare function g1<K extends keyof M>(key: K): M[K];`.
+    fn keyed_function(&mut self, seen: Seen, out: &mut Vec<String>) {
+        let map = self.map(seen, out);
+        let name = self.member("g");
+        let signature = self.keyed_signature(&map);
+        out.push(format!("{}declare function {name}{signature};", self.doc()));
+        self.valued(&map, out);
+    }
+
+    /// A class or an interface whose methods are keyed. An interface is
+    /// no root, so nothing reaches its maps unless a variable is of it.
+    fn keyed_owner(&mut self, seen: Seen, out: &mut Vec<String>) {
+        let class = self.src.flip();
+        let name = self.fresh(if class { "Kc" } else { "Ki" });
+        let mut members = Vec::new();
+        for _ in 0..1 + self.src.count(2) {
+            let map = self.map(seen, out);
+            let modifiers = match class && self.src.chance(32) {
+                true => "static ",
+                false => "",
+            };
+            let method = self.member("n");
+            let signature = self.keyed_signature(&map);
+            members.push(format!("{}{modifiers}{method}{signature};", self.doc()));
+            self.valued(&map, out);
+        }
+        let doc = self.comment(Vec::new());
+        let head = if class { "declare class" } else { "interface" };
+        out.push(block(format!("{doc}{head} {name}"), &members));
+        if !class && self.src.flip() {
+            let variable = self.member("w");
+            out.push(format!("declare var {variable}: {name};"));
+        }
+    }
+
+    /// The members of a generic over `M` that key it, hold it or name
+    /// `others`, the generics of its cycle, at it: each a property of
+    /// `G<M>`, or a method keyed by `G<M>`'s members.
+    fn generic_members(&mut self, others: &[String]) -> Vec<String> {
+        let own = Keyed::open("M".into());
+        let mut members = Vec::new();
+        for _ in 0..self.src.count(3) {
+            let other = match others.is_empty() {
+                true => own.clone(),
+                false => Keyed::open(format!("{}<M>", self.src.pick(others))),
+            };
+            let name = self.member("q");
+            members.push(match self.src.below(5) {
+                0 | 1 => format!("{}{name}{};", self.doc(), self.keyed_signature(&own)),
+                2 => format!("{}{name}{};", self.doc(), self.keyed_signature(&other)),
+                3 => format!("{name}: {};", other.ty),
+                // A parameter a member holds is a value.
+                _ => format!("{name}: M;"),
+            });
+        }
+        members
+    }
+
+    /// A generic's type parameter, with its bound.
+    fn bound(&mut self, seen: Seen) -> &'static str {
+        let bound = *self.src.pick(BOUNDS);
+        match seen.bounded {
+            true => bound,
+            false => "M",
+        }
+    }
+
+    /// A generic class or interface whose type parameter its methods
+    /// key, and what names it at a map.
+    fn keyed_generic(&mut self, seen: Seen, out: &mut Vec<String>) {
+        let class = self.src.flip();
+        let name = self.fresh("Kt");
+        let bound = self.bound(seen);
+        let method = self.member("q");
+        let signature = self.keyed_signature(&Keyed::open("M".into()));
+        let mut members = vec![format!("{}{method}{signature};", self.doc())];
+        // It names itself, at times.
+        let others = match self.src.chance(64) {
+            true => vec![name.clone()],
+            false => Vec::new(),
+        };
+        members.extend(self.generic_members(&others));
+        let doc = self.comment(Vec::new());
+        let head = if class { "declare class" } else { "interface" };
+        out.push(block(format!("{doc}{head} {name}<{bound}>"), &members));
+        self.applied(&name, class, seen, out);
+    }
+
+    /// A cycle of one to three generics, each a class or an interface
+    /// with a property of the next at its own parameter, and members
+    /// that key the parameter or another of the cycle at it.
+    fn keyed_cycle(&mut self, seen: Seen, out: &mut Vec<String>) {
+        let n = 1 + self.src.below(3);
+        let bound = self.bound(seen);
+        let classes: Vec<bool> = (0..n).map(|_| self.src.chance(64)).collect();
+        let names: Vec<String> = (0..n).map(|_| self.fresh("Kg")).collect();
+        for i in 0..n {
+            let link = self.member("q");
+            let mut members = vec![format!("{link}: {}<M>;", names[(i + 1) % n])];
+            members.extend(self.generic_members(&names));
+            let doc = self.comment(Vec::new());
+            let head = if classes[i] {
+                "declare class"
+            } else {
+                "interface"
+            };
+            out.push(block(
+                format!("{doc}{head} {}<{bound}>", names[i]),
+                &members,
+            ));
+        }
+        let i = self.src.below(n);
+        self.applied(&names[i], classes[i], seen, out);
+    }
+
+    /// What names `generic` at a map, up to twice, or nothing: a
+    /// variable of it, a declaration that extends it, a function that
+    /// returns it.
+    fn applied(&mut self, generic: &str, class: bool, seen: Seen, out: &mut Vec<String>) {
+        for _ in 0..self.src.count(2) {
+            let map = self.map(seen, out);
+            let at = format!("{generic}<{}>", map.ty);
+            match self.src.below(3) {
+                0 => {
+                    let name = self.member("w");
+                    out.push(format!("declare const {name}: {at};"));
+                }
+                1 => {
+                    let (name, doc) = (self.fresh("Ks"), self.comment(Vec::new()));
+                    let head = if class { "declare class" } else { "interface" };
+                    out.push(format!("{doc}{head} {name} extends {at} {{}}"));
+                    if !class && self.src.flip() {
+                        let variable = self.member("w");
+                        out.push(format!("declare var {variable}: {name};"));
+                    }
+                }
+                _ => {
+                    let name = self.member("g");
+                    out.push(format!("{}declare function {name}(): {at};", self.doc()));
+                }
+            }
+            self.valued(&map, out);
+        }
+    }
+}
+
+/// How many erased shapes there are, one for each place the IR states
+/// less than is written, and how many of them there were at first.
+const ERASED: usize = 36;
+const FIRST: usize = 16;
+/// The one that names the map as the argument of a generic that only
+/// keys it: a map there too, which the IR that states less validates as.
+const PASSED_ON: usize = 25;
+/// The one that declares the map it names, which a `this` of its own
+/// makes a value.
+const OWN: usize = 34;
+
+/// The keys of a mapped type over `M` that hold its `keyof` and aren't
+/// one: the evaluator reads the object as `M` through each.
+const MAPPED_KEYS: &[&str] = &[
+    "Extract<keyof M, string>",
+    "Exclude<keyof M, never>",
+    "keyof M & string",
+];
+
+/// The generics TypeScript's lib declares that a text declares again:
+/// each with its type parameters, as the lib writes them, and the
+/// arguments before the one a map is. The producer reads each with no
+/// declaration of it, so the lowering holds them shared with no lib IR.
+const LIBS: &[(&str, &str, &str)] = &[
+    ("Promise", "<T>", ""),
+    ("PromiseLike", "<T>", ""),
+    ("Set", "<T>", ""),
+    ("Map", "<K, V>", "string, "),
+    ("WeakMap", "<K extends WeakKey, V>", "object, "),
+    ("Iterable", "<T, TReturn = any, TNext = any>", ""),
+    ("ArrayLike", "<T>", ""),
+    ("ReadableStream", "<R = any>", ""),
+];
+
+/// The erased shapes (LOWERING.md, "Reach"): a function, a class or a
+/// variable, which exist at runtime, names a map
+/// only where the lowering reads a type as less than it is written. The
+/// map is a value for it, so an `interface` of the IR however it is
+/// keyed. They are drawn after the keyed shapes, whose maps they name.
+/// The last seven name it where the walk of the source has a reading of
+/// its own, which nothing of the IR shows.
+impl Dts<'_, '_> {
+    /// Up to two erased shapes, each of a map declared for a keyed
+    /// shape, and each of its declarations put somewhere among those of
+    /// `from..to`. One that keys a map keys one from `keyed` on, and a
+    /// generic's type parameter has a bound at times where `bounded`.
+    /// Gives `to`, past what was put.
+    fn erased(&mut self, from: usize, mut to: usize, keyed: usize, bounded: bool) -> usize {
+        for _ in 0..self.src.count(2) {
+            if self.maps.is_empty() {
+                break;
+            }
+            let map = self.src.pick(&self.maps).clone();
+            let mut out = Vec::new();
+            // The first shapes are drawn by the bytes that drew them when
+            // there were no others, the share of all that is theirs, so
+            // most texts with one are what they were.
+            let draw = self.src.byte() as usize;
+            let kept = 256 * FIRST / ERASED / FIRST * FIRST;
+            let shape = match draw < kept {
+                true => draw % FIRST,
+                false => FIRST + (draw - kept) % (ERASED - FIRST),
+            };
+            self.erasure(shape, &map, keyed, bounded, &mut out);
+            for decl in out {
+                let at = to - self.src.below(to - from + 1);
+                self.items.insert(at, decl);
+                to += 1;
+            }
+            if !matches!(shape, PASSED_ON | OWN) {
+                self.whole.push(map.ty);
+            }
+        }
+        to
+    }
+
+    /// A class or an interface of the text, at `A` where it takes an
+    /// argument, or `unknown` where it declares none.
+    fn event(&mut self) -> String {
+        match self.classes.is_empty() {
+            true => "unknown".into(),
+            false => match self.src.pick(&self.classes).clone() {
+                (name, true) => format!("{name}<A>"),
+                (name, false) => name,
+            },
+        }
+    }
+
+    /// The erased shape `shape` of `map`: what names it, and what that
+    /// is written with. One that keys a map keys one from `keyed` on, and
+    /// a generic that keys its type parameter bounds it at times where
+    /// `bounded`: with no bound the producer reads no key.
+    fn erasure(
+        &mut self,
+        shape: usize,
+        map: &Keyed,
+        keyed: usize,
+        bounded: bool,
+        out: &mut Vec<String>,
+    ) {
+        let m = &map.ty;
+        let bound = |g: &mut Self| match bounded && g.src.flip() {
+            true => " extends Record<string, any>",
+            false => "",
+        };
+        let conditional = format!("{m} extends object ? {m} : never");
+        // A second map, another where there is one, named as the first
+        // is.
+        let second = |g: &mut Self| {
+            let others = g.maps.iter().filter(|other| other.ty != *m);
+            let others: Vec<String> = others.map(|other| other.ty.clone()).collect();
+            let n = match others.is_empty() {
+                true => m.clone(),
+                false => g.src.pick(&others).clone(),
+            };
+            g.whole.push(n.clone());
+            n
+        };
+        let signature = match shape {
+            // A type predicate, and a `this` parameter, a function's and
+            // a function type's: dropped.
+            0 => format!("(x: unknown): x is {m}"),
+            1 => format!("(this: {m}): void"),
+            2 => format!("(cb: (this: {m}) => void): void"),
+            // A type with no IR type: a conditional, a constructor type,
+            // and an intersection, read as one part.
+            3 => format!("(): {conditional}"),
+            4 => format!("(x: new () => {m}): void"),
+            5 => format!("<T>(x: T & {m}): void"),
+            // A bound that is no class, interface or enum: left out.
+            6 => format!("<T extends {m}[]>(x: T): void"),
+            7 => format!("<T extends {m} | undefined>(x: T): T"),
+            // The object of an index the producer can't evaluate.
+            8 => format!("(): [{m}, string][0]"),
+            // The argument of an alias the IR doesn't declare.
+            9 => {
+                let alias = self.fresh("Ku");
+                out.push(format!(
+                    "type {alias}<T> = T extends Promise<infer V> ? V : T;"
+                ));
+                format!("(): {alias}<{m}>")
+            }
+            // A parent that lowers to no parent.
+            10 => {
+                let (child, own) = (self.fresh("Kl"), self.member("p"));
+                out.push(format!(
+                    "interface {child} extends Array<{m}> {{ {own}: string; }}"
+                ));
+                format!("(): {child}")
+            }
+            // A type parameter's default, which the IR has none of, of a
+            // class.
+            11 => {
+                let (class, method) = (self.fresh("Ke"), self.member("r"));
+                out.push(format!(
+                    "declare class {class}<T = {conditional}> {{ {method}(): T; }}"
+                ));
+                return;
+            }
+            // What a class `implements`, which is no parent: it declares
+            // the map's properties again, as TypeScript has it.
+            12 => {
+                let (class, own) = (self.fresh("Ke"), map.declared.join(" "));
+                out.push(format!("declare class {class} implements {m} {{ {own} }}"));
+                return;
+            }
+            // A member with a computed key, which isn't lowered.
+            13 => {
+                let (key, class) = (self.fresh("s"), self.fresh("Ke"));
+                out.push(format!("declare const {key}: unique symbol;"));
+                out.push(format!("declare class {class} {{ [{key}]: {m}; }}"));
+                return;
+            }
+            // A construct signature of an interface no `var` constructs
+            // with, and a call signature beside a property: skipped.
+            14 | 15 => {
+                let (callable, variable) = (self.fresh("Kf"), self.member("w"));
+                let own = self.member("p");
+                out.push(match shape {
+                    14 => format!("interface {callable} {{ new (): {m}; }}"),
+                    _ => format!("interface {callable} {{ (x: {m}): void; {own}: number; }}"),
+                });
+                out.push(format!("declare const {variable}: {callable};"));
+                return;
+            }
+            // A `this` parameter of a method and of a function that key a
+            // map, this one or another, and read it where an index of it
+            // is read.
+            16 | 17 => {
+                let over = match self.maps.len() > keyed {
+                    true => self.maps[keyed + self.src.below(self.maps.len() - keyed)].clone(),
+                    false => map.clone(),
+                };
+                let result = match gaps::lookup_unread(self, &over) {
+                    true => "void".to_string(),
+                    false => format!("{}[K]", over.ty),
+                };
+                let keys = format!("<K extends keyof {}>", over.ty);
+                if shape == 17 {
+                    format!("{keys}(this: {m}, key: K): {result}")
+                } else {
+                    let (class, method) = (self.fresh("Ke"), self.member("n"));
+                    out.push(format!(
+                        "declare class {class} {{ {method}{keys}(this: {m}, k: K): {result}; }}"
+                    ));
+                    return;
+                }
+            }
+            // A method's `this` parameter beside what its doc comment
+            // states of its result.
+            18 | 19 => {
+                let (class, method) = (self.fresh("Ke"), self.member("n"));
+                let (tag, result) = match shape {
+                    18 => ("@tw-abi u32", "number"),
+                    _ => ("@tw-nullish", "string | null"),
+                };
+                let member = format!(
+                    "{}{method}(this: {m}): {result};",
+                    self.comment(vec![tag.into()])
+                );
+                out.push(block(format!("declare class {class}"), &[member]));
+                return;
+            }
+            // Two arms of one union, each read as less: conditionals,
+            // and function types with a `this` parameter.
+            20 => {
+                let n = second(self);
+                format!("(x: ({conditional}) | ({n} extends object ? {n} : never)): void")
+            }
+            21 => {
+                let n = second(self);
+                format!("(x: string | ((this: {m}) => void) | ((this: {n}) => void)): void")
+            }
+            // A construct and a call signature in another block of an
+            // interface than its property's: the variable is at times
+            // left out of the second, an interface nothing reaches.
+            22 | 23 => {
+                let (callable, own) = (self.fresh("Kf"), self.member("p"));
+                out.push(format!("interface {callable} {{ {own}: string }}"));
+                let valued = match shape {
+                    22 => {
+                        out.push(format!(
+                            "interface {callable} {{ new (x: {m}): {callable} }}"
+                        ));
+                        true
+                    }
+                    _ => {
+                        let method = self.member("q");
+                        out.push(format!(
+                            "interface {callable} {{ (x: {m}): void; {method}(): void }}"
+                        ));
+                        self.src.flip()
+                    }
+                };
+                if valued {
+                    let variable = self.member("w");
+                    out.push(format!("declare const {variable}: {callable};"));
+                }
+                return;
+            }
+            // An alias nothing names, of a union the IR declares an enum
+            // for, with a `this` parameter in an arm.
+            24 => {
+                let (alias, event) = (self.fresh("Kl"), self.event());
+                out.push(format!(
+                    "type {alias} = string | ((this: {m}, ev: {event}) => void);"
+                ));
+                return;
+            }
+            // A class's type parameter that a `this` parameter alone
+            // names, as the argument of a generic that keys its own:
+            // nothing the IR states names it, and no value of its
+            // argument crosses.
+            PASSED_ON => {
+                let (keyed, class) = (self.fresh("Ke"), self.fresh("Ke"));
+                let (key, method) = (self.member("q"), self.member("n"));
+                let (variable, bound) = (self.member("w"), bound(self));
+                out.push(format!(
+                    "declare class {keyed}<T{bound}> {{ {key}<K extends keyof T>(k: K): void; }}"
+                ));
+                out.push(format!(
+                    "declare class {class}<X{bound}> {{ {method}(this: {keyed}<X>): void; }}"
+                ));
+                out.push(format!("declare const {variable}: {class}<{m}>;"));
+                return;
+            }
+            // A union's arm that is its class's type parameter, which
+            // the enum the union declares reads as `Any`, beside a
+            // method that keys the parameter.
+            26 => {
+                let (class, key) = (self.fresh("Ke"), self.member("q"));
+                let (method, variable) = (self.member("r"), self.member("w"));
+                let bound = bound(self);
+                out.push(format!(
+                    "declare class {class}<T{bound}> {{ {key}<K extends keyof T>(k: K): void; \
+                     {method}(next: T | ((prev: T) => T)): void; }}"
+                ));
+                out.push(format!("declare const {variable}: {class}<{m}>;"));
+                return;
+            }
+            // A property of an interface that is keyed alone, which a
+            // utility type copies: a constructor type, with no IR type.
+            27 => {
+                let (keyed, own) = (self.fresh("Kl"), self.member("p"));
+                let (other, key) = (self.member("q"), self.member("h"));
+                out.push(format!(
+                    "interface {keyed} {{ {own}: new () => {m}; {other}: string }}"
+                ));
+                out.push(format!(
+                    "declare function {key}<K extends keyof {keyed}>(k: K): void;"
+                ));
+                format!("(): Pick<{keyed}, \"{own}\">")
+            }
+            // A generic alias, which is read at each use: an object type
+            // beside `null`, with a type predicate over its parameter.
+            28 => {
+                let (alias, own) = (self.fresh("Ku"), self.member("p"));
+                let (other, class) = (self.member("q"), self.fresh("Ke"));
+                let property = self.member("r");
+                out.push(format!(
+                    "type {alias}<T> = {{ {own}: (x: unknown) => x is T; {other}: number }} | null;"
+                ));
+                out.push(format!(
+                    "declare class {class} {{ {property}: {alias}<{m}>; }}"
+                ));
+                return;
+            }
+            // A `keyof` in the keys of a mapped type, under a utility
+            // type or in an intersection: the object is one of the map's
+            // keys, a value of it.
+            29 => {
+                let keys = self.src.pick(MAPPED_KEYS).replace('M', m);
+                let mapped = format!("{{ [K in {keys}]: {m}[K] }}");
+                match self.src.flip() {
+                    true => format!("(x: {mapped}): void"),
+                    false => format!("(): {mapped}"),
+                }
+            }
+            // The same over the type parameter of a class or an interface
+            // that keys it, and a property of one that is a function type
+            // with a type parameter of that name: the parse binds none
+            // of a function type's own, so it is the generic's.
+            30 | 33 => {
+                let (generic, key) = (self.fresh("Ke"), self.member("q"));
+                let (member, variable) = (self.member("r"), self.member("w"));
+                let bound = bound(self);
+                let member = match shape {
+                    30 => {
+                        let keys = self.src.pick(MAPPED_KEYS).replace('M', "T");
+                        let mapped = format!("{{ [K in {keys}]: T[K] }}");
+                        match self.src.flip() {
+                            true => format!("{member}(x: {mapped}): void;"),
+                            false => format!("{member}(): {mapped};"),
+                        }
+                    }
+                    _ => format!("{member}: <T>(x: T) => T;"),
+                };
+                let head = match self.src.flip() {
+                    true => "declare class",
+                    false => "interface",
+                };
+                out.push(format!(
+                    "{head} {generic}<T{bound}> {{ {key}<K extends keyof T>(k: K): void; {member} }}"
+                ));
+                out.push(format!("declare const {variable}: {generic}<{m}>;"));
+                return;
+            }
+            // An `infer` name that is the map's, read past the branch it
+            // is bound in: the declaration.
+            31 => {
+                let alias = self.fresh("Ku");
+                out.push(format!(
+                    "type {alias}<T> = T extends Promise<infer {m}> ? never : {m};"
+                ));
+                format!("(): {alias}<string>")
+            }
+            // A function type's own type parameter of the map's name.
+            32 => format!("(cb: <{m}>(x: {m}) => void): void"),
+            // A map with a property of `this`, which is the map: one
+            // declared here, keyed as any other.
+            OWN => {
+                let (name, first) = (self.fresh("Km"), self.fresh("e"));
+                let (own, this) = (self.member("p"), Ty::Word("this"));
+                let ty = match self.src.below(3) {
+                    0 => this,
+                    1 => Ty::Array(Box::new(this)),
+                    _ => {
+                        let param = Param {
+                            name: "x".into(),
+                            optional: false,
+                            rest: false,
+                            ty: this,
+                        };
+                        Ty::Fn(vec![param], Box::new(Ty::Word("void")))
+                    }
+                };
+                let declared = vec![format!("{first}: A;"), format!("{own}: {ty};")];
+                out.push(format!("interface {name} {{ {} }}", declared.join(" ")));
+                self.whole.push(name.clone());
+                self.keyed_signature(&Keyed {
+                    ty: name,
+                    props: Some(vec![(false, Ty::named("A")), (false, ty)]),
+                    declared,
+                })
+            }
+            // A generic TypeScript's lib has too, declared again with a
+            // member of the text's, once in a text: the lib's reads its
+            // parameters as the input doesn't write, so its argument is
+            // a value.
+            _ => {
+                let (lib, tparams, before) = *self.src.pick(LIBS);
+                if !self.reopened.contains(&lib) && !gaps::reopens_none(self) {
+                    self.reopened.push(lib);
+                    let member = self.member("q");
+                    out.push(format!("interface {lib}{tparams} {{ {member}(): void; }}"));
+                }
+                format!("(): {lib}<{before}{m}>")
+            }
+        };
+        let name = self.member("h");
+        out.push(format!("declare function {name}{signature};"));
     }
 }
 

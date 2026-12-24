@@ -6,7 +6,8 @@
 //! write, or take, the shape the defect is about: it asks [`open`] first,
 //! and does nothing for a gap that is closed, so the shape is written.
 //! `--close <issue>` closes a gap for a run, which shows whether its defect
-//! still reproduces, and `--stale` does so for each in turn.
+//! still reproduces, and `--stale` does so for each in turn. A gap with no
+//! issue yet is closed by its name.
 //!
 //! Fixing a defect is deleting its `Gap`: the compiler then names each of
 //! its steps, and a `Gap` no step asks for is dead code.
@@ -19,7 +20,7 @@ use ts_gen_abi::json::Json;
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::resolve::{Context, Target};
 
-use crate::gen::dts::{Arms, Dts, For, Leaf, Param, Ty, NULL};
+use crate::gen::dts::{Arms, Dts, For, Keyed, Leaf, Param, Ty, NULL};
 use crate::gen::valid::Within;
 use crate::oracle::names::{field, holds, string};
 
@@ -36,7 +37,7 @@ struct About {
 /// table names no variant, so only a step does: one that no step asks
 /// for is never constructed, which is a warning.
 macro_rules! gaps {
-    ($($name:ident: [$($issue:literal),+], $title:literal, [$($oracle:literal),+];)+) => {
+    ($($name:ident: [$($issue:literal),*], $title:literal, [$($oracle:literal),+];)+) => {
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
         pub(crate) enum Gap {
             $($name,)+
@@ -46,7 +47,7 @@ macro_rules! gaps {
         const ABOUT: &[About] = &[
             $(About {
                 name: stringify!($name),
-                issues: &[$($issue),+],
+                issues: &[$($issue),*],
                 title: $title,
                 oracles: &[$($oracle),+],
             },)+
@@ -93,6 +94,10 @@ gaps! {
         ["rust-siblings"];
     RustUnchecked: [318], "What `rust-total` doesn't look for",
         ["rust-total"];
+    KeyedByAddition: [], "A whole interface, keyed by what is added",
+        ["names-grow"];
+    ReopenedByAddition: [], "A lib's generic, declared again by what is added",
+        ["names-grow"];
 }
 
 /// The gaps closed for this run, a bit for each by its place in `Gap`.
@@ -104,12 +109,16 @@ pub(crate) fn open(gap: Gap) -> bool {
 }
 
 /// Closes the gaps of each issue of `issues` (`306,#308`), or `all`, for
-/// the rest of the run: their steps aren't taken. Gives their titles.
+/// the rest of the run: their steps aren't taken. A gap with no issue is
+/// closed by its name (`KeyedByAddition`). Gives their titles.
 pub fn close(issues: &str) -> Result<Vec<&'static str>, String> {
     let mut closed = 0;
     for issue in issues.split(',') {
         let number = issue.trim_start_matches('#').parse::<u32>().ok();
-        let named = |gap: &About| issue == "all" || number.is_some_and(|n| gap.issues.contains(&n));
+        let named = |gap: &About| {
+            let unfiled = gap.issues.is_empty() && issue == gap.name;
+            issue == "all" || unfiled || number.is_some_and(|n| gap.issues.contains(&n))
+        };
         let gaps = (0..ABOUT.len()).filter(|at| named(&ABOUT[*at]));
         let bits = gaps.fold(0, |bits, at| bits | 1 << at);
         if bits == 0 {
@@ -142,8 +151,12 @@ pub fn stale(budget: Duration, mut line: impl FnMut(String)) {
             })
         });
         let issues: Vec<String> = gap.issues.iter().map(|n| format!("#{n}")).collect();
+        let issues = match gap.issues {
+            [] => "no issue".to_string(),
+            _ => issues.join(","),
+        };
         let found = found.unwrap_or("no failure".into());
-        line(format!("{:21} {:9} {found}", gap.name, issues.join(",")));
+        line(format!("{:21} {issues:9} {found}", gap.name));
     }
     CLOSED.store(before, Ordering::Relaxed);
 }
@@ -594,6 +607,88 @@ pub(crate) fn param_unread(g: &Dts, ty: &Ty) -> bool {
     rust(g) && g.overloaded && g.any(ty, &empty) && open(Gap::RustSkips)
 }
 
+/// #295 to #300, #320: for Rust, no parameter that is an index of `map`
+/// by its key where a property of the map is a `T | null` and no
+/// `undefined`, or isn't known: what the index reads is then a `T!`, and
+/// its member is skipped for "a nullable parameter".
+pub(crate) fn lookup_unbound(g: &Dts, map: &Keyed) -> bool {
+    let null = |(optional, ty): &(bool, Ty)| {
+        let arms = g.arms(ty);
+        arms.null && !arms.undefined && !optional
+    };
+    let null = map.props.as_ref().is_none_or(|ps| ps.iter().any(null));
+    rust(g) && null && open(Gap::RustSkips)
+}
+
+/// No issue yet, so no `Gap`, and nothing closes it: whether no map
+/// extends `parent`, a dictionary with a property whose type holds a
+/// literal inside another type. The property's enum is named for the
+/// dictionary where it reads it and for the child where the child's
+/// object constructor takes it, which doesn't validate:
+/// "`@js(object)`: the property `p` is `arr<IP>`, which doesn't hold
+/// `p: arr<KmP>`".
+pub(crate) fn parent_unread(g: &Dts, parent: &Keyed) -> bool {
+    let literal = |t: &Ty| matches!(t, Ty::Lit(_));
+    let inside = |(_, ty): &(bool, Ty)| {
+        let arms = g.arms(ty);
+        let holds = |t: &Ty| !literal(t) && g.any(t, &literal);
+        arms.values.iter().any(holds)
+    };
+    parent
+        .props
+        .as_ref()
+        .is_some_and(|ps| ps.iter().any(inside))
+}
+
+/// No issue yet, so no `Gap`, and nothing closes it: whether no index
+/// reads `map`, two properties of which are one generic class at two
+/// arguments. What the index reads with its key erased is then the class
+/// with no argument, which doesn't validate: "`Holder` takes 1 type
+/// arguments, not 0".
+pub(crate) fn lookup_unread(g: &Dts, map: &Keyed) -> bool {
+    let mut classes: Vec<Ty> = Vec::new();
+    for (_, ty) in map.props.iter().flatten() {
+        classes.extend(g.arms(ty).values);
+    }
+    let apart = |a: &Ty, b: &Ty| match (a, b) {
+        (Ty::Ref(a, to), Ty::Ref(b, with)) => {
+            let wire = matches!(a.as_str(), "Array" | "ReadonlyArray" | "Promise");
+            a == b && to != with && !wire
+        }
+        _ => false,
+    };
+    classes.iter().any(|a| classes.iter().any(|b| apart(a, b)))
+}
+
+/// No issue yet, closed by its name: whether the part a text is grown by
+/// keys only the maps it declares itself, with no bound on a generic's
+/// type parameter, which the producer reads no key of. An interface
+/// that nothing reached keys is whole. The first declaration reached
+/// to key one makes it a `type interface`, which has properties and no
+/// member to call, so keyed by one that is added the names of its
+/// members are gone, which `names-grow` holds of no addition.
+pub(crate) fn keys_its_own() -> bool {
+    open(Gap::KeyedByAddition)
+}
+
+/// The same gap: whether a text that is grown indexes no dictionary by
+/// a literal. An index makes a map of a dictionary nothing names as a
+/// value, once what it is written in is reached: an alias of the first
+/// part, by a variable that is added.
+pub(crate) fn no_index(g: &Dts) -> bool {
+    g.grown && open(Gap::KeyedByAddition)
+}
+
+/// No issue yet, closed by its name: whether the part a text is grown by
+/// declares no generic of TypeScript's lib again. One the input declares
+/// is the input's interface wherever it is named, and no longer the
+/// `future`, the set or the map the producer reads it as undeclared, so
+/// declared by what is added it retypes each member of the first part
+/// that names it, which `names-grow` holds of no addition.
+pub(crate) fn reopens_none(g: &Dts) -> bool {
+    g.adding && open(Gap::ReopenedByAddition)
+}
+
 /// #295 to #300, #320: for Rust, no rest after a parameter of `params`
 /// with both empties, and none in an overload.
 pub(crate) fn no_rest(g: &Dts, params: &[Param]) -> bool {
@@ -652,6 +747,11 @@ mod tests {
             };
             let title = title.strip_suffix("**").expect(line);
             let links = lines.next().unwrap_or_default();
+            // One with no issue yet says so, and how it's closed.
+            if links.starts_with("  (no issue yet; `--close ") {
+                out.push((title.to_string(), Vec::new()));
+                continue;
+            }
             assert!(links.starts_with("  ([#"), "{title}: {links}");
             let (links, _) = links.split_once("):").unwrap_or((links, ""));
             let issue = |link: &str| {
@@ -674,6 +774,11 @@ mod tests {
             .map(|gap| (gap.title.to_string(), gap.issues.to_vec()))
             .collect();
         assert_eq!(listed, readme());
+        // One with no issue is closed by its name, which its entry gives.
+        for gap in ABOUT.iter().filter(|gap| gap.issues.is_empty()) {
+            let close = format!("\n  (no issue yet; `--close {}`).", gap.name);
+            assert!(include_str!("../README.md").contains(&close), "{close}");
+        }
     }
 
     /// `stale` finds each gap's oracles, and `open` has a bit for each.

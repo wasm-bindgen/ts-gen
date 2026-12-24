@@ -77,6 +77,7 @@ pub const ORACLES: &[Oracle] = &[
     oracle::metamorphic::SPELLING,
     oracle::runtime::ECHO,
     oracle::growth::GROWTH,
+    oracle::matrix::MATRIX,
 ];
 
 /// The oracles that don't hold yet, which a run names to take: no run of

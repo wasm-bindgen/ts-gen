@@ -26,26 +26,18 @@ class EventTarget<EventMap: Record<Event> = Record<Event>> {
   dispatchEvent(event: Event): bool throws;
 }
 
-interface SocketEventMap {
-  @js(object = { message = message, close = close })
-  new(message: MessageEvent, close: Event);
+type interface SocketEventMap {
   get message(): MessageEvent;
-  set message(value: MessageEvent);
   get close(): Event;
-  set close(value: Event);
 }
 
 class Socket extends EventTarget<SocketEventMap> {
   last<Type in keyof SocketEventMap>(type: Type): SocketEventMap[Type] = Event throws;
 }
 
-interface SettingMap {
-  @js(object = { retries = retries, label = label })
-  new(retries: f64, label: str);
+type interface SettingMap {
   get retries(): f64;
-  set retries(value: f64);
   get label(): str;
-  set label(value: str);
 }
 
 class Settings {

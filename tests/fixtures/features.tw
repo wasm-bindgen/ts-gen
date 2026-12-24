@@ -91,15 +91,10 @@ namespace D1 {
   const MAX_BATCH: f64 = 50;
 }
 
-interface EventMap {
-  @js(object = { message = message, object = object, plain = plain })
-  new(message: Message, object: R2Object, plain: str);
+type interface EventMap {
   get message(): Message;
-  set message(value: Message);
   get object(): R2Object;
-  set object(value: R2Object);
   get plain(): str;
-  set plain(value: str);
 }
 
 class Target {

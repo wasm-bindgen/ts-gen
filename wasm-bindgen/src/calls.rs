@@ -31,12 +31,14 @@ pub(crate) type Position = (String, Vec<Arm>, bool);
 pub(crate) type Passed = Vec<(usize, usize)>;
 
 /// Whether the bindings state the entry `e`. A `let` and a `cancel` are
-/// the bridge's own, which a call through wasm-bindgen does without.
+/// the bridge's own, which a call through wasm-bindgen does without, and
+/// an `optional` method is bound as any other: its call throws where the
+/// object has none.
 pub(crate) fn bound(e: &JsEntry) -> bool {
     use JsEntry::*;
     matches!(
         e,
-        Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_) | Index | Delete
+        Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_) | Index | Delete | Optional
     )
 }
 

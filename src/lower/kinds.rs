@@ -1132,9 +1132,18 @@ impl<'a> Pass<'a> {
     /// `t` with each type parameter open in `cx` as `Any`: an enum names
     /// none.
     fn closed(&self, t: &abi::Type, cx: &Context<'a>) -> abi::Type {
-        t.map_named(&|r| {
-            matches!(self.symbols.resolve(&r.path, cx), Some(Target::TypeParam))
-                .then_some(abi::Type::Any)
+        t.map(&|t| match t {
+            abi::Type::Named(r) => {
+                matches!(self.symbols.resolve(&r.path, cx), Some(Target::TypeParam))
+                    .then_some(abi::Type::Any)
+            }
+            // A lookup by a parameter has no key once the parameter is
+            // `Any`: it is `Any` whole.
+            abi::Type::Index(m, k, _) => {
+                let open = self.closed(m, cx) != **m || self.closed(k, cx) != **k;
+                open.then_some(abi::Type::Any)
+            }
+            _ => None,
         })
     }
 

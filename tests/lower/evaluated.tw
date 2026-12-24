@@ -43,38 +43,24 @@ interface Strict {
   get fixed(): bool;
 }
 
-interface I {
-  @js(object = { p = p, inline = inline, q = q })
-  new(p: arr<PartialD>, inline: arr<IInline>, q: A);
+type interface I {
   get p(): arr<PartialD>;
-  set p(value: arr<PartialD>);
   get inline(): arr<IInline>;
-  set inline(value: arr<IInline>);
   get q(): A;
-  set q(value: A);
 }
 
 k(): A throws;
 early(): A throws;
 
-interface Late {
-  @js(object = { p = p, inline = inline, q = q })
-  new(p: arr<PartialD>, inline: arr<LateInline>, q: A);
+type interface Late {
   get p(): arr<PartialD>;
-  set p(value: arr<PartialD>);
   get inline(): arr<LateInline>;
-  set inline(value: arr<LateInline>);
   get q(): A;
-  set q(value: A);
 }
 
-interface Box<T> {
-  @js(object = { p = p, q = q })
-  new(p: arr<BoxP<T>>, q: BoxQ<T>);
+type interface Box<T> {
   get p(): arr<BoxP<T>>;
-  set p(value: arr<BoxP<T>>);
   get q(): BoxQ<T>;
-  set q(value: BoxQ<T>);
 }
 
 unbox(): BoxQ2 throws;

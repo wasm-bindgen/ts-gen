@@ -360,6 +360,46 @@ fn implemented_interfaces_are_views() {
     assert_eq!(views, 1, "`Frame` declares the view it inherits");
 }
 
+/// A `type interface` binds nothing: it is a class with no member where
+/// a type argument names it, and no declaration where none does, but in a
+/// lib's bindings. A member keyed over one reads erased, as it did.
+#[test]
+fn type_interfaces_bind_nothing() {
+    let src = "ir 1;\nclass Event {}\nclass CloseEvent extends Event {}\n\
+               interface Record<V> { @js(index) at(key: str): V?; }\n\
+               type interface SocketEventMap { get close(): CloseEvent; get open(): Event; }\n\
+               type interface SignalMap { get halt(): Event; }\n\
+               class EventTarget<M: Record<Event> = Record<Event>> {\n\
+               addEventListener<K in keyof M>(type: K, handler: fn(M[K] = Event));\n}\n\
+               class Socket extends EventTarget<SocketEventMap> { new(url: str); }\n\
+               listen<K in keyof SignalMap>(type: K, handler: fn(SignalMap[K] = Event));\n";
+    let mut ir = ts_gen_abi::text::parse(src).unwrap();
+    ts_gen_abi::validate::validate(&ir).unwrap();
+    let out = generate(&ir, &[], &zena_bindgen::Options::default());
+    assert_eq!(out.skipped, [], "skips members");
+    for text in [
+        "export extension class SocketEventMap on externref {\n}\n",
+        "export extension class Socket extends EventTarget<SocketEventMap> {",
+        "@external(\"tw:js/global\", \"EventTarget#addEventListener<{M},str>(K,fn(M[K]))\", \"tw\")",
+        "  addEventListener(type_: String, handler: (a0: Event) => void): void {",
+        "@external(\"tw:js/global\", \"listen(K,fn(SignalMap[K]))\", \"tw\")",
+        "export function listen(type_: String, handler: (a0: Event) => void): void {",
+    ] {
+        assert!(out.zena.contains(text), "no `{text}` in:\n{}", out.zena);
+    }
+    for text in ["SocketEventMap#", "__SocketEventMap", "class SignalMap"] {
+        assert!(!out.zena.contains(text), "`{text}` in:\n{}", out.zena);
+    }
+    ir.lib = Some("maps".into());
+    let lib = generate(&ir, &[], &zena_bindgen::Options::default());
+    let unnamed = "export extension class SignalMap on externref {\n}\n";
+    assert!(
+        lib.zena.contains(unnamed),
+        "no `{unnamed}` in:\n{}",
+        lib.zena
+    );
+}
+
 /// A lib's bindings carry the `err` tag class and the tw loop, and the
 /// bindings over it import them: a module has one of each.
 #[test]

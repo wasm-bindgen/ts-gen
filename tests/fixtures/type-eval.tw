@@ -191,15 +191,10 @@ module "type-eval" {
   later(): future<PartialOptions>;
   omitted(o: OmitOptionsFixed) throws;
 
-  interface Indexed {
-    @js(object = { p = p, inline = inline, q = q })
-    new(p: arr<PartialOptions>, inline: arr<IndexedInline>, q: Unit_);
+  type interface Indexed {
     get p(): arr<PartialOptions>;
-    set p(value: arr<PartialOptions>);
     get inline(): arr<IndexedInline>;
-    set inline(value: arr<IndexedInline>);
     get q(): Unit_;
-    set q(value: Unit_);
   }
 
   indexed(): Unit_ throws;

@@ -182,26 +182,6 @@ fun <M : JsAny?> Bus<M>.emit(signal: Signal) {
 
 external interface Halt : JsAny
 
-external interface SignalMap : JsAny
-
-var SignalMap.start: Signal
-    get() {
-        val r0 = fixtures.generics.flat.SignalMap_get_start(this)
-        return r0!!.unsafeCast<Signal>()
-    }
-    set(value) {
-        fixtures.generics.flat.SignalMap_set_start_Signal(this, value)
-    }
-
-var SignalMap.halt: Halt
-    get() {
-        val r0 = fixtures.generics.flat.SignalMap_get_halt(this)
-        return r0!!.unsafeCast<Halt>()
-    }
-    set(value) {
-        fixtures.generics.flat.SignalMap_set_halt_Halt(this, value)
-    }
-
 external interface Cell<T : JsAny?> : JsAny
 
 val <T : JsAny?> Cell<T>.value: T
@@ -235,24 +215,6 @@ fun <E : JsAny?> EventListenerObject<E>.handleEvent(event: E) {
 }
 
 external interface WebSocketEventMap : JsAny
-
-var WebSocketEventMap.message: MessageEvent
-    get() {
-        val r0 = fixtures.generics.flat.WebSocketEventMap_get_message(this)
-        return r0!!.unsafeCast<MessageEvent>()
-    }
-    set(value) {
-        fixtures.generics.flat.WebSocketEventMap_set_message_MessageEvent(this, value)
-    }
-
-var WebSocketEventMap.close: CloseEvent
-    get() {
-        val r0 = fixtures.generics.flat.WebSocketEventMap_get_close(this)
-        return r0!!.unsafeCast<CloseEvent>()
-    }
-    set(value) {
-        fixtures.generics.flat.WebSocketEventMap_set_close_CloseEvent(this, value)
-    }
 
 external interface EventTarget<EventMap : JsAny?> : JsAny
 
@@ -309,46 +271,6 @@ var ImageModel.postProcessedOutputs: ImageModelPostProcessedOutputs
     }
     set(value) {
         fixtures.generics.flat.ImageModel_set_postProcessedOutputs_ImageModelPostProcessedOutputs(this, value)
-    }
-
-external interface AiModelList : JsAny
-
-var AiModelList.text_model: TextModel
-    get() {
-        val r0 = fixtures.generics.flat.AiModelList_get_text_model(this)
-        return r0!!.unsafeCast<TextModel>()
-    }
-    set(value) {
-        fixtures.generics.flat.AiModelList_set_text_model_TextModel(this, value)
-    }
-
-var AiModelList.image_model: ImageModel
-    get() {
-        val r0 = fixtures.generics.flat.AiModelList_get_image_model(this)
-        return r0!!.unsafeCast<ImageModel>()
-    }
-    set(value) {
-        fixtures.generics.flat.AiModelList_set_image_model_ImageModel(this, value)
-    }
-
-external interface Sizes : JsAny
-
-var Sizes.width: Double
-    get() {
-        val r0 = fixtures.generics.flat.Sizes_get_width(this)
-        return r0
-    }
-    set(value) {
-        fixtures.generics.flat.Sizes_set_width_f64(this, value)
-    }
-
-var Sizes.label: String
-    get() {
-        val r0 = fixtures.generics.flat.Sizes_get_label(this)
-        return r0!!.unsafeCast<JsString>().toString()
-    }
-    set(value) {
-        fixtures.generics.flat.Sizes_set_label_str(this, value.toJsString())
     }
 
 external interface Ai : JsAny
@@ -570,11 +492,6 @@ fun Gauge(): Gauge {
     return r0!!.unsafeCast<Gauge>()
 }
 
-fun SignalMap(start: Signal, halt: Halt): SignalMap {
-    val r0 = fixtures.generics.flat.SignalMap_new_Signal_Halt(start, halt)
-    return r0!!.unsafeCast<SignalMap>()
-}
-
 fun listen(type: String, handler: (SignalMapKind) -> Unit) {
     try { fixtures.generics.flat.listen_K_fn_SignalMap_K(type.toJsString(), handler.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
@@ -587,11 +504,6 @@ fun <T : JsAny?> first(items: T): T {
 fun <T : JsAny?> Cell(value: T): Cell<T> {
     val r0 = try { fixtures.generics.flat.Cell_new_T(value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<Cell<T>>()
-}
-
-fun WebSocketEventMap(message: MessageEvent, close: CloseEvent): WebSocketEventMap {
-    val r0 = fixtures.generics.flat.WebSocketEventMap_new_MessageEvent_CloseEvent(message, close)
-    return r0!!.unsafeCast<WebSocketEventMap>()
 }
 
 fun <EventMap : JsAny?> EventTarget(): EventTarget<EventMap> {
@@ -620,16 +532,6 @@ fun TextModel(inputs: TextModelInputs, postProcessedOutputs: TextModelPostProces
 fun ImageModel(inputs: ImageModelInputs, postProcessedOutputs: ImageModelPostProcessedOutputs): ImageModel {
     val r0 = fixtures.generics.flat.ImageModel_new_ImageModelInputs_ImageModelPostProcessedOutputs(inputs, postProcessedOutputs)
     return r0!!.unsafeCast<ImageModel>()
-}
-
-fun AiModelList(textModel: TextModel, imageModel: ImageModel): AiModelList {
-    val r0 = fixtures.generics.flat.AiModelList_new_TextModel_ImageModel(textModel, imageModel)
-    return r0!!.unsafeCast<AiModelList>()
-}
-
-fun Sizes(width: Double, label: String): Sizes {
-    val r0 = fixtures.generics.flat.Sizes_new_f64_str(width, label.toJsString())
-    return r0!!.unsafeCast<Sizes>()
 }
 
 fun TextModelInputs(prompt: String): TextModelInputs {

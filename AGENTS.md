@@ -40,6 +40,8 @@ src/
 └── lower/                     # parse model → the ts-gen IR
 
 abi/                           # the `ts-gen-abi` crate: the IR, its text format and validator
+├── src/reach.rs               # the walk from what exists at runtime: which interfaces are
+│                              #   reached as a map alone, stated `type interface`
 └── std.tw                     # the JS standard library as a lib IR (`STD_IR`); `tests/std.rs`
                                #   makes it from `std/`, TypeScript's lib files and `annotate.d.ts`
 

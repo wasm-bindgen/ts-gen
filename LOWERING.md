@@ -46,6 +46,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Type aliases](#type-aliases)
 * [Enums](#enums)
 * [Type-level evaluation](#type-level-evaluation)
+* [Reach](#reach)
 * [Synthesized names](#synthesized-names)
 * [Duplicate identifiers](#duplicate-identifiers)
 * [`--provides` results](#--provides-results)
@@ -813,7 +814,9 @@ class Button extends Widget implements Clickable, Labelled<Str> {
     extends Body` over `interface Body`, and a constructor `var` whose
     instance is one ([below](#var-x--new-t--patterns)).
   * A second class is left out, with a warning: a class has one
-    prototype chain. `interface FontFaceSet extends EventTarget,
+    prototype chain. The class it extends named again, by an interface
+    merged into a class declaration (`declare class A extends Base {}`
+    beside `interface A extends Base, Mix {}`), is that one class. `interface FontFaceSet extends EventTarget,
     Set<FontFace>` is `class FontFaceSet extends EventTarget`. A class
     that an interface of a class with its own class extends is no
     parent of it: its members are copied as the interface's are, so
@@ -846,7 +849,19 @@ class Button extends Widget implements Clickable, Labelled<Str> {
     own type parameter keeps apart from a name those arguments are
     written with: `map<U>(f: (value: T) => U): U` of `Mapper<T>` is
     `map<U2>(f: fn(U) -> U2): U2` on `class Box<U> implements
-    Mapper<U>`.
+    Mapper<U>`. Its bound and its default are at the arguments too:
+    `pick<U extends T>(u: U): U` is `pick<U: Item>(u: U): U` on a class
+    over `Mapper<Item>`, and `or<V = T>(): V` is `or<V = Item>(): V`.
+    An argument that bounds no type parameter, a string or an array,
+    leaves the copy's unbounded, with a warning that names the class.
+  * **A declaration a copy names is the one its interface names.** A
+    type parameter of the class is in scope where the copy is written
+    and not where it is read, so a declaration of its name is named
+    from the root, past it: `item(): Item` of `HasItem` is `item():
+    .Item` on `class Queue<Item> implements HasItem`, where `Item`
+    alone is the parameter. So for the name a copy's own parameter is
+    renamed to (`.U2` beside `map<U2>`), and for a class made up for a
+    name the input doesn't declare.
   * **What the class it extends has is not copied again.** The members
     of an interface that class implements, or extends through an
     interface, are the class's by its prototype chain: with `Button`
@@ -871,14 +886,17 @@ class Button extends Widget implements Clickable, Labelled<Str> {
     one of a deprecated interface is not, as the interface's own
     members aren't.
 * **A class implements an interface whose every member it has a
-  declaration of**, which is what the IR's validator holds it to. An
-  interface with a member it lacks is left out, with a warning naming
-  the member, and the copies it could be given stay:
+  declaration of**, but an [optional](#optional-methods) one, which is
+  what the IR's validator holds it to. An interface with a member it
+  lacks is left out, with a warning naming the member, and the copies
+  it could be given stay:
   * a `with` lib's interface, whose members are in the lib's IR and
     aren't copied, unless the class declares them itself. `interface
     Bag extends Iterable<string> { [Symbol.iterator](): … }` implements
-    `Iterable<Str>`, and one without the method doesn't. So for an
-    interface of the input that extends a lib's;
+    `Iterable<Str>`, and one without the method doesn't. An iterator
+    that declares `next()` implements `Iterator<T>`, whose `return` and
+    `throw` are optional. So for an interface of the input that extends
+    a lib's;
   * an interface with a member that has no value at the arguments it
     is implemented at, as `readonly last: T` of `Signal<T>` at
     `Signal<void>`.
@@ -1116,7 +1134,12 @@ interface Handlers {
 ```
 
 An inline object type reads the same way (`{ write?(chunk: string): void }`
-is a dictionary). The methods stay methods to call:
+is a dictionary). The methods stay methods to call, each under
+`@js(optional)` ([IR.md §6](IR.md#6-members-and-keys)), which a class
+that implements the interface needn't declare
+([A class's parents](#a-classs-parents)): `alarm?(): void` is
+`@js(optional) alarm() throws;`. An export states none, as the language
+provides what it declares:
 
 * beside a required method, a construct signature, or under a parent
   with either: the interface is an object to call through, whose method
@@ -1356,9 +1379,13 @@ is treated as if the user had written `interface CursorNextReturn<T>
 name takes a `Return` segment after the method's.
 Enclosing type parameters that the literal mentions become the hoisted
 interface's own parameters, instantiated at the reference, so its
-members bind them. A free function's literals are named for the
-function: `declare function free(o: { x: number }): { y: string }` is
-`free(o: FreeO): FreeReturn`.
+members bind them: those a literal nested in one of its properties
+mentions (`nested(): { data: { value: T } }` is `CursorNestedReturn<T>`
+with `data: CursorNestedReturnData<T>`), and those of the named parts
+of an intersection, which the interface extends (`o: Options<T> & {
+extra: string }` is `interface CursorO<T> extends Options<T>`).
+A free function's literals are named for the function: `declare function
+free(o: { x: number }): { y: string }` is `free(o: FreeO): FreeReturn`.
 
 ### Type-alias position
 
@@ -2468,7 +2495,8 @@ the IR's ([IR.md §13](IR.md#13-boxes-reference-wire-types-and-generics)):
 `pick<T: Cursor>(): T`, `class Chained<A = Str, B = A, C = F64>`. A
 parameter bounded by `keyof` a map that an indexed access reads is a
 [key](IR.md#keys): `addEventListener<Type in keyof EventMap>(type: Type,
-handler: fn(EventMap[Type] = Event))`.
+handler: fn(EventMap[Type] = Event))`. A map that nothing names but
+a `keyof` and an index is a [`type interface`](#reach).
 
 ### What a lookup reads as with its key erased
 
@@ -2506,12 +2534,21 @@ enum SignalMapKind {
   names it. A lib's map has one in each container that looks it up.
 * Each property is read as it is erased: a nested lookup as what it
   states, a type parameter of the map as any value, and a union as its
-  arms. An empty any property has is on `T`, not an arm.
+  arms. An empty any property has is on `T`, not an arm, and `T` has
+  each one a property has: over `{ a: A | null; b?: A }`, where `a` is
+  an `A!` and `b` an `A?`, `T` is `A?!`.
 * An open map (`Record<string, V>`) reads its value's type, and a type
   parameter as the class that bounds it.
 * Properties no enum can be declared of warn, and the lookup states
   `Any`. An enum whose arms a read can't tell apart warns as a
   [union](#unions) read does.
+* A lookup is stated only where its key is one: a literal, or a `keyof`
+  parameter in scope where it is written. Anywhere else it reads as
+  `Any`, with a warning. That is the lookup of a generic alias whose
+  key is its own parameter, which [erases](#primitive-constrained-parameters-erase)
+  (`type Listener<K extends keyof M> = (e: M[K]) => void` is `fn(Any)`,
+  at each use too), and an arm of a union, where a type parameter is
+  any value (`M[K] | string` is an enum of `str` and `Any`).
 
 ### Primitive-constrained parameters erase
 
@@ -3807,6 +3844,299 @@ interface Sized { … }            // size?
   indexed access and mapped types read as `Any`. An unconstrained
   type parameter is the usual cause.
 
+## Reach
+
+What an interface binds follows from how the declarations name it. A
+class, a function and a variable are there to call; an interface is only
+what a signature says of a value, and a map (`WebSocketEventMap`,
+`HTMLElementTagNameMap`) is one that no value ever is. The producer
+reads every reference the source writes, and states an interface that
+is only ever keyed or indexed a [`type
+interface`](IR.md#type-interfaces): its properties, for `keyof` and an
+index to read, and nothing a value would need.
+
+```ts
+interface Event { readonly type: string }
+interface CloseEvent extends Event { readonly code: number }
+interface SocketEventMap {
+  close: CloseEvent;
+  open: Event;
+}
+interface ListenOptions { once?: boolean }
+
+declare class Socket {
+  addEventListener<K extends keyof SocketEventMap>(
+    type: K,
+    listener: (event: SocketEventMap[K]) => void,
+    options?: ListenOptions,
+  ): void;
+}
+```
+
+```
+type interface SocketEventMap {
+  get close(): CloseEvent;
+  get open(): Event;
+}
+
+interface ListenOptions {
+  @js(object)
+  new();
+  get once(): bool?;
+  set once(value: bool);
+}
+
+class Socket {
+  addEventListener<K in keyof SocketEventMap>(type: K, listener: fn(SocketEventMap[K] = Event)) throws;
+  addEventListener<K in keyof SocketEventMap>(type: K, listener: fn(SocketEventMap[K] = Event), options: ListenOptions) throws;
+}
+```
+
+The `options` parameter is a reference to `ListenOptions` where a value
+is typed, so it is the dictionary it was, with its constructor and
+setter. `SocketEventMap` is written twice, as the operand of a `keyof`
+and as the object of an index, and has lost its `new` and its setters.
+`CloseEvent` and `Event` are written as its properties' types, which is
+where a value is typed: what an index reads is a value.
+
+**A reference is a value's** wherever it is written, but for four
+places:
+
+| written as | | read as |
+|---|---|---|
+| the operand of a `keyof` | `K extends keyof M`, `key: keyof M` | a map |
+| the object of an index | `M[K]`, `M["close"]` | a map |
+| a parent of an interface | `interface TaskEventMap extends WireEventMap` | as the interface is: a map's parent is a map |
+| a type argument of a class or an interface | `EventTarget<M>` | as that generic reads its parameter |
+
+Every other reference is a value's, whatever the lowering makes of the
+type it is written in: a parameter, a result, a property, a parent or an
+`implements` of a class, the element of an array, a bound, a `this`
+parameter, a type predicate, an arm of a conditional type, a call
+signature, a member with a computed key, a type argument of the call a
+class extends (`class C extends mixin<M>()`). So the IR that is written out
+decides nothing of it, and a type the IR states less of than was written
+(a conditional type as `Any`, a predicate as `bool`) names what it names
+all the same.
+
+* A `keyof` in a mapped type's keys is no such operand, wherever in
+  them it is written: `{ [K in keyof M]: … }`, `[K in Extract<keyof M,
+  string>]`, `[K in Exclude<keyof M, "close">]`, `[K in keyof M &
+  string]`. The object is one of `M`'s keys, a value of it where the
+  producer reads the mapped type as its source, through each of those.
+* `this` is a reference to the interface or the class it is written in:
+  `interface M { self: this }` is a value where its `self` is read.
+* An `infer` name is bound in the true branch of its conditional type
+  alone: the `M` of `T extends Promise<infer M> ? never : M` is the
+  declaration `M`.
+* A function type binds no type parameter of its own, as the parse reads
+  it: the `M` of `cb: <M>(x: M) => void` is the declaration `M`, and the
+  `T` of `map: <T>(x: T) => T` in a `class Store<T>` is the class's.
+* A reference written in a type alias is the alias's own, wherever the
+  alias is then written: `type Events = SocketEventMap` beside a `keyof
+  Events` leaves `SocketEventMap` whole. An argument of a generic alias
+  is a value's, as one of a lib's generic is and one of a name that
+  takes no arguments.
+* A property's type is a value's in a map too, so a map of maps
+  (`interface Maps { socket: SocketEventMap }`) keeps the inner one
+  whole.
+
+**A type parameter** of a class or an interface is read the same way: it
+is a map alone where every reference to it is one of the four, and its
+arguments are then read as maps.
+
+```ts
+declare class EventTarget<M> {
+  on<K extends keyof M>(type: K, listener: (e: M[K]) => void): void;
+}
+declare class WebSocket extends EventTarget<WebSocketEventMap> {}
+```
+
+`M` is written under a `keyof` and as the object of an index, so
+`EventTarget<WebSocketEventMap>` reads `WebSocketEventMap` as a map. A
+member that takes or returns `M` (`state(): M`, `set(next: M | (() =>
+M))`, `is(x: unknown): x is M`) makes it a value, and with it every
+argument it is given.
+
+* The parameters and the interfaces are settled together, as the most
+  that holds: each is a map until one reference to it is a value's, and
+  a parameter that turns out a value makes each of its arguments one. A
+  generic that passes its parameter on reads it as what takes it does,
+  itself included: `interface Emitter<M> { on<K extends keyof M>(type:
+  K): Emitter<M> }` reads `M` as a map. The answer is the same whatever
+  order the input declares them in.
+* A default is the argument where none is written: `class Store<T =
+  Settings>` reads `Settings` as it reads `T`, written or not. A bound
+  is a value's, so `T extends Base` keeps `Base` whole.
+* A signature's own type parameter is a value, and so is what it
+  extends: `pick<U extends M>(): U` returns an `M`.
+* A declaration is every block of it: an interface's blocks, a class and
+  the interface that merges into it, an interface and the `declare var`
+  that constructs it. A construct signature's own type parameter that
+  is an argument of its result (`new <T>(init: T): Slot<T>`) is that
+  parameter of the result: `init: T` makes `T` a value of `Slot`. So it
+  is however the signature and its result are written: in a `declare
+  var`'s object type or an interface, as a constructor type (`new
+  <T>(init: T) => Slot<T>`), with a qualified result (`lib.Slot<T>`), and
+  through an alias (`type Made<T> = Slot<T>`), where every parameter of
+  what the alias names is a value.
+* A declaration TypeScript's own lib has too is more than the input
+  writes of it, so none of its parameters is a map alone: `interface
+  Promise<T> { cancel(): void }` beside `load(): Promise<M>` has `M` a
+  value. That is a global a lib IR declares (`--with`, the standard
+  library's `Map`, `Set`, `Iterable`), and an interface with no JS value
+  of its own that the producer reads undeclared: a built-in (`Promise`,
+  `WeakMap`, `ReadableStream`), `PromiseLike`, `Record`, a utility type.
+  One the input gives a constructor of its own is all there is of it.
+
+**What a name is** is the parse's to say, and the walk has no reading of
+its own. Each reference is kept with the scope the parse populates its
+statement in, and is resolved through the parse's registry once every
+file is merged: a namespace, a `declare global` block, a `declare
+module` and its augmentations, an import and a renamed import, a second
+file's declaration are whatever the lowering resolves the same name to.
+A name the registry doesn't resolve there is a value of every
+declaration of that name in the input, and of each name it is imported
+or exported as. Only a type parameter is bound by the walk, by where it
+is written, which the syntax alone decides.
+
+**States.** An interface is one of three:
+
+| the source | it is | binds |
+|---|---|---|
+| writes a reference to it that is a value's | an `interface` | everything, as before |
+| writes no such reference, and keys or indexes it from what is reached | a `type interface` | its property getters, for `keyof` and an index to read: no object constructor, no setter, no method, no `instance` test |
+| does neither | an `interface` | everything, as before |
+
+**Reached** is what exists at runtime and what its declarations write:
+
+* a function, a variable and a constant, of the top level, of a
+  namespace or of a `declare module`; a class; an interface or an enum
+  that has a JS value of its own, a static or a constructor that calls
+  one (an interface merged with a `declare var`, see [`var X: {
+  new(...): T }` patterns](#var-x--new-t--patterns)). These are always
+  whole;
+* what [`--provides`](#--provides-results) states the module gives to
+  JS: a provides file is read as an input's is;
+* a declaration the user names one ([Naming a root](#naming-a-root)),
+  whole too;
+* every declaration one of these writes a reference to, of any kind, and
+  what that one writes in turn.
+
+A `keyof` or an index counts where it is written in what is reached: in
+a function or a variable, or in a class, an interface or an alias that
+is. A type argument counts where the parameter it is given at is keyed
+so, and a parent where its heir is. So a map that only an unreached
+interface keys is whole: `interface Document { createElement<K extends
+keyof HTMLElementTagNameMap>(tagName: K): HTMLElementTagNameMap[K] }`
+with no `declare var Document`, and nothing else that names `Document`,
+keeps `HTMLElementTagNameMap` an `interface`. An interface nothing
+writes at all is whole, and so is one that is only passed as an argument
+nothing keys (`interface Box<T> {}`, `Box<Settings>`). An interface kept
+whole so is a value where it is written as a parent: what extends it has
+its properties to set.
+
+Only an interface of the input changes. A class, an enum and an alias
+are as they were, and so is an interface the producer makes up: of an
+inline object type, of a utility type (`Partial<Settings>`), of a bound
+(`Record<string, unknown>`).
+
+* A lib's ([`--with`](IR.md#lib-irs)) declarations are read as its IR
+  states them: an argument of a lib's generic is a value's, and a lib's
+  `type interface` is a map wherever the input writes it. An interface
+  of the input that extends a lib's `type interface`, with no reference
+  that is a value's, is one too, and so is what extends it in turn: the
+  lib binds nothing of its map for a value of the heir to have. One a
+  value is typed is an error, which names the root the lib would keep
+  its map whole by (`ts-gen --root Name`, where the lib is lowered).
+* The IR's validator holds what is written out to the same from the
+  other side: a `type interface` is named nowhere a value is typed
+  ([IR.md](IR.md#type-interfaces)). It reads the IR alone, where the
+  producer reads the source, so what it accepts is no less.
+
+A `type interface` keeps its `@feature` and `@deprecated`, its type
+parameters and its parents. It is its interface wherever a name is
+resolved, so `keyof`, an index and what a lookup reads [with its key
+erased](#what-a-lookup-reads-as-with-its-key-erased) are unchanged.
+
+A map that had more than properties is [warned
+of](#ir-lowering-warnings): `interface Api { fetch(url: string): void;
+name: string }` that only `keyof Api` names is a `type interface`
+without its `fetch`, and the warning names the member and the `--root`
+that keeps it. What a dictionary loses, its constructor and its
+setters, is not: no value of it is built or written. Nor does a map warn
+of what it no longer states, a constructor that requires nothing or a
+property whose union is read as one arm: the read is warned of where an
+index reads it.
+
+### Keeping an interface whole
+
+Stating a `type interface` is a bet: an interface the declarations only
+ever key or index is a map nobody constructs. The source is read for
+what it names, so a value that crosses where it names no type is one no
+walk enumerates: through `any`, `unknown` or `object`, through a bound
+that names no interface (`<T>(value: T)`, `<T extends object>(value:
+T)`), through a `typeof` query, which names a value and no type, or out
+of JS the declarations don't describe. An interface that is keyed or
+indexed somewhere and whose values cross only so is reduced wrongly:
+
+```ts
+interface Settings { depth: number; label: string }
+declare function get<K extends keyof Settings>(key: K): Settings[K];
+declare function all(): any; // a `Settings`
+```
+
+`Settings` is a `type interface` here, and a `Settings` read out of
+`all()` has no getter to read `depth` with. An interface nothing indexes
+or keys isn't affected: it is whole.
+
+The bet is declined for one declaration or for all of them:
+
+* [`--root Name`](#naming-a-root) keeps `Name` whole;
+* [`--no-type-interfaces`](#stating-none) keeps every interface of the
+  input whole.
+
+### Naming a root
+
+A declaration named as a root is whole, whatever reads it:
+
+* `ts-gen --root Name`, an IR path (`Name`, `ns.Name`,
+  `"module".Name`) or the JS name of a global. A name that is no class,
+  interface, enum or alias of the input is an error;
+* a declaration name given to the generator's `--export` (`--
+  --export Name`): what a user asks to be exported is wanted whole.
+
+```sh
+ts-gen --input socket.d.ts --root SocketEventMap
+```
+
+keeps `SocketEventMap` the dictionary it was, and `--root Settings`
+gives the `Settings` above its getters back.
+
+### Stating none
+
+`ts-gen --no-type-interfaces` states no `type interface` of the input:
+every interface is whole, as `--root` keeps one, and the IR is what the
+declarations lower to with no reference read as a map's.
+
+```sh
+ts-gen --input socket.d.ts --no-type-interfaces
+```
+
+* No map is stated, so none is warned of for what it loses, and what
+  an interface states whole is warned of as it was: a constructor that
+  requires nothing, a property whose union is read as one arm.
+* The flag is the lowering's of its input. A lib's `type interface` is
+  the lib's statement ([`--with`](IR.md#lib-irs)) and stays one wherever
+  the input writes it: the lib takes the flag where it is lowered.
+* An interface of the input that extends a lib's `type interface` is one
+  still, and so is what extends it in turn, whether or not the input
+  keys it too. That follows from the lib's statement and not from what
+  the input is read as: the lib binds nothing of its map for the heir to
+  be whole over.
+* A fixture takes it in its `//! @ts-gen` header, as any flag of
+  `ts-gen`.
+
 ## Synthesized names
 
 A name the producer makes up, the enum of a union, an arm, a hoisted
@@ -4210,6 +4540,11 @@ are:
   * A parent of a class after [the class it
     extends](#a-classs-parents) that is a class too, and one that is an
     interface of a `with` lib.
+  * The methods, statics and constructors of an interface that nothing
+    but a `keyof` or an index names, a [`type interface`](#reach):
+    `` `Api`: nothing but a `keyof` or an index names it, so it is a
+    `type interface` without its `fetch` and `close`; `--root Api`
+    keeps it whole ``.
   * A type alias's own declaration (`type Name = type;`, IR.md §3), when
     its type has no IR form (a conditional type), holds no value
     (`never`, `void`), is a union over its own type parameters (an enum

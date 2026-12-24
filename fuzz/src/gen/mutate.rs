@@ -381,6 +381,69 @@ fn classes(ir: &mut Ir, f: &mut dyn FnMut(&mut Class, ())) {
     items(&mut ir.items, f)
 }
 
+/// A property an index reads (§4): an instance's getter, or the reader
+/// of an open map.
+fn property(m: &Member) -> bool {
+    let read = matches!(m.kind, MemberKind::Get(_)) || m.indexing() == Some(Indexing::Get);
+    read && !m.is_static
+}
+
+/// Each `type interface` (§4), by a path that names it from anywhere.
+fn maps(ir: &Ir) -> Vec<Path> {
+    fn items(list: &[Decl], module: Option<&str>, within: &[&String], out: &mut Vec<Path>) {
+        for d in list {
+            match d {
+                Decl::Namespace(n) => {
+                    let inner: Vec<&String> = within.iter().copied().chain([&n.name]).collect();
+                    items(&n.items, module, &inner, out);
+                }
+                Decl::Module(m) => items(&m.items, Some(&m.spec), &[], out),
+                Decl::Class(c) if c.type_level => {
+                    let path = within.iter().copied().chain([&c.name]);
+                    out.push(match module {
+                        Some(spec) => Path::in_module(spec, path),
+                        None => Path::rooted(path),
+                    });
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut out = Vec::new();
+    items(&ir.items, None, &[], &mut out);
+    out
+}
+
+/// Edits a `type interface` chosen by `src`.
+fn a_map(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Class)) -> bool {
+    one(ir, src, classes, &|c, _| c.type_level, edit)
+}
+
+/// Every call a value crosses through: a `type interface` has none.
+fn crossings(ir: &mut Ir, f: &mut dyn FnMut(&mut Member, ())) {
+    fn items(list: &mut [Decl], f: &mut dyn FnMut(&mut Member, ())) {
+        for d in list {
+            let members = match d {
+                Decl::Namespace(n) => {
+                    items(&mut n.items, f);
+                    continue;
+                }
+                Decl::Module(m) => {
+                    items(&mut m.items, f);
+                    continue;
+                }
+                Decl::Class(c) if !c.type_level => &mut c.members[..],
+                Decl::Enum(e) => &mut e.members[..],
+                Decl::Member(m) => std::slice::from_mut(m),
+                Decl::Class(_) | Decl::Alias(_) => continue,
+            };
+            let calls = members.iter_mut().filter(|m| !constant(m));
+            calls.for_each(|m| f(m, ()));
+        }
+    }
+    items(&mut ir.items, f)
+}
+
 /// Edits what a declaration or a member states, wherever a feature goes.
 fn featured(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Meta)) -> bool {
     let want = |_: &Meta, on| matches!(on, Stated::Decl | Stated::Member);
@@ -1287,6 +1350,7 @@ pub const MUTATIONS: &[Mutation] = &[
             ir.items.push(Decl::Class(Class {
                 meta: Meta::default(),
                 kind: ClassKind::Interface,
+                type_level: false,
                 export: false,
                 name: name.into(),
                 tparams: Vec::new(),
@@ -1353,6 +1417,140 @@ pub const MUTATIONS: &[Mutation] = &[
                     result: Type::Str,
                     throws: None,
                 })
+            })
+        },
+    },
+    Mutation {
+        name: "type-class",
+        rule: "only an interface is type-level",
+        apply: |ir, src| {
+            let want = |c: &Class, _| c.kind == ClassKind::Class;
+            one(ir, src, classes, &want, &mut |c| c.type_level = true)
+        },
+    },
+    Mutation {
+        name: "type-interface-of-a-member",
+        rule: "it has its properties' getters alone",
+        apply: |ir, src| {
+            let want = |c: &Class, _| {
+                let interface = c.kind == ClassKind::Interface && !c.type_level;
+                interface && !c.members.iter().all(property)
+            };
+            one(ir, src, classes, &want, &mut |c| c.type_level = true)
+        },
+    },
+    Mutation {
+        name: "type-interface-with-a-member",
+        rule: "it has its properties' getters alone",
+        apply: |ir, src| {
+            let part = src.below(4);
+            a_map(ir, src, &mut |c| {
+                let mut m = Member {
+                    meta: Meta::default(),
+                    export: false,
+                    is_static: part == 0,
+                    kind: MemberKind::Get("extra".into()),
+                    tparams: Vec::new(),
+                    params: Vec::new(),
+                    result: Type::Str,
+                    throws: None,
+                };
+                match part {
+                    0 => {}
+                    1 => m.kind = MemberKind::Method("extra".into()),
+                    2 => {
+                        m.kind = MemberKind::New(None);
+                        m.result = Type::Unit;
+                        let object = JsEntry::Object(Expr::object(Vec::new()));
+                        m.meta.attrs.js.push(object);
+                    }
+                    _ => {
+                        m.kind = MemberKind::Set("extra".into());
+                        m.result = Type::Unit;
+                        m.params.push(Param {
+                            name: "value".into(),
+                            ty: Type::Str,
+                            once: false,
+                            unshared: false,
+                            rest: false,
+                            span: Span::default(),
+                        });
+                    }
+                }
+                c.members.push(m);
+            })
+        },
+    },
+    Mutation {
+        name: "type-interface-with-an-instance",
+        rule: "has an `instance`: no value is tested for it",
+        apply: |ir, src| {
+            a_map(ir, src, &mut |c| {
+                let of = Some(Path::new(["TypeError"]));
+                let test = InstancePred {
+                    of,
+                    props: Vec::new(),
+                };
+                c.meta.attrs.js.push(JsEntry::Instance(vec![test]));
+            })
+        },
+    },
+    Mutation {
+        name: "type-interface-with-an-associated-type",
+        rule: "has an associated type",
+        apply: |ir, src| {
+            a_map(ir, src, &mut |c| {
+                c.assoc.push(Assoc {
+                    meta: Meta::default(),
+                    name: "Of".into(),
+                    param: "T".into(),
+                    rows: vec![(Type::Str, Type::Str)],
+                })
+            })
+        },
+    },
+    Mutation {
+        name: "type-interface-as-a-value",
+        rule: "is a `type interface`, which no value is",
+        apply: |ir, src| {
+            let maps = maps(ir);
+            if maps.is_empty() {
+                return false;
+            }
+            let map = Type::Named(TypeRef {
+                path: src.pick(&maps).clone(),
+                args: Vec::new(),
+            });
+            let result = src.flip();
+            let want = |m: &Member, _| match result {
+                true => matches!(m.kind, MemberKind::Method(_) | MemberKind::Get(_)),
+                false => !m.params.is_empty(),
+            };
+            one(ir, src, crossings, &want, &mut |m| match result {
+                true => m.result = map.clone(),
+                false => {
+                    let p = &mut m.params[0];
+                    (p.ty, p.once, p.unshared) = (map.clone(), false, false);
+                }
+            })
+        },
+    },
+    Mutation {
+        name: "type-interface-as-a-parent",
+        rule: "is a `type interface`, which no value is",
+        apply: |ir, src| {
+            let maps = maps(ir);
+            if maps.is_empty() {
+                return false;
+            }
+            let map = TypeRef {
+                path: src.pick(&maps).clone(),
+                args: Vec::new(),
+            };
+            let want = |c: &Class, _| !c.type_level;
+            one(ir, src, classes, &want, &mut |c| match c.kind {
+                ClassKind::Class => c.implements.push(map.clone()),
+                ClassKind::Interface => c.extends.push(map.clone()),
             })
         },
     },

@@ -8,9 +8,10 @@
 //! them. `--keep-going` reports one failure of each kind instead of
 //! stopping at the first.
 //! `--print` writes the IR a generator makes of each seed instead.
-//! `--close` closes the gaps of an issue (`gaps.rs`), so that their steps
-//! aren't taken and the run shows whether the defect is still there, and
-//! `--stale` does so for each gap in turn, for `--secs` each.
+//! `--close` closes the gaps of an issue (`gaps.rs`), or the gap of a name
+//! where it has no issue yet, so that their steps aren't taken and the run
+//! shows whether the defect is still there, and `--stale` does so for each
+//! gap in turn, for `--secs` each.
 
 use std::collections::BTreeSet;
 use std::process::ExitCode;

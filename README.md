@@ -61,7 +61,9 @@ The generator is run as `ts-gen-<L> --input <ir.tw> --with <lib.tw>...
   blocks is the input's own.
 * An `--export` value after `--` that names an input file is replaced by the
   globals that file declares, each as a rooted path (`--export .Request
-  .fetch`). The IR is one root and has no record of the files.
+  .fetch`). The IR is one root and has no record of the files. A value
+  that is a file and no input is an error: a declaration of a file's name
+  is written as a rooted path (`--export .Settings`).
 
 It finds `ts-gen-<L>` in this order:
 
@@ -94,7 +96,7 @@ ts-gen --input worker.tw --json --profile "all-host, results = single, throws = 
 
 `.d.ts` input takes the producer options, for every output: `--lib-name`,
 `--annotate`, `--provides`, `--attr`, `--no-cancel`, `--bound`, `--with`,
-`--emit-lib`, `--root` and `--strict-nullable`. See `ts-gen --help` for
+`--emit-lib`, `--root`, `--no-type-interfaces` and `--strict-nullable`. See `ts-gen --help` for
 each. `--attr` states an
 annotation at a JS path, as an `--annotate` side file would, and `once`
 marks a callback parameter called at most once:

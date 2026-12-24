@@ -1529,3 +1529,17 @@ fn a_constant_is_written_as_a_decimal_number() {
         assert_eq!(got, want, "{src}");
     }
 }
+
+/// `type interface` is an interface's modifier, and `type` before any
+/// other name declares an alias.
+#[test]
+fn type_interfaces_print() {
+    let src = "ir 1;\n\n@feature(\"maps\")\ntype interface M<T> extends N {\n  get open(): T;\n}\n\ntype interface N {\n  @js(index)\n  at(key: str): Str?;\n}\n\ntype interface = Str;\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    assert!(class(&ir, "M").type_level && class(&ir, "N").type_level);
+    assert_eq!(class(&ir, "M").kind, ClassKind::Interface);
+    assert!(matches!(&ir.items[2], Decl::Alias(a) if a.name == "interface"));
+    let whole = parse("ir 1;\ninterface M { get open(): Str; }\n");
+    assert!(!class(&whole, "M").type_level);
+}
