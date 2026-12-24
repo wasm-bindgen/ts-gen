@@ -97,6 +97,14 @@ async fn a_synchronous_throw_comes_out_of_the_await() {
 }
 
 #[wasm_bindgen_test]
+async fn a_synchronous_throw_is_the_promise_forms_rejection() {
+    let thrown: Promise<JsString> = throw_now_promise("now");
+    assert_eq!(message(&thrown.await.unwrap_err()), "now");
+    let typed: TypeError = parse_promise("x").await.unwrap_err();
+    assert_eq!(typed.message(), "malformed: x");
+}
+
+#[wasm_bindgen_test]
 async fn rejections_come_out_of_the_await() {
     assert_eq!(message(&reject("later").await.unwrap_err()), "later");
     assert_eq!(

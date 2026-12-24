@@ -45,7 +45,7 @@ export declare function parse(input: string): Promise<number>;
  */
 export declare function sqrt(value: number): Promise<number>;
 /**
- * Plain under every policy.
+ * Plain in both forms.
  * @throws {never}
  */
 export declare function ready(): Promise<boolean>;

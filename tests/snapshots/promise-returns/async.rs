@@ -117,7 +117,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[doc = " Plain under every policy."]
+    #[doc = " Plain in both forms."]
     pub async fn ready() -> bool;
 }
 #[wasm_bindgen(module = "promise-returns")]

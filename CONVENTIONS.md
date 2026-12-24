@@ -2646,8 +2646,8 @@ pub fn reject_later_promise(message: &str) -> Promise<Undefined>;
 * `@throws {never}` contradicts a `never` return. The return type wins
   and the annotation is ignored: the binding catches with the default
   error type.
-* `Promise<never>` keeps its `async fn` and `_promise` forms (whose
-  `catch` follows the [usual rule](#name_promise--the-un-awaited-form)).
+* `Promise<never>` keeps its `async fn` and `_promise` forms, which
+  both catch, even under `@throws {never}`.
   Both are typed as for `Promise<void>`: `Result<(), E>` and
   `Promise<Undefined>`. Under `--promise-returns promise` it is a
   catching `Promise<()>`, even under `@throws {never}`, in either
@@ -2661,8 +2661,7 @@ pub fn reject_later_promise(message: &str) -> Promise<Undefined>;
   catching `__read_fail` binding.
 * Only a literal `never` return counts, not an alias of it. A property
   typed `never` has no binding, as the IR doesn't declare it
-  ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)), and
-  constructors are unchanged: they always catch.
+  ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)).
 * Inside a type `never` is any value: nothing is read as it, and the
   type that holds it is still one Rust names. A function type's
   `never` result is `JsValue`, a `future<never>` a type holds is the
@@ -2733,11 +2732,10 @@ A callable whose result is a `future<T, E>`
 pub async fn fetch(url: &str) -> Result<Response, JsValue>;
 ```
 
-* Its `Err` is the promise's rejection. A function that throws before it
-  returns a promise is not one an `async fn` import can call: wasm-bindgen
-  awaits the returned value without looking at the caught exception. Its
-  `_promise` form, or `--promise-returns promise`, reports that throw, as
-  the promise's rejection.
+* Its `Err` is the promise's rejection, or what the function throws
+  before it returns a promise. Its `_promise` form, or
+  `--promise-returns promise`, reports that throw as the promise's
+  rejection.
 * `wasm-bindgen` rewraps the `T` as `Promise<T>` on the JS side.
 * Constructors and setters never become async.
 * A `Promise`-typed *property* is a getter of the promise itself.

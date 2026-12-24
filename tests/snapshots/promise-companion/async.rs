@@ -44,7 +44,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &State, key: &str) -> Result<bool, TypeError>;
     #[doc = " `@throws {never}` drops `catch` from the async form; the promise"]
-    #[doc = " form is plain under every policy."]
+    #[doc = " form is plain too."]
     #[wasm_bindgen(method)]
     pub async fn ready(this: &State) -> bool;
     #[doc = " Sync methods are untouched."]

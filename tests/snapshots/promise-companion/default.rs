@@ -76,11 +76,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &State, key: &str) -> Promise<Boolean, TypeError>;
     #[doc = " `@throws {never}` drops `catch` from the async form; the promise"]
-    #[doc = " form is plain under every policy."]
+    #[doc = " form is plain too."]
     #[wasm_bindgen(method)]
     pub async fn ready(this: &State) -> bool;
     #[doc = " `@throws {never}` drops `catch` from the async form; the promise"]
-    #[doc = " form is plain under every policy."]
+    #[doc = " form is plain too."]
     #[wasm_bindgen(method, js_name = "ready")]
     pub fn ready_promise(this: &State) -> Promise<Boolean>;
     #[doc = " Sync methods are untouched."]

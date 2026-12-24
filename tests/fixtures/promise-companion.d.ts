@@ -20,7 +20,7 @@ declare class State {
   delete(key: string): Promise<boolean>;
   /**
    * `@throws {never}` drops `catch` from the async form; the promise
-   * form is plain under every policy.
+   * form is plain too.
    * @throws {never}
    */
   ready(): Promise<boolean>;

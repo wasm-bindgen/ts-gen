@@ -220,12 +220,12 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[doc = " Plain under every policy."]
+    #[doc = " Plain in both forms."]
     pub async fn ready() -> bool;
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[doc = " Plain under every policy."]
+    #[doc = " Plain in both forms."]
     #[wasm_bindgen(js_name = "ready")]
     pub fn ready_promise() -> Promise<Boolean>;
 }
