@@ -273,6 +273,7 @@ fn parse_single_file(
         mut namespace_members,
         mut static_sides,
         constructor_classes,
+        hoisted,
     } = first_pass::populate_declarations(
         program,
         &registry,
@@ -296,6 +297,7 @@ fn parse_single_file(
         namespace_members: &mut namespace_members,
         static_sides: &mut static_sides,
         constructor_classes: &constructor_classes,
+        hoisted: &hoisted,
         constructor_class_ids: std::collections::HashSet::new(),
         dropped: std::collections::HashSet::new(),
         file_scope,
@@ -340,6 +342,8 @@ struct InsertCtx<'a> {
     namespace_members: &'a mut first_pass::NamespaceMembers,
     static_sides: &'a mut first_pass::StaticSides,
     constructor_classes: &'a [(ScopeId, String)],
+    /// The interfaces of this file hoisted from a type written in place.
+    hoisted: &'a std::collections::HashSet<(ScopeId, String)>,
     /// The inserted ids of `constructor_classes`.
     constructor_class_ids: std::collections::HashSet<crate::context::TypeId>,
     /// Earlier declarations that merged into a later one and are no longer
@@ -404,7 +408,12 @@ impl InsertCtx<'_> {
         let placeholder = binding_name(&decl.kind);
         let constructor_class = matches!(&decl.kind, crate::ir::TypeKind::Class(c)
             if self.constructor_classes.contains(&(decl_scope, c.name.clone())));
+        let hoisted = matches!(&decl.kind, crate::ir::TypeKind::Interface(i)
+            if self.hoisted.contains(&(decl_scope, i.name.clone())));
         let mut type_id = self.gctx.insert_type(decl);
+        if hoisted {
+            self.gctx.hoisted_type_ids.insert(type_id);
+        }
         if constructor_class {
             self.constructor_class_ids.insert(type_id);
         }
@@ -421,6 +430,10 @@ impl InsertCtx<'_> {
             .collect();
         for existing in earlier {
             if self.merge_into(existing, type_id) {
+                // What an earlier file hoisted is declared by this one.
+                if !hoisted {
+                    self.gctx.hoisted_type_ids.remove(&existing);
+                }
                 type_id = existing;
                 break;
             }

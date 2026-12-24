@@ -38,12 +38,13 @@ fun Uint8Array.hex(): String =
     (0 until length.toInt()).joinToString("") { at(it)!!.toString(16).padStart(2, '0') }
 
 /**
- * The values of a JS iterator of `T`. Its `next()` returns a union of its
- * two results, which the bridge tells apart by `done`: the return result
- * ends the sequence.
+ * A step of a JS iterator of `T`, or null at its end. A `next()` returns a
+ * union of its two results, which the bridge tells apart by `done`, and
+ * the union erases the type they hold.
  */
+fun <T : JsAny?> IteratorResult.yielded(): IteratorYieldResult<T>? =
+    (this as? IteratorResult.IteratorYieldResult)?.value?.unsafeCast<IteratorYieldResult<T>>()
+
+/** The values of a JS iterator of `T`: the return result ends the sequence. */
 fun <T : JsAny?> std.Iterator<T>.values(): Sequence<T> =
-    generateSequence {
-        val step = next() as? IteratorResult.IteratorYieldResult
-        step?.value?.unsafeCast<IteratorYieldResult<T>>()
-    }.map { it.value }
+    generateSequence { next().yielded<T>() }.map { it.value }

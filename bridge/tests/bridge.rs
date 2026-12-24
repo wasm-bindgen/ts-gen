@@ -2114,7 +2114,7 @@ fn the_specs_js_mangles_as_the_code_does() {
             _ => {}
         }
     }
-    let src = std::fs::read_to_string(root.join("tests/fixtures/workers-types.tw")).unwrap();
+    let src = std::fs::read_to_string(root.join("workers/workers.tw")).unwrap();
     let ir = text::parse(&src).unwrap();
     let mut all = Vec::new();
     names(&json::lower(&ir, &Profile::all_host()), &mut all);

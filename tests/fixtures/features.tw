@@ -160,6 +160,18 @@ interface Tail {
   flush() throws;
   @feature("sized")
   get size(): f64;
+  @feature("flush")
+  filter(by: TailBy) throws;
+}
+
+/// The type of the `by` argument of `Tail.filter`.
+@js(instance = [level = "debug"] | [level = "error"])
+@feature("tail", "flush")
+interface TailBy {
+  @js(object = { level = level })
+  new(level: TailByLevel);
+  get level(): TailByLevel;
+  set level(value: TailByLevel);
 }
 
 @feature("tail")
@@ -218,6 +230,115 @@ class Store {
   static const MAX_VALUE: f64 = 4096;
 }
 
+@feature("queues")
+interface Producer {
+  send(batch: ProducerBatch) throws;
+  @feature("retries")
+  schedule(options: ProducerOptions) throws;
+  @feature("batch")
+  defaults(): PartialSendOptions throws;
+  @feature("batch")
+  configure(options: PartialSendOptions) throws;
+}
+
+/// The type of the `batch` argument of `Producer.send`.
+@feature("queues")
+interface ProducerBatch {
+  @js(object = { messages = messages })
+  new(messages: arr<ProducerBatchMessages>);
+  get messages(): arr<ProducerBatchMessages>;
+  set messages(value: arr<ProducerBatchMessages>);
+}
+
+/// The type of the `options` argument of `Producer.schedule`.
+@js(instance = [backoff = "linear"] | [backoff = "exponential"])
+@feature("queues", "retries")
+interface ProducerOptions {
+  @js(object = { delay = delay, backoff = backoff })
+  new(delay: f64, backoff: ProducerOptionsBackoff);
+  get delay(): f64;
+  set delay(value: f64);
+  get backoff(): ProducerOptionsBackoff;
+  set backoff(value: ProducerOptionsBackoff);
+}
+
+interface SendOptions {
+  @js(object = { delay = delay, page = page })
+  new(delay: f64, page: Page);
+  get delay(): f64;
+  set delay(value: f64);
+  get page(): Page;
+  set page(value: Page);
+}
+
+interface Page {
+  @js(object = { cursor = cursor, size = size })
+  new(cursor: str, size: f64);
+  get cursor(): str;
+  set cursor(value: str);
+  get size(): f64;
+  set size(value: f64);
+}
+
+@feature("kv")
+interface ListOptions {
+  @js(object = { page = page, size = size })
+  new(page: PickPageCursor, size: PickPageSize);
+  get page(): PickPageCursor;
+  set page(value: PickPageCursor);
+  get size(): PickPageSize;
+  set size(value: PickPageSize);
+}
+
+@feature("cache")
+interface PurgeOptions {
+  @js(object = { page = page })
+  new(page: PickPageCursor);
+  get page(): PickPageCursor;
+  set page(value: PickPageCursor);
+}
+
+paged(size: PickPageSize) throws;
+
+/// What `Producer.defaults` returns.
+@feature("queues", "batch")
+interface PartialSendOptions {
+  @js(object)
+  new();
+  get delay(): f64?;
+  set delay(value: f64);
+  get page(): Page?;
+  set page(value: Page);
+}
+
+/// The type of `ProducerBatch.messages`.
+@js(instance = [contentType = "text"] | [contentType = "json"])
+@feature("queues")
+interface ProducerBatchMessages {
+  @js(object = { body = body, contentType = contentType })
+  new(body: str, contentType: ProducerBatchMessagesContentType);
+  get body(): str;
+  set body(value: str);
+  get contentType(): ProducerBatchMessagesContentType;
+  set contentType(value: ProducerBatchMessagesContentType);
+}
+
+/// The type of `ListOptions.page`.
+interface PickPageCursor {
+  @js(object = { cursor = cursor })
+  new(cursor: str);
+  get cursor(): str;
+  set cursor(value: str);
+}
+
+/// The type of `ListOptions.size`.
+interface PickPageSize {
+  @js(object = { size = size })
+  new(size: f64);
+  get size(): f64;
+  set size(value: f64);
+}
+
 enum Body {
   R2Object(R2Object);
   Str(str);
@@ -242,12 +363,14 @@ enum TypeErr {
 type Batch = arr<Message>;
 
 /// The `to` argument of `Message.attach`.
+@feature("queues")
 enum MessageTo {
   R2Object(R2Object);
   Str(str);
 }
 
 /// What `Message.payload` returns.
+@feature("queues")
 enum MessagePayloadResult {
   Message(Message);
   R2Object(R2Object);
@@ -255,13 +378,36 @@ enum MessagePayloadResult {
 }
 
 /// A value of `Closable.ATTEMPTS`.
+@feature("streams", "retries")
 enum ClosableAttempts {
   3;
 }
 
 /// A value of `R2Upload.ATTEMPTS`.
+@feature("streams", "r2", "retries")
 enum R2UploadAttempts {
   3;
+}
+
+/// A value of `TailBy.level`.
+@feature("tail", "flush")
+enum TailByLevel {
+  @js("debug") Debug;
+  @js("error") Error;
+}
+
+/// A value of `ProducerOptions.backoff`.
+@feature("queues", "retries")
+enum ProducerOptionsBackoff {
+  @js("linear") Linear;
+  @js("exponential") Exponential;
+}
+
+/// A value of `ProducerBatchMessages.contentType`.
+@feature("queues")
+enum ProducerBatchMessagesContentType {
+  @js("text") Text;
+  @js("json") Json;
 }
 
 enum EventMapKind {

@@ -7,7 +7,7 @@
 use indexmap::IndexMap;
 
 use crate::context::{GlobalContext, TypeId};
-use crate::ir::{AbiScalar, Member, Module, Param, SliceModeHint, TypeKind};
+use crate::ir::{AbiScalar, Member, Module, ModuleContext, Param, SliceModeHint, TypeKind};
 use crate::parse::annotate::{self, Space};
 
 /// One `path=attr` pair.
@@ -234,7 +234,7 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
         // A feature is every declaration's of the name: a class and the
         // namespace merged with it.
         if let (AttrKind::Feature(feature), [name]) = (&a.kind, a.path.as_slice()) {
-            match annotate::find_named(gctx, module, name) {
+            match annotate::find_named(gctx, module, &ModuleContext::Global, name) {
                 Ok(ids) => {
                     for id in ids {
                         match annotate::space(&gctx.get_type(id).kind) {
@@ -249,7 +249,7 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
             }
             continue;
         }
-        let id = match annotate::find_decl(gctx, module, &a.path[0]) {
+        let id = match annotate::find_decl(gctx, module, &ModuleContext::Global, &a.path[0]) {
             Ok(id) => id,
             Err(e) => {
                 err(e);

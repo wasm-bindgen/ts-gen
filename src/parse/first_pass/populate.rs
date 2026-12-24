@@ -41,6 +41,8 @@ struct PopulateCtx<'a, 'docs> {
     /// the per-statement orchestration drains this between
     /// declarations.
     synth: Vec<(ir::InterfaceDecl, Option<String>)>,
+    /// Each interface drained from `synth`, by its scope and name.
+    hoisted: std::collections::HashSet<(ScopeId, String)>,
     /// Borrows of the scope arena, diagnostic collector, and doc
     /// table. Held here so that callers like `populate_statement` can
     /// build a `ParseCtx` reborrow on demand.
@@ -95,13 +97,17 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         module_context: &ir::ModuleContext,
         scope: ScopeId,
     ) -> Vec<ir::TypeDeclaration> {
+        let hoisted = &mut self.hoisted;
         self.synth
             .drain(..)
-            .map(|(iface, doc)| ir::TypeDeclaration {
-                kind: ir::TypeKind::Interface(iface),
-                module_context: module_context.clone(),
-                doc,
-                scope_id: scope,
+            .map(|(iface, doc)| {
+                hoisted.insert((scope, iface.name.clone()));
+                ir::TypeDeclaration {
+                    kind: ir::TypeKind::Interface(iface),
+                    module_context: module_context.clone(),
+                    doc,
+                    scope_id: scope,
+                }
             })
             .collect()
     }
@@ -128,6 +134,7 @@ pub fn populate_declarations<'a, 'docs>(
         type_arena,
         used_type_names,
         synth: Vec::new(),
+        hoisted: Default::default(),
         scopes,
         diag,
         docs,
@@ -151,6 +158,7 @@ pub fn populate_declarations<'a, 'docs>(
         namespace_members: pcx.namespace_members,
         static_sides: pcx.static_sides,
         constructor_classes: pcx.constructor_classes,
+        hoisted: pcx.hoisted,
     }
 }
 
@@ -163,6 +171,9 @@ pub struct Populated {
     /// by scope and name: a value nothing refers to by its local name, so
     /// such a class takes the name its module exports it under.
     pub constructor_classes: Vec<(ScopeId, String)>,
+    /// The interfaces hoisted from a type written in place, by scope and
+    /// name: declarations the source doesn't make.
+    pub hoisted: std::collections::HashSet<(ScopeId, String)>,
 }
 
 /// The binding a module body's `export = <name>` assigns.

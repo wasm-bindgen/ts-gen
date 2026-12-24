@@ -1,0 +1,14 @@
+ir 1;
+with std;
+
+/// A lib's payload enum is the lib's sealed class, read and written
+/// through its case classes: a result, a future's value and a parameter
+/// taken whole.
+class Cursor {
+  next(): IteratorResult throws;
+  later(): future<IteratorResult>;
+  seek(to: DateValue);
+}
+
+/// Named as a case class of the lib's is, which is then aliased.
+class DateValueDate {}

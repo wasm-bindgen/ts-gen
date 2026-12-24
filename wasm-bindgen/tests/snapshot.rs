@@ -13,6 +13,11 @@
 //! `--strict-nullable`, and renders into `strict.rs` and `mono-strict.rs`
 //! there.
 //!
+//! `workers/workers.tw`, the whole of `@cloudflare/workers-types`, is
+//! rendered once, as it is headed and gated on its features, into
+//! `workers/workers.rs` beside it: the generator's output on a real
+//! declaration file, which a change to it is read in.
+//!
 //! No `.d.ts` is read here, and nothing of `ts-gen` is run: a fixture's
 //! `//! @ts-gen` directive reaches the generator as its IR's first line.
 //! Flags owned by a configuration can't appear there.
@@ -451,6 +456,38 @@ fn snapshots() {
     eprintln!("All {} snapshots of {} IRs passed.", jobs.len(), irs.len());
 }
 
+fn workers_ir() -> Ir {
+    Ir {
+        name: "workers".to_string(),
+        variant: None,
+        path: crate_root().join("workers/workers.tw"),
+    }
+}
+
+/// The Rust of `workers/workers.tw` under the arguments that head it,
+/// gated on the features it states, with their table beside it. It skips
+/// no binding.
+#[test]
+fn workers_types() {
+    let ir = workers_ir();
+    let out = scratch("workers").join("workers.rs");
+    let output = ir
+        .generator(&out)
+        .arg(CARGO_FEATURES)
+        .arg(table_of(&out))
+        .output()
+        .expect("Failed to execute the ts-gen-wasm-bindgen binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(!stderr.contains("skipped"), "{stderr}");
+    for file in [out.clone(), table_of(&out)] {
+        let actual = std::fs::read_to_string(&file)
+            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", file.display()));
+        let snapshot = crate_root().join("workers").join(file.file_name().unwrap());
+        assert_snapshot(&snapshot, &actual);
+    }
+}
+
 /// What the generator prints of an IR, run as `ts-gen` runs it.
 fn warnings_of(name: &str) -> String {
     let out_dir = scratch(name);
@@ -477,7 +514,7 @@ fn typed_array_buffer_arguments_drop_without_a_warning() {
 #[test]
 fn a_lib_parent_with_no_rust_type_is_dropped_without_an_error() {
     let out = scratch("lib-parent").join("bindings.rs");
-    let output = Ir::of("workers-types").generator(&out).output().unwrap();
+    let output = workers_ir().generator(&out).output().unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
     assert!(!stderr.contains("Disposable"), "{stderr}");

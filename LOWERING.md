@@ -2983,10 +2983,11 @@ connect(url: str): Socket throws;
 A feature is a group of API a binding can be built without,
 `@feature("name")` in the IR
 ([IR.md §4](IR.md#features-and-deprecation)). The producer infers none,
-from a module's name or a name's prefix: a declaration has the features
-its `@tw-feature <name>` tags state, in the input, in a
+from a module's name or a name's prefix: a declaration of the source
+has the features its `@tw-feature <name>` tags state, in the input, in a
 [side file](#--annotate-side-files) or as
-[`--attr Name=feature(name)`](#--attr-annotations).
+[`--attr Name=feature(name)`](#--attr-annotations), and one the producer
+makes up those of [what names it](#a-declaration-the-producer-makes-up).
 
 ```ts
 /** @tw-feature r2 */
@@ -3055,8 +3056,8 @@ interface Env {
 * **Nothing follows a name.** `Message.body` above names a type of
   `r2` and `Env` one of `queues`, and neither has a feature for it; nor
   has a class for its parent's, an alias for its target's, or the enum
-  the IR declares for a union of featured types. A generator says what
-  it leaves out with a feature (CONVENTIONS.md, "Features").
+  of a union for its arms'. A generator says what it leaves out with a
+  feature (CONVENTIONS.md, "Features").
 * **A declaration of several blocks** has the features of each, in
   source order and each once: `/** @tw-feature kv */ interface N {}`
   with `/** @tw-feature cache */ interface N {}` is `@feature("kv",
@@ -3070,6 +3071,104 @@ interface Env {
   parameter, a type parameter or a member of an inline object type
   outside the three positions is left out, as
   [`@deprecated`](#deprecation) is.
+
+### A declaration the producer makes up
+
+A declaration the source doesn't write is part of what it is written in,
+and no tag reaches it: the interface hoisted from an object type
+([Anonymous interface synthesis](#anonymous-interface-synthesis)) and the
+wrapper of an [`Iterable` return](#iterablet-returns), the dictionary or
+the enum a utility type evaluates to
+([Type-level evaluation](#type-level-evaluation)), the enum of a union
+or of literals that no alias names ([Unions](#unions)) and of
+[a lookup's values](#what-a-lookup-reads-as-with-its-key-erased), the
+enum of what a member [throws](#throws-jsdoc), the stub of a lib type.
+
+> A declaration the producer makes up has the features that everything
+> naming it is under.
+
+```ts
+/** @tw-feature queues */
+declare class Message {
+  /** @tw-feature retries */
+  retry(options: { delay: number; backoff: "linear" | "exponential" }): void;
+  peek(): Partial<Limits>;
+}
+interface Limits { size: number; }
+/** @tw-feature kv */
+declare function limits(): Partial<Limits>;
+```
+
+```
+@feature("queues")
+class Message {
+  @feature("retries")
+  retry(options: MessageOptions) throws;
+  peek(): PartialLimits throws;
+}
+
+@js(instance = [backoff = "linear"] | [backoff = "exponential"])
+@feature("queues", "retries")
+interface MessageOptions {
+  @js(object = { delay = delay, backoff = backoff })
+  new(delay: f64, backoff: MessageOptionsBackoff);
+  get delay(): f64;
+  set delay(value: f64);
+  get backoff(): MessageOptionsBackoff;
+  set backoff(value: MessageOptionsBackoff);
+}
+
+interface Limits {
+  @js(object = { size = size })
+  new(size: f64);
+  get size(): f64;
+  set size(value: f64);
+}
+
+@feature("kv")
+limits(): PartialLimits throws;
+
+interface PartialLimits {
+  @js(object)
+  new();
+  get size(): f64?;
+  set size(value: f64);
+}
+
+@feature("queues", "retries")
+enum MessageOptionsBackoff {
+  @js("linear") Linear;
+  @js("exponential") Exponential;
+}
+```
+
+* **A use is under** the features of what it is in: each namespace or
+  `declare module` block around it, its declaration, its member. Where
+  a type is named counts as a use, whatever names it: a parameter, a
+  result or a `throws`, a parent or its argument, a type parameter's
+  bound or default, an alias's target, an arm.
+* **Of several uses** it has the features all of them are under, so one
+  with none leaves it in every binding: `PartialLimits` above is named
+  under `queues` and under `kv`, and has neither. No use is left with a
+  feature it didn't have.
+* **A use in another made-up declaration** is under what that one has:
+  `MessageOptionsBackoff` above is `MessageOptions`'s, and an object in
+  an object in a property follows its interface. Two that name each
+  other have what the uses outside them give, and ones that only each
+  other name have none.
+* **An object's constructor** takes every property, under the
+  interface's features alone, so what a property's type makes up hasn't
+  the property's own: under `/** @tw-feature range */ range: { offset:
+  number }` of an `r2` interface `Options`, `OptionsRange` is `r2`'s.
+* **It states what it adds**: not the features of the namespace or the
+  `module` block it is declared in itself, which cover it, and the rest
+  in the order the IR states them first.
+* **One a tag does reach** keeps what it states, and takes none from
+  its uses: `--attr MessageOptions=feature(delays)`, which names it as
+  the IR does.
+* **A declaration of the source is never given one.** An `interface
+  Limits` that only featured declarations name has none, as
+  [nothing follows a name](#features).
 
 ## `--annotate` side files
 
@@ -3140,15 +3239,24 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   input's type cannot carry, or one on a numeric literal that lowers to
   no [constant](#its-type). Side members without tags are ignored,
   whatever their description.
+* A member keyed by a symbol (`[Symbol.iterator]()`) is out of a side
+  file's reach, and one it tags fails the run.
 * Only classes, interfaces and functions can be annotated beyond a
   `@tw-feature` of their own: a `declare namespace` that declares
   anything, and a namespace, variable, enum or alias with neither that
   tag nor a type-parameter default (see below) in the side file fails
-  the run rather than being skipped, as does a bare name
-  that the input declares more than once (globally and inside a
-  module), since names are matched without scope. What a namespace
+  the run rather than being skipped. What a namespace
   declares is no match for a name: a side file annotates no class
   inside one, and tags the namespace for a feature that covers it.
+* A side declaration names the input's declaration TypeScript would
+  merge it with: a top-level one a global, and one in a `declare module
+  "m"` block that module's. workers-types declares `DurableObject` as a
+  global interface and again for `cloudflare:workers`, and a top-level
+  `/** @tw-feature durable-objects */ interface DurableObject {}` tags
+  the global alone. A name its own module doesn't declare is the one
+  declaration of that name in any other, so a side file needn't write a
+  module block for what one module alone declares; a name several
+  others declare fails the run.
 * A side declaration's type-parameter defaults replace the input's, by
   parameter name; a default for a parameter the input lacks fails the
   run. The IR changes wherever a default is read: a class or
@@ -3205,8 +3313,9 @@ above hold: the same matching, overloads and errors.
   constructor. `Owner` alone takes `feature` alone, where it is any
   declaration's name but a module's: a class, an interface, an enum, an
   alias, a variable or a namespace, and each of them where one name
-  declares several (a class and its namespace). No path names what a
-  namespace declares (`NS.Class`), as no side file does.
+  declares several (a class and its namespace). A name is the global's
+  where there is one, as a top-level side declaration's is. No path
+  names what a namespace declares (`NS.Class`), as no side file does.
 * `feature` takes a list of names, each one word, separated by commas:
   `Name=feature(d1, sql)` is `Name=feature(d1),Name=feature(sql)`, the
   IR's `@feature("d1", "sql")`.
@@ -4599,9 +4708,8 @@ parameter after what it is one of (`` `Owner.member.param` ``,
 `` `function.param` ``, `` `Owner.T` ``), since its own name alone
 declares nothing to look up. `ts-gen` prints each one
 (`[ts-gen] ir: …`) whatever it goes on to emit: a generator is given the
-IR, and repeats none of them. The head of
-`tests/fixtures/workers-types.tw` lists them for workers-types. The kinds
-are:
+IR, and repeats none of them. The head of `workers/workers.tw` lists
+them for workers-types. The kinds are:
 
 * **Widened**
   * A literal type beside a type that isn't a literal widens to its

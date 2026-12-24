@@ -504,6 +504,37 @@ extern "C" {
     #[doc = " *This API requires the crate features `sized` and `tail`.*"]
     #[wasm_bindgen(method, getter)]
     pub fn size(this: &Tail) -> f64;
+    #[cfg(feature = "flush")]
+    #[doc = " *This API requires the crate features `flush` and `tail`.*"]
+    #[wasm_bindgen(method, catch)]
+    pub fn filter(this: &Tail, by: &TailBy) -> Result<(), JsValue>;
+}
+#[cfg(all(feature = "flush", feature = "tail"))]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " The type of the `by` argument of `Tail.filter`."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `flush` and `tail`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = { level : "debug" | "error" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type TailBy;
+    #[doc = " *This API requires the crate features `flush` and `tail`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn level(this: &TailBy) -> TailByLevel;
+    #[doc = " *This API requires the crate features `flush` and `tail`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_level(this: &TailBy, val: TailByLevel);
+}
+#[cfg(all(feature = "flush", feature = "tail"))]
+impl TailBy {
+    #[doc = " Construct a new [`TailBy`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `flush` and `tail`.*"]
+    pub fn new(level: TailByLevel) -> TailBy {
+        let inner: TailBy = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner
+    }
 }
 #[cfg(feature = "tail")]
 #[doc = " *This API requires the crate feature `tail`.*"]
@@ -656,6 +687,357 @@ impl Store {
     #[doc = " *This API requires the crate feature `flush`.*"]
     pub const MAX_VALUE: f64 = 4096.0;
 }
+#[cfg(feature = "queues")]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Producer;
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, catch)]
+    pub fn send(this: &Producer, batch: &ProducerBatch) -> Result<(), JsValue>;
+    #[cfg(feature = "retries")]
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    #[wasm_bindgen(method, catch)]
+    pub fn schedule(this: &Producer, options: &ProducerOptions) -> Result<(), JsValue>;
+    #[cfg(feature = "batch")]
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    #[wasm_bindgen(method, catch)]
+    pub fn defaults(this: &Producer) -> Result<PartialSendOptions, JsValue>;
+    #[cfg(feature = "batch")]
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    #[wasm_bindgen(method, catch)]
+    pub fn configure(this: &Producer, options: &PartialSendOptions) -> Result<(), JsValue>;
+}
+#[cfg(feature = "queues")]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " The type of the `batch` argument of `Producer.send`."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ProducerBatch;
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn messages(this: &ProducerBatch) -> Vec<ProducerBatchMessages>;
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_messages(this: &ProducerBatch, val: &[ProducerBatchMessages]);
+}
+#[cfg(feature = "queues")]
+impl ProducerBatch {
+    #[doc = " Construct a new [`ProducerBatch`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    pub fn new(messages: &[ProducerBatchMessages]) -> ProducerBatch {
+        let inner: ProducerBatch = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_messages(messages);
+        inner
+    }
+}
+#[cfg(all(feature = "queues", feature = "retries"))]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " The type of the `options` argument of `Producer.schedule`."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = { backoff : "linear" | "exponential" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ProducerOptions;
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn delay(this: &ProducerOptions) -> f64;
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_delay(this: &ProducerOptions, val: f64);
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn backoff(this: &ProducerOptions) -> ProducerOptionsBackoff;
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_backoff(this: &ProducerOptions, val: ProducerOptionsBackoff);
+}
+#[cfg(all(feature = "queues", feature = "retries"))]
+impl ProducerOptions {
+    #[doc = " Construct a new [`ProducerOptions`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `queues` and `retries`.*"]
+    pub fn new(delay: f64, backoff: ProducerOptionsBackoff) -> ProducerOptions {
+        let inner: ProducerOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_delay(delay);
+        inner.set_backoff(backoff);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type SendOptions;
+    #[wasm_bindgen(method, getter)]
+    pub fn delay(this: &SendOptions) -> f64;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_delay(this: &SendOptions, val: f64);
+    #[wasm_bindgen(method, getter)]
+    pub fn page(this: &SendOptions) -> Page;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_page(this: &SendOptions, val: &Page);
+}
+impl SendOptions {
+    #[doc = " Construct a new [`SendOptions`]."]
+    pub fn new(delay: f64, page: &Page) -> SendOptions {
+        let inner: SendOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_delay(delay);
+        inner.set_page(page);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Page;
+    #[wasm_bindgen(method, getter)]
+    pub fn cursor(this: &Page) -> String;
+    #[wasm_bindgen(method, getter, js_name = "cursor")]
+    pub fn cursor_js_string(this: &Page) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_cursor(this: &Page, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, getter)]
+    pub fn size(this: &Page) -> f64;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_size(this: &Page, val: f64);
+}
+impl Page {
+    #[doc = " Construct a new [`Page`]."]
+    pub fn new(cursor: impl ::wasm_bindgen::JsStringLike, size: f64) -> Page {
+        let inner: Page = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cursor(cursor);
+        inner.set_size(size);
+        inner
+    }
+}
+#[cfg(feature = "kv")]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ListOptions;
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn page(this: &ListOptions) -> PickPageCursor;
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_page(this: &ListOptions, val: &PickPageCursor);
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn size(this: &ListOptions) -> PickPageSize;
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_size(this: &ListOptions, val: &PickPageSize);
+}
+#[cfg(feature = "kv")]
+impl ListOptions {
+    #[doc = " Construct a new [`ListOptions`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `kv`.*"]
+    pub fn new(page: &PickPageCursor, size: &PickPageSize) -> ListOptions {
+        let inner: ListOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_page(page);
+        inner.set_size(size);
+        inner
+    }
+}
+#[cfg(feature = "cache")]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " *This API requires the crate feature `cache`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type PurgeOptions;
+    #[doc = " *This API requires the crate feature `cache`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn page(this: &PurgeOptions) -> PickPageCursor;
+    #[doc = " *This API requires the crate feature `cache`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_page(this: &PurgeOptions, val: &PickPageCursor);
+}
+#[cfg(feature = "cache")]
+impl PurgeOptions {
+    #[doc = " Construct a new [`PurgeOptions`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `cache`.*"]
+    pub fn new(page: &PickPageCursor) -> PurgeOptions {
+        let inner: PurgeOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_page(page);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn paged(size: &PickPageSize) -> Result<(), JsValue>;
+}
+#[cfg(all(feature = "batch", feature = "queues"))]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " What `Producer.defaults` returns."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type PartialSendOptions;
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn delay(this: &PartialSendOptions) -> Option<f64>;
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_delay(this: &PartialSendOptions, val: f64);
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn page(this: &PartialSendOptions) -> Option<Page>;
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_page(this: &PartialSendOptions, val: &Page);
+}
+#[cfg(all(feature = "batch", feature = "queues"))]
+impl PartialSendOptions {
+    #[doc = " Construct a new [`PartialSendOptions`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    pub fn new() -> PartialSendOptions {
+        Self::builder().build()
+    }
+    #[doc = " Start building a new [`PartialSendOptions`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    pub fn builder() -> PartialSendOptionsBuilder {
+        PartialSendOptionsBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
+        }
+    }
+}
+#[cfg(all(feature = "batch", feature = "queues"))]
+impl Default for PartialSendOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+#[cfg(all(feature = "batch", feature = "queues"))]
+#[doc = " Builds a new [`PartialSendOptions`]: set its optional fields, then [`build`](Self::build) it."]
+#[doc = ""]
+#[doc = " *This API requires the crate features `batch` and `queues`.*"]
+pub struct PartialSendOptionsBuilder {
+    inner: PartialSendOptions,
+}
+#[cfg(all(feature = "batch", feature = "queues"))]
+impl PartialSendOptionsBuilder {
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    pub fn delay(self, val: f64) -> Self {
+        self.inner.set_delay(val);
+        self
+    }
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    pub fn page(self, val: &Page) -> Self {
+        self.inner.set_page(val);
+        self
+    }
+    #[doc = " The [`PartialSendOptions`] built."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `batch` and `queues`.*"]
+    pub fn build(self) -> PartialSendOptions {
+        self.inner
+    }
+}
+#[cfg(all(feature = "batch", feature = "queues"))]
+impl From<PartialSendOptions> for PartialSendOptionsBuilder {
+    fn from(inner: PartialSendOptions) -> Self {
+        Self { inner }
+    }
+}
+#[cfg(feature = "queues")]
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " The type of `ProducerBatch.messages`."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = { contentType : "text" | "json" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ProducerBatchMessages;
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn body(this: &ProducerBatchMessages) -> String;
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, getter, js_name = "body")]
+    pub fn body_js_string(this: &ProducerBatchMessages) -> JsString;
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, setter)]
+    pub fn set_body(this: &ProducerBatchMessages, val: impl ::wasm_bindgen::JsStringLike);
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, getter, js_name = "contentType")]
+    pub fn content_type(this: &ProducerBatchMessages) -> ProducerBatchMessagesContentType;
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    #[wasm_bindgen(method, setter, js_name = "contentType")]
+    pub fn set_content_type(this: &ProducerBatchMessages, val: ProducerBatchMessagesContentType);
+}
+#[cfg(feature = "queues")]
+impl ProducerBatchMessages {
+    #[doc = " Construct a new [`ProducerBatchMessages`]."]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `queues`.*"]
+    pub fn new(
+        body: impl ::wasm_bindgen::JsStringLike,
+        content_type: ProducerBatchMessagesContentType,
+    ) -> ProducerBatchMessages {
+        let inner: ProducerBatchMessages = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_body(body);
+        inner.set_content_type(content_type);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " The type of `ListOptions.page`."]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type PickPageCursor;
+    #[wasm_bindgen(method, getter)]
+    pub fn cursor(this: &PickPageCursor) -> String;
+    #[wasm_bindgen(method, getter, js_name = "cursor")]
+    pub fn cursor_js_string(this: &PickPageCursor) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_cursor(this: &PickPageCursor, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl PickPageCursor {
+    #[doc = " Construct a new [`PickPageCursor`]."]
+    pub fn new(cursor: impl ::wasm_bindgen::JsStringLike) -> PickPageCursor {
+        let inner: PickPageCursor = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cursor(cursor);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " The type of `ListOptions.size`."]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type PickPageSize;
+    #[wasm_bindgen(method, getter)]
+    pub fn size(this: &PickPageSize) -> f64;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_size(this: &PickPageSize, val: f64);
+}
+impl PickPageSize {
+    #[doc = " Construct a new [`PickPageSize`]."]
+    pub fn new(size: f64) -> PickPageSize {
+        let inner: PickPageSize = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner
+    }
+}
 #[cfg(feature = "r2")]
 #[doc = " *This API requires the crate feature `r2`.*"]
 #[wasm_bindgen(private)]
@@ -710,53 +1092,53 @@ impl ::core::convert::From<&::js_sys::JsString> for Body {
 #[doc = " *This API requires the crate feature `queues`.*"]
 #[allow(dead_code)]
 pub type Batch = Array<Message>;
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 #[doc = " The `to` argument of `Message.attach`."]
 #[doc = ""]
-#[doc = " *This API requires the crate feature `r2`.*"]
+#[doc = " *This API requires the crate features `queues` and `r2`.*"]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageTo {
     R2Object(R2Object),
     String(String),
 }
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 impl ::core::convert::From<R2Object> for MessageTo {
     fn from(value: R2Object) -> Self {
         Self::R2Object(value)
     }
 }
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 impl ::core::convert::From<&R2Object> for MessageTo {
     fn from(value: &R2Object) -> Self {
         Self::R2Object(::core::clone::Clone::clone(value))
     }
 }
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 impl ::core::convert::From<&str> for MessageTo {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 impl ::core::convert::From<::std::string::String> for MessageTo {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 impl ::core::convert::From<&::std::string::String> for MessageTo {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 impl ::core::convert::From<::js_sys::JsString> for MessageTo {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-#[cfg(feature = "r2")]
+#[cfg(all(feature = "queues", feature = "r2"))]
 impl ::core::convert::From<&::js_sys::JsString> for MessageTo {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
@@ -827,19 +1209,55 @@ impl ::core::convert::From<&::js_sys::JsString> for MessagePayloadResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[cfg(all(feature = "retries", feature = "streams"))]
 #[doc = " A value of `Closable.ATTEMPTS`."]
+#[doc = ""]
+#[doc = " *This API requires the crate features `retries` and `streams`.*"]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ClosableAttempts {
     _3 = 3u32,
 }
+#[cfg(all(feature = "r2", feature = "retries"))]
 #[doc = " A value of `R2Upload.ATTEMPTS`."]
+#[doc = ""]
+#[doc = " *This API requires the crate features `r2` and `retries`.*"]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum R2UploadAttempts {
     _3 = 3u32,
+}
+#[cfg(all(feature = "flush", feature = "tail"))]
+#[doc = " A value of `TailBy.level`."]
+#[doc = ""]
+#[doc = " *This API requires the crate features `flush` and `tail`.*"]
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TailByLevel {
+    Debug = "debug",
+    Error = "error",
+}
+#[cfg(all(feature = "queues", feature = "retries"))]
+#[doc = " A value of `ProducerOptions.backoff`."]
+#[doc = ""]
+#[doc = " *This API requires the crate features `queues` and `retries`.*"]
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProducerOptionsBackoff {
+    Linear = "linear",
+    Exponential = "exponential",
+}
+#[cfg(feature = "queues")]
+#[doc = " A value of `ProducerBatchMessages.contentType`."]
+#[doc = ""]
+#[doc = " *This API requires the crate feature `queues`.*"]
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProducerBatchMessagesContentType {
+    Text = "text",
+    Json = "json",
 }
 #[cfg(all(feature = "queues", feature = "r2"))]
 #[doc = " *This API requires the crate features `queues` and `r2`.*"]

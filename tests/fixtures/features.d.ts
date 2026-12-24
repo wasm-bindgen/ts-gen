@@ -178,11 +178,13 @@ declare var R2Upload: {
 };
 
 // Features stated outside the declarations: `Tail`, `Tail.flush`,
-// `TailEvent` and `Store.MAX_VALUE` by the side file, `tail`, `Tail.size`
-// and `Store.MAX_KEY` by `--attr`.
+// `Tail.filter`, `TailEvent` and `Store.MAX_VALUE` by the side file,
+// `tail`, `Tail.size` and `Store.MAX_KEY` by `--attr`.
 interface Tail {
   flush(): void;
   readonly size: number;
+  // What the side file's feature of a member is on, too.
+  filter(by: { level: "debug" | "error" }): void;
 }
 type TailEvent = "log" | "trace";
 declare function tail(event: TailEvent): Tail;
@@ -223,3 +225,41 @@ declare class Store {
   static readonly MAX_KEY: 1024;
   static readonly MAX_VALUE: 4096;
 }
+
+// What the producer makes up for a type written in place is part of what
+// names it, and has the features every use of it is under: the interface
+// of an object type, the enum of a union, the dictionary of a utility
+// type.
+/** @tw-feature queues */
+interface Producer {
+  // An object in an object, with the enum of its literals.
+  send(batch: { messages: { body: string; contentType: "text" | "json" }[] }): void;
+  // Under the member's feature too.
+  /** @tw-feature retries */
+  schedule(options: { delay: number; backoff: "linear" | "exponential" }): void;
+  // One dictionary that two members of a feature name.
+  /** @tw-feature batch */
+  defaults(): Partial<SendOptions>;
+  /** @tw-feature batch */
+  configure(options: Partial<SendOptions>): void;
+}
+interface SendOptions {
+  delay: number;
+  page: Page;
+}
+interface Page {
+  cursor: string;
+  size: number;
+}
+// One that two features name has neither, and one that a use with no
+// feature names has none.
+/** @tw-feature kv */
+interface ListOptions {
+  page: Pick<Page, "cursor">;
+  size: Pick<Page, "size">;
+}
+/** @tw-feature cache */
+interface PurgeOptions {
+  page: Pick<Page, "cursor">;
+}
+declare function paged(size: Pick<Page, "size">): void;

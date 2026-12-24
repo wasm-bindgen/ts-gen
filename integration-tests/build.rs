@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -43,7 +44,8 @@ use ts_gen_wasm_bindgen::PromiseReturns;
 /// A test of a declaration file too large to bind whole names its IR and
 /// what it takes of it: `//! @ts-gen --ir dom/dom.tw --export Headers` is
 /// `Headers` of the web platform, and the types its bindings reach, under
-/// the arguments that head the IR. None of them is `web_sys`'s, and the
+/// the arguments that head the IR: `workers.tw`'s
+/// `--experimental-generic-mono`. None of them is `web_sys`'s, and the
 /// standard library is `js_sys`'s.
 fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
@@ -126,8 +128,13 @@ fn write_lib<'a>(mods: impl Iterator<Item = &'a str>, out_dir: &Path) {
 }
 
 /// The lib of `TS_GEN_CORPUS`: every `<name>.rs` of `dir`, which `ts-gen`
-/// wrote, as `pub mod <name>`.
+/// wrote, as `pub mod <name>`. A `<name>.toml` beside one is the
+/// `[features]` table its bindings are gated against, which the crate's
+/// own doesn't have: `TS_GEN_CORPUS_FEATURES` names those to compile
+/// with, a comma between them, each with what the table has it enable.
 fn corpus(dir: &Path, out_dir: &Path) {
+    println!("cargo:rerun-if-env-changed=TS_GEN_CORPUS_FEATURES");
+    let mut table: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut mods = Vec::new();
     let files = std::fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("Failed to read TS_GEN_CORPUS {}: {e}", dir.display()));
@@ -138,6 +145,11 @@ fn corpus(dir: &Path, out_dir: &Path) {
         let name = path.file_stem().unwrap().to_string_lossy().into_owned();
         let code = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("Failed to read {}: {e}", path.display()));
+        let features = path.with_extension("toml");
+        if let Ok(features) = std::fs::read_to_string(&features) {
+            table.extend(features_table(&features));
+        }
+        println!("cargo:rerun-if-changed={}", features.display());
         let out_file = out_dir.join(format!("{name}.rs"));
         std::fs::write(&out_file, strip_inner_attributes(&code))
             .unwrap_or_else(|e| panic!("Failed to write {}: {e}", out_file.display()));
@@ -147,6 +159,44 @@ fn corpus(dir: &Path, out_dir: &Path) {
     assert!(!mods.is_empty(), "no bindings in {}", dir.display());
     mods.sort();
     write_lib(mods.iter().map(String::as_str), out_dir);
+
+    let asked = std::env::var("TS_GEN_CORPUS_FEATURES").unwrap_or_default();
+    let mut todo: Vec<&str> = asked.split(',').filter(|f| !f.is_empty()).collect();
+    let mut enabled = BTreeSet::new();
+    while let Some(feature) = todo.pop() {
+        let enables = table.get(feature).unwrap_or_else(|| {
+            panic!(
+                "TS_GEN_CORPUS_FEATURES: no table of {} has `{feature}`",
+                dir.display()
+            )
+        });
+        if enabled.insert(feature) {
+            todo.extend(enables.iter().map(String::as_str));
+        }
+    }
+    let quoted = |f: &str| format!("{f:?}");
+    let known: Vec<String> = table.keys().map(|f| quoted(f)).collect();
+    if !known.is_empty() {
+        println!(
+            "cargo:rustc-check-cfg=cfg(feature, values({}))",
+            known.join(", ")
+        );
+    }
+    for feature in enabled {
+        println!("cargo:rustc-cfg=feature={}", quoted(feature));
+    }
+}
+
+/// The `[features]` table the generator writes: a feature a line, bare or
+/// quoted, with the list of those it enables.
+fn features_table(toml: &str) -> impl Iterator<Item = (String, Vec<String>)> + '_ {
+    toml.lines().filter_map(|line| {
+        let (key, enables) = line.split_once(" = [")?;
+        let name = |s: &str| s.trim().trim_matches('"').to_string();
+        let enables = enables.trim_end_matches(']').split(',');
+        let enables = enables.map(name).filter(|f| !f.is_empty()).collect();
+        Some((name(key), enables))
+    })
 }
 
 struct Entry {
@@ -370,7 +420,9 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
     roots.extend(exports.map(|spec| Root::named(spec, &ir)));
 
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
-        .experimental_generic_mono(entry.test.experimental_generic_mono)
+        .experimental_generic_mono(
+            entry.test.experimental_generic_mono || entry.fixture.experimental_generic_mono,
+        )
         .promise_returns(entry.test.promise_returns.unwrap_or(PromiseReturns::Both))
         .features(entry.fixture.cargo_features)
         .roots(roots);

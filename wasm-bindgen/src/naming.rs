@@ -45,7 +45,7 @@ fn fixed(name: &str) -> String {
     let mut chars = name.chars().peekable();
     while let Some(c) = chars.next() {
         let mut after = chars.clone();
-        let dimension = matches!(c, '1' | '2' | '3')
+        let dimension = matches!(c, '1'..='3')
             && after.next() == Some('D')
             && !after.next().is_some_and(char::is_lowercase);
         match dimension {

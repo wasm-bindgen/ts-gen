@@ -5,6 +5,8 @@
 interface Tail {
   /** @tw-feature flush */
   flush(): void;
+  /** @tw-feature flush */
+  filter(): void;
 }
 
 /** @tw-feature tail */

@@ -133,12 +133,12 @@ fn std_ir_is_current() {
 
 /// workers-types resolves its lib types against `std` instead of
 /// stubbing them, and validates with it. What the IR can't hold of it
-/// heads its IR, `tests/fixtures/workers-types.tw`: the parse's
+/// heads its IR, `workers/workers.tw`: the parse's
 /// diagnostics, then the lowering's.
 #[test]
 fn workers_types_resolve_against_std() {
     let std = std_ir();
-    let files = [root().join("tests/fixtures/workers-types.d.ts")];
+    let files = [root().join("workers/workers-types-5.20261030.1/index.d.ts")];
     let (module, gctx) = ts_gen::parse(&files, None).unwrap();
     let opts = ts_gen::lower::Options {
         with: vec![std.clone()],
