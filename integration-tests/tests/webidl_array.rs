@@ -53,12 +53,16 @@ fn a_buffer_source_is_a_slice_read_in_place() {
 }
 
 // `getRandomValues` returns the array it fills, which a slice has no
-// handle of: the overload of the bytes returns nothing.
+// handle of: the overload of the bytes returns nothing. It rejects a
+// shared memory, so an atomics build has no such overload.
 #[wasm_bindgen_test]
 fn a_type_parameter_s_view_is_a_slice_filled_in_place() {
-    let mut bytes = [0u8; 32];
-    crypto().get_random_values_with_slice(&mut bytes).unwrap();
-    assert_ne!(bytes, [0u8; 32]);
+    #[cfg(not(target_feature = "atomics"))]
+    {
+        let mut bytes = [0u8; 32];
+        crypto().get_random_values_with_slice(&mut bytes).unwrap();
+        assert_ne!(bytes, [0u8; 32]);
+    }
     let array = Uint8Array::new_with_length(32);
     let filled = crypto().get_random_values(&array).unwrap();
     assert_ne!(filled.to_vec(), [0u8; 32]);

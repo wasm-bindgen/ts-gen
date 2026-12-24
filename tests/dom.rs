@@ -3,7 +3,7 @@
 //! TypeScript doesn't write is stated on the parse first, joined by name:
 //! the width the WebIDL of `dom/webref-<version>/` gives a number, which
 //! interfaces it lets `new` construct, what throws, which is what
-//! `dom/throws.txt` lists and nothing else, and which typed arrays a callee
+//! `dom/throws.txt` lists and nothing else, and which arrays a callee
 //! may be lent as views of the caller's memory, which is what
 //! `dom/views.txt` lists and nothing else. The IR is checked in, headed
 //! by what was stated and what wasn't. To regenerate it:
@@ -1973,7 +1973,8 @@ fn views_of_type_parameters(ir: &mut ts_gen_abi::ir::Ir, views: &[View]) {
 
 /// How many overloads of the IR take a view `views` states, those the
 /// callee reads and those it writes into, and what's wrong where a line
-/// has none: its parameter is no typed array and no buffer.
+/// has none: its parameter is no typed array, no buffer and no
+/// `ArrayBufferView`.
 fn lent(ir: &ts_gen_abi::ir::Ir, views: &[View]) -> Result<(usize, usize), String> {
     use ts_gen_abi::ir::{Decl, MemberKind, Type};
     fn lends(t: &Type, write: bool) -> bool {
@@ -2013,7 +2014,8 @@ fn lent(ir: &ts_gen_abi::ir::Ir, views: &[View]) -> Result<(usize, usize), Strin
     let none: Vec<String> = none
         .map(|(v, _)| {
             format!(
-                "`{}`: `{}` is no typed array and no buffer in any overload, so it takes no view",
+                "`{}`: `{}` is no typed array, no buffer and no `ArrayBufferView` in any \
+                 overload, so it takes no view",
                 v.line, v.parameter
             )
         })
@@ -2066,6 +2068,8 @@ fn a_view_is_stated_where_its_line_names_a_typed_array() {
           fill(into: Uint8Array<ArrayBuffer>, at?: number): void;
           send(data: Float32Array): void;
           keep(data: ArrayBufferView): void;
+          load(data: ArrayBuffer | ArrayBufferView | null, usage: number): void;
+          pull(into: ArrayBufferView | null, at?: number): void;
           random<T extends ArrayBufferView>(array: T): T;
           pick<T extends Sink>(array: T): T;
           decode(input?: ArrayBuffer | ArrayBufferView, options?: Options): string;
@@ -2098,24 +2102,23 @@ fn a_view_is_stated_where_its_line_names_a_typed_array() {
         "Body.read.into mut view",
         "Sink.decode(input).input view",
         "Sink.fill.into mut view",
+        "Sink.keep.data view",
+        "Sink.load.data view",
+        "Sink.pull.into mut view",
         "Sink.random.array mut view",
         "Sink.send.data view",
     ];
     let stated = views(&lines, &dom, &mut gctx).unwrap();
-    // Neither an `ArrayBufferView` nor a type parameter of another bound
-    // is a typed array or a buffer.
-    let none = ["Sink.keep.data view", "Sink.pick.array mut view"];
-    let none = views(&none, &dom, &mut gctx).unwrap();
+    // A type parameter of another bound is none of them.
+    let none = views(&["Sink.pick.array mut view"], &dom, &mut gctx).unwrap();
     let mut ir = ts_gen::lower::lower(&module, &gctx).ir;
     views_of_type_parameters(&mut ir, &stated);
     views_of_type_parameters(&mut ir, &none);
-    assert_eq!(lent(&ir, &stated), Ok((2, 4)));
+    assert_eq!(lent(&ir, &stated), Ok((4, 6)));
     assert_eq!(
         lent(&ir, &none).unwrap_err(),
-        "`Sink.keep.data view`: `data` is no typed array and no buffer in any overload, so it \
-         takes no view\n\
-         `Sink.pick.array mut view`: `array` is no typed array and no buffer in any overload, \
-         so it takes no view"
+        "`Sink.pick.array mut view`: `array` is no typed array, no buffer and no \
+         `ArrayBufferView` in any overload, so it takes no view"
     );
     let text = ts_gen_abi::text::print(&ir);
     let members = [
@@ -2124,6 +2127,16 @@ fn a_view_is_stated_where_its_line_names_a_typed_array() {
         "fill(@js(unshared) into: *mut u8[], at: f64) throws;",
         "send(data: Float32Array) throws;",
         "send(data: *f32[]) throws;",
+        // An `ArrayBufferView` and a buffer are lent as their bytes, and
+        // one that can be `null` as bytes that can't.
+        "keep(data: ArrayBufferView) throws;",
+        "keep(data: *u8[]) throws;",
+        "load(data: buffer!, usage: f64) throws;",
+        "load(data: *u8[], usage: f64) throws;",
+        "pull(into: ArrayBufferView!) throws;",
+        "pull(into: *mut u8[]) throws;",
+        "pull(into: ArrayBufferView!, at: f64) throws;",
+        "pull(into: *mut u8[], at: f64) throws;",
         // The bytes of a type parameter's view are one more overload, which
         // gives nothing back.
         "random<T: ArrayBufferView>(array: T): T throws;",

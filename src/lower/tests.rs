@@ -347,6 +347,68 @@ fn a_slice_hint_states_how_a_list_crosses() {
 }
 
 #[test]
+fn a_view_hint_lends_the_bytes_of_a_buffer_and_of_an_array_buffer_view() {
+    let lower = |hint: &str, ty: &str| {
+        let text = ir(&format!(
+            "/** @param v {hint} */\ndeclare function f(v: {ty}, n: number): void;"
+        ));
+        let members = text.lines().filter(|l| l.starts_with("f("));
+        members.map(str::to_string).collect::<Vec<_>>()
+    };
+    let cases: [(&str, &str, &[&str]); 6] = [
+        // The view is never `null`: the handle beside it is.
+        (
+            "{@slice view}",
+            "ArrayBuffer | ArrayBufferView | null",
+            &[
+                "f(v: buffer!, n: f64) throws;",
+                "f(v: *u8[], n: f64) throws;",
+            ],
+        ),
+        (
+            "{@slice view}",
+            "ArrayBufferView",
+            &[
+                "f(v: ArrayBufferView, n: f64) throws;",
+                "f(v: *u8[], n: f64) throws;",
+            ],
+        ),
+        (
+            "{@slice mut view}",
+            "ArrayBufferView | null",
+            &[
+                "f(v: ArrayBufferView!, n: f64) throws;",
+                "f(v: *mut u8[], n: f64) throws;",
+            ],
+        ),
+        // An arm of an enum is lent as it is alone, beside the enum.
+        (
+            "{@slice view}",
+            "ArrayBufferView | Float32Array",
+            &[
+                "f(v: FV, n: f64) throws;",
+                "f(v: *f32[], n: f64) throws;",
+                "f(v: *u8[], n: f64) throws;",
+            ],
+        ),
+        // Only a view is lent: the class has no copy and no list.
+        (
+            "{@slice copy}",
+            "ArrayBufferView",
+            &["f(v: ArrayBufferView, n: f64) throws;"],
+        ),
+        (
+            "{@slice array}",
+            "ArrayBufferView | null",
+            &["f(v: ArrayBufferView!, n: f64) throws;"],
+        ),
+    ];
+    for (hint, ty, expected) in cases {
+        assert_eq!(lower(hint, ty), expected, "{hint} on `{ty}`");
+    }
+}
+
+#[test]
 fn a_slice_hint_on_a_property_states_how_its_constructor_takes_a_list() {
     let lower = |hint: &str, ty: &str| {
         let src = format!("interface O {{\n  /** {hint} */\n  v: {ty};\n}}");

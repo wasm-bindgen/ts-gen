@@ -25,8 +25,8 @@
 //    104  of a constructor throw, and 142 never do
 //     31  getters throw, and 2 that a class has of an interface it implements
 //    122  setters throw, and 6 that a class has of an interface it implements
-// What a callee is lent as a view of the caller's memory, which the 52 lines of dom/views.txt alone say, by overload:
-//     91  are read, and 8 written into
+// What a callee is lent as a view of the caller's memory, which the 71 lines of dom/views.txt alone say, by overload:
+//    121  are read, and 14 written into
 // parse (x2) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // parse (x10) warning: typeof type queries are not supported, reading as an untyped value
 // parse (x3) warning: Call signatures on a class static side are not supported
@@ -40700,13 +40700,19 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexImage3D)
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[]);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexSubImage3D)
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyBufferSubData)
   copyBufferSubData(readTarget: u32, writeTarget: u32, readOffset: f64, writeOffset: f64, size: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyTexSubImage3D)
@@ -40758,9 +40764,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getFragDataLocation)
   getFragDataLocation(program: WebGLProgram, name: str): i32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getIndexedParameter)
@@ -40817,7 +40829,9 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage2D)
   texStorage2D(target: u32, levels: i32, internalformat: u32, width: i32, height: i32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage3D)
@@ -40826,7 +40840,9 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!, srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
   transformFeedbackVaryings(program: WebGLProgram, varyings: Iterable<Str>, bufferMode: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
@@ -41308,40 +41324,60 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, srcData: buffer!, usage: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[]);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[]);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[]);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, offset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView, dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42200,13 +42236,19 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexImage3D)
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[]);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexSubImage3D)
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyBufferSubData)
   copyBufferSubData(readTarget: u32, writeTarget: u32, readOffset: f64, writeOffset: f64, size: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyTexSubImage3D)
@@ -42258,9 +42300,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getFragDataLocation)
   getFragDataLocation(program: WebGLProgram, name: str): i32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getIndexedParameter)
@@ -42317,7 +42365,9 @@ interface WebGL2RenderingContextBase {
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage2D)
   texStorage2D(target: u32, levels: i32, internalformat: u32, width: i32, height: i32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage3D)
@@ -42326,7 +42376,9 @@ interface WebGL2RenderingContextBase {
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!, srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
   transformFeedbackVaryings(program: WebGLProgram, varyings: Iterable<Str>, bufferMode: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
@@ -42811,40 +42863,60 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, srcData: buffer!, usage: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[]);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[]);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[]);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, offset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView, dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -43977,21 +44049,32 @@ class WebGLRenderingContext implements WebGLRenderingContextBase, WebGLRendering
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, data: buffer!, usage: u32);
+  bufferData(target: u32, data: *u8[], usage: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Iterable<F32>);
@@ -44666,21 +44749,32 @@ interface WebGLRenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, data: buffer!, usage: u32);
+  bufferData(target: u32, data: *u8[], usage: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Iterable<F32>);

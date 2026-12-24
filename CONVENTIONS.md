@@ -464,6 +464,22 @@ pub fn fill_view_with_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]) -> R
 
 A copy there would be filled and dropped.
 
+An `ArrayBufferView` is lent its bytes, `*u8[]` or `*mut u8[]`, beside
+the class, which has no copy of its own: the view is its one slice.
+What can be `null` is the handle, as a `_with_null` binding, and never
+the slice (`readInto(dst: ArrayBufferView!, at: f64)` and `readInto(dst:
+*mut u8[], at: f64)`):
+
+```rs
+pub fn read_into(dst: &Object, at: f64);
+pub fn read_into_with_null(at: f64);
+pub fn read_into_with_slice(#[wasm_bindgen(slice = "view")] dst: &mut [u8], at: f64);
+```
+
+The callee is handed a `Uint8Array` over the slice, so where it tells
+its argument's class, as WebGL's pixel calls do by their `type`, the
+slice serves what takes bytes and the class overload the rest.
+
 A `*T[]` is a shared `&[T]`, which the callee must only read. An
 unshared `mut view` has no atomics form: a copy's writes would never
 reach the slice, so it's emitted only without
@@ -615,7 +631,12 @@ ArrayBuffer(ArrayBuffer), Uint8Array(Uint8Array) }`.
 A buffer's bytes are one slice, a copy or the `{@slice view}` hint's
 view: the IR states the view as an overload beside the `buffer`'s
 (`peek(data: buffer)`, `peek(data: *u8[])`), which is then that buffer's
-bytes rather than a second slice.
+bytes rather than a second slice. Beside a buffer that can be absent
+the view is the same slice, and the buffer is as absent as it was:
+per-monomorphization a `data: buffer!` is `load(data: impl
+BufferSourceLike, usage: u32)` under `slice = "view"` and
+`load_with_null(usage: u32)`, and an `input: buffer?` the one `input:
+Option<impl BufferSourceLike>` under `slice = "view"`.
 
 A typed array named beside the buffer (`ArrayBuffer | ArrayBufferView |
 Uint8Array`) keeps a handle overload of its own (`_with_uint8_array`) in

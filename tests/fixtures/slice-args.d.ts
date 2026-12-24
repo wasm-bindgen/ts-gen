@@ -84,6 +84,14 @@ export declare function peekBytes(data: ArrayBuffer | ArrayBufferView | Uint8Arr
 // A buffer the callee writes into: the bytes as a `&mut [u8]` view.
 /** @param data {@slice mut view} */
 export declare function scramble(data: BufferSource): void;
+// A buffer that can be `null`: the view is of the bytes, and never `null`.
+/** @param data {@slice view} read before the call returns */
+export declare function peekMaybe(data: BufferSource | null, label: string): string;
+// An `ArrayBufferView` is lent as its bytes, whatever its elements.
+/** @param data {@slice view} read before the call returns */
+export declare function peekView(data: ArrayBufferView, offset?: number): string;
+/** @param data {@slice mut view} */
+export declare function scrambleView(data: ArrayBufferView | null): void;
 // The view beside a second parameter of several types.
 /** @param data {@slice view} read before the call returns */
 export declare function peekAs(label: string | Item, data: BufferSource): string;

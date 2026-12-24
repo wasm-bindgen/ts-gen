@@ -268,7 +268,7 @@ impl<'a> Gen<'a> {
         }
         let passed: crate::calls::Passed = (0..out.len()).map(|i| (i, i)).collect();
         self.copies(m, set, &mut out, &passed, cx, at)?;
-        self.fold_views(m, set, &mut out, cx);
+        self.fold_views(m, set, &mut out, whole, cx, at)?;
         Ok(out)
     }
 

@@ -200,8 +200,9 @@ Four layers:
      returns a promise is left to reject it. A property's read and its
      write are listed apart, the write as `Interface.property=`. What a
      class has of an interface it implements throws as the interface's
-     does. `dom/views.txt` lists the typed arrays and buffers a callee is
-     lent as a view of the caller's memory, vetted by hand, as
+     does. `dom/views.txt` lists the typed arrays, the buffers and the
+     `ArrayBufferView`s a callee is lent as a view of the caller's
+     memory, the last two as their bytes, vetted by hand, as
      `Interface.method.parameter view` where it reads and `mut view`
      where it writes: the `{@slice view}` hint, stated on the parameter
      in each overload that has it, so the IR has the view beside the

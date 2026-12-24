@@ -8,8 +8,10 @@
 # else of dom.tw is a view: a view of a wasm memory is only sound where the
 # callee is known to behave, so none is inferred. It fails on a line that
 # names nothing, or a parameter that takes no view in any overload: only a
-# typed array, a union with one for an arm and a buffer do. One that can be
-# `null`, and an `ArrayBufferView`, take none.
+# typed array, a union with one for an arm, a buffer and an
+# `ArrayBufferView` do. A buffer and an `ArrayBufferView` are lent as their
+# bytes, `*u8[]`, which the callee sees as a `Uint8Array`. Where the
+# parameter can be `null` the view can't: the handle beside it can.
 #
 # `Interface.method(a, b).parameter` names one call, the one that passes
 # those parameters and no other, where a later optional one would make the
@@ -34,7 +36,9 @@
 # What returns a promise, and anything of a stream, is never listed. A
 # callee whose WebIDL has no `[AllowShared]` rejects a view of a shared
 # memory, which lib.dom.d.ts writes as `<ArrayBuffer>` and the IR as
-# `@js(unshared)`: it is noted on the line.
+# `@js(unshared)`: it is noted on the line. The parse keeps the
+# `<ArrayBuffer>` of a typed array only, so a buffer or an
+# `ArrayBufferView` with no `[AllowShared]` is not listed.
 
 
 # Web Audio. Each copies between the array and the node's or the buffer's
@@ -70,16 +74,36 @@ TextEncoder.encodeInto.destination mut view          # [AllowShared]
 # a boolean or a WebGL object. `uniform[1234][fi]v` and `uniformMatrix*fv`
 # set the uniform "to the values provided" and `vertexAttrib[1234]fv` the
 # attribute to the given constant value; `bufferSubData` writes "the
-# passed data" into the bound buffer. The array is the typed array of a
-# `Float32List`, an `Int32List` or a `Uint32List`, or a buffer.
+# passed data" into the bound buffer, and `bufferData` sets its size "to
+# the size of the passed data, then write the contents of data to the
+# buffer object". The array is the typed array of a `Float32List`, an
+# `Int32List` or a `Uint32List`, or a buffer.
+#
+# The pixel calls take an `ArrayBufferView`, so the bytes: `texImage2D`
+# and `texSubImage2D` read `pixels`, whose "size is less than what is
+# required" is an INVALID_OPERATION, the compressed ones read theirs as
+# OpenGL ES 2.0 §3.7.3 does, and `readPixels` "Fills pixels with the pixel
+# data", an INVALID_OPERATION where it "is not large enough". "The type of
+# pixels must match the type of the data": "if it is UNSIGNED_BYTE, a
+# Uint8Array", which the bytes are, so they serve that `type` and a
+# compressed image, and any other `type` is the class overload's. The
+# overloads of a `TexImageSource` have no such parameter.
 # https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.5
+# https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.8
 # https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.10
+# https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.12
 WebGLRenderingContextBase.vertexAttrib1fv.values view        # [AllowShared]
 WebGLRenderingContextBase.vertexAttrib2fv.values view        # [AllowShared]
 WebGLRenderingContextBase.vertexAttrib3fv.values view        # [AllowShared]
 WebGLRenderingContextBase.vertexAttrib4fv.values view        # [AllowShared]
 
+WebGLRenderingContextOverloads.bufferData.data view          # [AllowShared]
 WebGLRenderingContextOverloads.bufferSubData.data view       # [AllowShared]
+WebGLRenderingContextOverloads.compressedTexImage2D.data view     # [AllowShared]
+WebGLRenderingContextOverloads.compressedTexSubImage2D.data view  # [AllowShared]
+WebGLRenderingContextOverloads.readPixels.pixels mut view    # [AllowShared]
+WebGLRenderingContextOverloads.texImage2D.pixels view        # [AllowShared]
+WebGLRenderingContextOverloads.texSubImage2D.pixels view     # [AllowShared]
 WebGLRenderingContextOverloads.uniform1fv.v view             # [AllowShared]
 WebGLRenderingContextOverloads.uniform1iv.v view             # [AllowShared]
 WebGLRenderingContextOverloads.uniform2fv.v view             # [AllowShared]
@@ -95,14 +119,36 @@ WebGLRenderingContextOverloads.uniformMatrix4fv.value view   # [AllowShared]
 # WebGL 2. The same calls, which read from `srcOffset` for `srcLength`
 # elements, both numbers, and `clearBuffer[fiu]v`, `uniform[1234]uiv`,
 # `uniformMatrix[234]x[234]fv` and `vertexAttribI4[u]iv`, which set what
-# they name to the values. Of `bufferSubData`, the overload whose `srcData`
-# is an `ArrayBufferView` takes no view.
+# they name to the values.
+#
+# The calls of an `ArrayBufferView` take the bytes, and what follows it is
+# a number: `srcOffset`, `dstOffset`, `length` and `srcLengthOverride`
+# count elements of the view, so bytes here ("Elements are bytes for
+# Uint8Array"). `bufferData` and `bufferSubData` "copy copyLength typed
+# elements (each of size elementSize) from srcData into buf", and
+# `getBufferSubData` copies them "from buf into dstBuffer", an
+# INVALID_VALUE where "dstOffset + copyLength is greater than
+# dstBuffer.length". The texture calls are WebGL's, "Reading from srcData
+# begins srcOffset elements into srcData", an error where "there's not
+# enough data in srcData", and "The type of srcData must match the type"
+# by a table that gives a `Uint8Array` UNSIGNED_BYTE: the bytes serve that
+# `type` and a compressed image. `readPixels` writes at `dstOffset`, an
+# INVALID_OPERATION where "dstData doesn't have enough space for the read
+# operation". The overloads of an offset into a bound buffer (`pboOffset`,
+# `offset`) and of a `TexImageSource` have no such parameter.
 # https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.3
+# https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.6
 # https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.8
 # https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.9
+# https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.10
 WebGL2RenderingContextBase.clearBufferfv.values view         # [AllowShared]
 WebGL2RenderingContextBase.clearBufferiv.values view         # [AllowShared]
 WebGL2RenderingContextBase.clearBufferuiv.values view        # [AllowShared]
+WebGL2RenderingContextBase.compressedTexImage3D.srcData view      # [AllowShared]
+WebGL2RenderingContextBase.compressedTexSubImage3D.srcData view   # [AllowShared]
+WebGL2RenderingContextBase.getBufferSubData.dstBuffer mut view    # [AllowShared]
+WebGL2RenderingContextBase.texImage3D.srcData view           # [AllowShared]
+WebGL2RenderingContextBase.texSubImage3D.srcData view        # [AllowShared]
 WebGL2RenderingContextBase.uniform1uiv.data view             # [AllowShared]
 WebGL2RenderingContextBase.uniform2uiv.data view             # [AllowShared]
 WebGL2RenderingContextBase.uniform3uiv.data view             # [AllowShared]
@@ -116,7 +162,15 @@ WebGL2RenderingContextBase.uniformMatrix4x3fv.data view      # [AllowShared]
 WebGL2RenderingContextBase.vertexAttribI4iv.values view      # [AllowShared]
 WebGL2RenderingContextBase.vertexAttribI4uiv.values view     # [AllowShared]
 
+WebGL2RenderingContextOverloads.bufferData.srcData view      # [AllowShared]
 WebGL2RenderingContextOverloads.bufferSubData.srcData view   # [AllowShared]
+WebGL2RenderingContextOverloads.compressedTexImage2D.srcData view     # [AllowShared]
+WebGL2RenderingContextOverloads.compressedTexSubImage2D.srcData view  # [AllowShared]
+WebGL2RenderingContextOverloads.readPixels.dstData mut view  # [AllowShared]
+WebGL2RenderingContextOverloads.texImage2D.pixels view       # [AllowShared]
+WebGL2RenderingContextOverloads.texImage2D.srcData view      # [AllowShared]
+WebGL2RenderingContextOverloads.texSubImage2D.pixels view    # [AllowShared]
+WebGL2RenderingContextOverloads.texSubImage2D.srcData view   # [AllowShared]
 WebGL2RenderingContextOverloads.uniform1fv.data view         # [AllowShared]
 WebGL2RenderingContextOverloads.uniform1iv.data view         # [AllowShared]
 WebGL2RenderingContextOverloads.uniform2fv.data view         # [AllowShared]
