@@ -10,7 +10,7 @@ use ts_gen_fuzz::gen::{data, syntax, valid};
 use ts_gen_fuzz::oracle::downstream::{generate, Outcome};
 use ts_gen_fuzz::oracle::runtime;
 use ts_gen_fuzz::oracle::text::{corpus_files, reads_back};
-use ts_gen_fuzz::{run_seed, seed_bytes, Source, ORACLES};
+use ts_gen_fuzz::{jobs, run_seed, seed_bytes, sweep, Source, ORACLES};
 
 fn seeds() -> u64 {
     std::env::var("FUZZ_SEEDS")
@@ -22,10 +22,10 @@ fn seeds() -> u64 {
 #[test]
 fn oracles_hold() {
     for o in ORACLES {
-        for seed in 0..seeds() / o.cost {
-            if let Err(f) = run_seed(o, seed, true) {
-                panic!("{} --seed {seed}\n{}\n\n{}", o.name, f.message, f.input);
-            }
+        let swept = sweep(o, 0..seeds() / o.cost, None, true, jobs());
+        if let Some((seed, f)) = swept.failures.first() {
+            let f = run_seed(o, *seed, true).err().unwrap_or(f.clone());
+            panic!("{} --seed {seed}\n{}\n\n{}", o.name, f.message, f.input);
         }
     }
 }

@@ -1,10 +1,12 @@
-//! The JS half of the runtime oracle: one Node process running
-//! `js/runner.mjs`, which takes a case a line and answers a line.
+//! The JS half of the runtime oracle: a Node process for each thread that
+//! runs cases, running `js/runner.mjs`, which takes a case a line and
+//! answers a line.
 
+use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 
 const RUNNER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/js/runner.mjs");
 
@@ -115,23 +117,27 @@ fn unquote(s: &str) -> String {
 
 /// Runs the case `request`, one line of JSON.
 pub fn run(request: &str) -> Result<(), Error> {
-    static RUNNER: Mutex<Option<Runner>> = Mutex::new(None);
-    let mut slot = RUNNER.lock().unwrap_or_else(|e| e.into_inner());
-    if slot.as_ref().is_none_or(|r| r.served >= CASES) {
-        *slot = Some(start()?);
+    thread_local! {
+        static RUNNER: RefCell<Option<Runner>> = const { RefCell::new(None) };
     }
-    let runner = slot.as_mut().unwrap();
-    runner.served += 1;
-    let mut line = String::new();
-    let answered = writeln!(runner.stdin, "{request}")
-        .and_then(|()| runner.stdin.flush())
-        .and_then(|()| runner.stdout.read_line(&mut line));
-    match (answered, line.trim_end()) {
-        (Ok(_), "ok") => Ok(()),
-        (Ok(_), l) if l.starts_with("fail ") => Err(Error::Failed(unquote(&l[5..]))),
-        (r, l) => {
-            *slot = None;
-            Err(Error::Broken(format!("the runner answered {l:?} ({r:?})")))
+    RUNNER.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        if slot.as_ref().is_none_or(|r| r.served >= CASES) {
+            *slot = Some(start()?);
         }
-    }
+        let runner = slot.as_mut().unwrap();
+        runner.served += 1;
+        let mut line = String::new();
+        let answered = writeln!(runner.stdin, "{request}")
+            .and_then(|()| runner.stdin.flush())
+            .and_then(|()| runner.stdout.read_line(&mut line));
+        match (answered, line.trim_end()) {
+            (Ok(_), "ok") => Ok(()),
+            (Ok(_), l) if l.starts_with("fail ") => Err(Error::Failed(unquote(&l[5..]))),
+            (r, l) => {
+                *slot = None;
+                Err(Error::Broken(format!("the runner answered {l:?} ({r:?})")))
+            }
+        }
+    })
 }

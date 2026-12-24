@@ -1,29 +1,29 @@
-//! `ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N]
+//! `ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N] [--jobs N]
 //! [--keep-going] [--no-reduce] [--list] [--print syntax|valid]
 //! [--close ISSUE[,ISSUE...]|all] [--stale]`
 //!
 //! Runs each oracle (all of them by default) over a range of seeds, and
 //! prints each failure with its seed and its reduced input. `--secs` is the
 //! time the oracles share, over any number of seeds unless `--seeds` bounds
-//! them. `--keep-going` reports one failure of each kind instead of
-//! stopping at the first.
+//! them. The seeds of an oracle run on `--jobs` threads, one a core by
+//! default. `--keep-going` reports one failure of each kind, at its lowest
+//! seed, instead of stopping at the first.
 //! `--print` writes the IR a generator makes of each seed instead.
 //! `--close` closes the gaps of an issue (`gaps.rs`), or the gap of a name
 //! where it has no issue yet, so that their steps aren't taken and the run
 //! shows whether the defect is still there, and `--stale` does so for each
 //! gap in turn, for `--secs` each.
 
-use std::collections::BTreeSet;
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use ts_gen_abi::text;
 use ts_gen_fuzz::gen::{syntax, valid};
-use ts_gen_fuzz::{gaps, oracle, run_seed, seed_bytes, Oracle, Source, ORACLES};
+use ts_gen_fuzz::{gaps, oracle, run_seed, seed_bytes, sweep, Oracle, Source, ORACLES};
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage: ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N] [--keep-going] [--no-reduce] [--list] [--print syntax|valid] [--close ISSUE[,ISSUE...]|all] [--stale]"
+        "usage: ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N] [--jobs N] [--keep-going] [--no-reduce] [--list] [--print syntax|valid] [--close ISSUE[,ISSUE...]|all] [--stale]"
     );
     ExitCode::from(2)
 }
@@ -32,6 +32,7 @@ fn main() -> ExitCode {
     let mut oracles: Vec<&Oracle> = Vec::new();
     let (mut from, mut to) = (0u64, 10_000u64);
     let mut secs = None;
+    let mut jobs = ts_gen_fuzz::jobs();
     let (mut keep_going, mut shrink, mut ranged, mut stale) = (false, true, false, false);
     let mut print = None;
     let mut args = std::env::args().skip(1);
@@ -62,6 +63,10 @@ fn main() -> ExitCode {
             "--secs" => match value() {
                 Some(n) => secs = Some(Duration::from_secs(n)),
                 None => return usage(),
+            },
+            "--jobs" => match value() {
+                Some(n) if n > 0 => jobs = n as usize,
+                _ => return usage(),
             },
             "--print" => match args.next().as_deref() {
                 Some("syntax") => print = Some(syntax::ir as fn(&mut Source) -> _),
@@ -100,7 +105,7 @@ fn main() -> ExitCode {
     if stale {
         std::panic::set_hook(Box::new(|_| {}));
         let each = secs.unwrap_or(Duration::from_secs(10));
-        gaps::stale(each, |line| println!("{line}"));
+        gaps::stale(each, jobs, |line| println!("{line}"));
         return ExitCode::SUCCESS;
     }
     if oracles.is_empty() {
@@ -116,36 +121,23 @@ fn main() -> ExitCode {
     let mut failed = false;
     for o in oracles {
         let start = Instant::now();
-        let mut kinds = BTreeSet::new();
-        let mut ran = 0u64;
-        for seed in from..to {
-            if secs.is_some_and(|s| start.elapsed() >= s) {
-                break;
-            }
-            ran += 1;
-            let Err(f) = run_seed(o, seed, false) else {
-                continue;
-            };
-            if !kinds.insert(f.kind()) {
-                continue;
-            }
+        let swept = sweep(o, from..to, secs, !keep_going, jobs);
+        for (seed, f) in &swept.failures {
             let f = match shrink {
-                true => run_seed(o, seed, true).err().unwrap_or(f),
-                false => f,
+                true => run_seed(o, *seed, true).err().unwrap_or(f.clone()),
+                false => f.clone(),
             };
             failed = true;
             println!(
                 "FAIL {} --seed {seed}\n{}\n\n{}\n",
                 o.name, f.message, f.input
             );
-            if !keep_going {
-                break;
-            }
         }
         println!(
-            "{}: {ran} seeds, {} failure kind(s), {:.1}s",
+            "{}: {} seeds, {} failure kind(s), {:.1}s",
             o.name,
-            kinds.len(),
+            swept.ran,
+            swept.failures.len(),
             start.elapsed().as_secs_f32()
         );
     }

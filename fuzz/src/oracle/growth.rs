@@ -263,7 +263,9 @@ impl Rust<'_> {
 fn rust_names(ir: &Ir, mono: bool, dts: &str, out: &mut Names) -> Result<(), Failure> {
     let config = if mono { "mono" } else { "rust" };
     let fails = |e: String| Failure::new(format!("the generator fails ({config})\n{e}"), dts);
-    let options = ts_gen_wasm_bindgen::GenerateOptions::new().experimental_generic_mono(mono);
+    let options = ts_gen_wasm_bindgen::GenerateOptions::new()
+        .experimental_generic_mono(mono)
+        .rustfmt(false);
     let generated = ts_gen_wasm_bindgen::generate_from_ir(ir.clone(), None, |_| {}, &options);
     let (rust, _) = generated.map_err(|e| fails(e.to_string()))?;
     let file = syn::parse_file(&rust).map_err(|e| fails(format!("its Rust doesn't parse: {e}")))?;

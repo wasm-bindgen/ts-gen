@@ -23,7 +23,7 @@ clippy:
 test *ARGS="":
     RUST_BACKTRACE=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p ts-gen-abi -p ts-gen-bridge -p zena-bindgen -p rust-bridge-experiment -p ts-gen-fuzz {{ARGS}}
 
-# Fuzz the IR: every oracle, or those named, over a range of seeds (--list, --seeds A..B, --secs N, --seed N)
+# Fuzz the IR: every oracle, or those named, over a range of seeds (--list, --seeds A..B, --secs N, --seed N, --jobs N)
 fuzz *ARGS="":
     cargo +stable run -q --profile fuzz -p ts-gen-fuzz -- {{ARGS}}
 

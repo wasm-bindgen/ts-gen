@@ -16,7 +16,13 @@ pub mod reduce;
 pub mod source;
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::ops::Range;
 use std::panic::{self, AssertUnwindSafe};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::thread;
+use std::time::{Duration, Instant};
 
 pub use source::{seed_bytes, Source};
 
@@ -142,4 +148,72 @@ pub fn run_seed(oracle: &Oracle, seed: u64, shrink: bool) -> Result<(), Failure>
         |b| matches!(run(oracle, b), Err(f) if f.kind() == kind),
     );
     Err(run(oracle, &small).err().unwrap_or(failure))
+}
+
+/// The threads a sweep runs on where none are asked for: one a core.
+pub fn jobs() -> usize {
+    thread::available_parallelism().map_or(1, |n| n.get())
+}
+
+/// What a sweep of an oracle found.
+pub struct Swept {
+    /// How many seeds ran.
+    pub ran: u64,
+    /// The lowest seed of each kind of failure, in seed order, unreduced.
+    pub failures: Vec<(u64, Failure)>,
+}
+
+/// Runs `oracle` over `seeds` on `jobs` threads, for `budget` at most.
+/// With `first` it stops at a failure and gives the lowest seed that
+/// fails alone. The seeds are taken in order, so the range that ran gives
+/// the same failures on any number of threads.
+pub fn sweep(
+    oracle: &Oracle,
+    seeds: Range<u64>,
+    budget: Option<Duration>,
+    first: bool,
+    jobs: usize,
+) -> Swept {
+    let start = Instant::now();
+    let next = AtomicU64::new(seeds.start);
+    let stop = AtomicBool::new(false);
+    let found: Mutex<BTreeMap<String, (u64, Failure)>> = Mutex::new(BTreeMap::new());
+    let worker = || {
+        let mut ran = 0u64;
+        while !stop.load(Ordering::Relaxed) && budget.is_none_or(|b| start.elapsed() < b) {
+            let seed = next.fetch_add(1, Ordering::Relaxed);
+            if seed >= seeds.end {
+                break;
+            }
+            ran += 1;
+            let Err(failure) = run_seed(oracle, seed, false) else {
+                continue;
+            };
+            let mut found = found.lock().unwrap_or_else(|e| e.into_inner());
+            let lowest = found
+                .entry(failure.kind())
+                .or_insert((seed, failure.clone()));
+            if seed < lowest.0 {
+                *lowest = (seed, failure);
+            }
+            stop.fetch_or(first, Ordering::Relaxed);
+        }
+        ran
+    };
+    let ran = thread::scope(|scope| {
+        // The stack the main thread has, which a deep case is run on.
+        let spawn = |_| {
+            thread::Builder::new()
+                .stack_size(8 << 20)
+                .spawn_scoped(scope, worker)
+                .expect("a thread")
+        };
+        let workers: Vec<_> = (0..jobs.max(1)).map(spawn).collect();
+        workers.into_iter().map(|w| w.join().unwrap_or(0)).sum()
+    });
+    let found = found.into_inner().unwrap_or_else(|e| e.into_inner());
+    let mut failures: Vec<_> = found.into_values().collect();
+    failures.sort_by_key(|(seed, _)| *seed);
+    failures.truncate(if first { 1 } else { usize::MAX });
+    Swept { ran, failures }
 }
