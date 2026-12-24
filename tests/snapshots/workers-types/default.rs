@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(unused_imports)]
-use JsValue as Disposable;
 #[wasm_bindgen]
 extern "C" {
     #[doc = " The **`DOMException`** interface represents an abnormal event (called an **exception**) that occurs as a result of calling a method or accessing a property of a web API."]

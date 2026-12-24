@@ -1061,15 +1061,22 @@ impl<'a> Gen<'a> {
         // an upcast, at its arguments.
         let parent = |attrs: &mut Vec<TokenStream>, parent: &TypeRef, stated: bool| {
             let bare = attrs.is_empty();
+            let own = match self.symbols.head(&Type::Named(parent.clone()), &cx) {
+                Type::Named(head) => self.symbols.lib_of(&head.path, &cx).is_none(),
+                _ => true,
+            };
             let named = |args: &[Type]| {
                 let t = Type::Named(TypeRef {
                     path: parent.path.clone(),
                     args: args.to_vec(),
                 });
-                // One no crate declares that the type doesn't name itself
-                // is nothing to map: it is left out without a word.
+                // One no crate declares that the type doesn't name itself,
+                // or that a lib declares, is nothing to map: it is left
+                // out without a word, and without the `use` of its name.
                 self.bound(|| match self.ty(&t, &cx, at, Pos::Ret)? {
-                    p if !stated && self.is_unresolved(&p) => Err(crate::types::Unbound::new()),
+                    p if !(stated && own) && self.is_unresolved(&p) => {
+                        Err(crate::types::Unbound::new())
+                    }
                     p => Ok(p),
                 })
             };
@@ -1358,6 +1365,29 @@ mod tests {
         assert_eq!(extends(&out, "Entries"), ["Iterator", "Object"]);
         assert!(diagnostics.errors.is_empty(), "{:?}", diagnostics.errors);
         assert!(!out.contains("Disposable"), "{out}");
+    }
+
+    #[test]
+    fn a_parent_a_lib_declares_and_no_crate_does_is_no_error() {
+        let ir = "ir 1;\nwith std;
+            interface Stub<T> extends Disposable { get(): T; }
+            class Held extends Stub<str> implements Disposable {}";
+        let generate = |ir: &str| {
+            let ir = ts_gen_abi::text::parse(ir).unwrap();
+            crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap()
+        };
+        let (out, diagnostics) = generate(ir);
+        assert_eq!(extends(&out, "Stub"), ["Object"]);
+        assert_eq!(extends(&out, "Held"), ["Stub", "Object"]);
+        assert!(diagnostics.errors.is_empty(), "{:?}", diagnostics.errors);
+        assert!(!out.contains("Disposable"), "{out}");
+
+        // What takes the type is still told of it.
+        let (out, diagnostics) = generate(&format!("{ir}\ntake(d: Disposable);"));
+        let unresolved = "Unresolved type `Disposable`. Use --external to map this type.";
+        assert_eq!(diagnostics.errors, [unresolved]);
+        assert!(out.contains("use JsValue as Disposable;"), "{out}");
+        assert_eq!(extends(&out, "Stub"), ["Object"]);
     }
 
     #[test]

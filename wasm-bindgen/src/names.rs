@@ -441,7 +441,7 @@ impl<'a> Gen<'a> {
         let uses = uses.iter().map(|(name, path)| {
             let name = ident(name);
             let path: TokenStream = path.parse().unwrap_or(quote! { JsValue });
-            quote! { #[allow(unused_imports)] use #path as #name; }
+            quote! { #[allow(dead_code)] use #path as #name; }
         });
         quote! { #(#uses)* }
     }
@@ -699,9 +699,9 @@ mod tests {
         let (out, diagnostics) =
             crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
         for item in [
-            "#[allow(unused_imports)]\nuse ::web_sys::Blob;",
-            "#[allow(unused_imports)]\nuse JsValue as Disposable;",
-            "#[allow(unused_imports)]\nuse JsValue as Nowhere;",
+            "#[allow(dead_code)]\nuse ::web_sys::Blob;",
+            "#[allow(dead_code)]\nuse JsValue as Disposable;",
+            "#[allow(dead_code)]\nuse JsValue as Nowhere;",
             "pub fn send(b: &Blob, a: &ArrayBuffer, i: &Disposable);",
             "pub fn decode() -> Result<String, UriError>;",
             "pub fn lose() -> Result<String, Nowhere>;",
@@ -735,15 +735,15 @@ mod tests {
         let (out, diagnostics) =
             crate::generate_from_ir(ir, None, externals, &GenerateOptions::new()).unwrap();
         for item in [
-            "#[allow(unused_imports)]\nuse ::web_sys::DomException;",
+            "#[allow(dead_code)]\nuse ::web_sys::DomException;",
             // A type the output declares keeps its name, in any module.
-            "#[allow(unused_imports)]\nuse ::web_sys::Url as Url2;",
-            "#[allow(unused_imports)]\nuse ::web_sys::Blob as Blob2;",
+            "#[allow(dead_code)]\nuse ::web_sys::Url as Url2;",
+            "#[allow(dead_code)]\nuse ::web_sys::Blob as Blob2;",
             "pub fn take(u: &Url2, v: &Url, d: &DomException, b: &Blob2);",
             "pub fn take(mine: &Blob, theirs: &Blob2);",
             // As does the first of two paths to use it.
-            "#[allow(unused_imports)]\nuse ::a::Pkg;",
-            "#[allow(unused_imports)]\nuse ::b::Pkg as Pkg2;",
+            "#[allow(dead_code)]\nuse ::a::Pkg;",
+            "#[allow(dead_code)]\nuse ::b::Pkg as Pkg2;",
             "pub fn both(x: &Pkg, y: &Pkg2);",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
@@ -812,7 +812,7 @@ mod tests {
             module \"x:uses\" { take(f: \"x:foo\".Foo); export { take }; }";
         let (out, diagnostics) = generate(ir, "x:foo=::other::foo", &["x:uses", "x:foo"]);
         for item in [
-            "#[allow(unused_imports)]\nuse ::other::foo::Foo;",
+            "#[allow(dead_code)]\nuse ::other::foo::Foo;",
             "pub fn take(f: &Foo);",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
@@ -832,7 +832,7 @@ mod tests {
             "Intl.NumberFormatOptionsStyle=::my_intl::Style,DateToPrimitiveResult=::my::Prim";
         let (out, diagnostics) = generate(ir, external, &[]);
         for item in [
-            "#[allow(unused_imports)]\nuse ::my::Prim as DateToPrimitiveResult;",
+            "#[allow(dead_code)]\nuse ::my::Prim as DateToPrimitiveResult;",
             "pub fn f(s: ::my_intl::Style, p: &DateToPrimitiveResult) -> DateToPrimitiveResult;",
             "pub fn f_with_str(s: ::my_intl::Style, p: &str) -> DateToPrimitiveResult;",
             "pub fn f_with_f64(s: ::my_intl::Style, p: f64) -> DateToPrimitiveResult;",

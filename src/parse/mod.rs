@@ -832,6 +832,8 @@ fn resolve_imports(
                                 Ok(dep_type_ids) => {
                                     gctx.get_module_mut(module_id).types = dep_type_ids.types;
                                     progress = true;
+                                    // The name may be an alias the file exports.
+                                    bind_aliases(gctx);
 
                                     // Now resolve the imported name from the dep's scope
                                     if !bind_import(gctx, &import, dep_scope, false) {

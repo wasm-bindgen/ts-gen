@@ -1334,7 +1334,10 @@ implemented for what takes one: `clicks(button.as_ref())`.
 * **An ancestor beyond its own parents that no crate declares is left
   out**, without the error a parent of its own gets: std's
   `IteratorObject` extends `Disposable`, which `js_sys` lacks, and that
-  is nothing the input names for `--external` to map.
+  is nothing the input names for `--external` to map. **So is a parent
+  of its own that a lib IR declares**, with no error and no `use` of
+  its name: `interface StubBase<T> extends Disposable` is `extends =
+  Object`. A binding that takes the type still has the error.
 * **An upcast is by the shape the IR states, not a test of the value.**
   A class that implements an interface that extends a class lists that
   class too, whether or not it is on its prototype chain: `class Cross
@@ -5553,7 +5556,7 @@ The resolution order at each use site is:
    `Intl.DurationFormatStyle=::my_intl::Style`) it is that crate's type,
    as a lib class is, and the output declares none.
 5. **Fallback**: a lib name none of these maps (`ArrayIterator`) is a
-   `#[allow(unused_imports)] use JsValue as Foo;` alias plus an error
+   `#[allow(dead_code)] use JsValue as Foo;` alias plus an error
    diagnostic, so the output still compiles while surfacing the missing
    mapping. A qualified name erases to `JsValue` in place.
 

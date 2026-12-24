@@ -8741,6 +8741,16 @@ fn parsed_files(
     files: &[(&str, &str)],
     lib_name: Option<&str>,
 ) -> (crate::ir::Module, crate::context::GlobalContext) {
+    parsed_inputs(files, files.len(), lib_name)
+}
+
+/// As [`parsed_files`], of the first `inputs` of `files`: the rest are
+/// beside them, for an import to reach.
+fn parsed_inputs(
+    files: &[(&str, &str)],
+    inputs: usize,
+    lib_name: Option<&str>,
+) -> (crate::ir::Module, crate::context::GlobalContext) {
     use std::hash::{Hash, Hasher};
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     files.hash(&mut hash);
@@ -8754,7 +8764,7 @@ fn parsed_files(
     for (path, (_, src)) in paths.iter().zip(files) {
         std::fs::write(path, src).unwrap();
     }
-    let parsed = crate::parse::parse_dts_files(&paths, lib_name);
+    let parsed = crate::parse::parse_dts_files(&paths[..inputs], lib_name);
     std::fs::remove_dir_all(&dir).unwrap();
     parsed.unwrap()
 }
@@ -9755,6 +9765,34 @@ fn an_import_from_another_input_file_names_what_the_file_exports() {
     assert_eq!(errors, [""; 0]);
     assert_lines(&out, &["  w(x: M) throws;"]);
     assert_no_line(&out, "class ");
+}
+
+#[test]
+fn an_import_from_a_file_that_is_no_input_names_the_alias_it_exports() {
+    let warnings = |gctx: &crate::context::GlobalContext| -> Vec<String> {
+        (gctx.diagnostics.diagnostics.iter())
+            .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Warning)
+            .map(|d| d.message.clone())
+            .collect()
+    };
+    let b = "import { N, P } from \"./a\";
+         export declare function w(x: N, y: P.M): void;";
+    // An alias of what the file declares, of a namespace, and of what is
+    // declared after it.
+    let a = "export import N = Q.M;
+         export import P = Q;
+         declare namespace Q { export interface M { a: string } }";
+    let (module, gctx) = parsed_inputs(&[("b.d.ts", b), ("a.d.ts", a)], 1, Some("lib"));
+    assert_eq!(warnings(&gctx), [""; 0]);
+    // Bound, each names what the lowering finds in no input.
+    let lowered = lower(&module, &gctx);
+    assert_eq!(
+        lowered.diagnostics,
+        [
+            "`w.x`: `N` is declared outside the input and reads as `Any`",
+            "`w.y`: `P.M` is declared outside the input and reads as `Any`",
+        ]
+    );
 }
 
 #[test]
