@@ -28,6 +28,9 @@ pub(crate) struct Slot {
     pub constant: Option<Constant>,
     /// The fields the wrapper sets on the object it passes here.
     pub fill: Option<Fill>,
+    /// The wrapper takes it for what it computes before the call
+    /// ([`Function::computed`]), and the import doesn't.
+    pub routed: bool,
 }
 
 /// The literal each field of a dictionary is set to before the call, on
@@ -57,6 +60,7 @@ impl Slot {
             receiver: true,
             constant: None,
             fill: None,
+            routed: false,
         }
     }
 
@@ -69,6 +73,7 @@ impl Slot {
             receiver: false,
             constant: None,
             fill: None,
+            routed: false,
         }
     }
 
@@ -77,6 +82,18 @@ impl Slot {
         Slot {
             fill: Some(fill),
             ..Slot::param(name, ty, None)
+        }
+    }
+
+    /// The value `passed`, which the wrapper computes, where the import's
+    /// parameter `name` is.
+    pub(crate) fn computed(name: &str, passed: TokenStream) -> Slot {
+        Slot {
+            constant: Some(Constant {
+                value: passed,
+                literal: true,
+            }),
+            ..Slot::param(name, quote! { &::wasm_bindgen::JsValue }, None)
         }
     }
 
@@ -140,11 +157,13 @@ pub(crate) struct Function<'f> {
     pub attrs: Vec<TokenStream>,
     /// The public name.
     pub name: &'f str,
+    /// The type parameters the import declares, with their bounds.
     pub generics: TokenStream,
-    /// The type parameters a wrapper declares: the import's, less those
-    /// its `impl` does.
-    pub wrapper_generics: TokenStream,
     pub bounds: TokenStream,
+    /// The type parameters a wrapper declares: those of what it takes,
+    /// less those its `impl` does.
+    pub wrapper_generics: TokenStream,
+    pub wrapper_bounds: TokenStream,
     pub slots: &'f [Slot],
     pub ret: Option<TokenStream>,
     pub asyncness: bool,
@@ -152,6 +171,34 @@ pub(crate) struct Function<'f> {
     pub private: bool,
     pub call: Call,
     pub read: Option<Read>,
+    pub computed: Option<Computed>,
+}
+
+/// What a wrapper computes before its call (IR.md §7, §16).
+#[derive(Clone)]
+pub(crate) struct Computed {
+    /// The statements that make each `let` and computed argument.
+    pub before: TokenStream,
+    /// What cancels the call, which a dropped `async fn` runs while the
+    /// call is pending.
+    pub cancel: Option<TokenStream>,
+}
+
+/// `value` as the associated item of `JsValue` that makes it.
+pub(crate) fn literal(value: &Literal) -> TokenStream {
+    match value {
+        Literal::Str(s) => quote! { from_str(#s) },
+        Literal::Int(n) => {
+            let n = proc_macro2::Literal::f64_unsuffixed(*n as f64);
+            quote! { from_f64(#n) }
+        }
+        Literal::Float(n) => {
+            let n = proc_macro2::Literal::f64_unsuffixed(n.0);
+            quote! { from_f64(#n) }
+        }
+        Literal::Bool(b) => quote! { from_bool(#b) },
+        Literal::Null => quote! { NULL },
+    }
 }
 
 /// How a wrapper reads what its import returns.
@@ -215,17 +262,19 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
     let Function {
         doc, cfg, attrs, ..
     } = &f;
-    let wrapped = Function::wrapped(f.slots) || f.read.is_some();
+    let wrapped = Function::wrapped(f.slots) || f.read.is_some() || f.computed.is_some();
     let name = fn_ident(f.name);
     let import = match wrapped {
         true => format_ident!("__{}", name),
         false => name.clone(),
     };
     let (generics, bounds, wrapper_generics) = (&f.generics, &f.bounds, &f.wrapper_generics);
+    let wrapper_bounds = &f.wrapper_bounds;
     let asyncness = f.asyncness.then(|| quote! { async });
     let ret = f.ret.as_ref().map(|r| quote! { -> #r });
     let attr = (!attrs.is_empty()).then(|| quote! { #[wasm_bindgen(#(#attrs),*)] });
-    let params = f.slots.iter().map(|Slot { name, ty, attr, .. }| {
+    let imported = || f.slots.iter().filter(|s| !s.routed);
+    let params = imported().map(|Slot { name, ty, attr, .. }| {
         quote! { #attr #name: #ty }
     });
     let public = (!f.private).then(|| quote! { pub });
@@ -255,9 +304,7 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
         let Slot { name, ty, .. } = s;
         quote! { #name: #ty }
     });
-    let args = f
-        .slots
-        .iter()
+    let args = imported()
         .filter(|s| !s.receiver)
         .map(|s| match &s.constant {
             Some(c) => c.value.clone(),
@@ -281,19 +328,7 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
             },
         };
         let sets = fill.fields.iter().map(|(field, value)| {
-            let value = match value {
-                Literal::Str(s) => quote! { from_str(#s) },
-                Literal::Int(n) => {
-                    let n = proc_macro2::Literal::f64_unsuffixed(*n as f64);
-                    quote! { from_f64(#n) }
-                }
-                Literal::Float(n) => {
-                    let n = proc_macro2::Literal::f64_unsuffixed(n.0);
-                    quote! { from_f64(#n) }
-                }
-                Literal::Bool(b) => quote! { from_bool(#b) },
-                Literal::Null => quote! { NULL },
-            };
+            let value = literal(value);
             quote! {
                 let _ = ::js_sys::Reflect::set_str(
                     &#name,
@@ -312,6 +347,29 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
     };
     let awaited = f.asyncness.then(|| quote! { .await });
     let call = quote! { #callee(#(#args),*) #awaited };
+    let before = f.computed.as_ref().map(|c| &c.before);
+    // A dropped future cancels the call it left pending, once: a settled
+    // one has nothing to cancel.
+    let cancel = f.computed.as_ref().filter(|_| f.asyncness);
+    let (guard, call) = match cancel.and_then(|c| c.cancel.as_ref()) {
+        Some(cancel) => {
+            let guard = quote! {
+                struct __TsGenPending<F: FnOnce()>(Option<F>);
+                impl<F: FnOnce()> Drop for __TsGenPending<F> {
+                    fn drop(&mut self) {
+                        if let Some(cancel) = self.0.take() {
+                            cancel()
+                        }
+                    }
+                }
+                let mut __ts_gen_pending = __TsGenPending(Some(|| { #cancel }));
+                let __ts_gen_settled = #call;
+                __ts_gen_pending.0 = None;
+            };
+            (Some(guard), quote! { __ts_gen_settled })
+        }
+        None => (None, call),
+    };
     let (ret, body) = match &f.read {
         Some(Read { ret, value, caught }) => (
             Some(quote! { -> #ret }),
@@ -330,8 +388,10 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
             item: quote! {
                 #cfg
                 #doc
-                #public #asyncness fn #name #wrapper_generics (#receiver #(#params),*) #ret #bounds {
+                #public #asyncness fn #name #wrapper_generics (#receiver #(#params),*) #ret #wrapper_bounds {
+                    #before
                     #(#fills)*
+                    #guard
                     #body
                 }
             },
@@ -423,14 +483,16 @@ mod tests {
             attrs: vec![quote! { method }, quote! { js_name = "put" }],
             name,
             generics: quote! {},
-            wrapper_generics: quote! {},
             bounds: quote! {},
+            wrapper_generics: quote! {},
+            wrapper_bounds: quote! {},
             slots,
             ret: None,
             asyncness: false,
             private: false,
             call,
             read: None,
+            computed: None,
         }
     }
 

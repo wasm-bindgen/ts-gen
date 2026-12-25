@@ -22,7 +22,7 @@ use super::types::{
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
 use crate::ir::{
-    ClassDecl, DiscriminatedUnionDecl, FunctionDecl, GetterMember, Heritage,
+    ClassDecl, ConstructorMember, DiscriminatedUnionDecl, FunctionDecl, GetterMember, Heritage,
     InterfaceClassification, InterfaceDecl, Member, NumericEnumDecl, Param, SetterMember,
     SharedMemory, SliceModeHint, StringEnumDecl, Throws, TypeKind, TypeParam, TypeRef,
     VariableDecl,
@@ -2787,6 +2787,8 @@ impl<'a> Lowerer<'a> {
     /// The parameter whose dictionary takes an `AbortSignal` as `signal`,
     /// with the paths of `AbortController` and `AbortSignal`, when both
     /// are declared: a dropped future then aborts the call (IR.md §16).
+    /// None where another parameter carries a signal and the call can't
+    /// be passed what the two make.
     fn cancel_param(&mut self, sig: &Sig<'_>, cx: &Tcx) -> Option<Cancel> {
         if !self.opts.cancel || !self.declares_controller(cx) {
             return None;
@@ -2812,6 +2814,13 @@ impl<'a> Lowerer<'a> {
         let controller = path(self, "AbortController")?;
         let signal = path(self, "AbortSignal")?;
         let (index, param, ty, id) = self.signal_param(sig, cx)?;
+        // The call may follow a signal another parameter carries, which
+        // a fill of the dictionary's would replace.
+        let carrier = match self.carriers(sig, index, cx).as_slice() {
+            [] => None,
+            [(at, class)] => Some(self.made_of(sig, *at, class, index, id, cx)?),
+            _ => return None,
+        };
         // The bridge makes the empty object: a dictionary requiring nothing.
         let required = self.properties(id, cx, 0);
         let empty = required.map_or(true, |fields| fields.iter().all(|f| f.get.optional));
@@ -2823,8 +2832,122 @@ impl<'a> Lowerer<'a> {
             param,
             index,
             dictionary,
+            carrier,
             controller,
             signal,
+        })
+    }
+
+    /// The parameters that can carry a signal of their own, the
+    /// dictionary's at `index` aside: each with the declaration that has
+    /// it.
+    fn carriers(&self, sig: &Sig<'_>, index: usize, cx: &Tcx) -> Vec<(usize, Signalled)> {
+        let carried = |(at, p): (usize, &Param)| {
+            let class = self.signalled(&p.type_ref, sig.scope, cx, 0)?;
+            (at != index).then_some((at, class))
+        };
+        sig.params.iter().enumerate().filter_map(carried).collect()
+    }
+
+    /// The class or interface with an `AbortSignal` `signal` that `t` is
+    /// or includes, through aliases and a union's arms.
+    fn signalled(&self, t: &TypeRef, scope: ScopeId, cx: &Tcx, depth: usize) -> Option<Signalled> {
+        match t {
+            TypeRef::Union(u) => {
+                (u.values().iter()).find_map(|m| self.signalled(m, scope, cx, depth))
+            }
+            TypeRef::Reference { segments, .. } => {
+                let id = self.resolve_id(segments, &cx.at(scope))?;
+                let members = match &self.gctx.get_type(id).kind {
+                    TypeKind::TypeAlias(a) if depth < 32 => {
+                        return self.signalled(&a.target, a.body_scope, cx, depth + 1);
+                    }
+                    TypeKind::Class(c) => &c.members,
+                    TypeKind::Interface(i) => &i.members,
+                    _ => return None,
+                };
+                has_signal(members).then(|| Signalled {
+                    id,
+                    segments: segments.clone(),
+                    scope,
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// What a parameter typed `t` takes at runtime, as TypeScript writes
+    /// it: `t` without its `null` and `undefined`, and without the type
+    /// arguments of the input's declarations, which no value has.
+    fn runtime_type(&self, t: &TypeRef, scope: ScopeId, cx: &Tcx) -> String {
+        fn erased(l: &Lowerer<'_>, t: &TypeRef, cx: &Tcx) -> TypeRef {
+            match t {
+                TypeRef::Reference { segments, .. }
+                    if l.resolve_id(segments, cx).is_some_and(|id| !l.builtin(id)) =>
+                {
+                    TypeRef::Reference {
+                        segments: segments.clone(),
+                        generic_args: Vec::new(),
+                    }
+                }
+                TypeRef::Union(u) => TypeRef::union(u.members().iter().map(|m| erased(l, m, cx))),
+                t => t.clone(),
+            }
+        }
+        erased(self, &strip_empties(t), &cx.at(scope)).format_ts()
+    }
+
+    /// The carrier at `at` as the object the call is passed in its place:
+    /// what its `class` makes of it and of the dictionary `id` at `index`,
+    /// the parameter after it, where a constructor takes the two as the
+    /// call does and the first alone. `fetch(input, init)` is
+    /// `fetch(new Request(input, init))`.
+    fn made_of(
+        &mut self,
+        sig: &Sig<'_>,
+        at: usize,
+        class: &Signalled,
+        index: usize,
+        id: TypeId,
+        cx: &Tcx,
+    ) -> Option<Carrier> {
+        if at + 1 != index {
+            return None;
+        }
+        let TypeKind::Class(c) = &self.gctx.get_type(class.id).kind else {
+            return None;
+        };
+        let input = self.runtime_type(&sig.params[at].type_ref, sig.scope, cx);
+        let ctors = c.members.iter().filter_map(|m| match m {
+            Member::Constructor(k) if !c.is_abstract => Some(k),
+            _ => None,
+        });
+        let takes = |k: &ConstructorMember, n: usize| {
+            k.params.len() == n
+                && k.params.iter().all(|p| !p.variadic)
+                && self.runtime_type(&k.params[0].type_ref, k.scope, cx) == input
+        };
+        let dictionary = |k: &ConstructorMember| match strip_empties(&k.params[1].type_ref) {
+            TypeRef::Reference { segments, .. } => self.resolve_id(&segments, &cx.at(k.scope)),
+            _ => None,
+        };
+        let both = ctors
+            .clone()
+            .find(|k| takes(k, 2) && dictionary(k) == Some(id))?;
+        if !both.params[1].optional && !ctors.clone().any(|k| takes(k, 1)) {
+            return None;
+        }
+        let reference = TypeRef::Reference {
+            segments: class.segments.clone(),
+            generic_args: Vec::new(),
+        };
+        let abi::Type::Named(class) = self.ty(&reference, &cx.at(class.scope)) else {
+            return None;
+        };
+        let param = self.param_names(sig.params, cx).swap_remove(at);
+        Some(Carrier {
+            param,
+            class: class.path,
         })
     }
 
@@ -2850,11 +2973,7 @@ impl<'a> Lowerer<'a> {
             let TypeKind::Interface(i) = &self.gctx.get_type(id).kind else {
                 continue;
             };
-            let has_signal = i.members.iter().any(|m| {
-                matches!(m, Member::Getter(g) if g.js_name == "signal"
-                    && g.type_ref.format_ts().contains("AbortSignal"))
-            });
-            if has_signal {
+            if has_signal(&i.members) {
                 return Some((index, name, ty, id));
             }
         }
@@ -3626,8 +3745,109 @@ struct Cancel {
     /// The dictionary's path, when the bridge can make one (`@js(object)
     /// new()`).
     dictionary: Option<abi::Path>,
+    /// The parameter before it that can carry a signal the call follows.
+    carrier: Option<Carrier>,
     controller: abi::Path,
     signal: abi::Path,
+}
+
+/// A parameter that carries a signal of its own, and the class that is
+/// made of it and the dictionary after it.
+struct Carrier {
+    param: String,
+    class: abi::Path,
+}
+
+/// A declaration with an `AbortSignal` `signal`, as a type names it.
+struct Signalled {
+    id: TypeId,
+    segments: Vec<String>,
+    scope: ScopeId,
+}
+
+/// Whether `members` have a `signal` that is an `AbortSignal`.
+fn has_signal(members: &[Member]) -> bool {
+    members.iter().any(|m| {
+        matches!(m, Member::Getter(g) if g.js_name == "signal"
+            && g.type_ref.format_ts().contains("AbortSignal"))
+    })
+}
+
+/// `t` without its `null` and `undefined`.
+fn strip_empties(t: &TypeRef) -> TypeRef {
+    t.split_empties().map_or_else(|| t.clone(), |(t, _)| t)
+}
+
+/// Make `v` cancellable through the object its carrier and its dictionary
+/// make: the call is passed that object in the carrier's place, and in
+/// the dictionary's a new one whose `signal` joins the object's, the one
+/// the call follows, with a fresh controller's. Returns the `let` and
+/// `cancel` entries: none where `v` doesn't pass the two as they are.
+fn cancellable_as_made(v: &mut Variant, cancel: &Cancel, carrier: &Carrier) -> Vec<abi::JsEntry> {
+    let path = |segments: Vec<String>, call: Option<Vec<abi::Expr>>| abi::Expr::Ref {
+        path: segments,
+        call,
+    };
+    let mut args = match v.shaped {
+        true => v.args.clone(),
+        false => default_args(&v.params),
+    };
+    let passed = |name: &str| {
+        let param = v.params.iter().any(|p| p.name == name);
+        (args.iter().position(|a| a.as_name() == Some(name))).filter(|_| param)
+    };
+    let Some(input) = passed(&carrier.param) else {
+        return Vec::new();
+    };
+    let mut made = vec![abi::Expr::name(&carrier.param)];
+    let dictionary = match v.params.iter().any(|p| p.name == cancel.param) {
+        true => {
+            made.push(abi::Expr::name(&cancel.param));
+            passed(&cancel.param)
+        }
+        false => {
+            let rest = v.params.iter().any(|p| p.rest);
+            (!rest && args.len() <= cancel.index).then_some(cancel.index)
+        }
+    };
+    let Some(dictionary) = dictionary else {
+        return Vec::new();
+    };
+    let taken = |n: &str| {
+        let bound = |e: &abi::JsEntry| matches!(e, abi::JsEntry::Let(x, _) if names::same(x, n));
+        v.params.iter().any(|p| names::same(&p.name, n)) || v.lets.iter().any(bound)
+    };
+    let ctl = names::unique("ctl", taken);
+    let class = carrier.class.segments.last().expect("a class's name");
+    let object = names::unique(&names::camel(class), |n| taken(n) || names::same(n, &ctl));
+    let mut new = carrier.class.segments.clone();
+    new.push("new".into());
+    let mut any = cancel.signal.segments.clone();
+    any.push("any".into());
+    let joined = path(
+        any,
+        Some(vec![abi::Expr::Array(vec![
+            path(vec![object.clone(), "signal".into()], None),
+            path(vec![ctl.clone(), "signal".into()], None),
+        ])]),
+    );
+    if args.len() <= dictionary {
+        args.resize(dictionary + 1, abi::Expr::Undefined);
+    }
+    args[input] = abi::Expr::name(&object);
+    args[dictionary] = abi::Expr::Fill {
+        over: None,
+        fields: vec![("signal".into(), joined)],
+    };
+    v.args = args;
+    v.shaped = true;
+    let mut controller = cancel.controller.segments.clone();
+    controller.push("new".into());
+    vec![
+        abi::JsEntry::Let(object, path(new, Some(made))),
+        abi::JsEntry::Let(ctl.clone(), path(controller, Some(Vec::new()))),
+        abi::JsEntry::Cancel(path(vec![ctl, "abort".into()], None)),
+    ]
 }
 
 /// Make `v` cancellable through the `signal` of its dictionary parameter:
@@ -3636,6 +3856,9 @@ struct Cancel {
 /// future aborts it. A variant without the parameter passes a dictionary
 /// the bridge makes in its place. Returns the `let` and `cancel` entries.
 fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
+    if let Some(carrier) = &cancel.carrier {
+        return cancellable_as_made(v, cancel, carrier);
+    }
     let param = cancel.param.as_str();
     let path = |segments: Vec<String>, call: Option<Vec<abi::Expr>>| abi::Expr::Ref {
         path: segments,

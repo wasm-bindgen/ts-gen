@@ -34,15 +34,15 @@ Rust externref work names it. Classes are newtypes over it.
 | `never` results (§3, §15) | `Result<(), E>` (always `Err`), the stable reading the parse emitted | `-> Result<!, E>`, or `-> !` with no `throws`, once `!` is stable | Reading 1 keeps `Result<(), E>`. Don't let `()` leak into the IR |
 | `future<T, E>` (§16) | By `--promise-returns`: an `async fn` returning `Result<T, E>` beside a sync `_promise` form returning `Promise<T, E>` (`both`), either alone (`async`), or one sync `Promise<T, E>` (`promise`) | `impl Future<Output = Result<T, E>>` over `tw:future`, polled by the cooperative loop | — |
 | `future<T, never>`, `future<T, E> throws X` (§16) | One error for the throw and the rejection: an `async fn` returning `T` with no `catch`, which panics on a rejection, and `Result<T, _>` over the classes of `X` and `E` together | `impl Future<Output = T>`, and `Result<impl Future<Output = Result<T, E>>, X>` | Reading 1 can't tell a throw from a rejection. Don't let the one error leak into the IR |
-| Cancellation, `@js(let …, cancel …)` (§16) | **Ignored**: the `let` and `cancel` entries are skipped, and a filled argument (`init? { signal = c.signal }`) is read at its own type, without `undefined` | Dropping the future removes its listener and calls the bridge's `cancel`, which runs the cancel function. Rust needs nothing extra | Reading 1 can't cancel. That's acceptable until reading 2. Keep the call shape in the IR exact |
-| `$result` cancel handles (§16) | Ignored | The same: the bridge holds `$result` | — |
+| Cancellation, `@js(let …, cancel …)` (§16) | A wrapper computes each `let` and each argument that is an expression before the import, in every form. The `async fn` holds a guard across its `.await` whose drop runs the `cancel` while the call is pending. A `Promise` returned is a handle, whose drop cancels nothing | Dropping the future removes its listener and calls the bridge's `cancel`, which runs the cancel function. Rust needs nothing extra | Both readings make the call the IR states. Keep the call shape in the IR exact |
+| `$result` cancel handles (§16) | Ignored: an `async fn` import holds no handle of the call's result | The bridge holds `$result` | — |
 | Exports, `export class` (§17) | `#[wasm_bindgen]` on Rust items | Language exports per §19, with Rust traits for `export class … extends` | — |
 | Symbols (§3) | Well-known symbols as `Symbol`, the rest `JsValue` | `Symbol(ExternRef)` | — |
 | `Any`, `Object` (§3) | `JsValue`, `Object` | `ExternRef`, `Object(ExternRef)` | — |
 
 ## Reading-1-only choices to keep out of the IR
 
-- Cancel plumbing is ignored (`let`/`cancel`/filled arguments).
+- A `cancel` of the call's own result (`$result`) is ignored.
 - `never` is read as `Result<(), E>`.
 - Typed-array copy overloads are dropped unless an element array sits beside
   them.

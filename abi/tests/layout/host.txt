@@ -202,7 +202,12 @@ import tw:js/global Kv#get(str): (externref, externref) -> (externref) throws Kv
 enum KvError: (i32, externref)
 
 ## Cancellation (guest only)
-import tw:js/global fetch(Request,RequestInit?): (externref, externref) -> (externref)
+import tw:js/global wait(f64,WaitOptions?): (f64, externref) -> (externref)
+  enum err: slots (externref); TypeError=1[0] Error=-1[0]
+  future future<unit>: take () error (i32, externref)
+
+## Cancellation (guest only)
+import tw:js/global fetch(RequestInfo,RequestInit): (externref, externref) -> (externref)
   enum FetchError: slots (externref); TypeError=1[0] Error=-1[0]
   future future<Response,FetchError>: take (externref) error (i32, externref)
 enum FetchError: (i32, externref)
@@ -226,9 +231,11 @@ import tw:js/global EventTarget#addEventListener(str,fn(Event)): (externref, ext
   trampoline fn(Event): (externref, externref)
 
 ## 20. End-to-end example
+import tw:js/global Request.new(Request,RequestInit): (externref, externref) -> (externref)
 import tw:js/global Request#get:url(): (externref) -> (externref)
+import tw:js/global Request#get:signal(): (externref) -> (externref)
 import tw:js/global Response.new(str): (externref) -> (externref)
-import tw:js/global fetch(Request,RequestInit?): (externref, externref) -> (externref)
+import tw:js/global fetch(Request,RequestInit): (externref, externref) -> (externref)
   enum FetchError: slots (externref); TypeError=1[0] Error=-1[0] Aborted=2[0]
   future future<Response,FetchError>: take (externref) error (i32, externref)
 export default.fetch(Request,Env,ExecutionContext): (externref, externref, externref) -> (externref)

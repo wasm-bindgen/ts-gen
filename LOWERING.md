@@ -33,6 +33,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Variables](#variables)
 * [Constants](#constants)
 * [Overloads and parameters](#overloads-and-parameters)
+* [Cancellation](#cancellation)
 * [`Iterable<T>` returns](#iterablet-returns)
 * [Type parameters](#type-parameters)
 * [Doc comments](#doc-comments)
@@ -2542,6 +2543,101 @@ GetOptions<"text">)` over `interface GetOptions<Type> { type: Type }` is
 `@js(name = "get", args = (key, options? { type = "text" })) getText(key:
 str, options: GetOptions<Any>?)`, and a dictionary whose every field is
 such a constant leaves no parameter.
+
+## Cancellation
+
+A callable that returns a `Promise` and takes a dictionary with an
+`AbortSignal` as `signal` is cancellable
+([IR.md §16](IR.md#cancellation-guest-only)): its call has a controller
+of its own, which the language aborts when it drops the future. The
+controller's signal is joined with the signal the call follows, through
+`AbortSignal.any`, and never replaces it. What gives the call that
+signal decides its shape, one of three.
+
+**The dictionary alone gives it.** The call is passed a copy of the
+dictionary whose `signal` joins the caller's with the controller's, and
+an overload without the parameter a dictionary the bridge makes:
+
+```ts
+interface WaitOptions { signal?: AbortSignal; label?: string }
+declare function wait(ms: number, options?: WaitOptions): Promise<string>;
+```
+
+```
+@js(args = (ms, options? { signal = ctl.signal }), let options = WaitOptions.new(), let ctl = AbortController.new(), cancel = ctl.abort)
+wait(ms: f64): future<str>;
+@js(args = (ms, options? { signal = AbortSignal.any([options.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
+wait(ms: f64, options: WaitOptions?): future<str>;
+```
+
+* The parameter is nullable, as a fill makes the object when it's absent.
+* The bridge makes a dictionary that requires nothing (`@js(object)
+  new()`). An overload without one that has a required property is as
+  declared, with no `cancel`.
+
+**Another parameter can carry a signal, and its class is made of the
+two.** `fetch(input, init)` follows `init.signal`, else the signal of a
+`Request` it is given as `input`, which a fill of `init.signal` would
+replace. It is `fetch(new Request(input, init))`, so the call is passed
+the object the class makes of the two, which has the signal the call
+follows, and a new dictionary whose `signal` joins that object's with
+the controller's:
+
+```ts
+interface JobInit { signal?: AbortSignal | null; name?: string }
+declare class Job {
+  constructor(input: Job | string, init?: JobInit);
+  readonly signal: AbortSignal;
+}
+declare function run(input: Job | string, init?: JobInit): Promise<string>;
+```
+
+```
+@js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input), let ctl = AbortController.new(), cancel = ctl.abort)
+run(input: RunInput): future<str>;
+@js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)
+run(input: RunInput, init: JobInit): future<str>;
+```
+
+* A parameter carries a signal when its type is, or includes through
+  aliases and a union's arms, a class or interface with a `signal` that
+  is an `AbortSignal`: `Job | string` here, and `RequestInfo | URL`
+  through `type RequestInfo = Request | string`.
+* The shape is for one such parameter, the one before the dictionary,
+  whose class has a constructor of the two. Its first parameter is
+  written as the carrier's type is, `null`, `undefined` and the type
+  arguments of the input's declarations aside (`RequestInfo<CfProperties>
+  | URL` for `RequestInfo | URL`). Its second is the same dictionary,
+  whatever its type arguments (`RequestInit<Cf>` for
+  `RequestInit<RequestInitCfProperties>`), optional or left out by
+  another constructor.
+* The dictionary is as declared, and not nullable: it is the
+  constructor's argument, and nothing fills it.
+* The object is a `let` named for its class (`job`, `request`), kept
+  apart from the overload's parameters (`job2`) as `ctl` is.
+* An overload that doesn't pass the two as they are is as declared: one
+  that leaves the carrier out, or whose dictionary
+  [the call fills](#literal-parameters).
+
+**Another parameter carries a signal, and nothing is made of the two.**
+The call is as declared, and not cancellable, since no shape joins a
+signal the call may follow:
+
+```ts
+declare class Message { constructor(text: string); readonly signal: AbortSignal }
+declare function send(message: Message, options?: WaitOptions): Promise<string>;
+```
+
+```
+send(message: Message): future<str>;
+send(message: Message, options: WaitOptions): future<str>;
+```
+
+A cancel is made of what the input declares: `AbortController`, with
+its constructor, `signal` and `abort`, and `AbortSignal.any`. Without
+the controller nothing is cancellable, and without `AbortSignal.any`
+nothing is either, with one warning. `--no-cancel` leaves every call as
+declared.
 
 ## `Iterable<T>` returns
 

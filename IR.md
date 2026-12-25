@@ -1370,12 +1370,15 @@ getReaderByob(): ReadableStreamBYOBReader;
   parameter.
 
 * A path through a nullable parameter reads it without supplying it, and
-  is `undefined` when the parameter is absent: `init.signal` with no
-  `init`.
+  is `undefined` when the parameter is absent: `options.signal` with no
+  `options`.
 * An array literal is a JS array of its elements, leaving out those that
-  are `undefined` or `null`: `AbortSignal.any([init.signal, c.signal])`
+  are `undefined` or `null`: `AbortSignal.any([options.signal, c.signal])`
   joins the caller's signal with the bridge's when there is one (§16), and
   a `signal: null` is none, as `fetch` reads it.
+* A `let` takes parameters as an argument does, and a path through it
+  reads what it made: `let request = Request.new(input, init)` is the
+  object the call is passed, and `request.signal` its signal (§16).
 
 ### Object constructors
 
@@ -4173,20 +4176,48 @@ is explicit call shape:
 ```ts
 @js(
   let c = AbortController.new(),
-  args = (input, init? { signal = AbortSignal.any([init.signal, c.signal]) }),
+  args = (ms, options? { signal = AbortSignal.any([options.signal, c.signal]) }),
   cancel = c.abort,
 )
-fetch(input: Request, init: RequestInit?): future<Response, FetchError>;
+wait(ms: f64, options: WaitOptions?): future<unit>;
 ```
 
 * `let` values live with the future until it settles.
-* A cancel signal joins the caller's and never replaces it: the fill
-  passes `AbortSignal.any` of the signal `init` came with, when it has
-  one, and the controller's (§7). The caller's signal still aborts the
-  call, and its `init` is unchanged.
-* An overload without the dictionary parameter cancels through one the
-  bridge makes: `let i = RequestInit.new()`, filled as `i? { signal =
+* A cancel signal is joined with the signal the call follows, and never
+  replaces it.
+* Where the dictionary alone gives the call its signal, that is the fill
+  over the dictionary: it passes `AbortSignal.any` of the signal
+  `options` came with, when it has one, and the controller's (§7). The
+  caller's signal still aborts the call, and its `options` is unchanged.
+  An overload without the dictionary parameter cancels through one the
+  bridge makes: `let o = WaitOptions.new()`, filled as `o? { signal =
   c.signal }` in the dictionary's position.
+* Where another argument can carry a signal of its own, the call is
+  passed the object the platform makes of them, and that object's signal
+  is joined. `fetch(input, init)` follows `init.signal`, else the signal
+  of a `Request` it is given as `input`, which a fill of `init.signal`
+  would replace. It is `fetch(new Request(input, init))`, and the request
+  the two make has the signal the call follows:
+
+  ```ts
+  @js(
+    let request = Request.new(input, init),
+    let c = AbortController.new(),
+    args = (request, { signal = AbortSignal.any([request.signal, c.signal]) }),
+    cancel = c.abort,
+  )
+  fetch(input: RequestInfo, init: RequestInit): future<Response, FetchError>;
+  ```
+
+  The caller's `init` is the constructor's alone, and is unchanged. What
+  the constructor throws rejects the future, as the call would (above).
+  A call with such an argument and no object to make of them has no
+  `cancel`: nothing joins a signal the call may follow.
+* workerd marks the signal of an incoming request, so that a subrequest
+  doesn't follow it unless `request_signal_passthrough` is set, and
+  `AbortSignal.any` makes a new signal without the mark. So the
+  subrequest of a forwarded incoming request is aborted when the client
+  disconnects, as it is under that flag.
 * On `cancel`, the bridge calls the cancel function, once, if the future
   is pending. A failing cancel function is swallowed.
 * **Cancelling is a request, not a state.** The future settles as its
@@ -4200,8 +4231,9 @@ fetch(input: Request, init: RequestInit?): future<Response, FetchError>;
 
 Example:
 
-1. Rust awaits `fetch(req)`. The bridge creates `c`, calls
-   `fetch(req, { signal: AbortSignal.any([c.signal]) })`, and returns the
+1. Rust awaits `fetch(req)`. The bridge creates `request`, `new
+   Request(req)`, and `c`, calls `fetch(request, { signal:
+   AbortSignal.any([request.signal, c.signal]) })`, and returns the
    Promise as an `externref`.
 2. The language gets no value, reads its state, 0, and adds its waker
    to it.
@@ -4642,18 +4674,21 @@ enum FetchError extends err {
 }
 
 class Request {
+  new(input: Request, init: RequestInit);
   get url(): str;
+  get signal(): AbortSignal;
 }
 class Response {
   new(body: str);
 }
 
 @js(
+  let request = Request.new(input, init),
   let c = AbortController.new(),
-  args = (input, init? { signal = AbortSignal.any([init.signal, c.signal]) }),
+  args = (request, { signal = AbortSignal.any([request.signal, c.signal]) }),
   cancel = c.abort,
 )
-fetch(input: Request, init: RequestInit?): future<Response, FetchError>;
+fetch(input: Request, init: RequestInit): future<Response, FetchError>;
 
 export namespace default {
   fetch(request: Request, env: Env, ctx: ExecutionContext): future<Response>;
@@ -4666,7 +4701,7 @@ Language imports (both profiles, except where noted):
 |---|---|
 | `("tw:js/global", "Request#get:url()")` | `(externref) -> (i32, i32)` (linear) / `(ref $str)` (GC, `gc` str) |
 | `("tw:js/global", "Response.new(str)")` | `(i32, i32) -> externref` (linear) / `((ref $str)) -> externref` (GC) |
-| `("tw:js/global", "fetch(Request,RequestInit?)")` | `(externref, externref) -> externref` |
+| `("tw:js/global", "fetch(Request,RequestInit)")` | `(externref, externref) -> externref` |
 | `("tw:future", "get<Response,FetchError>")` | `(externref) -> (i32, externref)` |
 | `("tw:future", "state")` | `(externref) -> i32` |
 | `("tw:future", "add_listener")` | `(externref, i32)` |

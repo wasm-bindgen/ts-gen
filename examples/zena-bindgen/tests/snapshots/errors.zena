@@ -680,6 +680,18 @@ export extension class RequestInit on externref {
   new() : super(__RequestInit_new());
 }
 
+export extension class Request on externref {
+  signal: AbortSignal {
+    get {
+      return __Request_signal((this as externref));
+    }
+  }
+  new(input: Request) : super(__Request_new(input));
+  new newWithStr(input: String) : super(__Request_new2(input));
+  new newWithInit(input: Request, init: RequestInit) : super(__Request_new3(input, init));
+  new newWithStrAndInit(input: String, init: RequestInit) : super(__Request_new4(input, init));
+}
+
 @spelling("Error")
 export extension class Error2 on externref {
   new __wrap(value: externref) : super(value);
@@ -808,6 +820,21 @@ declare function __RequestInit_signal(p0: externref): AbortSignal | null;
 @external("tw:js/global", "RequestInit#set:signal(AbortSignal!)", "tw")
 declare function __RequestInit_signal2(p0: externref, p1: AbortSignal | null): void;
 
+@external("tw:js/global", "Request.new(Request)", "tw, throws:err")
+declare function __Request_new(p0: Request): externref;
+
+@external("tw:js/global", "Request.new(str)", "tw, throws:err")
+declare function __Request_new2(p0: String): externref;
+
+@external("tw:js/global", "Request.new(Request,RequestInit)", "tw, throws:err")
+declare function __Request_new3(p0: Request, p1: RequestInit): externref;
+
+@external("tw:js/global", "Request.new(str,RequestInit)", "tw, throws:err")
+declare function __Request_new4(p0: String, p1: RequestInit): externref;
+
+@external("tw:js/global", "Request#get:signal()", "tw")
+declare function __Request_signal(p0: externref): AbortSignal;
+
 @external("tw:js/global", "open()", "tw, throws:StorageOrDOMExceptionErr")
 declare function __open(): void;
 
@@ -822,6 +849,18 @@ declare function __fetch(p0: String): externref;
 
 @external("tw:js/global", "fetch(str,RequestInit?)", "tw")
 declare function __fetch2(p0: String, p1: RequestInit | null): externref;
+
+@external("tw:js/global", "send(Request)", "tw")
+declare function __send(p0: Request): externref;
+
+@external("tw:js/global", "send(str)", "tw")
+declare function __send2(p0: String): externref;
+
+@external("tw:js/global", "send(Request,RequestInit)", "tw")
+declare function __send3(p0: Request, p1: RequestInit): externref;
+
+@external("tw:js/global", "send(str,RequestInit)", "tw")
+declare function __send4(p0: String, p1: RequestInit): externref;
 
 @external("tw:future", "get<{T},DOMExceptionOrQuotaExceededErr>", "tw, throws:DOMExceptionOrQuotaExceededErr")
 declare function __tw_future_get_DOMExceptionOrQuotaExceededErr<T>(future: externref): inline (i32, T);
@@ -1023,5 +1062,25 @@ export function fetch(input: String): Future<String> {
 
 export function fetchWithInit(input: String, init: RequestInit | null): Future<String> {
   let r0 = __fetch2(input, init);
+  return __tw_await<String>(r0 as externref);
+}
+
+export function send(input: Request): Future<String> {
+  let r0 = __send(input);
+  return __tw_await<String>(r0 as externref);
+}
+
+export function send(input: String): Future<String> {
+  let r0 = __send2(input);
+  return __tw_await<String>(r0 as externref);
+}
+
+export function sendWithInit(input: Request, init: RequestInit): Future<String> {
+  let r0 = __send3(input, init);
+  return __tw_await<String>(r0 as externref);
+}
+
+export function sendWithInit(input: String, init: RequestInit): Future<String> {
+  let r0 = __send4(input, init);
   return __tw_await<String>(r0 as externref);
 }

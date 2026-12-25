@@ -21,6 +21,12 @@ interface Init {
   set signal(value: AbortSignal);
 }
 
+class Job {
+  new(input: Any);
+  new(input: Any, init: Init);
+  get signal(): AbortSignal;
+}
+
 class Api {
   fetch(url: str): future<str, FetchError>;
   @js(let c = AbortController.new(), args = (url, c.signal), cancel = c.abort)
@@ -39,6 +45,20 @@ class Api {
     cancel = c.abort,
   )
   short(url: str): future<u32>;
+  @js(
+    let job = Job.new(input, init),
+    let c = AbortController.new(),
+    args = (job, { signal = AbortSignal.any([job.signal, c.signal]) }),
+    cancel = c.abort,
+  )
+  run(input: Any, init: Init): future<u32>;
+  @js(
+    let job = Job.new(input),
+    let c = AbortController.new(),
+    args = (job, { signal = AbortSignal.any([job.signal, c.signal]) }),
+    cancel = c.abort,
+  )
+  run(input: Any): future<u32>;
   number(): future<u32>;
   nothing(): future<unit>;
   forever(): future<never>;
