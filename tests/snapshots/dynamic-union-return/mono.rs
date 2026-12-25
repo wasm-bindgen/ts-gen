@@ -154,6 +154,8 @@ pub enum ErasedContent {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<&str> for ErasedContent {
     fn from(value: &str) -> Self {

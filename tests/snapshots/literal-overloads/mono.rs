@@ -2041,6 +2041,8 @@ pub enum TypeMinus {
 pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 #[wasm_bindgen]
 extern "C" {

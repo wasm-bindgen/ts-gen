@@ -1034,6 +1034,8 @@ pub enum StoreValue {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<&str> for StoreValue {
     fn from(value: &str) -> Self {
@@ -1128,6 +1130,8 @@ impl ::core::convert::From<&Item> for PeekAsLabel {
 pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 #[wasm_bindgen]
 extern "C" {

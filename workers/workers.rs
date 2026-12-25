@@ -894,14 +894,14 @@ extern "C" {
     pub fn fetch_promise(this: &ServiceWorkerGlobalScope, input: &RequestInfo)
         -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request<CfHostMetadata>(
+    pub async fn fetch_with_request<CfHostMetadata, Cf>(
         this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<CfHostMetadata>(
+    pub fn fetch_with_request_promise<CfHostMetadata, Cf>(
         this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub async fn fetch_with_str(
@@ -936,15 +936,15 @@ extern "C" {
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<CfHostMetadata>(
+    pub async fn fetch_with_request_and_init<CfHostMetadata, Cf>(
         this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata, Cf>(
         this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
@@ -1690,15 +1690,15 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_request<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
+    pub async fn fetch_with_request<CfHostMetadata, Cf>(
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
+    pub fn fetch_with_request_promise<CfHostMetadata, Cf>(
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Promise<Response>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -1742,16 +1742,16 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
+    pub async fn fetch_with_request_and_init<CfHostMetadata, Cf>(
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata, Cf>(
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Promise<Response>;
 }
@@ -5587,9 +5587,9 @@ extern "C" {
     pub type DurableObject;
     #[doc = " *This API requires the crate feature `durable-objects`.*"]
     #[wasm_bindgen(method, catch)]
-    pub fn fetch<CfHostMetadata>(
+    pub fn fetch<CfHostMetadata, Cf>(
         this: &DurableObject,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
     ) -> Result<DurableObjectFetchResult, JsValue>;
     #[cfg(feature = "sockets")]
     #[doc = " *This API requires the crate features `durable-objects` and `sockets`.*"]
@@ -8933,14 +8933,14 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(this: &Cache, request: &RequestInfo) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub async fn delete_with_request<CfHostMetadata>(
+    pub async fn delete_with_request<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
     ) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn delete_with_request_promise<CfHostMetadata>(
+    pub fn delete_with_request_promise<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
     ) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_str(
@@ -8969,15 +8969,15 @@ extern "C" {
         options: &CacheQueryOptions,
     ) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub async fn delete_with_request_and_options<CfHostMetadata>(
+    pub async fn delete_with_request_and_options<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
         options: &CacheQueryOptions,
     ) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub fn delete_with_request_and_options_promise<CfHostMetadata>(
+    pub fn delete_with_request_and_options_promise<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
         options: &CacheQueryOptions,
     ) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
@@ -9009,14 +9009,14 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match__promise(this: &Cache, request: &RequestInfo) -> Promise<Option<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match_with_request<CfHostMetadata>(
+    pub async fn match_with_request<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
     ) -> Result<Option<Response>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub fn match_with_request_promise<CfHostMetadata>(
+    pub fn match_with_request_promise<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
     ) -> Promise<Option<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_with_str(
@@ -9045,15 +9045,15 @@ extern "C" {
         options: &CacheQueryOptions,
     ) -> Promise<Option<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match_with_request_and_options<CfHostMetadata>(
+    pub async fn match_with_request_and_options<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
         options: &CacheQueryOptions,
     ) -> Result<Option<Response>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub fn match_with_request_and_options_promise<CfHostMetadata>(
+    pub fn match_with_request_and_options_promise<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
         options: &CacheQueryOptions,
     ) -> Promise<Option<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
@@ -9093,15 +9093,15 @@ extern "C" {
         response: &Response,
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    pub async fn put_with_request<CfHostMetadata>(
+    pub async fn put_with_request<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
         response: &Response,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn put_with_request_promise<CfHostMetadata>(
+    pub fn put_with_request_promise<CfHostMetadata, Cf>(
         this: &Cache,
-        request: &Request<CfHostMetadata>,
+        request: &Request<CfHostMetadata, Cf>,
         response: &Response,
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
@@ -13202,10 +13202,12 @@ extern "C" {
         input: &RequestOrStr,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request(input: &Request<Object>) -> Result<Request, JsValue>;
+    pub fn new_with_request<CfHostMetadata, Cf>(
+        input: &Request<CfHostMetadata, Cf>,
+    ) -> Result<Request, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request_typed<CfHostMetadata, Cf>(
-        input: &Request<Object>,
+    pub fn new_with_request_typed<CfHostMetadata, Cf, CfHostMetadata2, Cf2>(
+        input: &Request<CfHostMetadata2, Cf2>,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_str(input: impl ::wasm_bindgen::JsStringLike) -> Result<Request, JsValue>;
@@ -13230,13 +13232,13 @@ extern "C" {
         init: &RequestInit<Cf>,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request_and_init<Cf>(
-        input: &Request<Object>,
+    pub fn new_with_request_and_init<Cf, CfHostMetadata, Cf2>(
+        input: &Request<CfHostMetadata, Cf2>,
         init: &RequestInit<Cf>,
     ) -> Result<Request<JsValue, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request_and_init_typed<CfHostMetadata, Cf>(
-        input: &Request<Object>,
+    pub fn new_with_request_and_init_typed<CfHostMetadata, Cf, CfHostMetadata2, Cf2>(
+        input: &Request<CfHostMetadata2, Cf2>,
         init: &RequestInit<Cf>,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -14105,9 +14107,9 @@ pub mod cloudflare {
                 message: &super::super::ForwardableEmailMessage,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
             #[wasm_bindgen(method, catch)]
-            pub fn fetch<Env, Props, CfHostMetadata>(
+            pub fn fetch<Env, Props, CfHostMetadata, Cf>(
                 this: &WorkerEntrypoint<Env, Props>,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
             ) -> Result<WorkerEntrypointFetchResult, JsValue>;
             #[cfg(feature = "sockets")]
             #[doc = " *This API requires the crate feature `sockets`.*"]
@@ -14193,9 +14195,9 @@ pub mod cloudflare {
                 alarm_info: &super::super::AlarmInvocationInfo,
             ) -> Result<Option<Promise<Undefined>>, JsValue>;
             #[wasm_bindgen(method, catch)]
-            pub fn fetch<Env, Props, CfHostMetadata>(
+            pub fn fetch<Env, Props, CfHostMetadata, Cf>(
                 this: &DurableObject<Env, Props>,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
             ) -> Result<DurableObjectFetchResult, JsValue>;
             #[cfg(feature = "sockets")]
             #[doc = " *This API requires the crate feature `sockets`.*"]
@@ -16492,9 +16494,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub async fn handle_as_node_request<CfHostMetadata>(
+            pub async fn handle_as_node_request<CfHostMetadata, Cf>(
                 port: f64,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
             ) -> Result<super::super::Response, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:node", experimental_generic_mono)]
@@ -16504,9 +16506,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub fn handle_as_node_request_promise<CfHostMetadata>(
+            pub fn handle_as_node_request_promise<CfHostMetadata, Cf>(
                 port: f64,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
             ) -> Promise<super::super::Response>;
         }
         #[wasm_bindgen(module = "cloudflare:node", experimental_generic_mono)]
@@ -16516,9 +16518,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub async fn handle_as_node_request_with_port<CfHostMetadata>(
+            pub async fn handle_as_node_request_with_port<CfHostMetadata, Cf>(
                 port: &HandleAsNodeRequestPort,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
             ) -> Result<super::super::Response, JsValue>;
         }
         #[wasm_bindgen(module = "cloudflare:node", experimental_generic_mono)]
@@ -16528,9 +16530,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub fn handle_as_node_request_with_port_promise<CfHostMetadata>(
+            pub fn handle_as_node_request_with_port_promise<CfHostMetadata, Cf>(
                 port: &HandleAsNodeRequestPort,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
             ) -> Promise<super::super::Response>;
         }
         #[wasm_bindgen(module = "cloudflare:node", experimental_generic_mono)]
@@ -16540,9 +16542,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub async fn handle_as_node_request_with_env<CfHostMetadata>(
+            pub async fn handle_as_node_request_with_env<CfHostMetadata, Cf>(
                 port: f64,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
             ) -> Result<super::super::Response, JsValue>;
         }
@@ -16553,9 +16555,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub fn handle_as_node_request_with_env_promise<CfHostMetadata>(
+            pub fn handle_as_node_request_with_env_promise<CfHostMetadata, Cf>(
                 port: f64,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
             ) -> Promise<super::super::Response>;
         }
@@ -16566,9 +16568,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub async fn handle_as_node_request_with_port_and_env<CfHostMetadata>(
+            pub async fn handle_as_node_request_with_port_and_env<CfHostMetadata, Cf>(
                 port: &HandleAsNodeRequestPort,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
             ) -> Result<super::super::Response, JsValue>;
         }
@@ -16579,9 +16581,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub fn handle_as_node_request_with_port_and_env_promise<CfHostMetadata>(
+            pub fn handle_as_node_request_with_port_and_env_promise<CfHostMetadata, Cf>(
                 port: &HandleAsNodeRequestPort,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
             ) -> Promise<super::super::Response>;
         }
@@ -16592,9 +16594,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub async fn handle_as_node_request_with_env_and_ctx<CfHostMetadata, Props>(
+            pub async fn handle_as_node_request_with_env_and_ctx<CfHostMetadata, Cf, Props>(
                 port: f64,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
                 ctx: &super::super::ExecutionContext<Props>,
             ) -> Result<super::super::Response, JsValue>;
@@ -16606,9 +16608,9 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub fn handle_as_node_request_with_env_and_ctx_promise<CfHostMetadata, Props>(
+            pub fn handle_as_node_request_with_env_and_ctx_promise<CfHostMetadata, Cf, Props>(
                 port: f64,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
                 ctx: &super::super::ExecutionContext<Props>,
             ) -> Promise<super::super::Response>;
@@ -16620,9 +16622,13 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub async fn handle_as_node_request_with_port_and_env_and_ctx<CfHostMetadata, Props>(
+            pub async fn handle_as_node_request_with_port_and_env_and_ctx<
+                CfHostMetadata,
+                Cf,
+                Props,
+            >(
                 port: &HandleAsNodeRequestPort,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
                 ctx: &super::super::ExecutionContext<Props>,
             ) -> Result<super::super::Response, JsValue>;
@@ -16634,9 +16640,13 @@ pub mod cloudflare {
             #[doc = ""]
             #[doc = " *This API requires the crate feature `node`.*"]
             #[wasm_bindgen(catch, js_name = "handleAsNodeRequest")]
-            pub fn handle_as_node_request_with_port_and_env_and_ctx_promise<CfHostMetadata, Props>(
+            pub fn handle_as_node_request_with_port_and_env_and_ctx_promise<
+                CfHostMetadata,
+                Cf,
+                Props,
+            >(
                 port: &HandleAsNodeRequestPort,
-                request: &super::super::Request<CfHostMetadata>,
+                request: &super::super::Request<CfHostMetadata, Cf>,
                 env: &JsValue,
                 ctx: &super::super::ExecutionContext<Props>,
             ) -> Promise<super::super::Response>;
@@ -17165,14 +17175,14 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise<T>(this: &Fetcher<T>, input: &RequestInfo) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request<T, CfHostMetadata>(
+    pub async fn fetch_with_request<T, CfHostMetadata, Cf>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<T, CfHostMetadata>(
+    pub fn fetch_with_request_promise<T, CfHostMetadata, Cf>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub async fn fetch_with_str<T>(
@@ -17201,15 +17211,15 @@ extern "C" {
         init: &RequestInit,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<T, CfHostMetadata>(
+    pub async fn fetch_with_request_and_init<T, CfHostMetadata, Cf>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<T, CfHostMetadata>(
+    pub fn fetch_with_request_and_init_promise<T, CfHostMetadata, Cf>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
@@ -86786,9 +86796,9 @@ extern "C" {
     #[doc = ""]
     #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request<CfHostMetadata>(
+    pub async fn fetch_with_request<CfHostMetadata, Cf>(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Result<Response, JsValue>;
     #[doc = " Send a raw HTTP request to the Browser Run API."]
     #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
@@ -86799,9 +86809,9 @@ extern "C" {
     #[doc = ""]
     #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<CfHostMetadata>(
+    pub fn fetch_with_request_promise<CfHostMetadata, Cf>(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
     ) -> Promise<Response>;
     #[doc = " Send a raw HTTP request to the Browser Run API."]
     #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
@@ -86886,9 +86896,9 @@ extern "C" {
     #[doc = ""]
     #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<CfHostMetadata>(
+    pub async fn fetch_with_request_and_init<CfHostMetadata, Cf>(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
     #[doc = " Send a raw HTTP request to the Browser Run API."]
@@ -86900,9 +86910,9 @@ extern "C" {
     #[doc = ""]
     #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata, Cf>(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
+        input: &Request<CfHostMetadata, Cf>,
         init: &RequestInit,
     ) -> Promise<Response>;
     #[doc = " Send a raw HTTP request to the Browser Run API."]
@@ -142784,7 +142794,12 @@ pub enum BodyInit {
     FormData(FormData),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
-    JsValue(JsValue),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
+    # [wasm_bindgen (is_type_of = | v : & :: wasm_bindgen :: JsValue | v . is_object () && :: wasm_bindgen :: JsValue :: from (:: js_sys :: Symbol :: iterator ()) . js_in (v))]
+    Iterable(JsValue),
+    # [wasm_bindgen (is_type_of = | v : & :: wasm_bindgen :: JsValue | v . is_object () && :: wasm_bindgen :: JsValue :: from (:: js_sys :: Symbol :: async_iterator ()) . js_in (v))]
+    AsyncIterable(JsValue),
 }
 impl ::core::convert::From<ReadableStream<Uint8Array>> for BodyInit {
     fn from(value: ReadableStream<Uint8Array>) -> Self {
@@ -142873,20 +142888,21 @@ impl ::core::convert::From<&Uint8Array> for BodyInit {
 }
 impl ::core::convert::From<JsValue> for BodyInit {
     fn from(value: JsValue) -> Self {
-        Self::JsValue(value)
+        Self::Iterable(value)
     }
 }
 impl ::core::convert::From<&JsValue> for BodyInit {
     fn from(value: &JsValue) -> Self {
-        Self::JsValue(::core::clone::Clone::clone(value))
+        Self::Iterable(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum HeadersInit {
     Headers(Headers),
+    # [wasm_bindgen (is_type_of = | v : & :: wasm_bindgen :: JsValue | v . is_object () && :: wasm_bindgen :: JsValue :: from (:: js_sys :: Symbol :: iterator ()) . js_in (v))]
+    Iterable(JsValue),
     Record(Object<JsString>),
-    JsValue(JsValue),
 }
 impl ::core::convert::From<Headers> for HeadersInit {
     fn from(value: Headers) -> Self {
@@ -142898,6 +142914,16 @@ impl ::core::convert::From<&Headers> for HeadersInit {
         Self::Headers(::core::clone::Clone::clone(value))
     }
 }
+impl ::core::convert::From<JsValue> for HeadersInit {
+    fn from(value: JsValue) -> Self {
+        Self::Iterable(value)
+    }
+}
+impl ::core::convert::From<&JsValue> for HeadersInit {
+    fn from(value: &JsValue) -> Self {
+        Self::Iterable(::core::clone::Clone::clone(value))
+    }
+}
 impl ::core::convert::From<Object<JsString>> for HeadersInit {
     fn from(value: Object<JsString>) -> Self {
         Self::Record(value)
@@ -142906,16 +142932,6 @@ impl ::core::convert::From<Object<JsString>> for HeadersInit {
 impl ::core::convert::From<&Object<JsString>> for HeadersInit {
     fn from(value: &Object<JsString>) -> Self {
         Self::Record(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<JsValue> for HeadersInit {
-    fn from(value: JsValue) -> Self {
-        Self::JsValue(value)
-    }
-}
-impl ::core::convert::From<&JsValue> for HeadersInit {
-    fn from(value: &JsValue) -> Self {
-        Self::JsValue(::core::clone::Clone::clone(value))
     }
 }
 #[cfg(feature = "durable-objects")]
@@ -145805,6 +145821,8 @@ pub enum BlobBits {
     Blob(Blob),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 impl ::core::convert::From<Blob> for BlobBits {
@@ -145869,6 +145887,8 @@ pub enum FileBits {
     Blob(Blob),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 impl ::core::convert::From<Blob> for FileBits {
@@ -146394,6 +146414,8 @@ impl ::core::convert::From<&SubtleCryptoDeriveKeyAlgorithm> for SubtleCryptoDeri
 pub enum SubtleCryptoKeyData {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     JsonWebKey(JsonWebKey),
 }
 impl ::core::convert::From<ArrayBuffer> for SubtleCryptoKeyData {
@@ -146797,6 +146819,8 @@ impl ::core::convert::From<&SubtleCryptoHashAlgorithm> for SubtleCryptoSignAlgor
 pub enum DigestStreamKind {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<ArrayBuffer> for DigestStreamKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -147673,6 +147697,8 @@ pub enum KvNamespaceValue {
     ReadableStream(ReadableStream),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 #[cfg(feature = "kv")]
 impl ::core::convert::From<&str> for KvNamespaceValue {
@@ -147795,6 +147821,8 @@ pub enum R2BucketValue {
     Blob(Blob),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 #[cfg(feature = "r2")]
@@ -148006,6 +148034,8 @@ pub enum R2MultipartUploadValue {
     Blob(Blob),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 #[cfg(feature = "r2")]
@@ -148283,6 +148313,8 @@ impl ::core::convert::From<&R2httpMetadata> for R2PutOptionsHttpMetadata {
 pub enum R2PutOptionsMd5 {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 #[cfg(feature = "r2")]
@@ -148348,6 +148380,8 @@ impl ::core::convert::From<&::js_sys::JsString> for R2PutOptionsMd5 {
 pub enum R2PutOptionsSha1 {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 #[cfg(feature = "r2")]
@@ -148413,6 +148447,8 @@ impl ::core::convert::From<&::js_sys::JsString> for R2PutOptionsSha1 {
 pub enum R2PutOptionsSha256 {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 #[cfg(feature = "r2")]
@@ -148478,6 +148514,8 @@ impl ::core::convert::From<&::js_sys::JsString> for R2PutOptionsSha256 {
 pub enum R2PutOptionsSha384 {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 #[cfg(feature = "r2")]
@@ -148543,6 +148581,8 @@ impl ::core::convert::From<&::js_sys::JsString> for R2PutOptionsSha384 {
 pub enum R2PutOptionsSha512 {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 #[cfg(feature = "r2")]
@@ -148901,6 +148941,8 @@ impl ::core::convert::From<&BigInt> for FixedLengthStreamExpectedLength {
 pub enum IdentityTransformStreamKind {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<ArrayBuffer> for IdentityTransformStreamKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -148950,6 +148992,8 @@ impl ::core::convert::From<&BigInt> for IdentityTransformStreamQueuingStrategyHi
 pub enum CompressionStreamKind {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<ArrayBuffer> for CompressionStreamKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -148985,6 +149029,8 @@ pub enum CompressionStreamFormat {
 pub enum DecompressionStreamKind {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<ArrayBuffer> for DecompressionStreamKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -149020,6 +149066,8 @@ pub enum DecompressionStreamFormat {
 pub enum TextDecoderStreamKind {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<ArrayBuffer> for TextDecoderStreamKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -149216,12 +149264,23 @@ impl ::core::convert::From<&Blob> for UrlObject {
     }
 }
 #[doc = " The `init` argument of `new URLSearchParams`."]
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum UrlSearchParamsInit {
+    # [wasm_bindgen (is_type_of = | v : & :: wasm_bindgen :: JsValue | v . is_object () && :: wasm_bindgen :: JsValue :: from (:: js_sys :: Symbol :: iterator ()) . js_in (v))]
+    Iterable(JsValue),
     String(String),
     Record(Object<JsString>),
-    JsValue(JsValue),
+}
+impl ::core::convert::From<JsValue> for UrlSearchParamsInit {
+    fn from(value: JsValue) -> Self {
+        Self::Iterable(value)
+    }
+}
+impl ::core::convert::From<&JsValue> for UrlSearchParamsInit {
+    fn from(value: &JsValue) -> Self {
+        Self::Iterable(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<&str> for UrlSearchParamsInit {
     fn from(value: &str) -> Self {
@@ -149256,16 +149315,6 @@ impl ::core::convert::From<Object<JsString>> for UrlSearchParamsInit {
 impl ::core::convert::From<&Object<JsString>> for UrlSearchParamsInit {
     fn from(value: &Object<JsString>) -> Self {
         Self::Record(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<JsValue> for UrlSearchParamsInit {
-    fn from(value: JsValue) -> Self {
-        Self::JsValue(value)
-    }
-}
-impl ::core::convert::From<&JsValue> for UrlSearchParamsInit {
-    fn from(value: &JsValue) -> Self {
-        Self::JsValue(::core::clone::Clone::clone(value))
     }
 }
 #[doc = " The `input` argument of `new URLPattern`."]
@@ -149442,6 +149491,8 @@ impl ::core::convert::From<&::js_sys::JsString> for WebSocketProtocols {
 pub enum WebSocketMessage {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     String(String),
 }
 impl ::core::convert::From<ArrayBuffer> for WebSocketMessage {
@@ -149732,6 +149783,8 @@ pub enum WorkerLoaderModuleWasm {
     Module(web_assembly::Module),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 #[cfg(feature = "worker-loader")]
 impl ::core::convert::From<web_assembly::Module> for WorkerLoaderModuleWasm {
@@ -156758,6 +156811,8 @@ pub enum EmailAttachmentContent {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 #[cfg(feature = "email")]
 impl ::core::convert::From<&str> for EmailAttachmentContent {
@@ -161848,6 +161903,8 @@ impl ::core::convert::From<&tail_stream::TailEventHandlerObject>
 pub enum BodyInitKind {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 impl ::core::convert::From<ArrayBuffer> for BodyInitKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -162409,6 +162466,8 @@ impl WebSocket {
 pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 #[wasm_bindgen]
 extern "C" {
