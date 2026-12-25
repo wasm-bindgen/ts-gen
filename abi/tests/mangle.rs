@@ -265,7 +265,7 @@ fn symbols(plain: &Json, mangled: &Json, out: &mut Vec<(String, Option<String>, 
 #[test]
 fn every_name_of_workers_types_reads_back() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let src = std::fs::read_to_string(root.join("tests/fixtures/workers-types.tw")).unwrap();
+    let src = std::fs::read_to_string(root.join("workers/workers.tw")).unwrap();
     let ir = text::parse(&src).unwrap();
     let std = text::parse(STD_IR).unwrap();
     let plain = Profile::all_host();

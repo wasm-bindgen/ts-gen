@@ -25,7 +25,7 @@ mkdir -p "$B"
 # 1. The IR: workers-types and the bindings of env.d.ts, with the ABI
 #    choices of annotate.d.ts, the JS standard library resolved against
 #    std.tw, and what the module provides (provides.d.ts).
-"$BIN/ts-gen" -i "$ROOT/tests/fixtures/workers-types.d.ts" -i "$EX/env.d.ts" \
+"$BIN/ts-gen" -i "$ROOT/workers/workers-types-5.20261030.1/index.d.ts" -i "$EX/env.d.ts" \
   --annotate "$EX/annotate.d.ts" --with "$STD" \
   --provides "$EX/provides.d.ts" --ir -o "$B/worker.tw" 2>/dev/null
 

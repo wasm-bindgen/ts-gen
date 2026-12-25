@@ -1,6 +1,6 @@
---- a/workers-types.d.ts
-+++ b/workers-types.d.ts
-@@ -2408,7 +2408,7 @@
+--- a/index.d.ts
++++ b/index.d.ts
+@@ -2537,7 +2537,7 @@
    partNumber: number;
    etag: string;
  }

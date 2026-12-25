@@ -152,7 +152,7 @@ fn fixtures() -> Vec<Fixture> {
             snapshot: true,
         });
     }
-    let files = vec![root().join("tests/fixtures/workers-types.d.ts")];
+    let files = vec![root().join("workers/workers-types-5.20261030.1/index.d.ts")];
     let (module, gctx) = ts_gen::parse(&files, None).unwrap();
     out.push(Fixture {
         name: "workers-types".into(),

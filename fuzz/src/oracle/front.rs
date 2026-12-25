@@ -1132,7 +1132,7 @@ fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
             false => Ok((module, gctx)),
         })
     };
-    let (module, mut gctx) = parse(&sided.plain).map_err(&fail)?;
+    let (module, mut gctx) = parse(&sided.plain).map_err(fail)?;
     let (annotations, agctx) =
         parse(&sided.side).map_err(|e| fail(format!("the side file has errors\n{e}")))?;
     let errors = ts_gen::parse::annotate::apply(&mut gctx, &module, &annotations, &agctx);

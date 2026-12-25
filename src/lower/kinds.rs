@@ -357,7 +357,7 @@ fn declared(items: &[abi::Decl], out: &mut HashSet<String>) {
 
 /// Whether `a` is a union over its own type parameters: no declaration,
 /// and the enum of each use's arguments.
-fn instantiated(a: &abi::Alias) -> bool {
+pub(super) fn instantiated(a: &abi::Alias) -> bool {
     !a.tparams.is_empty() && matches!(bare(&a.ty), abi::Type::Union(_))
 }
 

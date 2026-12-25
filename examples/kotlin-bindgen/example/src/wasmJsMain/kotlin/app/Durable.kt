@@ -4,6 +4,7 @@ package app
 
 import std.DateStatic
 import std.forEach
+import std.value
 import workers.*
 
 /** The one instance the tour uses: an id from a name, then its stub. */
@@ -87,11 +88,9 @@ class Counter(private val ctx: DurableObjectState<JsAny?>, private val env: Env)
         // `exec<T>` names its rows' type: here `Visit` (env.d.ts).
         val cursor = sql.exec<Visit>("SELECT id, agent FROM visits ORDER BY id DESC LIMIT ?", 3.toJsNumber())
         val out = StringBuilder("columns ${cursor.columnNames}\n")
-        // The cursor is a JS iterator of its rows.
+        // The cursor is a JS iterator of its rows: `next()` returns std's `IteratorResult`.
         while (true) {
-            val step = cursor.next()
-            if (step.done == true) break
-            val visit = step.value!!
+            val visit = cursor.next().yielded<Visit>()?.value ?: break
             out.append("  visit ${visit.id} by ${visit.agent}\n")
         }
         out.append("${cursor.rowsRead.toInt()} rows read\n")

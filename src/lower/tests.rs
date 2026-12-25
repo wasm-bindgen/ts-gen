@@ -7624,6 +7624,316 @@ declare namespace C { function make(): C; }
     assert!(!out.contains("namespace"), "{out}");
 }
 
+/// The features the declaration that `head` starts states in `text`, as
+/// its `@feature` line writes them, and nothing where it has none.
+#[track_caller]
+fn stated_features<'t>(text: &'t str, head: &str) -> &'t str {
+    let lines: Vec<&str> = text.lines().map(str::trim_start).collect();
+    let at = lines
+        .iter()
+        .position(|l| {
+            l.strip_prefix(head)
+                .is_some_and(|rest| rest.starts_with([' ', '<', ':']))
+        })
+        .unwrap_or_else(|| panic!("no `{head}` in\n{text}"));
+    let attrs = lines[..at].iter().rev().take_while(|l| l.starts_with('@'));
+    attrs
+        .filter_map(|l| l.strip_prefix("@feature(")?.strip_suffix(')'))
+        .next()
+        .unwrap_or_default()
+}
+
+/// `text` with the features each of `decls` states.
+#[track_caller]
+fn assert_features(text: &str, decls: &[(&str, &str)]) {
+    for (head, features) in decls {
+        assert_eq!(
+            stated_features(text, head),
+            *features,
+            "`{head}` in\n{text}"
+        );
+    }
+}
+
+#[test]
+fn a_declaration_made_up_has_the_features_of_what_it_is_written_in() {
+    let out = ir(r#"
+/** @tw-feature ai */
+interface Messages {
+  messages: { content: { text: string }[] }[];
+  run(options: { stream: boolean }): Iterable<string>;
+  role: "user" | "system";
+  input: string | number;
+  patch: Partial<Limits>;
+  /** @throws {TypeError} */
+  check(): void;
+  seen: Map<string, number>;
+}
+interface Limits { tokens: number }
+"#);
+    assert_features(
+        &out,
+        &[
+            ("interface Messages", "\"ai\""),
+            ("interface MessagesMessages", "\"ai\""),
+            ("interface MessagesMessagesContent", "\"ai\""),
+            ("interface MessagesOptions", "\"ai\""),
+            ("interface MessagesRun", "\"ai\""),
+            ("enum MessagesRole", "\"ai\""),
+            ("enum MessagesInput", "\"ai\""),
+            ("interface PartialLimits", "\"ai\""),
+            ("enum TypeErr", "\"ai\""),
+            // A lib's type the IR stubs is made up as these are.
+            ("class Map", "\"ai\""),
+            ("interface Limits", ""),
+        ],
+    );
+}
+
+#[test]
+fn a_declaration_made_up_in_a_featured_member_has_its_feature_too() {
+    let out = ir(r#"
+/** @tw-feature queues */
+declare class Message {
+  /** @tw-feature retries */
+  retry(opts: { delay: number }): void;
+  /** @tw-feature retries */
+  backoff: "linear" | "exponential";
+  /** @tw-feature batch */
+  ack(all: boolean | string): void;
+}
+/** @tw-feature kv */
+declare function get(opts: { key: string; type: "text" | "json" }): string | number;
+"#);
+    assert_features(
+        &out,
+        &[
+            ("interface MessageOpts", "\"queues\", \"retries\""),
+            ("enum MessageBackoff", "\"queues\", \"retries\""),
+            ("enum MessageAll", "\"queues\", \"batch\""),
+            ("interface GetOpts", "\"kv\""),
+            ("enum GetOptsType", "\"kv\""),
+            ("enum GetResult", "\"kv\""),
+        ],
+    );
+}
+
+#[test]
+fn a_property_of_an_object_states_its_feature_on_no_declaration_its_constructor_names() {
+    // The object constructor takes every property, under the interface's
+    // features alone.
+    let out = ir(r#"
+/** @tw-feature r2 */
+interface Options {
+  /** @tw-feature range */
+  range: { offset: number };
+}
+"#);
+    assert_lines(&out, &["  new(range: OptionsRange);"]);
+    assert_features(&out, &[("interface OptionsRange", "\"r2\"")]);
+}
+
+#[test]
+fn a_declaration_made_up_has_the_features_every_site_naming_it_is_under() {
+    let shared = |a: &str, b: &str| {
+        let tag = |features: &str| -> String {
+            let tags = features
+                .split_whitespace()
+                .map(|f| format!("@tw-feature {f}"));
+            format!("/** {} */", tags.collect::<Vec<_>>().join("\n * "))
+        };
+        let out = ir(&format!(
+            "{} interface A {{ limits: Partial<Limits>; /** @throws {{TypeError}} */ a(): void }}
+{} interface B {{ limits: Partial<Limits>; /** @throws {{TypeError}} */ b(): void }}
+interface Limits {{ tokens: number }}",
+            tag(a),
+            tag(b)
+        ));
+        let made = stated_features(&out, "interface PartialLimits").to_string();
+        assert_eq!(stated_features(&out, "enum TypeErr"), made, "{out}");
+        assert_eq!(stated_features(&out, "interface Limits"), "", "{out}");
+        made
+    };
+    // One site with no feature leaves it in every binding.
+    assert_eq!(shared("ai", ""), "");
+    assert_eq!(shared("", "ai"), "");
+    assert_eq!(shared("ai", "kv"), "");
+    assert_eq!(shared("ai", "ai"), "\"ai\"");
+    assert_eq!(shared("ai kv", "kv d1"), "\"kv\"");
+    // In the order the IR states them first.
+    assert_eq!(shared("ai kv d1", "d1 kv ai"), "\"ai\", \"kv\", \"d1\"");
+}
+
+#[test]
+fn a_declaration_made_up_states_no_feature_of_what_it_is_declared_in() {
+    let out = ir(r#"
+/** @tw-feature d1 */
+declare namespace D1 {
+  interface Db {
+    run(options: { sql: string; mode: "read" | "write" }): void;
+    /** @tw-feature batch */
+    batch(options: { size: number }): void;
+  }
+}
+/** @tw-feature email */
+declare module "m" {
+  export function send(to: { address: string }): void;
+}
+declare function open(mode: D1.DbOptions): void;
+"#);
+    assert_features(
+        &out,
+        &[
+            ("namespace D1", "\"d1\""),
+            ("interface DbOptions", ""),
+            ("enum DbOptionsMode", ""),
+            ("interface DbBatchOptions", "\"batch\""),
+            ("module \"m\"", "\"email\""),
+            ("interface SendTo", ""),
+        ],
+    );
+}
+
+/// The IR `text` once its declarations `made_up`, each by its path, state
+/// their features.
+fn with_features(text: &str, made_up: &[&str]) -> String {
+    let mut ir = ts_gen_abi::text::parse(text).unwrap();
+    let made_up = made_up.iter().map(|path| ts_gen_abi::resolve::Location {
+        module: None,
+        path: path.split('.').map(String::from).collect(),
+    });
+    super::unnamed::features(&mut ir, &[], &made_up.collect());
+    ts_gen_abi::text::print(&ir)
+}
+
+#[test]
+fn declarations_made_up_that_name_each_other_have_the_features_of_what_else_names_them() {
+    let out = with_features(
+        r#"ir 1;
+@feature("tree") interface Tree { get root(): Node; }
+interface Node { get next(): Node?; get value(): Leaf; }
+interface Leaf { get node(): Node; }
+interface Alone { get self(): Alone; }
+interface Left { get right(): Right; }
+interface Right { get left(): Left; }
+"#,
+        &["Node", "Leaf", "Alone", "Left", "Right"],
+    );
+    assert_features(
+        &out,
+        &[
+            ("interface Node", "\"tree\""),
+            ("interface Leaf", "\"tree\""),
+            // Nothing that is in a binding names these.
+            ("interface Alone", ""),
+            ("interface Left", ""),
+            ("interface Right", ""),
+        ],
+    );
+    // Each of the two is under what the other is.
+    let out = with_features(
+        r#"ir 1;
+@feature("a", "b") interface A { get node(): Node; }
+@feature("b") interface B { get leaf(): Leaf; }
+interface Node { get value(): Leaf; }
+interface Leaf { get node(): Node; }
+"#,
+        &["Node", "Leaf"],
+    );
+    assert_features(
+        &out,
+        &[("interface Node", "\"b\""), ("interface Leaf", "\"b\"")],
+    );
+}
+
+#[test]
+fn a_site_in_a_declaration_made_up_is_under_what_that_one_is_declared_in() {
+    let out = with_features(
+        r#"ir 1;
+@feature("d1")
+namespace D1 {
+  interface Options { get mode(): Mode; }
+  run(options: Options);
+}
+enum Mode { @js("read") Read; }
+"#,
+        &["D1.Options", "Mode"],
+    );
+    assert_features(&out, &[("interface Options", ""), ("enum Mode", "\"d1\"")]);
+}
+
+#[test]
+fn a_side_files_feature_is_one_of_what_its_declaration_makes_up() {
+    let input = "
+interface Messages { messages: { content: string }[]; role: 'user' | 'system' }
+declare class Message { retry(opts: { delay: number }): void; ack(): void }
+";
+    let side = "
+/** @tw-feature ai */
+interface Messages {}
+declare class Message {
+  /** @tw-feature retries */
+  retry(opts: { delay: number }): void;
+}
+";
+    let (module, mut gctx) = crate::parse::parse_single_source(input, None).unwrap();
+    let (annotations, agctx) = crate::parse::parse_single_source(side, None).unwrap();
+    let errors = crate::parse::annotate::apply(&mut gctx, &module, &annotations, &agctx);
+    assert_eq!(errors, [""; 0]);
+    let out = printed(&lower(&module, &gctx));
+    assert_features(
+        &out,
+        &[
+            ("interface MessagesMessages", "\"ai\""),
+            ("enum MessagesRole", "\"ai\""),
+            ("interface MessageOpts", "\"retries\""),
+        ],
+    );
+    let out = ir_attr(input, &["Messages=feature(ai)"]).unwrap();
+    assert_features(&out, &[("interface MessagesMessages", "\"ai\"")]);
+}
+
+#[test]
+fn a_feature_stated_on_a_declaration_made_up_is_the_one_it_has() {
+    let out = ir_attr(
+        "/** @tw-feature ai */ interface Messages { messages: { content: string }[] }",
+        &["MessagesMessages=feature(chat)"],
+    );
+    assert_features(&out.unwrap(), &[("interface MessagesMessages", "\"chat\"")]);
+}
+
+#[test]
+fn a_declaration_of_the_source_has_no_feature_of_what_names_it() {
+    let out = ir(r#"
+/** @tw-feature r2 */
+interface R2Object { options: Options; kind: Kind; body: Body; range: Range<number> }
+/** @tw-feature r2 */
+declare class R2Bucket extends Bucket { head(): R2Object }
+declare class Bucket {}
+interface Options { prefix: string }
+type Kind = "a" | "b";
+type Body = string | R2Object;
+type Range<T> = { offset: T };
+declare enum Mode { Read = 1, Write = 2 }
+/** @tw-feature r2 */
+declare function mode(): Mode;
+"#);
+    assert_eq!(out.matches("@feature").count(), 3, "{out}");
+    assert_features(
+        &out,
+        &[
+            ("interface R2Object", "\"r2\""),
+            ("class R2Bucket", "\"r2\""),
+            ("class Bucket", ""),
+            ("interface Options", ""),
+            ("enum Kind", ""),
+            ("enum Body", ""),
+            ("interface Range", ""),
+            ("enum Mode", ""),
+        ],
+    );
+}
+
 /// The declaration of the class `name` in `text`, to its closing brace.
 fn class_of<'t>(text: &'t str, name: &str) -> &'t str {
     let at = [" ", "<"]

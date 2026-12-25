@@ -5919,6 +5919,17 @@ streams = []
   gated on it, like any item: a class or an interface on the features of
   what it extends (`Unfeatured` above), an alias on its target's, the
   enum of a union on its arms'. It follows through any number of them.
+* **A declaration the producer made up** states its features in the IR
+  as any other does, and is gated on them: the interface of an object
+  type written in place, the dictionary of a utility type and the enum
+  of a union have those every use of them is under (LOWERING.md,
+  "Features"). The interface a `retry(options: { delay: number })` of
+  `Message` above makes is `@feature("queues", "retries") interface
+  MessageOptions`, and compiled with both. Nothing is inferred for one
+  here: one with no feature, which a use in every binding names, is in
+  every binding, unless what it names itself gates it. The enum of
+  `attach`'s `R2Object | str` states `queues`, and is gated on `r2`
+  too, for its arm.
 * **A feature enables its parents'.** A type's own feature, the
   innermost it states or is declared inside, enables in the table the features of the types
   it extends: `r2 = ["streams"]`, so `--features r2` is enough for

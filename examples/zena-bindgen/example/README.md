@@ -1,9 +1,10 @@
 # Zena Worker
 
-A Cloudflare Worker in Zena over `tests/fixtures/workers-types.d.ts`, bound
-through the v2 IR under the GC profile with host strings (`all-gc, str =
-host`). It is a tour of the Workers API: each route does one thing and
-replies in plain text with what happened.
+A Cloudflare Worker in Zena over
+`workers/workers-types-5.20261030.1/index.d.ts`, bound through the v2 IR
+under the GC profile with host strings (`all-gc, str = host`). It is a
+tour of the Workers API: each route does one thing and replies in plain
+text with what happened.
 
 ```sh
 ./run.sh serve   # workerd on 127.0.0.1:8788, then tour.sh curls every route

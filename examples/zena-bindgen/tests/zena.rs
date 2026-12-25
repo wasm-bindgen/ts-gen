@@ -11,7 +11,7 @@
 //! under its key with exactly its layout's core type, and every generic
 //! instantiation the module imports has the type its key's type arguments
 //! give. `workers_types` does the same for the producer's IR of
-//! `tests/fixtures/workers-types.d.ts`.
+//! `workers/workers-types-5.20261030.1/index.d.ts`.
 //!
 //! Compiling needs the Zena compiler with the `tw` option on `@external`:
 //! `ZENA` is its `zena-cli` binary and `ZENA_REPO_ROOT` its checkout. Node
@@ -425,6 +425,67 @@ fn lib_runtime() {
     for name in ["ErrException", "__tw_await"] {
         assert!(import.contains(name), "`{name}` isn't in `{import}`");
     }
+}
+
+/// A lib's payload enum is decoded and encoded with the lib's case
+/// classes, imported beside it: under an alias where the IR declares the
+/// name, and never declared again.
+#[test]
+fn lib_enum_cases_are_imported() {
+    let ir = read_ir(&crate_root().join("tests/fixtures/lib-enums.tw"));
+    let libs = libs(&ir);
+    let std = zena_bindgen::generate(&libs[0], &zena_bindgen::Options::default()).unwrap();
+    let out = generate(&ir, &libs, &zena_bindgen::Options::default());
+    assert_eq!(out.skipped, [], "lib-enums skips members");
+    let import = out
+        .zena
+        .lines()
+        .find(|l| l.ends_with("from \"./std.zena\";"))
+        .expect("lib-enums imports from std");
+    let imported: Vec<&str> = import
+        .trim_start_matches("import { ")
+        .split(" }")
+        .next()
+        .unwrap()
+        .split(", ")
+        .collect();
+    for (case, local, used) in [
+        (
+            "IteratorResultIteratorReturnResult",
+            "IteratorResultIteratorReturnResult",
+            "return new IteratorResultIteratorReturnResult(",
+        ),
+        (
+            "IteratorResultIteratorYieldResult",
+            "IteratorResultIteratorYieldResult",
+            "return new IteratorResultIteratorYieldResult(",
+        ),
+        ("DateValueF64", "DateValueF64", "if (v is DateValueF64)"),
+        (
+            "DateValueDate",
+            "DateValueDate2",
+            "if (v is DateValueDate2)",
+        ),
+    ] {
+        assert!(
+            std.zena.contains(&format!("\n  case {case}(")),
+            "std has no `{case}`"
+        );
+        let name = if case == local {
+            case.to_string()
+        } else {
+            format!("{case} as {local}")
+        };
+        assert!(
+            imported.contains(&name.as_str()),
+            "no `{name}` in `{import}`"
+        );
+        assert!(out.zena.contains(used), "no `{used}` in:\n{}", out.zena);
+    }
+    assert!(
+        !out.zena.contains("export sealed class"),
+        "lib-enums declares a lib's enum"
+    );
 }
 
 /// The Zena compiler and its checkout, or `None` to skip.
@@ -1690,7 +1751,7 @@ fn workers_types() {
     let Some(zena) = zena() else {
         return;
     };
-    let fixture = repo_root().join("tests/fixtures/workers-types.d.ts");
+    let fixture = repo_root().join("workers/workers-types-5.20261030.1/index.d.ts");
     let (module, gctx) = ts_gen::parse(&[fixture], None).unwrap();
     let lowered = ts_gen::lower::lower(&module, &gctx);
     let text = ts_gen_abi::text::print(&lowered.ir);

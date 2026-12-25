@@ -389,6 +389,14 @@ impl ScopeArena {
             .flat_map(|((s, _), ms)| ms.iter().map(move |m| (*s, m)))
     }
 
+    /// Every symbol-keyed member, with the name of the declaration it is
+    /// a member of.
+    pub fn symbol_members_by_owner(&self) -> impl Iterator<Item = (&str, &crate::ir::Member)> + '_ {
+        self.symbol_members
+            .iter()
+            .flat_map(|((_, owner), ms)| ms.iter().map(move |m| (owner.as_str(), m)))
+    }
+
     /// Every symbol-keyed member, to state on it what its declaration
     /// doesn't.
     pub fn symbol_members_mut(&mut self) -> impl Iterator<Item = &mut crate::ir::Member> + '_ {
