@@ -799,9 +799,6 @@ PaymentAddress.constructor
 PaymentRequest.constructor
 PerformanceMark.constructor
 PeriodicWave.constructor
-ProcessingInstruction.constructor
-RTCEncodedAudioFrame.constructor
-RTCEncodedVideoFrame.constructor
 RTCIceCandidate.constructor
 RTCPeerConnection.constructor
 RTCRtpScriptTransform.constructor

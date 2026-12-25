@@ -124,6 +124,19 @@ fn buffer_bytes_are_a_copy_unless_viewed() {
     let mut written = [1, 2, 3];
     scramble_view_with_slice(&mut written).unwrap();
     assert_eq!(written, [3, 2, 1]);
+    // A view of any other element is a binding of its own, and the
+    // buffer's bytes the copy they were.
+    assert_eq!(
+        peek_elements_with_f32_slice(&[0.5, 2.0], "a").unwrap(),
+        "a:view:Float32Array(0.5,2)"
+    );
+    assert_eq!(
+        peek_elements(&[1u8, 2][..], "a").unwrap(),
+        "a:whole:Uint8Array(1,2)"
+    );
+    let mut doubled: [u16; 2] = [1, 300];
+    double_elements_with_slice(&mut doubled).unwrap();
+    assert_eq!(doubled, [2, 600]);
     assert_eq!(peek_as("a", &[5u8][..]).unwrap(), "a:Uint8Array(5)");
     let item = Item::new("i").unwrap();
     assert_eq!(

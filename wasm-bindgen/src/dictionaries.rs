@@ -799,6 +799,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             name: name.clone(),
             args: setter.variant.args.clone(),
             whole: setter.variant.whole,
+            keyed: None,
         };
         let bound = self.bind(&v, &self.privately()?)?;
         private.declare(&name, bound);

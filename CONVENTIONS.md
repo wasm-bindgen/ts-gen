@@ -446,6 +446,23 @@ parameter alone is lent it. One the IR states itself (`data: u8[]`) is
 kept, and the view is then named apart from it by its parameter
 (`_with_<param>_slice`).
 
+A view beside a slice of another element at its parameter, a view or a
+copy, is named by its own element, `_with_<element>_slice`, as the views
+a hint states of a buffer are. For
+`bufferData(target: u32, data: buffer!, usage: u32)` beside `data:
+*u8[]`, `data: *u16[]` and `data: *f32[]`:
+
+```rs
+pub fn buffer_data_with_buffer(this: &Gl, target: u32, data: &BufferSource, usage: u32);
+pub fn buffer_data_with_u8_slice(this: &Gl, target: u32, #[wasm_bindgen(slice = "view")] data: &[u8], usage: u32);
+pub fn buffer_data_with_u16_slice(this: &Gl, target: u32, #[wasm_bindgen(slice = "view")] data: &[u16], usage: u32);
+pub fn buffer_data_with_f32_slice(this: &Gl, target: u32, #[wasm_bindgen(slice = "view")] data: &[f32], usage: u32);
+```
+
+The callee is given the typed array of the element, a `Uint16Array` for
+a `&[u16]`. One view alone is `_with_slice`, whatever its element, and
+so is a view beside the copy of its own element that has the bare name.
+
 `view` is the author asserting, as a fact about the host API, that the
 callee neither retains the buffer past the call nor re-enters wasm —
 ts-gen never infers it, and emits it explicitly rather than as the
@@ -478,7 +495,8 @@ pub fn read_into_with_slice(#[wasm_bindgen(slice = "view")] dst: &mut [u8], at: 
 
 The callee is handed a `Uint8Array` over the slice, so where it tells
 its argument's class, as WebGL's pixel calls do by their `type`, the
-slice serves what takes bytes and the class overload the rest.
+slice serves what takes bytes, a view of [another element](#slice-jsdoc-hints)
+what takes that, and the class overload the rest.
 
 A `*T[]` is a shared `&[T]`, which the callee must only read. An
 unshared `mut view` has no atomics form: a copy's writes would never
@@ -636,7 +654,12 @@ the view is the same slice, and the buffer is as absent as it was:
 per-monomorphization a `data: buffer!` is `load(data: impl
 BufferSourceLike, usage: u32)` under `slice = "view"` and
 `load_with_null(usage: u32)`, and an `input: buffer?` the one `input:
-Option<impl BufferSourceLike>` under `slice = "view"`.
+Option<impl BufferSourceLike>` under `slice = "view"`. A view of any
+other element (`data: *f32[]`) is no bytes of the buffer's: it is a
+binding of its own in both modes (`load_with_f32_slice(data: &[f32],
+usage: u32)`), and beside views of those alone the buffer's bytes are
+the copy they were (`load_with_slice(data: &[u8], usage: u32)` under
+`slice = "copy"`).
 
 A typed array named beside the buffer (`ArrayBuffer | ArrayBufferView |
 Uint8Array`) keeps a handle overload of its own (`_with_uint8_array`) in
@@ -1730,14 +1753,15 @@ returns.
   left with nothing by it, as a namespace of such maps alone is, isn't
   emitted either, unless a `use` names it (the module a namespace's
   second export re-exports):
-  * one whose only index is a keyed return, which has no twin
-    ([Keyed members](#keyed-members)):
-    `createElement<K extends keyof HTMLElementTagNameMap>(tagName: K):
-    HTMLElementTagNameMap[K]` binds `create_element(tag_name: &str) ->
-    HTMLElement`, and `HTMLElementTagNameMap` isn't in the output.
-    (lib.dom's own is still a dictionary: its `ElementTagNameMap`
-    is an alias of an intersection with it, [a value's
-    reference](LOWERING.md#reach));
+  * one whose only index is a result no twin casts
+    ([Keyed members](#keyed-members)): `all<K extends keyof TagMap>(tag:
+    K): TagMap[K][]` binds `all(tag: &str) -> Result<Vec<Tag>, JsValue>`,
+    and `TagMap` isn't in the output. One a twin returns the value of
+    is declared: `createElement<K extends keyof
+    HTMLElementTagNameMap>(tagName: K): HTMLElementTagNameMap[K]` has
+    `create_element_typed::<K>`. (lib.dom's own is a dictionary all the
+    same: its `ElementTagNameMap` is an alias of an intersection with
+    it, [a value's reference](LOWERING.md#reach));
   * one only a `keyof` names (`has<K extends keyof Flags>(key: K):
     boolean`), whose key is the `&str` it was;
   * one with no marker, which has no twin
@@ -2505,7 +2529,10 @@ For every JS callable, `ts-gen`:
    `(callback)` produce only one binding. Bindings that differ only in
    the string literal they pass are each kept, and a lone literal stays
    apart from another overload's `string` in its place (see
-   [literal-keyed overloads](#inline-wrappers)).
+   [literal-keyed overloads](#inline-wrappers)). The binding of a keyed
+   overload yields to a later one of an overload with no key that takes
+   what it does, under any parameter names, which stands in its place
+   (see [keyed members](#keyed-members)).
 3. **Suffix assignment**: The bindings passing the same literals are a
    group, named among themselves; a group's literals name it
    (`get_json`) where another group passes others or none. Within a
@@ -2678,6 +2705,7 @@ up with what callers see in the function signature:
 | `Uint8Array`    | `&Uint8Array`    | `_with_uint8_array` |
 | `Uint8Array` (its copy) | `&[u8]`  | `_with_slice`   |
 | `Uint8Array` (its `{@slice view}`) | `&[u8]` / `&mut [u8]` | `_with_slice`, or `_with_<param>_slice` beside a copy |
+| a view beside a slice of another element (`*u16[]`, `*f32[]`) | `&[u16]`, `&[f32]` | `_with_u16_slice`, `_with_f32_slice` |
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |
@@ -3346,6 +3374,9 @@ the forms derived from it: `first_with_col_name_typed`,
 function applies the rule to its own type parameters, and so does each
 arm of a [literal-keyed overload](#inline-wrappers): workers-types'
 `get(key, "json")` is `get_json(key)` beside `get_json_typed::<Row>(key)`.
+An overload that is the plain binding of a keyed member has that
+member's twin under the name, and none of its own
+([the overload of any string](#the-overload-of-any-string-is-the-plain-binding)).
 
 ```ts
 interface Store {
@@ -3374,10 +3405,12 @@ pub fn schedule(this: &Store, callback: &Function, args: &[JsValue]) -> Result<f
 
 ### Keyed members
 
-A type parameter bounded by `keyof` a map, where another argument is
-typed by an index of that map, ties a string to a type: the key passed
-picks the property that types the rest of the call. The plain name reads
-it erased, as it always has: the key is a `&str`, and the index is the
+A type parameter bounded by `keyof` a map, where another argument or
+the result is typed by an index of that map, ties a string to a type:
+the key passed picks the property that types the rest of the call. The
+plain name reads it erased, as it always has, unless
+[an overload of any string](#the-overload-of-any-string-is-the-plain-binding)
+takes what it does: the key is a `&str`, and the index is the
 type the IR states for it, `M[K] = T`
 ([LOWERING.md](LOWERING.md#what-a-lookup-reads-as-with-its-key-erased)):
 the one type the map's properties are, the class they extend, or the
@@ -3426,6 +3459,55 @@ socket.add_event_listener_typed::<socket_event_map::Message>(&on_message)?; // f
 socket.add_event_listener("message", &on_event)?; // fn(Event), as before
 ```
 
+A lookup in the result is the marker's `Value` as well. The twin takes
+no key, and casts what the plain binding returns:
+
+```ts
+interface TagMap {
+  a: Anchor;
+  canvas: Canvas;
+}
+declare class Page {
+  createElement<K extends keyof TagMap>(tag: K): TagMap[K];
+  createElement(tag: string): Tag;
+  find<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  findAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  load<K extends keyof TagMap>(tag: K): Promise<TagMap[K]>;
+}
+```
+
+```rust
+pub fn create_element(this: &Page, tag: &str) -> Result<Tag, JsValue>;
+pub fn find(this: &Page, selectors: &str) -> Result<Option<Tag>, JsValue>;
+pub fn find_all(this: &Page, selectors: &str) -> Result<TagList<Tag>, JsValue>;
+pub async fn load(this: &Page, tag: &str) -> Result<Tag, JsValue>;
+impl Page {
+    pub fn create_element_typed<K: MapKey<TagMap>>(&self) -> Result<K::Value, JsValue> {
+        self.create_element(K::KEY).map(JsCast::unchecked_into)
+    }
+    pub fn find_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue>;
+    pub fn find_all_typed<K: MapKey<TagMap>>(&self) -> Result<TagList<K::Value>, JsValue>;
+    pub async fn load_typed<K: MapKey<TagMap>>(&self) -> Result<K::Value, JsValue>;
+    pub fn load_typed_promise<K: MapKey<TagMap>>(&self) -> Promise<K::Value>;
+}
+
+let canvas: Canvas = page.create_element_typed::<tag_map::Canvas>()?;
+let anchor: Option<Anchor> = page.find_typed::<tag_map::A>()?;
+let tag: Tag = page.create_element("canvas")?; // as before
+```
+
+* The result cast is the handle the plain binding returns: the lookup
+  itself (`TagMap[K] = Tag`), bare or under an `Option` (`TagMap[K] |
+  null`), the class or interface that takes it as a type argument
+  (`TagList<TagMap[K]>`, `Option<TagList<_>>`), either of them awaited,
+  and the promise of one the `_promise` form hands back.
+* The cast is unchecked, as an argument's is: that the key `canvas`
+  reads a `Canvas` is what the declaration states, and nothing at
+  runtime holds JS to it. The twin states no more than the overload it
+  is of does. The overload of any string (`createElement(tag: string):
+  Tag`) has no key, so it has no twin, and a string that is no key of
+  the map is the plain name's to pass.
+
 * `MapKey` is emitted once, with a module per declared map a twin can
   be called with: the map's name in snake case, holding a marker per
   property, its key cased as a type is and numbered as types are where
@@ -3460,12 +3542,82 @@ socket.add_event_listener("message", &on_event)?; // fn(Event), as before
   marker module, and no dictionary. One that nothing of the output
   names, as the map of a twin or as a type argument, isn't declared.
 * A member keeps the plain name alone where the twin couldn't state it:
-  a keyed return, a chained or literal index
-  (`AiModelList[Name]["inputs"]`), an argument whose index states an
-  enum, which a marker's value doesn't cast to (`value: &SizesKind`), a
-  literal-keyed overload, a member
-  of a declared module or namespace, and a callable that already has a
+  a chained or literal index (`AiModelList[Name]["inputs"]`), an
+  argument or a result whose index states an enum, which a marker's
+  value doesn't cast to (`value: &SizesKind`), a result that is no
+  handle to cast (a list or a tuple of the lookup, `TagMap[K][]`, and
+  the key itself), a result under an empty that the plain binding
+  returns as the `JsValue` that `null` is (`(M[K] = Any)!`, over a
+  class's parameter), the `_promise` form of an awaited `Option`, whose
+  promise holds a `JsNullable`, a literal-keyed overload, a member of a
+  declared module or namespace, and a callable that already has a
   `_typed` twin for an uninferrable parameter.
+
+#### The overload of any string is the plain binding
+
+A lookup read erased holds of a key alone. lib.dom declares
+`querySelector` for the keys of a map and then for any string:
+
+```ts
+declare class Page {
+  querySelector<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  querySelector<E extends Part = Part>(selectors: string): E | null;
+  querySelectorAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  querySelectorAll<E extends Part = Part>(selectors: string): TagList<E>;
+  closest<K extends keyof TagMap>(selector: K): TagMap[K] | null;
+  closest<E extends Part = Part>(selectors: string): E | null;
+}
+```
+
+The two take the one Rust argument, a `&str`, so they are one plain
+binding, and the erased reading of the first would type every selector
+by the map: `page.query_selector("svg")` an `Option<Tag>`, where the
+map's values are all a `Tag` and what `"svg"` selects is a `Part` that
+is none. So the overload with no key is the plain binding, and the keyed
+one is bound by its twin alone, which wraps it:
+
+```rust
+pub fn query_selector(this: &Page, selectors: &str) -> Result<Option<Part>, JsValue>;
+pub fn query_selector_all(this: &Page, selectors: &str) -> Result<TagList<Part>, JsValue>;
+pub fn closest(this: &Page, selectors: &str) -> Result<Option<Part>, JsValue>;
+impl Page {
+    pub fn query_selector_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue> {
+        self.query_selector(K::KEY).map(|v| v.map(JsCast::unchecked_into))
+    }
+    pub fn query_selector_all_typed<K: MapKey<TagMap>>(&self) -> Result<TagList<K::Value>, JsValue>;
+    pub fn closest_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue>;
+}
+
+let svg: Option<Part> = page.query_selector("svg")?;
+let anchor: Option<Anchor> = page.query_selector_typed::<tag_map::A>()?;
+```
+
+* The overload stands in where a binding of it takes the Rust arguments
+  a binding of the keyed overload does, each as the IR types it or as
+  Rust renders it, and makes the same JS call. The parameters' names
+  don't tell them apart: `closest(selector: K)` and `closest(selectors:
+  string)` are the one `closest(selectors: &str)`, named as the overload
+  bound names it, and there is no `closest_with_selectors`.
+* It takes the keyed binding's place among the overloads, so it has the
+  name that one had, and its overload's doc, or the keyed overload's
+  where it has none of its own: a callable's doc is written on its first
+  overload.
+* A member with no such overload is read erased, as before:
+  `createElement<K extends keyof TagMap>(tag: K): TagMap[K]` alone
+  returns a `Tag`, and beside `createElement(tag: string): Tag` the
+  plain binding is that overload's, which reads the same.
+* The twin casts what the plain binding returns, unchecked as before,
+  now from the type any string reads (`Part`) to the marker's value. It
+  is emitted where that is a cast it can state: the plain binding
+  returns a handle under the `Option` the lookup is under, or, with no
+  lookup in the result, the type the keyed overload returns; it is a
+  promise where the keyed overload is; and it catches where the keyed
+  overload throws. Otherwise the plain name stands alone.
+* The plain binding reads a type parameter no argument infers at its
+  default (`E` as `Part`), as [any does](#uninferrable-method-type-parameters).
+  Its own `_typed` twin, which would keep `E` for the caller to name, has
+  the name of the marker's and is left out where that one is emitted: a
+  caller casts the `Part`.
 
 ### Type-level generics propagate to every binding site
 

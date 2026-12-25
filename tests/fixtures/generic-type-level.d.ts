@@ -42,7 +42,8 @@ interface SocketEventMap {
 }
 
 declare class Socket extends EventTarget<SocketEventMap> {
-  // A keyed return stays on the erased reading.
+  // A keyed return is the marker's value in the twin, cast from the
+  // erased reading.
   last<Type extends keyof SocketEventMap>(type: Type): SocketEventMap[Type];
 }
 

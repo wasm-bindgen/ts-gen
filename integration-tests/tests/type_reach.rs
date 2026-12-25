@@ -8,8 +8,9 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::type_reach::{
-    indexed_map, indexed_typed, rooted_map, task_event_map, wire_event_map, Bag, CloseEvent, Event,
-    HeldMap, IndexedMap, ListenOptions, Read, RootedMap, TaskWire, Tuner, Wire, WireEventMap,
+    create_element_typed, indexed_map, indexed_typed, rooted_map, tag_map, task_event_map,
+    wire_event_map, Anchor, Bag, CloseEvent, Event, HeldMap, IndexedMap, ListenOptions, Page, Part,
+    Read, RootedMap, Tag, TagList, TagMap, TaskWire, Tuner, Wire, WireEventMap,
 };
 
 // The fixture has no backing module, so the globals are installed before
@@ -28,7 +29,26 @@ fn install() {
            constructor(options) { this.options = options; }
            set(key, value) { this.options[key] = value; }
          };
-         globalThis.indexed = (type, value) => { globalThis.indexedLast = [type, value.depth]; };",
+         globalThis.indexed = (type, value) => { globalThis.indexedLast = [type, value.depth]; };
+         globalThis.createElement = (tag) => tag === 'a'
+           ? { kind: 'html', name: tag, href: '/', visit() { return `visited ${this.href}`; } }
+           : { kind: 'html', name: tag, draw() { return 2; } };
+         globalThis.Page = class {
+           createElement(tag) { return globalThis.createElement(tag); }
+           find(selectors) {
+             return ['a', 'canvas'].includes(selectors) ? this.createElement(selectors) : { kind: selectors };
+           }
+           querySelector(selectors) { return selectors === 'canvas' ? null : this.find(selectors); }
+           querySelectorAll(selectors) {
+             const items = [this.find(selectors), this.find(selectors)];
+             return { length: items.length, item: (index) => items[index] };
+           }
+           closest(selectors) { return selectors === 'none' ? null : this.find(selectors); }
+           async load(tag) { return this.createElement(tag); }
+           createElementNS(namespace, name) {
+             return namespace === 'tag' ? this.find(name) : { kind: namespace };
+           }
+         };",
     )
     .unwrap();
 }
@@ -78,6 +98,83 @@ fn an_indexed_property_is_a_whole_dictionary() {
     indexed_typed::<indexed_map::Detail>(&Read::new(3.0)).unwrap();
     let last = js_sys::eval("globalThis.indexedLast.join()").unwrap();
     assert_eq!(last.as_string().as_deref(), Some("detail,3"));
+}
+
+// A lookup in the result is its marker's value: what a twin returns has
+// that type's own members, and the plain name the type every key reads.
+#[wasm_bindgen_test]
+fn a_twin_returns_its_markers_value() {
+    install();
+    let page = Page::new().unwrap();
+    let anchor = page.create_element_typed::<tag_map::A>().unwrap();
+    assert_eq!(anchor.visit().unwrap(), "visited /");
+    let canvas = page.create_element_typed::<tag_map::Canvas>().unwrap();
+    assert_eq!(canvas.draw().unwrap(), 2.0);
+    let tag: Tag = page.create_element("a").unwrap();
+    assert_eq!(tag.name(), "a");
+    let free = create_element_typed::<tag_map::A>().unwrap();
+    assert_eq!(free.href(), "/");
+    assert!(!JsValue::from(js_sys::Object::new()).has_type::<TagMap>());
+}
+
+// A result under an empty is an `Option` of the value, and one that takes
+// the lookup as an argument takes the value.
+#[wasm_bindgen_test]
+fn a_twin_returns_its_markers_value_under_an_empty_and_as_an_argument() {
+    install();
+    let page = Page::new().unwrap();
+    let found = page.query_selector_typed::<tag_map::A>().unwrap();
+    assert_eq!(found.unwrap().visit().unwrap(), "visited /");
+    let none = page.query_selector_typed::<tag_map::Canvas>().unwrap();
+    assert!(none.is_none());
+    let all = page.query_selector_all_typed::<tag_map::Canvas>().unwrap();
+    assert_eq!(all.length(), 2.0);
+    assert_eq!(all.item(1.0).unwrap().draw().unwrap(), 2.0);
+    let erased = page.query_selector_all("a").unwrap();
+    assert_eq!(erased.item(0.0).unwrap().kind(), "html");
+}
+
+// The overload of any string is the plain binding: a selector that is no
+// key of the map finds what is no value of it, and the twin's key a value.
+#[wasm_bindgen_test]
+fn a_string_that_is_no_key_reads_what_any_string_does() {
+    install();
+    let page = Page::new().unwrap();
+    let svg: Part = page.query_selector("svg").unwrap().unwrap();
+    assert_eq!(svg.kind(), "svg");
+    assert!(!svg.has_type::<Tag>());
+    let anchor: Part = page.query_selector("a").unwrap().unwrap();
+    assert_eq!(anchor.dyn_into::<Tag>().unwrap().name(), "a");
+    let all: TagList<Part> = page.query_selector_all("svg").unwrap();
+    assert_eq!(all.item(1.0).unwrap().kind(), "svg");
+    // Under another name of the parameter too.
+    let near: Option<Part> = page.closest("svg").unwrap();
+    assert_eq!(near.unwrap().kind(), "svg");
+    assert!(page.closest("none").unwrap().is_none());
+    let anchor: Anchor = page.closest_typed::<tag_map::A>().unwrap().unwrap();
+    assert_eq!(anchor.visit().unwrap(), "visited /");
+    // No overload of `createElement` reads a string as less than a `Tag`.
+    let tag: Tag = page.create_element("canvas").unwrap();
+    assert_eq!(tag.kind(), "html");
+    // Beside a literal the keyed overload is another call than the one
+    // of any string, which is the literal's plain binding.
+    let svg: Part = page.create_element_ns_tag("svg").unwrap();
+    assert_eq!(svg.kind(), "svg");
+    let other: Part = page.create_element_ns("math", "mi").unwrap();
+    assert_eq!(other.kind(), "math");
+}
+
+// An awaited result is cast once awaited, and the promise handed back
+// resolves to the value.
+#[wasm_bindgen_test]
+async fn a_twin_awaits_its_markers_value() {
+    install();
+    let page = Page::new().unwrap();
+    let canvas = page.load_typed::<tag_map::Canvas>().await.unwrap();
+    assert_eq!(canvas.draw().unwrap(), 2.0);
+    let promise = page.load_typed_promise::<tag_map::A>();
+    let anchor = wasm_bindgen_futures::JsFuture::from(promise).await.unwrap();
+    assert_eq!(anchor.visit().unwrap(), "visited /");
 }
 
 // A map a signature takes is the dictionary it was, with its builder.

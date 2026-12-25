@@ -243,7 +243,7 @@ impl Pass<'_> {
             | TypeRef::Unknown
             | TypeRef::Object
             | TypeRef::Symbol
-            | TypeRef::ArrayBufferView
+            | TypeRef::ArrayBufferView(_)
             | TypeRef::PropertyKey
             | TypeRef::StringLiteral(_)
             | TypeRef::NumberLiteral(..)

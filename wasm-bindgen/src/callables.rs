@@ -119,6 +119,7 @@ impl<'a> Gen<'a> {
         if let (MemberKind::Set(_), Owner::Free, true) = (&m.kind, owner, binding) {
             return Err("the setter of a module's export, which only the module assigns".into());
         }
+        let outside = cx;
         let cx = &crate::generics::inside(cx, m);
         // What never returns is only ever caught, as is a future that
         // never resolves.
@@ -194,7 +195,14 @@ impl<'a> Gen<'a> {
         let fails = failure.is_some();
         let error = failure.map_or_else(|| self.error_type(), |f| f.error);
         let ns = js_namespace_attr(&self.js_namespace(at));
-        let doc = self.documented(&m.meta);
+        // The doc of a callable is its first overload's.
+        let doc = match (&m.meta.doc, &v.keyed) {
+            (None, Some((keyed, _))) => self.documented(&ts_gen_abi::ir::Meta {
+                doc: keyed.meta.doc.clone(),
+                ..m.meta.clone()
+            }),
+            _ => self.documented(&m.meta),
+        };
         let declared = crate::calls::js_name(m);
         let js = naming.js.unwrap_or(&declared);
         let sig = Signature {
@@ -261,7 +269,7 @@ impl<'a> Gen<'a> {
                 },
                 read,
             };
-            let twin = self.keyed_twin(v, owner, &described, generic, cx, at);
+            let twin = self.keyed_twin(v, owner, &described, generic, outside, at);
             let binding = wrappers::binding(described, generic);
             let wrapper = binding.wrapper.or(twin);
             Binding {

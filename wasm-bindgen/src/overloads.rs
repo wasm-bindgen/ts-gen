@@ -9,7 +9,9 @@
 //! another type.
 
 use proc_macro2::TokenStream;
-use ts_gen_abi::ir::{Base, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type};
+use ts_gen_abi::ir::{
+    Base, Bound, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type, TypeParam,
+};
 use ts_gen_abi::naming::{self as shared, Slot};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
@@ -121,6 +123,14 @@ impl Arg {
                 || rendered(self) == rendered(other) && view(self) == view(other))
     }
 
+    /// Whether `other` is given as this is, under any name.
+    fn given_as(&self, other: &Arg) -> bool {
+        self.same(&Arg {
+            name: self.name.clone(),
+            ..other.clone()
+        })
+    }
+
     /// Whether `other` is the same parameter to a name: its name and its
     /// type less its empties.
     fn named_as(&self, other: &Arg) -> bool {
@@ -165,6 +175,10 @@ pub(crate) struct Variant<'m> {
     pub args: Vec<Arg>,
     /// Whether each takes its parameter as one arm, an enum whole.
     pub whole: bool,
+    /// The keyed overload it stands in for, with that one's arguments: an
+    /// overload of any string given as the key read erased is, whose
+    /// binding the keyed one's `_typed` twin wraps.
+    pub keyed: Option<(&'m Member, Vec<Arg>)>,
 }
 
 impl<'a> Gen<'a> {
@@ -400,6 +414,12 @@ impl<'a> Gen<'a> {
         let mut bindings: Vec<(usize, &'m Member, Vec<Arg>)> = Vec::new();
         let mut bound = 0;
         let mut wholes: Vec<&'m Member> = Vec::new();
+        // The keyed bindings another overload's stands in for, by place.
+        let mut keyed: Vec<(usize, &'m Member, Vec<Arg>)> = Vec::new();
+        let key = |m: &Member| {
+            let key = |p: &TypeParam| matches!(p.bound, Some(Bound::KeyOf(_)));
+            m.tparams.iter().any(key)
+        };
         for (m, sigs) in set.iter().zip(expanded) {
             let sigs = match sigs {
                 Ok((sigs, whole)) => {
@@ -418,7 +438,18 @@ impl<'a> Gen<'a> {
                         && kept.len() == args.len()
                         && kept.iter().zip(&args).all(|(a, b)| a.same(b))
                 };
-                if bindings.iter().any(same) {
+                // A lookup read erased holds of a key alone: the overload
+                // of any string is the binding, in the keyed one's place.
+                let erased = |(at, (_, o, kept)): (usize, &(usize, &Member, Vec<Arg>))| {
+                    let stands = key(o)
+                        && !key(m)
+                        && same_call(o, m)
+                        && kept.len() == args.len()
+                        && kept.iter().zip(&args).all(|(a, b)| a.given_as(b));
+                    stands.then_some(at)
+                };
+                let erased = bindings.iter().enumerate().find_map(erased);
+                if erased.is_none() && bindings.iter().any(same) {
                     continue;
                 }
                 let v = Variant {
@@ -426,10 +457,17 @@ impl<'a> Gen<'a> {
                     name: base.to_string(),
                     args,
                     whole: wholes.iter().any(|w| std::ptr::eq(*w, *m)),
+                    keyed: None,
                 };
-                match unbound(&v) {
-                    Some(why) => skipped(m, why),
-                    None => bindings.push((bound, m, v.args)),
+                match (unbound(&v), erased) {
+                    (Some(_), Some(_)) => {}
+                    (Some(why), None) => skipped(m, why),
+                    (None, Some(at)) => {
+                        let place = bindings[at].0;
+                        let (_, o, kept) = std::mem::replace(&mut bindings[at], (place, m, v.args));
+                        keyed.push((at, o, kept));
+                    }
+                    (None, None) => bindings.push((bound, m, v.args)),
                 }
             }
             if bindings.len() > before {
@@ -438,6 +476,27 @@ impl<'a> Gen<'a> {
         }
         if bindings.is_empty() {
             return Vec::new();
+        }
+        // A view beside a slice of another element at its parameter, a
+        // view or a copy, is named by its own: one alone is the slice of
+        // its parameter.
+        let element = |a: &Arg, copy: bool| match bare(&a.arm.ty) {
+            Type::View { elem, .. } => Some((**elem).clone()),
+            Type::Vec(elem) if copy => Some((**elem).clone()),
+            _ => None,
+        };
+        let slices: Vec<(String, Type)> = (bindings.iter().flat_map(|b| &b.2))
+            .filter_map(|a| Some((a.name.clone(), element(a, true)?)))
+            .collect();
+        for a in bindings.iter_mut().flat_map(|b| &mut b.2) {
+            // The buffer's own argument, folded over its bytes' view, is
+            // an element beside the others and keeps its own word.
+            let other = |elem: &Type| {
+                *elem != Type::Buffer && slices.iter().any(|(n, e)| *n == a.name && e != elem)
+            };
+            if let Some(elem) = element(a, false).filter(other) {
+                a.arm.word = format!("{}Slice", self.type_word(&elem, cx));
+            }
         }
         let tag =
             |args: &[Arg]| -> Vec<Literal> { args.iter().filter_map(Arg::tag).cloned().collect() };
@@ -614,11 +673,14 @@ impl<'a> Gen<'a> {
             .filter_map(|(i, name)| {
                 let (_, member, args) = bindings[i].take()?;
                 let whole = wholes.iter().any(|w| std::ptr::eq(*w, member));
+                let of = keyed.iter().position(|k| k.0 == i);
+                let keyed = of.map(|at| keyed.swap_remove(at));
                 Some(Variant {
                     member,
                     name,
                     args,
                     whole,
+                    keyed: keyed.map(|(_, o, args)| (o, args)),
                 })
             })
             .collect()
@@ -793,6 +855,61 @@ mod tests {
         has(&out, "pub fn f_with_a_slice_and_b_slice_2(");
         has(&out, "pub fn f_k_with_a_slice(a: Option<&[i32]>) {");
         has(&out, "pub fn f_k_with_a_slice_2(a: &[String]) {");
+    }
+
+    #[test]
+    fn views_of_one_parameter_are_named_by_their_elements() {
+        let out = rust(
+            "ir 1;\nclass Gl { load(data: buffer!, usage: u32); load(data: *u8[], usage: u32); \
+             load(data: *f32[], usage: u32); load(data: *u8[], usage: u32, at: f64); \
+             load(data: *f32[], usage: u32, at: f64); read(into: buffer); read(into: *mut u16[]); \
+             fill(into: *mut u8[]); fill(into: *mut u16[]); }",
+            &GenerateOptions::new(),
+        );
+        for name in [
+            "load_with_u8_slice",
+            "load_with_f32_slice",
+            "load_with_u8_slice_and_at",
+            "load_with_f32_slice_and_at",
+            // One view is the slice of its parameter, as it was.
+            "read_with_slice",
+            "fill",
+            "fill_with_u16_slice",
+        ] {
+            has(&out, &format!("pub fn {name}("));
+        }
+        has(&out, "data: &[f32],");
+        has(&out, "into: &mut [u16]);");
+        // Beside a copy of another element it is named by its own, and
+        // beside one of the same it is the slice.
+        let out = rust(
+            "ir 1;\nf(data: u8[]);\nf(data: *u16[]);\ng(data: u8[]);\ng(data: *u8[]);",
+            &GenerateOptions::new(),
+        );
+        has(
+            &out,
+            "pub fn f(#[wasm_bindgen(slice = \"copy\")] data: &[u8]);",
+        );
+        has(
+            &out,
+            "pub fn f_with_u16_slice(#[wasm_bindgen(slice = \"view\")] data: &[u16]);",
+        );
+        has(
+            &out,
+            "pub fn g_with_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8]);",
+        );
+    }
+
+    #[test]
+    fn a_buffer_s_folded_view_keeps_its_name_beside_another_element() {
+        let out = rust(
+            "ir 1;\nclass Gl { load(size: f64, usage: u32); load(data: buffer!, usage: u32); \
+             load(data: *u8[], usage: u32); load(data: *f32[], usage: u32); }",
+            &GenerateOptions::new().experimental_generic_mono(true),
+        );
+        has(&out, "pub fn load_with_buffer(");
+        has(&out, "pub fn load_with_f32_slice(");
+        assert!(!out.contains("buffer_slice"), "{out}");
     }
 
     #[test]

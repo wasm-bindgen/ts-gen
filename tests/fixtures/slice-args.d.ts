@@ -92,6 +92,12 @@ export declare function peekMaybe(data: BufferSource | null, label: string): str
 export declare function peekView(data: ArrayBufferView, offset?: number): string;
 /** @param data {@slice mut view} */
 export declare function scrambleView(data: ArrayBufferView | null): void;
+// A buffer the callee reads by its elements is lent as those the hint
+// states, a view each, and one view alone is the slice.
+/** @param data {@slice view u16 f32} read before the call returns */
+export declare function peekElements(data: BufferSource | null, label: string): string;
+/** @param data {@slice mut view u16} */
+export declare function doubleElements(data: ArrayBufferView): void;
 // The view beside a second parameter of several types.
 /** @param data {@slice view} read before the call returns */
 export declare function peekAs(label: string | Item, data: BufferSource): string;

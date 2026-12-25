@@ -802,6 +802,102 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    pub fn peek_elements(
+        #[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    pub fn peek_elements_js_string(
+        #[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    fn __peek_elements_with_null(
+        data: &::wasm_bindgen::JsValue,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+}
+#[doc = " * `data` - read before the call returns"]
+pub fn peek_elements_with_null(
+    label: impl ::wasm_bindgen::JsStringLike,
+) -> Result<String, JsValue> {
+    __peek_elements_with_null(&::wasm_bindgen::JsValue::NULL, label)
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    fn __peek_elements_with_null_js_string(
+        data: &::wasm_bindgen::JsValue,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[doc = " * `data` - read before the call returns"]
+pub fn peek_elements_with_null_js_string(
+    label: impl ::wasm_bindgen::JsStringLike,
+) -> Result<JsString, JsValue> {
+    __peek_elements_with_null_js_string(&::wasm_bindgen::JsValue::NULL, label)
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    pub fn peek_elements_with_u16_slice(
+        #[wasm_bindgen(slice = "view")] data: &[u16],
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    pub fn peek_elements_with_u16_slice_js_string(
+        #[wasm_bindgen(slice = "view")] data: &[u16],
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    pub fn peek_elements_with_f32_slice(
+        #[wasm_bindgen(slice = "view")] data: &[f32],
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekElements")]
+    pub fn peek_elements_with_f32_slice_js_string(
+        #[wasm_bindgen(slice = "view")] data: &[f32],
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "doubleElements")]
+    pub fn double_elements(data: &Object) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "doubleElements")]
+    pub fn double_elements_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &mut [u16],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
     #[wasm_bindgen(catch, js_name = "peekAs")]
     pub fn peek_as(
         label: impl ::wasm_bindgen::JsStringLike,

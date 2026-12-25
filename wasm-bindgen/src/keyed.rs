@@ -1,11 +1,16 @@
 //! Keyed members (CONVENTIONS.md, "Keyed members"): a `K in keyof M`
-//! that types another parameter by `M[K]` binds a second time, its key a
-//! marker type naming the property that types the rest.
+//! that types another parameter or the result by `M[K]` binds a second
+//! time, its key a marker type naming the property that types the rest.
 //!
 //! The `_typed` twin wraps the plain binding, the erased reading: it
 //! passes its marker's key, and its arguments as the types the plain one
-//! takes. It is the member read with its key a type parameter that is no
-//! key, which an index reads as that marker's value.
+//! takes, and casts what that one returns. It is the member read with its
+//! key a type parameter that is no key, which an index reads as that
+//! marker's value.
+//!
+//! The erased reading of a lookup in the result holds of a key alone, so
+//! an overload of any string that takes what it does is the plain binding
+//! in its place, and the twin wraps that one.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -18,7 +23,7 @@ use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
 use crate::callables::{names, Owner};
 use crate::decls::Mod;
-use crate::generics::substituted;
+use crate::generics::{inside, substituted};
 use crate::names::{cased, fn_ident, ident, At};
 use crate::naming::{naming_priority, rustify, Kind, LocalScope, Suffix};
 use crate::overloads::{Arm, Given, Variant};
@@ -84,6 +89,16 @@ fn stateable(t: &Type, k: &str) -> bool {
     }
 }
 
+/// `within` with the first run of the tokens `from` in it as `to`.
+fn replaced(within: &TokenStream, from: &TokenStream, to: &TokenStream) -> Option<TokenStream> {
+    let within: Vec<TokenTree> = within.clone().into_iter().collect();
+    let from: Vec<String> = from.clone().into_iter().map(|t| t.to_string()).collect();
+    let same = |run: &[TokenTree]| run.iter().map(ToString::to_string).eq(from.iter().cloned());
+    let at = within.windows(from.len().max(1)).position(same)?;
+    let (before, after) = (&within[..at], &within[at + from.len()..]);
+    Some(quote! { #(#before)* #to #(#after)* })
+}
+
 /// `generics` with `param` declared last.
 fn declaring(generics: &TokenStream, param: TokenStream) -> TokenStream {
     let declared: Vec<TokenTree> = generics.clone().into_iter().collect();
@@ -93,6 +108,14 @@ fn declaring(generics: &TokenStream, param: TokenStream) -> TokenStream {
             let declared = &declared[1..n - 1];
             quote! { <#(#declared)*, #param> }
         }
+    }
+}
+
+/// `t` awaited, and whether it is a future.
+fn awaited(t: &Type) -> (&Type, bool) {
+    match t {
+        Type::Future(t, _) => (t, true),
+        t => (t, false),
     }
 }
 
@@ -163,8 +186,35 @@ impl<'a> Gen<'a> {
         self.ty(m, cx, at, Pos::Inner).ok().filter(|_| named)
     }
 
+    /// The result `t` as a plain binding returns it, read erased, and
+    /// whether under an `Option`, where it is a handle a twin casts to its
+    /// marker's value: an enum the lookup states is none, nor is a list,
+    /// and a `JsValue` is its own `null`.
+    fn returned(&self, t: &Type, cx: &Context<'_>, at: &At<'_>) -> Option<(TokenStream, bool)> {
+        let sym = &self.symbols;
+        let (top, undefined, null) = sym.empties(&keyed::erased(sym, t, cx), cx);
+        let handle = match &top {
+            Type::Named(r) => {
+                matches!(sym.resolve_decl(&r.path, cx), Some((_, TypeDecl::Class(_))))
+            }
+            top => *top == Type::Any,
+        };
+        if !handle {
+            return None;
+        }
+        let read = |t: &Type| self.asked(|| self.ty(t, cx, at, Pos::Ret)).ok();
+        let (erased, bare) = (read(t)?, read(&top)?.to_string());
+        let optional = undefined || null;
+        let read = match optional {
+            true => format!("Option < {bare} >"),
+            false => bare,
+        };
+        (erased.to_string() == read).then_some((erased, optional))
+    }
+
     /// The `_typed` twin of `f`, a plain binding of the keyed member of
-    /// `v`: none where it couldn't state the member.
+    /// `v` or of the overload that stands in for it, written in `cx`:
+    /// none where it couldn't state the member.
     pub(crate) fn keyed_twin(
         &self,
         v: &Variant<'_>,
@@ -174,7 +224,11 @@ impl<'a> Gen<'a> {
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Option<Wrapper> {
-        let m = v.member;
+        let (m, args) = match &v.keyed {
+            Some((m, args)) => (*m, args),
+            None => (v.member, &v.args),
+        };
+        let (plain_cx, cx) = (&inside(cx, v.member), &inside(cx, m));
         let mut keys = m.tparams.iter().filter_map(|p| match &p.bound {
             Some(Bound::KeyOf(map)) => Some((p.name.as_str(), map)),
             _ => None,
@@ -186,9 +240,42 @@ impl<'a> Gen<'a> {
         let plain = !Function::wrapped(f.slots) && f.read.is_none() && !f.private;
         let top = at.module.is_none() && at.ns.is_empty();
         let method = matches!(m.kind, MemberKind::Method(_));
-        if !(plain && top && method) || keyed::is_keyed(sym, &m.result, cx) {
+        if !(plain && top && method) {
             return None;
         }
+        let ((result, future), (given, promised)) = (awaited(&m.result), awaited(&v.member.result));
+        let lowered = |t: &Type, cx: &Context<'_>| match t {
+            Type::Unit | Type::Never => Some(String::new()),
+            t => {
+                let lowered = self.asked(|| self.ty(t, cx, at, Pos::Ret));
+                lowered.ok().map(|t| t.to_string())
+            }
+        };
+        // Another overload's binding is a promise where the keyed one
+        // is and catches what that one throws, and returns a handle of
+        // its own under the lookup's `Option`, or the type both return.
+        let stands = v.keyed.is_some();
+        if stands && (future != promised || m.throws.is_some() && v.member.throws.is_none()) {
+            return None;
+        }
+        let returned = match keyed::is_keyed(sym, result, cx) {
+            true => {
+                let (erased, optional) = self
+                    .returned(result, cx, at)
+                    .filter(|_| stateable(result, k))?;
+                let plain = match stands {
+                    true => {
+                        self.returned(given, plain_cx, at)
+                            .filter(|r| r.1 == optional)?
+                            .0
+                    }
+                    false => erased,
+                };
+                Some((plain, optional))
+            }
+            false if stands && lowered(result, cx) != lowered(given, plain_cx) => return None,
+            false => None,
+        };
         let marker = [TypeParam {
             name: "K".into(),
             bound: None,
@@ -196,12 +283,19 @@ impl<'a> Gen<'a> {
         }];
         let tcx = cx.with_tparams(&marker);
         let slots = f.slots.iter().filter(|s| !s.receiver);
-        let slots: Vec<_> = slots.zip(&v.args).collect();
+        let slots: Vec<_> = slots.zip(args).collect();
         if slots.len() != m.params.len() {
             return None;
         }
+        // The key named outside an index is its string, as the plain
+        // binding has it.
+        let string = |t: &Type| match t {
+            Type::Index(..) => Some(t.clone()),
+            t => bare(t, k).then_some(Type::Str),
+        };
         // The twin with each parameter `given` names read as given.
         let twin = |given: &HashMap<&str, Type>, call: Call| {
+            let read = |t: &Type| substituted(&t.map(&string), given);
             let map = self.map_ty(&substituted(map, given), &tcx, at)?;
             let (mut declared, mut passed) = (Vec::new(), Vec::new());
             let (mut key, mut typed) = (false, false);
@@ -218,14 +312,8 @@ impl<'a> Gen<'a> {
                     passed.push(quote! { #name });
                     continue;
                 }
-                // The key named outside an index is its string, as the
-                // plain binding takes it.
-                let string = |t: &Type| match t {
-                    Type::Index(..) => Some(t.clone()),
-                    t => bare(t, k).then_some(Type::Str),
-                };
                 let read = Param {
-                    ty: substituted(&p.ty, given).map(&string),
+                    ty: read(&p.ty),
                     ..p.clone()
                 };
                 let arms = stateable(&p.ty, k).then(|| self.arms(&read, false, &tcx, at));
@@ -274,18 +362,35 @@ impl<'a> Gen<'a> {
             let generics = declaring(&f.wrapper_generics, quote! { K: MapKey<#map> });
             let asyncness = f.asyncness.then(|| quote! { async });
             let awaited = f.asyncness.then(|| quote! { .await });
-            let ret = f.ret.as_ref().map(|r| quote! { -> #r });
             let (this, callee) = match call {
                 Call::Method => (Some(quote! { &self, }), quote! { self.#plain }),
                 Call::Static => (None, quote! { Self::#plain }),
                 Call::Free => (None, quote! { #plain }),
             };
+            let mut body = quote! { #callee(#(#passed),*) #awaited };
+            let mut ret = f.ret.clone();
+            if let Some((erased, optional)) = &returned {
+                let value = self.ty(&read(result), &tcx, at, Pos::Ret).ok()?;
+                let plain = f.ret.as_ref()?;
+                ret = Some(replaced(plain, erased, &value)?);
+                // The promise handed back holds the value, and is the handle.
+                let held = !f.asyncness && matches!(m.result, Type::Future(..));
+                let caught = plain.to_string().starts_with("Result <");
+                let into = quote! { ::wasm_bindgen::JsCast::unchecked_into };
+                body = match (caught, *optional && !held) {
+                    (false, false) => quote! { #into(#body) },
+                    (true, true) => quote! { #body.map(|v| v.map(#into)) },
+                    _ => quote! { #body.map(#into) },
+                };
+                typed = true;
+            }
+            let ret = ret.map(|r| quote! { -> #r });
             (key && typed).then(|| {
                 quote! {
                     #cfg
                     #doc
                     pub #asyncness fn #name #generics (#this #(#declared),*) #ret #bounds {
-                        #callee(#(#passed),*) #awaited
+                        #body
                     }
                 }
             })
@@ -648,7 +753,6 @@ mod tests {
     #[test]
     fn a_member_no_twin_states_keeps_the_plain_name_alone() {
         for member in [
-            "last<T in keyof Signals>(type: T): Signals[T] = Any;",
             "on<T in keyof Signals>(type: T, handler: fn(Signals[T][\"kind\"] = Any));",
             "on<T in keyof Signals>(type: T, handlers: arr<fn(Signals[T] = Any)>);",
             "on<T in keyof Signals>(type: T, handler: fn(Signals[\"close\"]));",
@@ -664,12 +768,183 @@ mod tests {
         assert!(!rust(&ir, &GenerateOptions::new()).contains("MapKey"));
     }
 
+    const HANDLES: &str = "ir 1;\nclass Signal { get kind(): str; }\nclass Message extends Signal { get data(): str; }\ninterface Handles { get message(): Message; get close(): Signal; }\nclass List<T> { at(i: f64): T; }\n";
+
+    #[test]
+    fn a_lookup_in_the_result_is_the_marker_s_value() {
+        let ir = format!("{HANDLES}class Port {{ make<K in keyof Handles>(type: K, deep: bool): Handles[K] = Signal throws; make(type: str, deep: bool): Signal throws; last<K in keyof Handles>(type: K): Handles[K] = Signal; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn make(this: &Port, r#type: &str, deep: bool) -> Result<Signal, JsValue>;",
+        );
+        has(&out, "impl Port { pub fn make_typed<K: MapKey<Handles>>( &self, deep: bool, ) -> Result<<K as MapKey<Handles>>::Value, JsValue> { self.make(<K as MapKey<Handles>>::KEY, deep) .map(::wasm_bindgen::JsCast::unchecked_into) } }");
+        has(&out, "pub fn last_typed<K: MapKey<Handles>>(&self) -> <K as MapKey<Handles>>::Value { ::wasm_bindgen::JsCast::unchecked_into(self.last(<K as MapKey<Handles>>::KEY)) }");
+        // The overload of any string is no key's, and has one binding.
+        assert_eq!(out.matches("fn make").count(), 2, "{out}");
+        has(&out, "impl MapKey<Handles> for Message { type Value = super::Message; const KEY: &'static str = \"message\"; }");
+    }
+
+    #[test]
+    fn a_nullable_lookup_in_the_result_is_an_option_of_the_value() {
+        let ir = format!("{HANDLES}class Port {{ find<K in keyof Handles>(type: K): (Handles[K] = Signal)! throws; peek<K in keyof Handles>(type: K): (Handles[K] = Signal)?; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn find(this: &Port, r#type: &str) -> Result<Option<Signal>, JsValue>;",
+        );
+        has(&out, "pub fn find_typed<K: MapKey<Handles>>( &self, ) -> Result<Option<<K as MapKey<Handles>>::Value>, JsValue> { self.find(<K as MapKey<Handles>>::KEY) .map(|v| v.map(::wasm_bindgen::JsCast::unchecked_into)) }");
+        has(&out, "pub fn peek_typed<K: MapKey<Handles>>(&self) -> Option<<K as MapKey<Handles>>::Value> { self.peek(<K as MapKey<Handles>>::KEY) .map(::wasm_bindgen::JsCast::unchecked_into) }");
+    }
+
+    #[test]
+    fn a_lookup_the_result_takes_as_an_argument_is_cast_with_it() {
+        let ir = format!("{HANDLES}class Port {{ all<K in keyof Handles>(type: K): List<Handles[K] = Signal> throws; on<K in keyof Handles>(type: K, handler: fn(Handles[K] = Signal)): (List<Handles[K] = Signal>)!; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn all(this: &Port, r#type: &str) -> Result<List<Signal>, JsValue>;",
+        );
+        has(&out, "pub fn all_typed<K: MapKey<Handles>>( &self, ) -> Result<List<<K as MapKey<Handles>>::Value>, JsValue> { self.all(<K as MapKey<Handles>>::KEY) .map(::wasm_bindgen::JsCast::unchecked_into) }");
+        // An argument's lookup is cast as it is where the result has none.
+        has(&out, "pub fn on_typed<K: MapKey<Handles>>( &self, handler: &Function<fn(<K as MapKey<Handles>>::Value) -> Undefined>, ) -> Option<List<<K as MapKey<Handles>>::Value>> { self.on( <K as MapKey<Handles>>::KEY, ::wasm_bindgen::JsCast::unchecked_ref(handler), ) .map(::wasm_bindgen::JsCast::unchecked_into) }");
+    }
+
+    #[test]
+    fn an_awaited_lookup_is_cast_once_awaited() {
+        let ir =
+            format!("{HANDLES}load<K in keyof Handles>(type: K): future<Handles[K] = Signal>;");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(&out, "pub async fn load_typed<K: MapKey<Handles>>() -> Result<<K as MapKey<Handles>>::Value, JsValue> { load(<K as MapKey<Handles>>::KEY) .await .map(::wasm_bindgen::JsCast::unchecked_into) }");
+        has(&out, "pub fn load_typed_promise<K: MapKey<Handles>>() -> Promise<<K as MapKey<Handles>>::Value> { ::wasm_bindgen::JsCast::unchecked_into(load_promise(<K as MapKey<Handles>>::KEY)) }");
+    }
+
+    #[test]
+    fn a_subclass_has_the_twin_of_a_result_over_the_map_it_gives() {
+        let ir = format!("{HANDLES}class Target<M = Any> {{ get<K in keyof M>(type: K): M[K] = Any; find<K in keyof M>(type: K): (M[K] = Any)!; }}\nclass Port extends Target<Handles> {{}}");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(&out, "impl<M: ::wasm_bindgen::JsGeneric> Target<M> { pub fn get_typed<K: MapKey<M>>(&self) -> <K as MapKey<M>>::Value { ::wasm_bindgen::JsCast::unchecked_into(self.get(<K as MapKey<M>>::KEY)) } }");
+        has(&out, "impl Port { pub fn get_typed<K: MapKey<Handles>>(&self) -> <K as MapKey<Handles>>::Value { ::wasm_bindgen::JsCast::unchecked_into(self.get(<K as MapKey<Handles>>::KEY)) } }");
+        // A `JsValue` is its own `null`, which no cast of it keeps.
+        assert!(!out.contains("find_typed"), "{out}");
+    }
+
+    #[test]
+    fn a_result_no_cast_states_has_no_twin() {
+        let map = "interface Mixed { get message(): Message; get count(): f64; }\nenum MixedKind { Message(Message); F64(f64); }\n";
+        for member in [
+            // An enum is no handle, nor is a list, and a key is its string.
+            "last<K in keyof Mixed>(type: K): Mixed[K] = MixedKind;",
+            "all<K in keyof Handles>(type: K): arr<Handles[K] = Signal>;",
+            "kind<K in keyof Handles>(type: K): Handles[K][\"kind\"] = str;",
+            "name<K in keyof Handles>(type: K): K;",
+            "both<K in keyof Handles>(type: K): tuple<Handles[K] = Signal, K>;",
+        ] {
+            let ir = format!("{HANDLES}{map}class Port {{ {member} }}");
+            let out = rust(&ir, &GenerateOptions::new());
+            assert!(!out.contains("MapKey"), "{member}:\n{out}");
+        }
+    }
+
+    const TAGS: &str = "ir 1;\nclass Tag {}\nclass Html extends Tag {}\nclass Anchor extends Html {}\nclass Canvas extends Html {}\ninterface Tags { get a(): Anchor; get canvas(): Canvas; }\nclass List<T> {}\n";
+
+    #[test]
+    fn an_overload_of_any_string_is_the_plain_binding_of_a_keyed_member() {
+        let ir = format!("{TAGS}class Page {{ /// Finds one.\n find<K in keyof Tags>(selectors: K): (Tags[K] = Html)! throws; find<E: Tag = Tag>(selectors: str): E! throws; all<K in keyof Tags>(selectors: K): List<Tags[K] = Html>; all<E: Tag = Tag>(selectors: str): List<E>; load<K in keyof Tags>(tag: K): future<Tags[K] = Html>; load(tag: str): future<Tag>; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        // The lookup read erased holds of a key alone: a string is no `Html`.
+        has(&out, "#[doc = \" Finds one.\"] #[wasm_bindgen(method, catch)] pub fn find(this: &Page, selectors: &str) -> Result<Option<Tag>, JsValue>;");
+        has(&out, "#[doc = \" Finds one.\"] pub fn find_typed<K: MapKey<Tags>>( &self, ) -> Result<Option<<K as MapKey<Tags>>::Value>, JsValue> { self.find(<K as MapKey<Tags>>::KEY) .map(|v| v.map(::wasm_bindgen::JsCast::unchecked_into)) }");
+        has(
+            &out,
+            "pub fn all(this: &Page, selectors: &str) -> List<Tag>;",
+        );
+        has(&out, "pub fn all_typed<K: MapKey<Tags>>(&self) -> List<<K as MapKey<Tags>>::Value> { ::wasm_bindgen::JsCast::unchecked_into(self.all(<K as MapKey<Tags>>::KEY)) }");
+        has(
+            &out,
+            "pub async fn load(this: &Page, tag: &str) -> Result<Tag, JsValue>;",
+        );
+        has(&out, "pub async fn load_typed<K: MapKey<Tags>>(&self) -> Result<<K as MapKey<Tags>>::Value, JsValue> { self.load(<K as MapKey<Tags>>::KEY) .await .map(::wasm_bindgen::JsCast::unchecked_into) }");
+        has(&out, "pub fn load_typed_promise<K: MapKey<Tags>>(&self) -> Promise<<K as MapKey<Tags>>::Value> { ::wasm_bindgen::JsCast::unchecked_into(self.load_promise(<K as MapKey<Tags>>::KEY)) }");
+        // The marker's twin has the name one leaving `E` open would.
+        for name in ["fn find", "fn all"] {
+            assert_eq!(out.matches(name).count(), 2, "{name}:\n{out}");
+        }
+        assert!(!out.contains("Html>"), "{out}");
+    }
+
+    #[test]
+    fn an_overload_of_any_string_is_the_plain_binding_under_any_name() {
+        let ir = format!("{TAGS}class Page {{ closest<K in keyof Tags>(selector: K): (Tags[K] = Html)!; closest(selectors: str): Tag!; }}\nfind<K in keyof Tags>(selector: K): Tags[K] = Html;\nfind(selectors: str): Tag;");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn closest(this: &Page, selectors: &str) -> Option<Tag>;",
+        );
+        has(&out, "pub fn closest_typed<K: MapKey<Tags>>(&self) -> Option<<K as MapKey<Tags>>::Value> { self.closest(<K as MapKey<Tags>>::KEY) .map(::wasm_bindgen::JsCast::unchecked_into) }");
+        has(&out, "pub fn find(selectors: &str) -> Tag;");
+        has(&out, "pub fn find_typed<K: MapKey<Tags>>() -> <K as MapKey<Tags>>::Value { ::wasm_bindgen::JsCast::unchecked_into(find(<K as MapKey<Tags>>::KEY)) }");
+        assert!(!out.contains("_with_selectors"), "{out}");
+    }
+
+    #[test]
+    fn an_overload_of_any_string_is_the_plain_binding_beside_a_literal() {
+        let ir = format!("{TAGS}class Shape extends Tag {{}}\nclass Circle extends Shape {{}}\ninterface Shapes {{ get circle(): Circle; }}\nclass Page {{ make<K in keyof Tags>(ns: NsHtml, tag: K): Tags[K] = Html; make(ns: NsHtml, tag: str): Tag; make<K in keyof Shapes>(ns: NsSvg, tag: K): Shapes[K] = Circle; make(ns: NsSvg, tag: str): Shape; make(ns: str, tag: str): Tag; }}\nenum NsHtml {{ @js(\"html\") Html; }}\nenum NsSvg {{ @js(\"svg\") Svg; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        // Each literal's binding is its own, and passes a constant, so it
+        // has no twin.
+        has(&out, "pub fn make_html(&self, tag: &str) -> Tag {");
+        has(&out, "pub fn make_svg(&self, tag: &str) -> Shape {");
+        has(
+            &out,
+            "pub fn make(this: &Page, ns: &str, tag: &str) -> Tag;",
+        );
+        assert_eq!(out.matches("fn make").count(), 3, "{out}");
+        assert!(!out.contains("MapKey"), "{out}");
+    }
+
+    #[test]
+    fn a_keyed_member_with_no_overload_of_its_parameters_is_read_erased() {
+        let ir = format!("{TAGS}class Page {{ make<K in keyof Tags>(tag: K): Tags[K] = Html; make(tag: str, deep: bool): Tag; one<K in keyof Tags>(tag: K): Tags[K] = Html; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(&out, "pub fn make(this: &Page, tag: &str) -> Html;");
+        has(
+            &out,
+            "pub fn make_with_deep(this: &Page, tag: &str, deep: bool) -> Tag;",
+        );
+        has(&out, "pub fn make_typed<K: MapKey<Tags>>(&self) -> <K as MapKey<Tags>>::Value { ::wasm_bindgen::JsCast::unchecked_into(self.make(<K as MapKey<Tags>>::KEY)) }");
+        has(&out, "pub fn one(this: &Page, tag: &str) -> Html;");
+    }
+
+    #[test]
+    fn a_twin_wraps_an_overload_of_any_string_it_can_cast_the_result_of() {
+        // A result that is no handle, one under another empty, and a throw
+        // the plain binding doesn't catch leave the plain name alone.
+        for (member, plain) in [
+            ("count<K in keyof Tags>(tag: K): Tags[K] = Html; count(tag: str): f64;", "pub fn count(this: &Page, tag: &str) -> f64;"),
+            ("get<K in keyof Tags>(tag: K): Tags[K] = Html; get(tag: str): Tag!;", "pub fn get(this: &Page, tag: &str) -> Option<Tag>;"),
+            ("put<K in keyof Tags>(tag: K): Tags[K] = Html throws; put(tag: str): Tag;", "pub fn put(this: &Page, tag: &str) -> Tag;"),
+            ("on<K in keyof Tags>(tag: K, f: fn(Tags[K] = Html)): bool; on(tag: str, f: fn(Html)): f64;", "pub fn on(this: &Page, tag: &str, f: &Function<fn(Html) -> Undefined>) -> f64;"),
+        ] {
+            let ir = format!("{TAGS}class Page {{ {member} }}");
+            let out = rust(&ir, &GenerateOptions::new());
+            has(&out, plain);
+            assert!(!out.contains("MapKey"), "{member}:\n{out}");
+        }
+        // An argument's lookup is cast to what the string's overload takes.
+        let ir = format!("{TAGS}class Page {{ on<K in keyof Tags>(tag: K, f: fn(Tags[K] = Html)): bool; on(tag: str, f: fn(Html)): bool throws; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        has(&out, "pub fn on_typed<K: MapKey<Tags>>( &self, f: &Function<fn(<K as MapKey<Tags>>::Value) -> Undefined>, ) -> Result<bool, JsValue> { self.on( <K as MapKey<Tags>>::KEY, ::wasm_bindgen::JsCast::unchecked_ref(f), ) }");
+    }
+
     #[test]
     fn the_key_named_outside_an_index_is_its_string_in_the_twin() {
-        let ir = format!("{MAP}pick<K in keyof Signals>(key: K, handler: fn(Signals[K] = Any) -> K);\nall<K in keyof Signals>(key: K, others: arr<K>, value: Signals[K] = Any);");
+        let ir = format!("{MAP}pick<K in keyof Signals>(key: K, handler: fn(Signals[K] = Any) -> K);\nall<K in keyof Signals>(key: K, others: arr<K>, value: Signals[K] = Any);\nclass Pair<A, B> {{}}\nboth<T in keyof Signals>(key: T, handler: fn(Signals[T] = Any) -> T): Pair<T, Signals[T] = Any>;");
         let out = rust(&ir, &GenerateOptions::new());
         has(&out, "pub fn pick_typed<K: MapKey<Signals>>( handler: &Function<fn(<K as MapKey<Signals>>::Value) -> JsString>, ) {");
         has(&out, "pub fn all_typed<K: MapKey<Signals>>(others: &[String], value: &<K as MapKey<Signals>>::Value) {");
+        // Under any name of the key, and in the result.
+        has(&out, "pub fn both_typed<K: MapKey<Signals>>( handler: &Function<fn(<K as MapKey<Signals>>::Value) -> JsString>, ) -> Pair<JsString, <K as MapKey<Signals>>::Value> {");
         let mono = GenerateOptions::new().experimental_generic_mono(true);
         let out = rust(&ir, &mono);
         has(&out, "others: &[impl ::wasm_bindgen::JsStringLike],");

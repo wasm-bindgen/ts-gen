@@ -121,6 +121,14 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn last(this: &Socket, r#type: &str) -> Result<Event, JsValue>;
 }
+impl Socket {
+    pub fn last_typed<K: MapKey<SocketEventMap>>(
+        &self,
+    ) -> Result<<K as MapKey<SocketEventMap>>::Value, JsValue> {
+        self.last(<K as MapKey<SocketEventMap>>::KEY)
+            .map(::wasm_bindgen::JsCast::unchecked_into)
+    }
+}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]

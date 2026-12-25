@@ -968,7 +968,10 @@ mod tests {
         let (_, mode) = &info.param_slice_modes[0];
         assert_eq!(
             crate::ir::SliceModeHint::parse(mode),
-            Some(crate::ir::SliceModeHint::View { mutable: true })
+            Some(crate::ir::SliceModeHint::View {
+                mutable: true,
+                elements: Default::default()
+            })
         );
     }
 

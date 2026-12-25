@@ -53,3 +53,17 @@ fn typed_listener_receives_its_event() {
         .add_event_listener("open", any.as_ref().unchecked_ref())
         .unwrap();
 }
+
+// A keyed result is its marker's value under per-monomorphization too.
+#[wasm_bindgen_test]
+fn typed_result_is_its_markers_value() {
+    let socket: Socket = js_sys::eval(
+        "Object.assign(new EventTarget(), { last: (type) => new MessageEvent(type, { data: type }) })",
+    )
+    .unwrap()
+    .unchecked_into();
+    let message: MessageEvent = socket.last_typed::<socket_event_map::Message>().unwrap();
+    assert_eq!(message.data(), "message");
+    let close: Event = socket.last("close").unwrap();
+    assert_eq!(close.type_(), "close");
+}

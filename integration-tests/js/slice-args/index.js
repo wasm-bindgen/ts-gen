@@ -65,6 +65,11 @@ export const peekView = (data, offset = 0) =>
 export const scrambleView = (data) => {
   if (data !== null) scramble(data);
 };
+export const peekElements = (data, label) =>
+  `${label}:${data === null ? "null" : `${lent(data)}:${data.constructor.name}(${Array.from(data).join(",")})`}`;
+export const doubleElements = (data) => {
+  for (let i = 0; i < data.length; i++) data[i] *= 2;
+};
 export const peekAs = (label, data) =>
   `${typeof label === "string" ? label : label.name}:${describeBuffer(data)}`;
 const slabs = {

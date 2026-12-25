@@ -64,14 +64,54 @@ interface Bag extends BaseBag {
 declare function takeBag(bag: Bag): void;
 declare function hasBase<K extends keyof BaseBag>(key: K): boolean;
 
-// A map only a keyed result indexes has no twin, so Rust declares
-// nothing of it.
-interface Anchor {
+// A map a keyed result indexes is the map of a twin too: its marker
+// gives the key, and the result is that marker's value, bare, under an
+// empty, as a type argument and awaited. The overload of any string has
+// none, and is the plain binding where it takes what the keyed one does:
+// a selector that is no key finds a `Part` that is no `Tag`.
+interface Part {
+  readonly kind: string;
+}
+
+interface Tag extends Part {
+  readonly name: string;
+}
+
+interface Anchor extends Tag {
   href: string;
+  visit(): string;
+}
+
+interface Canvas extends Tag {
+  draw(): number;
 }
 
 interface TagMap {
   a: Anchor;
+  canvas: Canvas;
+}
+
+interface TagList<T> {
+  readonly length: number;
+  item(index: number): T;
+}
+
+declare class Page {
+  constructor();
+  createElement<K extends keyof TagMap>(tag: K): TagMap[K];
+  createElement(tag: string): Tag;
+  querySelector<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  querySelector<E extends Part = Part>(selectors: string): E | null;
+  querySelectorAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  querySelectorAll<E extends Part = Part>(selectors: string): TagList<E>;
+  closest<K extends keyof TagMap>(selector: K): TagMap[K] | null;
+  closest<E extends Part = Part>(selectors: string): E | null;
+  load<K extends keyof TagMap>(tag: K): Promise<TagMap[K]>;
+  // A literal beside the key leaves it a key, and the overload of any
+  // string after it another call: the plain binding of that literal.
+  createElementNS<K extends keyof TagMap>(namespace: "tag", name: K): TagMap[K];
+  createElementNS(namespace: "tag", name: string): Part;
+  createElementNS(namespace: string, name: string): Part;
 }
 
 declare function createElement<K extends keyof TagMap>(tag: K): TagMap[K];

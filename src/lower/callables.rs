@@ -961,7 +961,7 @@ impl<'a> Lowerer<'a> {
             | TypeRef::BigInt
             | TypeRef::Object
             | TypeRef::Symbol
-            | TypeRef::ArrayBufferView
+            | TypeRef::ArrayBufferView(_)
             | TypeRef::PropertyKey
             | TypeRef::AbiScalar(_)
             | TypeRef::Array(_)
@@ -2424,9 +2424,11 @@ impl<'a> Lowerer<'a> {
             });
         }
         self.keyed = names;
+        // A parameter of literals alone is the enum it is anywhere.
         let plain = params
             .iter()
             .map(|p| &p.type_ref)
+            .filter(|t| !literals(t))
             .chain(&ret)
             .all(|t| self.keyed_plain(t));
         self.keyed.clear();
@@ -2908,6 +2910,45 @@ impl<'a> Lowerer<'a> {
         out
     }
 
+    /// Whether `t` is a typed array or an `ArrayBufferView` over an
+    /// `ArrayBuffer` (`Uint8Array<ArrayBuffer>`), which rejects a view of
+    /// shared memory: itself, an arm of a union, or through the aliases of
+    /// either (`BufferSource`).
+    fn rejects_shared(&self, t: &TypeRef, cx: &Tcx) -> bool {
+        match t {
+            TypeRef::ArrayBufferView(shared) => *shared == SharedMemory::Rejected,
+            TypeRef::Union(u) => u.members().iter().any(|m| self.rejects_shared(m, cx)),
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } => {
+                let name = segments.first().filter(|_| segments.len() == 1);
+                if name.is_some_and(|n| crate::ir::TypedArrayElement::of_typed_array(n).is_some()) {
+                    return SharedMemory::of_typed_array_args(generic_args)
+                        == SharedMemory::Rejected;
+                }
+                let Some(id) = self.resolve_id(segments, cx) else {
+                    return false;
+                };
+                match &self.gctx.get_type(id).kind {
+                    TypeKind::TypeAlias(a)
+                        if a.type_params.is_empty() && !cx.aliases.contains(&id) =>
+                    {
+                        let mut aliases = (*cx.aliases).clone();
+                        aliases.push(id);
+                        let cx = Tcx {
+                            aliases: std::rc::Rc::new(aliases),
+                            ..cx.at(a.body_scope)
+                        };
+                        self.rejects_shared(&a.target, &cx)
+                    }
+                    _ => false,
+                }
+            }
+            _ => false,
+        }
+    }
+
     /// The variants of `js_name`'s signature `sig`: none when a parameter
     /// is `never`.
     fn expand(&mut self, sig: &Sig<'_>, js_name: &str, cx: &Tcx) -> Vec<Variant> {
@@ -2930,7 +2971,9 @@ impl<'a> Lowerer<'a> {
             .zip(&fills)
             .map(|(p, f)| self.constant_dictionary(&p.type_ref, &f.1, &cx.at(sig.scope)))
             .collect();
-        let unshared: Vec<bool> = params.iter().map(|p| rejects_shared(&p.type_ref)).collect();
+        let unshared: Vec<bool> = (params.iter())
+            .map(|p| self.rejects_shared(&p.type_ref, &cx.at(sig.scope)))
+            .collect();
         let mut never = None;
         let arms: Vec<(Vec<Arm>, bool)> = fixed
             .iter()
@@ -3367,10 +3410,10 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
 /// copy itself, and each `ArrayBufferView` of its values.
 ///
 /// * `view`: a `*T[]` view beside each typed array and `T[]` copy, and a
-///   `*u8[]` beside a `buffer` and an `ArrayBufferView`, zero-copy over a
-///   memory, and never `null` beside a handle that can be. `mut view` says
-///   the callee writes into it too, as `*mut T[]`. A list of numbers is
-///   lent as its view.
+///   `*u8[]` beside a `buffer` and an `ArrayBufferView`, or a view of each
+///   element the hint states, zero-copy over a memory, and never `null`
+///   beside a handle that can be. `mut view` says the callee writes into it
+///   too, as `*mut T[]`. A list of numbers is lent as its view.
 /// * `copy`: a list of numbers is passed as its typed array, `T[]`.
 /// * `array`: the copy standing for a list, where one is `listed` beside
 ///   the typed array, is passed as the `Array` the list declares, `arr<T>`:
@@ -3397,7 +3440,7 @@ fn hinted(
     };
     let stated = |t: T| match (hint, t) {
         (SliceModeHint::Copy, T::Array(elem)) if numbers(&elem) => T::Vec(elem),
-        (SliceModeHint::View { mutable }, T::Array(elem)) if numbers(&elem) => {
+        (SliceModeHint::View { mutable, .. }, T::Array(elem)) if numbers(&elem) => {
             T::View { mutable, elem }
         }
         (SliceModeHint::Array, T::Vec(elem)) if listed.iter().any(|l| lists(l, &elem)) => {
@@ -3405,22 +3448,29 @@ fn hinted(
         }
         (_, t) => t,
     };
-    let view = |t: &T| {
-        let SliceModeHint::View { mutable } = hint else {
-            return None;
+    let views = |t: &T| {
+        let SliceModeHint::View { mutable, elements } = hint else {
+            return Vec::new();
         };
         // The handle beside the view is what is `null`.
         let mut t = t;
         while let T::Nullable(inner, _) = t {
             t = inner;
         }
-        let elem = match t {
-            T::Vec(e) => e.clone(),
-            // The bytes, whatever the view's own element is.
-            t if *t == T::Buffer || is_buffer_view(t) => Box::new(T::Scalar(abi::Scalar::U8)),
-            _ => return None,
+        let of = |elem: T| T::View {
+            mutable,
+            elem: Box::new(elem),
         };
-        Some(T::View { mutable, elem })
+        match t {
+            T::Vec(e) => vec![of((**e).clone())],
+            // The elements stated, whatever the view's own is: its bytes
+            // with none.
+            t if *t == T::Buffer || is_buffer_view(t) => {
+                let scalars = elements.scalars().into_iter();
+                scalars.map(|s| of(T::Scalar(s.scalar()))).collect()
+            }
+            _ => Vec::new(),
+        }
     };
     let mut out: Vec<Arm> = Vec::new();
     let mut push = |a: Arm| {
@@ -3434,13 +3484,13 @@ fn hinted(
             Arm::Value(t) => Arm::Value(under_empties(t, &stated)),
             a => a,
         };
-        let view = match &a {
-            Arm::Value(t) => view(t),
-            _ => None,
+        let views = match &a {
+            Arm::Value(t) => views(t),
+            _ => Vec::new(),
         };
         push(a);
         // A `buffer` and a `u8[]` arm share the one view of bytes.
-        if let Some(v) = view {
+        for v in views {
             push(Arm::Value(v));
         }
     }
@@ -3448,32 +3498,15 @@ fn hinted(
     // the list it stands for.
     for c in lent {
         let stated = match hint {
-            SliceModeHint::View { .. } => view(c),
-            SliceModeHint::Array => Some(stated(c.clone())).filter(|t| t != c),
-            SliceModeHint::Copy => None,
+            SliceModeHint::View { .. } => views(c),
+            SliceModeHint::Array => Vec::from_iter(Some(stated(c.clone())).filter(|t| t != c)),
+            SliceModeHint::Copy => Vec::new(),
         };
-        if let Some(t) = stated {
+        for t in stated {
             push(Arm::Value(t));
         }
     }
     out
-}
-
-/// A typed array over an `ArrayBuffer` (`Uint8Array<ArrayBuffer>`), which
-/// rejects a view of shared memory.
-fn rejects_shared(t: &TypeRef) -> bool {
-    match t {
-        TypeRef::Union(u) => u.members().iter().any(rejects_shared),
-        TypeRef::Reference {
-            segments,
-            generic_args,
-        } => {
-            segments.len() == 1
-                && crate::ir::TypedArrayElement::of_typed_array(&segments[0]).is_some()
-                && SharedMemory::of_typed_array_args(generic_args) == SharedMemory::Rejected
-        }
-        _ => false,
-    }
 }
 
 /// The `ArrayBufferView` every view of a buffer is, by the name a `buffer`
@@ -4837,6 +4870,20 @@ pub(crate) fn same_overload(a: &abi::Member, b: &abi::Member) -> bool {
         m
     };
     strip(a) == strip(b)
+}
+
+/// Whether `t` holds literals alone, beside its empties.
+fn literals(t: &TypeRef) -> bool {
+    let literal = |t: &TypeRef| {
+        matches!(
+            t,
+            TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(..) | TypeRef::BooleanLiteral(_)
+        )
+    };
+    match t {
+        TypeRef::Union(u) => !u.values().is_empty() && u.values().iter().all(literal),
+        t => literal(t),
+    }
 }
 
 fn literal(t: &TypeRef) -> Option<abi::Literal> {

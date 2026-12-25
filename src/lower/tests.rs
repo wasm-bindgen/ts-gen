@@ -409,6 +409,104 @@ fn a_view_hint_lends_the_bytes_of_a_buffer_and_of_an_array_buffer_view() {
 }
 
 #[test]
+fn a_view_hint_lends_a_buffer_the_elements_it_states() {
+    let lower = |hint: &str, ty: &str| {
+        let text = ir(&format!(
+            "/** @param v {hint} */\ndeclare function f(v: {ty}, n: number): void;"
+        ));
+        let members = text.lines().filter(|l| l.starts_with("f("));
+        members.map(str::to_string).collect::<Vec<_>>()
+    };
+    let cases: [(&str, &str, &[&str]); 4] = [
+        // A view of each, in the order of the scalars, and none of the
+        // bytes it doesn't state.
+        (
+            "{@slice view f32 u16}",
+            "ArrayBuffer | ArrayBufferView | null",
+            &[
+                "f(v: buffer!, n: f64) throws;",
+                "f(v: *u16[], n: f64) throws;",
+                "f(v: *f32[], n: f64) throws;",
+            ],
+        ),
+        (
+            "{@slice mut view u8 u16}",
+            "ArrayBufferView",
+            &[
+                "f(v: ArrayBufferView, n: f64) throws;",
+                "f(v: *mut u8[], n: f64) throws;",
+                "f(v: *mut u16[], n: f64) throws;",
+            ],
+        ),
+        // A typed array is lent as its own elements.
+        (
+            "{@slice view u16}",
+            "Float32Array",
+            &["f(v: FV, n: f64) throws;", "f(v: *f32[], n: f64) throws;"],
+        ),
+        // What is no element of a view, or is stated twice, is no hint.
+        (
+            "{@slice view u16 u16}",
+            "ArrayBufferView",
+            &["f(v: ArrayBufferView, n: f64) throws;"],
+        ),
+    ];
+    for (hint, ty, expected) in cases {
+        assert_eq!(lower(hint, ty), expected, "{hint} on `{ty}`");
+    }
+}
+
+#[test]
+fn a_view_of_a_buffer_the_callee_takes_unshared_is_stated_unshared() {
+    let lower = |ty: &str| {
+        let text = ir(&format!(
+            "type BufferSource = ArrayBufferView<ArrayBuffer> | ArrayBuffer;\n\
+             interface Blob {{ close(): void }}\n\
+             /** @param v {{@slice view}} */\ndeclare function f(v: {ty}): void;"
+        ));
+        let members = text.lines().filter(|l| l.starts_with("f("));
+        members.map(str::to_string).collect::<Vec<_>>()
+    };
+    let cases: [(&str, &[&str]); 5] = [
+        (
+            "ArrayBufferView<ArrayBuffer>",
+            &[
+                "f(v: ArrayBufferView) throws;",
+                "f(@js(unshared) v: *u8[]) throws;",
+            ],
+        ),
+        // Through the alias of a union that has it for an arm.
+        (
+            "BufferSource",
+            &["f(v: buffer) throws;", "f(@js(unshared) v: *u8[]) throws;"],
+        ),
+        // The view is of the buffer arm: a string and a `Blob` are their
+        // own overloads.
+        (
+            "Blob | BufferSource | string",
+            &[
+                "f(v: Blob) throws;",
+                "f(v: buffer) throws;",
+                "f(@js(unshared) v: *u8[]) throws;",
+                "f(v: str) throws;",
+            ],
+        ),
+        // Any other takes a view of a shared memory.
+        (
+            "ArrayBufferView",
+            &["f(v: ArrayBufferView) throws;", "f(v: *u8[]) throws;"],
+        ),
+        (
+            "ArrayBufferView<ArrayBufferLike> | ArrayBufferLike",
+            &["f(v: buffer) throws;", "f(v: *u8[]) throws;"],
+        ),
+    ];
+    for (ty, expected) in cases {
+        assert_eq!(lower(ty), expected, "`{ty}`");
+    }
+}
+
+#[test]
 fn a_slice_hint_on_a_property_states_how_its_constructor_takes_a_list() {
     let lower = |hint: &str, ty: &str| {
         let src = format!("interface O {{\n  /** {hint} */\n  v: {ty};\n}}");
@@ -10892,6 +10990,44 @@ fn a_map_indexed_by_a_result_alone_is_a_type_interface() {
         "type interface TagMap {\n  get a(): Anchor;\n}"
     );
     assert!(text.contains("createElement<K in keyof TagMap>(tag: K): TagMap[K] = Anchor throws;"));
+}
+
+/// Literals beside a key are the enum they are anywhere, so the key is
+/// kept and the overload of any string after it is another call.
+#[test]
+fn a_literal_parameter_beside_a_key_keeps_the_key() {
+    let text = ir("interface Part { kind: string; }
+         interface Shape extends Part { name: string; }
+         interface Circle extends Shape { r: number; }
+         interface Path extends Shape { d: string; }
+         interface ShapeMap { circle: Circle; path: Path; }
+         interface MathMap { mi: Part; mo: Part; }
+         declare class Doc {
+           createNS(ns: \"html\", name: string): Part;
+           createNS<K extends keyof ShapeMap>(ns: \"svg\", name: K): ShapeMap[K];
+           createNS(ns: \"svg\", name: string): Shape;
+           createNS<K extends keyof MathMap>(ns: \"math\", name: K): MathMap[K];
+           createNS(ns: \"math\", name: string): Part;
+           createNS(ns: string | null, name: string): Part;
+           pick<K extends keyof ShapeMap>(name: K, how: \"near\" | \"far\" | null, deep?: true): ShapeMap[K];
+           pick(name: string, how: \"near\" | \"far\" | null, deep?: true): Shape;
+         }");
+    assert_lines(
+        &text,
+        &[
+            "  createNS(ns: NsHtml, name: str): Part throws;",
+            "  createNS<K in keyof ShapeMap>(ns: NsSvg, name: K): ShapeMap[K] = Shape throws;",
+            "  createNS(ns: NsSvg, name: str): Shape throws;",
+            "  createNS<K in keyof MathMap>(ns: NsMath, name: K): MathMap[K] = Part throws;",
+            "  createNS(ns: NsMath, name: str): Part throws;",
+            "  createNS(ns: str!, name: str): Part throws;",
+            "  pick<K in keyof ShapeMap>(name: K, how: DocHow!): ShapeMap[K] = Shape throws;",
+            "  pick<K in keyof ShapeMap>(name: K, how: DocHow!, deep: DocDeep): ShapeMap[K] = Shape throws;",
+            "  pick(name: str, how: DocHow!): Shape throws;",
+            "  pick(name: str, how: DocHow!, deep: DocDeep): Shape throws;",
+        ],
+    );
+    assert!(!text.contains("Result"), "{text}");
 }
 
 #[test]
