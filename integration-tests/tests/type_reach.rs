@@ -45,6 +45,9 @@ fn install() {
            }
            closest(selectors) { return selectors === 'none' ? null : this.find(selectors); }
            async load(tag) { return this.createElement(tag); }
+           createElementNS(namespace, name) {
+             return namespace === 'tag' ? this.find(name) : { kind: namespace };
+           }
          };",
     )
     .unwrap();
@@ -153,6 +156,12 @@ fn a_string_that_is_no_key_reads_what_any_string_does() {
     // No overload of `createElement` reads a string as less than a `Tag`.
     let tag: Tag = page.create_element("canvas").unwrap();
     assert_eq!(tag.kind(), "html");
+    // Beside a literal the keyed overload is another call than the one
+    // of any string, which is the literal's plain binding.
+    let svg: Part = page.create_element_ns_tag("svg").unwrap();
+    assert_eq!(svg.kind(), "svg");
+    let other: Part = page.create_element_ns("math", "mi").unwrap();
+    assert_eq!(other.kind(), "math");
 }
 
 // An awaited result is cast once awaited, and the promise handed back

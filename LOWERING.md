@@ -2551,6 +2551,25 @@ The methods here are those of an `interface KV`, whose name goes
 before [its parameters'](#declared-and-named), as the part
 [`Kv`](#synthesized-names).
 
+A parameter of literals alone beside a [key](#type-parameters) leaves
+it a key. The keyed overload takes the literals' enum and its key, so
+the overload of any string that follows it, under the same literals, is
+another call and is kept:
+
+```ts
+create<K extends keyof ShapeMap>(ns: "svg", name: K): ShapeMap[K];
+create(ns: "svg", name: string): Shape;
+create(ns: string, name: string): Part;
+```
+
+```
+create<K in keyof ShapeMap>(ns: KvNs, name: K): ShapeMap[K] = Shape throws;
+create(ns: KvNs, name: str): Shape throws;
+create(ns: str, name: str): Part throws;
+
+enum KvNs { @js("svg") Svg; }
+```
+
 A literal a dictionary argument's type fixes is still a constant, a field
 the call fills on a copy of the options
 ([IR.md §7](IR.md#extended-call-shape)): `get(key, options?:

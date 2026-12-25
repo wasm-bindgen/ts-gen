@@ -422,6 +422,26 @@ extern "C" {
     pub async fn load(this: &Page, tag: impl ::wasm_bindgen::JsStringLike) -> Result<Tag, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "load")]
     pub fn load_promise(this: &Page, tag: impl ::wasm_bindgen::JsStringLike) -> Promise<Tag>;
+    #[wasm_bindgen(method, catch, js_name = "createElementNS")]
+    fn __create_element_ns_tag(
+        this: &Page,
+        namespace: impl ::wasm_bindgen::JsStringLike,
+        name: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Part, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "createElementNS")]
+    pub fn create_element_ns(
+        this: &Page,
+        namespace: impl ::wasm_bindgen::JsStringLike,
+        name: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Part, JsValue>;
+}
+impl Page {
+    pub fn create_element_ns_tag(
+        &self,
+        name: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Part, JsValue> {
+        self.__create_element_ns_tag("tag", name)
+    }
 }
 impl Page {
     pub fn create_element_typed<K: MapKey<TagMap>>(
@@ -901,6 +921,12 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "onPlug")]
     pub fn on_plug(r#type: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+}
+#[doc = " The `namespace` argument of `Page.createElementNS`."]
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageNamespace {
+    Tag = "tag",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

@@ -2424,9 +2424,11 @@ impl<'a> Lowerer<'a> {
             });
         }
         self.keyed = names;
+        // A parameter of literals alone is the enum it is anywhere.
         let plain = params
             .iter()
             .map(|p| &p.type_ref)
+            .filter(|t| !literals(t))
             .chain(&ret)
             .all(|t| self.keyed_plain(t));
         self.keyed.clear();
@@ -4868,6 +4870,20 @@ pub(crate) fn same_overload(a: &abi::Member, b: &abi::Member) -> bool {
         m
     };
     strip(a) == strip(b)
+}
+
+/// Whether `t` holds literals alone, beside its empties.
+fn literals(t: &TypeRef) -> bool {
+    let literal = |t: &TypeRef| {
+        matches!(
+            t,
+            TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(..) | TypeRef::BooleanLiteral(_)
+        )
+    };
+    match t {
+        TypeRef::Union(u) => !u.values().is_empty() && u.values().iter().all(literal),
+        t => literal(t),
+    }
 }
 
 fn literal(t: &TypeRef) -> Option<abi::Literal> {

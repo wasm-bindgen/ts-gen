@@ -107,6 +107,11 @@ declare class Page {
   closest<K extends keyof TagMap>(selector: K): TagMap[K] | null;
   closest<E extends Part = Part>(selectors: string): E | null;
   load<K extends keyof TagMap>(tag: K): Promise<TagMap[K]>;
+  // A literal beside the key leaves it a key, and the overload of any
+  // string after it another call: the plain binding of that literal.
+  createElementNS<K extends keyof TagMap>(namespace: "tag", name: K): TagMap[K];
+  createElementNS(namespace: "tag", name: string): Part;
+  createElementNS(namespace: string, name: string): Part;
 }
 
 declare function createElement<K extends keyof TagMap>(tag: K): TagMap[K];

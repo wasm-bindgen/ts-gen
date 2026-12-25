@@ -117,6 +117,9 @@ class Page {
   closest<K in keyof TagMap>(selector: K): (TagMap[K] = Tag)! throws;
   closest<E: Part = Part>(selectors: str): E! throws;
   load<K in keyof TagMap>(tag: K): future<TagMap[K] = Tag>;
+  createElementNS<K in keyof TagMap>(namespace: PageNamespace, name: K): TagMap[K] = Tag throws;
+  createElementNS(namespace: PageNamespace, name: str): Part throws;
+  createElementNS(namespace: str, name: str): Part throws;
 }
 
 createElement<K in keyof TagMap>(tag: K): TagMap[K] = Tag throws;
@@ -304,6 +307,11 @@ interface Record<V> {
   at(key: str): V?;
   @js(index)
   setAt(key: str, value: V);
+}
+
+/// The `namespace` argument of `Page.createElementNS`.
+enum PageNamespace {
+  @js("tag") Tag;
 }
 
 enum ListenOptionsKind {

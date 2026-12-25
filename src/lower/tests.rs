@@ -10992,6 +10992,44 @@ fn a_map_indexed_by_a_result_alone_is_a_type_interface() {
     assert!(text.contains("createElement<K in keyof TagMap>(tag: K): TagMap[K] = Anchor throws;"));
 }
 
+/// Literals beside a key are the enum they are anywhere, so the key is
+/// kept and the overload of any string after it is another call.
+#[test]
+fn a_literal_parameter_beside_a_key_keeps_the_key() {
+    let text = ir("interface Part { kind: string; }
+         interface Shape extends Part { name: string; }
+         interface Circle extends Shape { r: number; }
+         interface Path extends Shape { d: string; }
+         interface ShapeMap { circle: Circle; path: Path; }
+         interface MathMap { mi: Part; mo: Part; }
+         declare class Doc {
+           createNS(ns: \"html\", name: string): Part;
+           createNS<K extends keyof ShapeMap>(ns: \"svg\", name: K): ShapeMap[K];
+           createNS(ns: \"svg\", name: string): Shape;
+           createNS<K extends keyof MathMap>(ns: \"math\", name: K): MathMap[K];
+           createNS(ns: \"math\", name: string): Part;
+           createNS(ns: string | null, name: string): Part;
+           pick<K extends keyof ShapeMap>(name: K, how: \"near\" | \"far\" | null, deep?: true): ShapeMap[K];
+           pick(name: string, how: \"near\" | \"far\" | null, deep?: true): Shape;
+         }");
+    assert_lines(
+        &text,
+        &[
+            "  createNS(ns: NsHtml, name: str): Part throws;",
+            "  createNS<K in keyof ShapeMap>(ns: NsSvg, name: K): ShapeMap[K] = Shape throws;",
+            "  createNS(ns: NsSvg, name: str): Shape throws;",
+            "  createNS<K in keyof MathMap>(ns: NsMath, name: K): MathMap[K] = Part throws;",
+            "  createNS(ns: NsMath, name: str): Part throws;",
+            "  createNS(ns: str!, name: str): Part throws;",
+            "  pick<K in keyof ShapeMap>(name: K, how: DocHow!): ShapeMap[K] = Shape throws;",
+            "  pick<K in keyof ShapeMap>(name: K, how: DocHow!, deep: DocDeep): ShapeMap[K] = Shape throws;",
+            "  pick(name: str, how: DocHow!): Shape throws;",
+            "  pick(name: str, how: DocHow!, deep: DocDeep): Shape throws;",
+        ],
+    );
+    assert!(!text.contains("Result"), "{text}");
+}
+
 #[test]
 fn an_open_map_and_a_generic_map_are_type_interfaces() {
     let text = ir(&format!(

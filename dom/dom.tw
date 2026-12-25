@@ -15919,7 +15919,9 @@ class Document extends Node implements DocumentOrShadowRoot, FontFaceSource, Glo
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/createElementNS)
   createElementNS(namespaceURI: NamespaceURIHttpWwwW3Org1999Xhtml, qualifiedName: str): HTMLElement throws;
-  createElementNS(namespaceURI: NamespaceURIHttpWwwW3Org2000Svg, qualifiedName: str): DocumentCreateElementNSResult throws;
+  createElementNS<K in keyof SVGElementTagNameMap>(namespaceURI: NamespaceURIHttpWwwW3Org2000Svg, qualifiedName: K): SVGElementTagNameMap[K] = SVGElement throws;
+  createElementNS(namespaceURI: NamespaceURIHttpWwwW3Org2000Svg, qualifiedName: str): SVGElement throws;
+  createElementNS<K in keyof MathMLElementTagNameMap>(namespaceURI: NamespaceURIHttpWwwW3Org1998MathMathML, qualifiedName: K): MathMLElementTagNameMap[K] = MathMLElement throws;
   createElementNS(namespaceURI: NamespaceURIHttpWwwW3Org1998MathMathML, qualifiedName: str): MathMLElement throws;
   createElementNS(namespaceURI: str!, qualifiedName: str): Element throws;
   createElementNS(namespaceURI: str!, qualifiedName: str, options: ElementCreationOptions): Element throws;
@@ -51067,73 +51069,6 @@ enum NamespaceURIHttpWwwW3Org1999Xhtml {
 /// The `namespaceURI` argument of `Document.createElementNS`.
 enum NamespaceURIHttpWwwW3Org2000Svg {
   @js("http://www.w3.org/2000/svg") HttpWwwW3Org2000Svg;
-}
-
-/// What `Document.createElementNS` returns.
-enum DocumentCreateElementNSResult {
-  SVGAElement(SVGAElement);
-  SVGAnimateElement(SVGAnimateElement);
-  SVGAnimateMotionElement(SVGAnimateMotionElement);
-  SVGAnimateTransformElement(SVGAnimateTransformElement);
-  SVGCircleElement(SVGCircleElement);
-  SVGClipPathElement(SVGClipPathElement);
-  SVGDefsElement(SVGDefsElement);
-  SVGDescElement(SVGDescElement);
-  SVGEllipseElement(SVGEllipseElement);
-  SVGFEBlendElement(SVGFEBlendElement);
-  SVGFEColorMatrixElement(SVGFEColorMatrixElement);
-  SVGFEComponentTransferElement(SVGFEComponentTransferElement);
-  SVGFECompositeElement(SVGFECompositeElement);
-  SVGFEConvolveMatrixElement(SVGFEConvolveMatrixElement);
-  SVGFEDiffuseLightingElement(SVGFEDiffuseLightingElement);
-  SVGFEDisplacementMapElement(SVGFEDisplacementMapElement);
-  SVGFEDistantLightElement(SVGFEDistantLightElement);
-  SVGFEDropShadowElement(SVGFEDropShadowElement);
-  SVGFEFloodElement(SVGFEFloodElement);
-  SVGFEFuncAElement(SVGFEFuncAElement);
-  SVGFEFuncBElement(SVGFEFuncBElement);
-  SVGFEFuncGElement(SVGFEFuncGElement);
-  SVGFEFuncRElement(SVGFEFuncRElement);
-  SVGFEGaussianBlurElement(SVGFEGaussianBlurElement);
-  SVGFEImageElement(SVGFEImageElement);
-  SVGFEMergeElement(SVGFEMergeElement);
-  SVGFEMergeNodeElement(SVGFEMergeNodeElement);
-  SVGFEMorphologyElement(SVGFEMorphologyElement);
-  SVGFEOffsetElement(SVGFEOffsetElement);
-  SVGFEPointLightElement(SVGFEPointLightElement);
-  SVGFESpecularLightingElement(SVGFESpecularLightingElement);
-  SVGFESpotLightElement(SVGFESpotLightElement);
-  SVGFETileElement(SVGFETileElement);
-  SVGFETurbulenceElement(SVGFETurbulenceElement);
-  SVGFilterElement(SVGFilterElement);
-  SVGForeignObjectElement(SVGForeignObjectElement);
-  SVGGElement(SVGGElement);
-  SVGImageElement(SVGImageElement);
-  SVGLineElement(SVGLineElement);
-  SVGLinearGradientElement(SVGLinearGradientElement);
-  SVGMarkerElement(SVGMarkerElement);
-  SVGMaskElement(SVGMaskElement);
-  SVGMetadataElement(SVGMetadataElement);
-  SVGMPathElement(SVGMPathElement);
-  SVGPathElement(SVGPathElement);
-  SVGPatternElement(SVGPatternElement);
-  SVGPolygonElement(SVGPolygonElement);
-  SVGPolylineElement(SVGPolylineElement);
-  SVGRadialGradientElement(SVGRadialGradientElement);
-  SVGRectElement(SVGRectElement);
-  SVGScriptElement(SVGScriptElement);
-  SVGSetElement(SVGSetElement);
-  SVGStopElement(SVGStopElement);
-  SVGStyleElement(SVGStyleElement);
-  SVGSVGElement(SVGSVGElement);
-  SVGSwitchElement(SVGSwitchElement);
-  SVGSymbolElement(SVGSymbolElement);
-  SVGTextElement(SVGTextElement);
-  SVGTextPathElement(SVGTextPathElement);
-  SVGTitleElement(SVGTitleElement);
-  SVGTSpanElement(SVGTSpanElement);
-  SVGUseElement(SVGUseElement);
-  SVGViewElement(SVGViewElement);
 }
 
 /// The `namespaceURI` argument of `Document.createElementNS`.

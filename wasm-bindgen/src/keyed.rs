@@ -888,6 +888,22 @@ mod tests {
     }
 
     #[test]
+    fn an_overload_of_any_string_is_the_plain_binding_beside_a_literal() {
+        let ir = format!("{TAGS}class Shape extends Tag {{}}\nclass Circle extends Shape {{}}\ninterface Shapes {{ get circle(): Circle; }}\nclass Page {{ make<K in keyof Tags>(ns: NsHtml, tag: K): Tags[K] = Html; make(ns: NsHtml, tag: str): Tag; make<K in keyof Shapes>(ns: NsSvg, tag: K): Shapes[K] = Circle; make(ns: NsSvg, tag: str): Shape; make(ns: str, tag: str): Tag; }}\nenum NsHtml {{ @js(\"html\") Html; }}\nenum NsSvg {{ @js(\"svg\") Svg; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        // Each literal's binding is its own, and passes a constant, so it
+        // has no twin.
+        has(&out, "pub fn make_html(&self, tag: &str) -> Tag {");
+        has(&out, "pub fn make_svg(&self, tag: &str) -> Shape {");
+        has(
+            &out,
+            "pub fn make(this: &Page, ns: &str, tag: &str) -> Tag;",
+        );
+        assert_eq!(out.matches("fn make").count(), 3, "{out}");
+        assert!(!out.contains("MapKey"), "{out}");
+    }
+
+    #[test]
     fn a_keyed_member_with_no_overload_of_its_parameters_is_read_erased() {
         let ir = format!("{TAGS}class Page {{ make<K in keyof Tags>(tag: K): Tags[K] = Html; make(tag: str, deep: bool): Tag; one<K in keyof Tags>(tag: K): Tags[K] = Html; }}");
         let out = rust(&ir, &GenerateOptions::new());
