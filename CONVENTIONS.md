@@ -914,6 +914,27 @@ impl GreeterLoopback {
 * Composes with `struct` parameters/results (`@tw-struct`), `args`/`let`,
   overloads, optional parameters, `Promise<T>` returns, and `@throws` error
   rules like any regular method.
+* **Callable fields on structs**: when a `struct` (`@tw-struct`) has a field
+  whose type carries `@js(call)` methods (such as `LoopbackExports.Greeter`),
+  `ts-gen-wasm-bindgen` emits a forwarding method of the same name on `impl S`
+  (leveraging Rust's separate field and method namespaces). Fields starting
+  with an ASCII uppercase letter (class/export names like `Greeter` or binding
+  names like `MY_KV`) keep their exact casing under `#[allow(non_snake_case)]`.
+  Pure-data structs whose fields all implement `Default` derive `Default`, and
+  single-field wrapper structs (`struct GreeterCallOptions { pub props: GreeterProps }`)
+  implement `From<T>` / `From<&T>` / `From<&Self>` so forwarding methods accept
+  `impl Into<Opts>`:
+
+```rust
+let plain = exports.Greeter.greet("World").await?;
+let custom = exports
+    .Greeter(GreeterProps {
+        prefix: Some("Welcome".into()),
+        ..Default::default()
+    })?
+    .greet("World")
+    .await?;
+```
 
 ## Constants
 

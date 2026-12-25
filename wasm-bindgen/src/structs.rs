@@ -9,14 +9,35 @@
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::{format_ident, quote};
-use ts_gen_abi::ir::{Field, Struct, Type, TypeRef};
+use ts_gen_abi::ir::{Class, Field, Member, Struct, Type, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
+use crate::callables::Owner;
+use crate::decls::{member_base, overloads};
 use crate::names::{fn_ident, ident, At};
 use crate::naming::{rustify, Kind, LocalScope, Suffix};
+use crate::overloads::Variant;
+use crate::scopes::{Key, Naming, Scope};
 use crate::sequences::is_js_value;
 use crate::types::{handle, Pos, Unbound};
 use crate::Gen;
+
+/// True when a JS property name starts with an ASCII uppercase letter and is a
+/// valid Rust identifier (such as an export class name `Greeter` or binding
+/// `MY_KV`), so preserving its exact casing avoids mangling user-defined names.
+fn is_exact_ident(s: &str) -> bool {
+    let mut chars = s.chars();
+    matches!(chars.next(), Some(c) if c.is_ascii_uppercase())
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn at_of(loc: &Location) -> At<'_> {
+    let ns_len = loc.path.len().saturating_sub(1);
+    At {
+        module: loc.module.as_deref(),
+        ns: loc.path[..ns_len].iter().map(String::as_str).collect(),
+    }
+}
 
 /// Which of a struct's two types a path to it names.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -336,12 +357,39 @@ impl<'a> Gen<'a> {
         let id = self.type_ident(&loc);
         let js = hidden(&id);
         let mut names = LocalScope::default();
+        let mut raw_names = LocalScope::default();
         let mut fields = Vec::new();
+        let mut field_names = Vec::new();
+        let mut has_non_snake = false;
         for f in &s.fields {
-            let name = fn_ident(&rustify(Kind::Value, &f.name)).to_string();
-            let name = names.declare(&name, Suffix::Snake);
-            let bound = self.field(f, &name, &js, &at.cx(), at);
+            let exact = is_exact_ident(&f.name);
+            let raw = if exact {
+                has_non_snake = true;
+                ident(&f.name).to_string()
+            } else {
+                fn_ident(&rustify(Kind::Value, &f.name)).to_string()
+            };
+            let name = names.declare(&raw, Suffix::Snake);
+            let snake = raw_names.declare(
+                &fn_ident(&rustify(Kind::Value, &f.name)).to_string(),
+                Suffix::Snake,
+            );
+            let bound = self.field(f, &name, &snake, &js, &at.cx(), at);
             fields.push(bound.map_err(|why| format!("{why}, of its field `{}`", f.name))?);
+            field_names.push(name);
+        }
+        let cx = at.cx();
+        let derives_default = self.struct_has_default(s, &cx, 0);
+        let derive_attr = match derives_default {
+            true => quote! { #[derive(Clone, Debug, Default)] },
+            false => quote! { #[derive(Clone, Debug)] },
+        };
+        let allow_case = has_non_snake.then(|| quote! { #[allow(non_snake_case)] });
+        let mut forwards = Vec::new();
+        for (f, field_name) in s.fields.iter().zip(&field_names) {
+            if let Some((target, tloc)) = self.callable_field_target(&f.ty, &cx) {
+                forwards.extend(self.callable_struct_forwards(field_name, target, &tloc));
+            }
         }
         // It is whole only with every field, so it has their features.
         let mut features = s.meta.attrs.feature.clone();
@@ -351,6 +399,8 @@ impl<'a> Gen<'a> {
             }
         }
         let features = crate::gates::feature_attr(&features);
+        let single_froms =
+            self.single_field_struct_froms(s, &loc, &id, &field_names, &features, &cx, at);
         let doc = self.documented(&s.meta);
         let deprecated = |f: &Field| f.meta.attrs.deprecated.is_some();
         let allow = (s.fields.iter().any(deprecated)).then(|| quote! { #[allow(deprecated)] });
@@ -383,12 +433,16 @@ impl<'a> Gen<'a> {
         Ok(quote! {
             #features
             #doc
-            #[derive(Clone, Debug)]
+            #allow_case
+            #derive_attr
             pub struct #id {
                 #(#declared)*
             }
             #block
+            #features
+            #allow_case
             impl #id {
+                #(#forwards)*
                 #[doc(hidden)]
                 #allow
                 pub fn __to_js(&self) -> #js {
@@ -404,24 +458,247 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
+            #single_froms
             #reexport
             #(#aliases)*
         })
     }
 
-    /// The field `f`, named `name` in Rust, of the struct whose JS
-    /// object's type is `js`.
+    /// True when every field of `s` has a Rust type implementing `Default`.
+    fn struct_has_default(&self, s: &Struct, cx: &Context<'_>, depth: usize) -> bool {
+        if depth > 16 {
+            return false;
+        }
+        s.fields.iter().all(|f| {
+            let (core, undefined, null) = self.symbols.empties(&f.ty, cx);
+            if undefined || null {
+                return true;
+            }
+            match self.symbols.head(&core, cx) {
+                Type::Str | Type::Scalar(_) | Type::ScalarBox(_) => true,
+                Type::Array(_) | Type::ArrBox(_) => true,
+                Type::Named(r) => match self.symbols.resolve(&r.path, cx) {
+                    Some(Target::Decl(loc, TypeDecl::Struct(inner))) => {
+                        let icx = at_of(loc).cx();
+                        self.struct_has_default(inner, &icx, depth + 1)
+                    }
+                    _ => false,
+                },
+                _ => false,
+            }
+        })
+    }
+
+    /// True when `s` is a single non-optional field struct whose field is a
+    /// concrete named struct or class (other than itself).
+    fn is_single_field_wrapper(&self, s: &Struct, loc: &Location, cx: &Context<'_>) -> bool {
+        let [f] = s.fields.as_slice() else {
+            return false;
+        };
+        let (core, undefined, null) = self.symbols.empties(&f.ty, cx);
+        if undefined || null {
+            return false;
+        }
+        let Type::Named(r) = self.symbols.head(&core, cx) else {
+            return false;
+        };
+        matches!(
+            self.symbols.resolve(&r.path, cx),
+            Some(Target::Decl(floc, TypeDecl::Struct(_) | TypeDecl::Class(_))) if floc != loc
+        )
+    }
+
+    /// Emit `From<T>`, `From<&T>`, and `From<&Self>` on a single-field wrapper
+    /// struct (`struct GreeterCallOptions { pub props: GreeterProps }`).
+    #[allow(clippy::too_many_arguments)]
+    fn single_field_struct_froms(
+        &self,
+        s: &Struct,
+        loc: &Location,
+        id: &syn::Ident,
+        field_names: &[String],
+        features: &TokenStream,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> TokenStream {
+        if !self.is_single_field_wrapper(s, loc, cx) {
+            return quote! {};
+        }
+        let f = &s.fields[0];
+        let Ok(inner_ty) = self.bound(|| self.direct(&f.ty, cx, at, Pos::Ret)) else {
+            return quote! {};
+        };
+        let fi = ident(&field_names[0]);
+        quote! {
+            #features
+            impl From<#inner_ty> for #id {
+                fn from(#fi: #inner_ty) -> Self {
+                    Self { #fi }
+                }
+            }
+            #features
+            impl From<&#inner_ty> for #id {
+                fn from(#fi: &#inner_ty) -> Self {
+                    Self { #fi: #fi.clone() }
+                }
+            }
+            #features
+            impl From<&#id> for #id {
+                fn from(val: &#id) -> Self {
+                    val.clone()
+                }
+            }
+        }
+    }
+
+    fn callable_field_target(&self, ty: &Type, cx: &Context<'_>) -> Option<(&Class, Location)> {
+        let Type::Named(r) = ty else {
+            return None;
+        };
+        let Target::Decl(loc, TypeDecl::Class(c)) = self.symbols.resolve(&r.path, cx)? else {
+            return None;
+        };
+        if c.members.iter().any(|m| !m.is_static && m.is_call()) {
+            Some((c, loc.clone()))
+        } else {
+            None
+        }
+    }
+
+    /// Emit same-named forwarding methods on a struct for each `@js(call)`
+    /// overload of a callable field (leveraging Rust's separate field and
+    /// method namespaces). When the sole parameter is a single-field struct
+    /// wrapper (`&GreeterCallOptions`), accept `impl Into<GreeterCallOptions>`.
+    fn callable_struct_forwards(
+        &self,
+        field_name: &str,
+        target: &Class,
+        tloc: &Location,
+    ) -> Vec<TokenStream> {
+        let tat = at_of(tloc);
+        let tcx = self.class_cx(target, &tat);
+        let tid = self.type_ident(tloc);
+        let tpath = quote! { #tid };
+        let owner = Owner::Type {
+            ident: &tid,
+            path: &tpath,
+            tparams: &target.tparams,
+            loc: tloc,
+            js_class: None,
+            private: false,
+        };
+        let call_members: Vec<&Member> = target
+            .members
+            .iter()
+            .filter(|m| !m.is_static && m.is_call())
+            .collect();
+        if call_members.is_empty() {
+            return Vec::new();
+        }
+        let scope = Scope::of_members(target.members.iter(), std::iter::empty(), &[]);
+        let field_ident = ident(field_name);
+        let mut out = Vec::new();
+        for set in overloads(call_members.into_iter()) {
+            let key = Key::member(set[0]);
+            let base = member_base(set[0], &scope, key.as_ref());
+            let unbound = |v: &Variant<'_>| {
+                let apart = Scope::default();
+                self.bound(|| self.callable(v, &owner, &tcx, &tat, &Naming::new(&apart, None)))
+                    .err()
+            };
+            let mut drop_skip = |_: &Member, _: String| {};
+            for v in self.variants(&set, &base, &tcx, &tat, &unbound, &mut drop_skip) {
+                let single_struct_param = (v.member.params.len() == 1)
+                    .then(|| {
+                        let (core, undefined, null) =
+                            self.symbols.empties(&v.member.params[0].ty, &tcx);
+                        if undefined || null {
+                            return None;
+                        }
+                        let Type::Named(r) = self.symbols.head(&core, &tcx) else {
+                            return None;
+                        };
+                        let Target::Decl(sloc, TypeDecl::Struct(sc)) =
+                            self.symbols.resolve(&r.path, &tcx)?
+                        else {
+                            return None;
+                        };
+                        let scx = at_of(sloc).cx();
+                        self.is_single_field_wrapper(sc, sloc, &scx)
+                            .then(|| self.type_ident(sloc))
+                    })
+                    .flatten();
+
+                let naming = Naming::new(&scope, None);
+                let Ok(bindings) = self.bound(|| self.callable(&v, &owner, &tcx, &tat, &naming))
+                else {
+                    continue;
+                };
+                for b in bindings {
+                    let Some(w) = b.wrapper else { continue };
+                    let Ok(func) = syn::parse2::<syn::ItemFn>(w.item) else {
+                        continue;
+                    };
+                    let target_fn_ident = func.sig.ident.clone();
+                    let target_fn_name = target_fn_ident.to_string();
+                    let method_name = if target_fn_name == base {
+                        field_name.to_string()
+                    } else if let Some(rest) = target_fn_name.strip_prefix(&base) {
+                        format!("{field_name}{rest}")
+                    } else {
+                        continue;
+                    };
+                    let mut sig = func.sig.clone();
+                    sig.ident = ident(&method_name);
+                    let attrs = &func.attrs;
+                    let await_kw = sig.asyncness.is_some().then(|| quote! { .await });
+                    let typed_count = sig
+                        .inputs
+                        .iter()
+                        .filter(|i| matches!(i, syn::FnArg::Typed(_)))
+                        .count();
+                    let mut arg_exprs = Vec::new();
+                    for input in &mut sig.inputs {
+                        if let syn::FnArg::Typed(pat_ty) = input {
+                            if let syn::Pat::Ident(pat_ident) = pat_ty.pat.as_ref() {
+                                let arg_id = pat_ident.ident.clone();
+                                if typed_count == 1 {
+                                    if let Some(opt_ident) = &single_struct_param {
+                                        pat_ty.ty = syn::parse_quote!(impl Into<#opt_ident>);
+                                        arg_exprs.push(quote! { &#arg_id.into() });
+                                        continue;
+                                    }
+                                }
+                                arg_exprs.push(quote! { #arg_id });
+                            }
+                        }
+                    }
+                    out.push(quote! {
+                        #(#attrs)*
+                        pub #sig {
+                            self.#field_ident.#target_fn_ident(#(#arg_exprs),*)#await_kw
+                        }
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// The field `f`, named `name` in Rust (with snake-case import suffix
+    /// `snake`), of the struct whose JS object's type is `js`.
     fn field(
         &self,
         f: &Field,
         name: &str,
+        snake: &str,
         js: &syn::Ident,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Bound, Unbound> {
         let id = ident(name);
-        let (getter, setter) = (format_ident!("get_{name}"), format_ident!("set_{name}"));
-        let nuller = format_ident!("null_{name}");
+        let (getter, setter) = (format_ident!("get_{snake}"), format_ident!("set_{snake}"));
+        let nuller = format_ident!("null_{snake}");
         let key = &f.name;
         let ty = self.direct(&f.ty, cx, at, Pos::Ret)?;
         let (core, undefined, null) = self.symbols.empties(&f.ty, cx);
@@ -623,7 +900,7 @@ mod tests {
             let out = rust(BASE, &options);
             has(
                 &out,
-                "#[doc = \" A point.\"] #[derive(Clone, Debug)] \
+                "#[doc = \" A point.\"] #[derive(Clone, Debug, Default)] \
                  pub struct Point { pub x: f64, pub y: f64, pub label: Option<String>, }",
             );
             has(
@@ -1151,7 +1428,7 @@ mod tests {
             &out,
             "#[cfg(all(feature = \"geo\", feature = \"labels\"))] \
              #[doc = \" *This API requires the crate features `geo` and `labels`.*\"] \
-             #[derive(Clone, Debug)] pub struct Point { pub x: f64, \
+             #[derive(Clone, Debug, Default)] pub struct Point { pub x: f64, \
              #[doc = \" Up.\"] #[deprecated(note = \"use x\")] pub y: f64, pub label: Option<String>, }",
         );
         has(
@@ -1169,7 +1446,7 @@ mod tests {
         );
         has(
             &out,
-            "#[deprecated(note = \"gone\")] #[derive(Clone, Debug)] pub struct Segment {",
+            "#[deprecated(note = \"gone\")] #[derive(Clone, Debug, Default)] pub struct Segment {",
         );
         // What names it is gated with it.
         has(
@@ -1218,6 +1495,31 @@ mod tests {
             );
             assert!(!out.contains(".clone()"), "{out}");
         }
+    }
+
+    #[test]
+    fn callable_struct_fields_keep_case_and_forward_calls() {
+        let ir = "ir 1;\n\
+            struct Props { prefix: str?; count: f64?; }\n\
+            struct Opts { props: Props; }\n\
+            interface Stub { greet(name: str): str; }\n\
+            interface Loopback extends Stub { @js(call) call(opts: Opts): Stub throws; }\n\
+            struct Exports { Greeter: Loopback; Plain: Stub; }\n";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "#[derive(Clone, Debug, Default)] pub struct Props { pub prefix: Option<String>, pub count: Option<f64>, }",
+        );
+        has(&out, "impl From<Props> for Opts");
+        has(&out, "impl From<&Props> for Opts");
+        has(
+            &out,
+            "#[allow(non_snake_case)] #[derive(Clone, Debug)] pub struct Exports { pub Greeter: Loopback, pub Plain: Stub, }",
+        );
+        has(
+            &out,
+            "pub fn Greeter(&self, opts: impl Into<Opts>) -> Result<Stub, JsValue> { self.Greeter.call(&opts.into()) }",
+        );
     }
 
     #[test]

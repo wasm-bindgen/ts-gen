@@ -4,7 +4,7 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct GreeterProps {
     pub prefix: Option<String>,
     pub count: Option<f64>,
@@ -44,7 +44,7 @@ impl GreeterProps {
         }
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct GreeterCallOptions {
     pub props: GreeterProps,
 }
@@ -72,6 +72,23 @@ impl GreeterCallOptions {
         GreeterCallOptions {
             props: GreeterProps::__from_js(&js.get_props()),
         }
+    }
+}
+impl From<GreeterProps> for GreeterCallOptions {
+    fn from(props: GreeterProps) -> Self {
+        Self { props }
+    }
+}
+impl From<&GreeterProps> for GreeterCallOptions {
+    fn from(props: &GreeterProps) -> Self {
+        Self {
+            props: props.clone(),
+        }
+    }
+}
+impl From<&GreeterCallOptions> for GreeterCallOptions {
+    fn from(val: &GreeterCallOptions) -> Self {
+        val.clone()
     }
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
@@ -120,10 +137,11 @@ impl GreeterLoopback {
         )
     }
 }
+#[allow(non_snake_case)]
 #[derive(Clone, Debug)]
 pub struct LoopbackExports {
-    pub greeter: GreeterLoopback,
-    pub plain: GreeterStub,
+    pub Greeter: GreeterLoopback,
+    pub Plain: GreeterStub,
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -140,19 +158,23 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "Plain")]
     fn set_plain(this: &__LoopbackExports, val: &GreeterStub);
 }
+#[allow(non_snake_case)]
 impl LoopbackExports {
+    pub fn Greeter(&self, opts: impl Into<GreeterCallOptions>) -> Result<GreeterStub, JsValue> {
+        self.Greeter.call(&opts.into())
+    }
     #[doc(hidden)]
     pub fn __to_js(&self) -> __LoopbackExports {
         let js: __LoopbackExports = ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Object::new());
-        js.set_greeter(&self.greeter);
-        js.set_plain(&self.plain);
+        js.set_greeter(&self.Greeter);
+        js.set_plain(&self.Plain);
         js
     }
     #[doc(hidden)]
     pub fn __from_js(js: &__LoopbackExports) -> LoopbackExports {
         LoopbackExports {
-            greeter: js.get_greeter(),
-            plain: js.get_plain(),
+            Greeter: js.get_greeter(),
+            Plain: js.get_plain(),
         }
     }
 }
