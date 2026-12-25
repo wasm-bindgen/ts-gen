@@ -659,22 +659,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn peek_bytes_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn peek_bytes_with_slice_js_string(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch)]
     pub fn scramble(
@@ -686,6 +670,132 @@ extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch, js_name = "scramble")]
     pub fn scramble_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &mut [u8],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekMaybe")]
+    pub fn peek_maybe(
+        #[wasm_bindgen(slice = "view")] data: impl ::js_sys::BufferSourceLike,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekMaybe")]
+    pub fn peek_maybe_js_string(
+        #[wasm_bindgen(slice = "view")] data: impl ::js_sys::BufferSourceLike,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "peekMaybe")]
+    fn __peek_maybe_with_null(
+        data: &::wasm_bindgen::JsValue,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+}
+#[doc = " * `data` - read before the call returns"]
+pub fn peek_maybe_with_null(label: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue> {
+    __peek_maybe_with_null(&::wasm_bindgen::JsValue::NULL, label)
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "peekMaybe")]
+    fn __peek_maybe_with_null_js_string(
+        data: &::wasm_bindgen::JsValue,
+        label: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[doc = " * `data` - read before the call returns"]
+pub fn peek_maybe_with_null_js_string(
+    label: impl ::wasm_bindgen::JsStringLike,
+) -> Result<JsString, JsValue> {
+    __peek_maybe_with_null_js_string(&::wasm_bindgen::JsValue::NULL, label)
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view(data: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view_js_string(data: &Object) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view_with_slice_js_string(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view_with_offset(data: &Object, offset: f64) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view_with_offset_js_string(data: &Object, offset: f64)
+        -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view_with_slice_and_offset(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+        offset: f64,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekView")]
+    pub fn peek_view_with_slice_and_offset_js_string(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+        offset: f64,
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "scrambleView")]
+    pub fn scramble_view(data: &Object) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "scrambleView")]
+    fn __scramble_view_with_null(data: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
+}
+#[doc = " * `data`"]
+pub fn scramble_view_with_null() -> Result<(), JsValue> {
+    __scramble_view_with_null(&::wasm_bindgen::JsValue::NULL)
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "scrambleView")]
+    pub fn scramble_view_with_slice(
         #[wasm_bindgen(slice = "view")] data: &mut [u8],
     ) -> Result<(), JsValue>;
 }

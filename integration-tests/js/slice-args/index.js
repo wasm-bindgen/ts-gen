@@ -56,8 +56,15 @@ export const scramble = (data) => {
 export const concat = (parts) => parts.map(describeBuffer).join("+");
 export const owned = (data) => data.buffer.byteLength === data.byteLength;
 export const ownedView = owned;
-export const peekBytes = (data) =>
-  `${ArrayBuffer.isView(data) && !owned(data) ? "view" : "whole"}:${describeBuffer(data)}`;
+const lent = (data) => (ArrayBuffer.isView(data) && !owned(data) ? "view" : "whole");
+export const peekBytes = (data) => `${lent(data)}:${describeBuffer(data)}`;
+export const peekMaybe = (data, label) =>
+  `${label}:${data === null ? "null" : peekBytes(data)}`;
+export const peekView = (data, offset = 0) =>
+  `${lent(data)}:${new Uint8Array(data.buffer, data.byteOffset + offset, data.byteLength - offset).join(",")}`;
+export const scrambleView = (data) => {
+  if (data !== null) scramble(data);
+};
 export const peekAs = (label, data) =>
   `${typeof label === "string" ? label : label.name}:${describeBuffer(data)}`;
 const slabs = {

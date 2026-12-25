@@ -2949,11 +2949,12 @@ impl<'a> Lowerer<'a> {
                             _ => None,
                         })
                         .collect();
-                    let copies: Vec<abi::Type> = pair_typed_arrays(values.clone())
-                        .into_iter()
-                        .filter(|c| !values.contains(c))
-                        .collect();
-                    arms = hinted(arms, hint, &listed, &copies);
+                    let copies = pair_typed_arrays(values.clone());
+                    let copies = copies.into_iter().filter(|c| !values.contains(c));
+                    // An `ArrayBufferView` in an enum is lent as one alone is.
+                    let views = values.iter().filter(|v| is_buffer_view(v)).cloned();
+                    let lent: Vec<abi::Type> = copies.chain(views).collect();
+                    arms = hinted(arms, hint, &listed, &lent);
                 }
                 let admits_undefined = arms.iter().any(|a| matches!(a, Arm::Undefined));
                 (arms, admits_undefined)
@@ -3343,12 +3344,14 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
         .collect()
 }
 
-/// A parameter's arms under its `{@slice …}` hint (IR.md §11). `copies`
-/// are the copies, `T[]`, its typed arrays stand for, which no arm is: a
-/// language derives a typed array's copy itself.
+/// A parameter's arms under its `{@slice …}` hint (IR.md §11). `lent` is
+/// what a view is lent of beside the arms: the copies, `T[]`, its typed
+/// arrays stand for, which no arm is, as a language derives a typed array's
+/// copy itself, and each `ArrayBufferView` of its values.
 ///
 /// * `view`: a `*T[]` view beside each typed array and `T[]` copy, and a
-///   `*u8[]` beside a `buffer`, zero-copy over a memory. `mut view` says
+///   `*u8[]` beside a `buffer` and an `ArrayBufferView`, zero-copy over a
+///   memory, and never `null` beside a handle that can be. `mut view` says
 ///   the callee writes into it too, as `*mut T[]`. A list of numbers is
 ///   lent as its view.
 /// * `copy`: a list of numbers is passed as its typed array, `T[]`.
@@ -3360,7 +3363,7 @@ fn hinted(
     arms: Vec<Arm>,
     hint: SliceModeHint,
     listed: &[&abi::Type],
-    copies: &[abi::Type],
+    lent: &[abi::Type],
 ) -> Vec<Arm> {
     use abi::Type as T;
     fn under_empties(t: T, f: &dyn Fn(T) -> T) -> T {
@@ -3389,9 +3392,15 @@ fn hinted(
         let SliceModeHint::View { mutable } = hint else {
             return None;
         };
+        // The handle beside the view is what is `null`.
+        let mut t = t;
+        while let T::Nullable(inner, _) = t {
+            t = inner;
+        }
         let elem = match t {
             T::Vec(e) => e.clone(),
-            T::Buffer => Box::new(T::Scalar(abi::Scalar::U8)),
+            // The bytes, whatever the view's own element is.
+            t if *t == T::Buffer || is_buffer_view(t) => Box::new(T::Scalar(abi::Scalar::U8)),
             _ => return None,
         };
         Some(T::View { mutable, elem })
@@ -3420,7 +3429,7 @@ fn hinted(
     }
     // A typed array's copy is no arm, but a hint states the view of it, or
     // the list it stands for.
-    for c in copies {
+    for c in lent {
         let stated = match hint {
             SliceModeHint::View { .. } => view(c),
             SliceModeHint::Array => Some(stated(c.clone())).filter(|t| t != c),
@@ -3448,6 +3457,13 @@ fn rejects_shared(t: &TypeRef) -> bool {
         }
         _ => false,
     }
+}
+
+/// The `ArrayBufferView` every view of a buffer is, by the name a `buffer`
+/// folds it by.
+fn is_buffer_view(t: &abi::Type) -> bool {
+    matches!(t, abi::Type::Named(r)
+        if r.args.is_empty() && r.path.segments.last().is_some_and(|n| n == "ArrayBufferView"))
 }
 
 fn nullable(t: abi::Type) -> abi::Type {

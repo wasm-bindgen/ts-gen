@@ -430,20 +430,28 @@ copy, and no inherited mode reaches a parameter it can't act on.
 A view is an overload of its own in the IR, `data: *u8[]` beside
 `data: Uint8Array` ([IR.md §11](IR.md#views-t-and-mut-t)), which a
 `{@slice view}` hint states ([LOWERING.md](LOWERING.md#slice-jsdoc-hints)).
-So it is a binding of its own, which its parameter names apart from the
-copy (`_with_<param>_slice`). For `writeBuffer(offset: number, data:
+So it is a binding of its own, and the slice of its parameter: the typed
+array beside it has no [copy](#typed-array-unions), which would be the
+same `&[T]` passed more slowly, and a list of numbers beside the typed
+array binds nothing either. For `writeBuffer(offset: number, data:
 Uint8Array | number[])` hinted `view`:
 
 ```rs
 pub fn write_buffer(this: &GpuQueue, offset: f64, data: &Uint8Array) -> Result<(), JsValue>;
-pub fn write_buffer_with_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
-pub fn write_buffer_with_data_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]) -> Result<(), JsValue>;
+pub fn write_buffer_with_slice(this: &GpuQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]) -> Result<(), JsValue>;
 ```
+
+The view stands for the copy where an overload that differs in that
+parameter alone is lent it. One the IR states itself (`data: u8[]`) is
+kept, and the view is then named apart from it by its parameter
+(`_with_<param>_slice`).
 
 `view` is the author asserting, as a fact about the host API, that the
 callee neither retains the buffer past the call nor re-enters wasm —
 ts-gen never infers it, and emits it explicitly rather than as the
-bare default so the assertion is greppable in generated code.
+bare default so the assertion is greppable in generated code. The
+views of `dom/dom.tw` are those `dom/views.txt` lists, each vetted
+against its specification.
 
 `*mut T[]`, a `{@slice mut view}`, asserts the same, and that the callee
 writes into the view, so the slice is `&mut [T]` and the writes land in
@@ -451,9 +459,26 @@ it (`fillView(buf: Uint8Array)` hinted `mut view`):
 
 ```rs
 pub fn fill_view(buf: &Uint8Array) -> Result<(), JsValue>;
-pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]) -> Result<(), JsValue>;
-pub fn fill_view_with_buf_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]) -> Result<(), JsValue>;
+pub fn fill_view_with_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]) -> Result<(), JsValue>;
 ```
+
+A copy there would be filled and dropped.
+
+An `ArrayBufferView` is lent its bytes, `*u8[]` or `*mut u8[]`, beside
+the class, which has no copy of its own: the view is its one slice.
+What can be `null` is the handle, as a `_with_null` binding, and never
+the slice (`readInto(dst: ArrayBufferView!, at: f64)` and `readInto(dst:
+*mut u8[], at: f64)`):
+
+```rs
+pub fn read_into(dst: &Object, at: f64);
+pub fn read_into_with_null(at: f64);
+pub fn read_into_with_slice(#[wasm_bindgen(slice = "view")] dst: &mut [u8], at: f64);
+```
+
+The callee is handed a `Uint8Array` over the slice, so where it tells
+its argument's class, as WebGL's pixel calls do by their `type`, the
+slice serves what takes bytes and the class overload the rest.
 
 A `*T[]` is a shared `&[T]`, which the callee must only read. An
 unshared `mut view` has no atomics form: a copy's writes would never
@@ -469,11 +494,10 @@ the view is emitted twice, a view for builds without
 
 ```rs
 pub fn digest(data: &Uint8Array) -> Result<(), JsValue>;
-pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
 #[cfg(not(target_feature = "atomics"))]
-pub fn digest_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> Result<(), JsValue>;
+pub fn digest_with_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> Result<(), JsValue>;
 #[cfg(target_feature = "atomics")]
-pub fn digest_with_data_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
+pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
 ```
 
 The split is on the whole function because wasm-bindgen doesn't evaluate
@@ -492,7 +516,8 @@ also a slice of its element, a binding after the parameter's arms,
 unless a `@js(args)` template passes something computed from the
 parameter rather than the parameter itself, the element is `f16`, the
 parameter already takes a copy of it, or another overload takes the
-plain `Array` of it there. A cancellable call's data
+plain `Array` of it there or [is lent a view of it](#slice-jsdoc-hints)
+there. A cancellable call's data
 (`@js(args = (data, init? { signal = ctl.signal }), ...)`) keeps its
 copy. The slice is tagged `#[wasm_bindgen(slice = "copy")]` so JS
 receives a fresh typed array it owns rather than a view of linear memory
@@ -606,7 +631,12 @@ ArrayBuffer(ArrayBuffer), Uint8Array(Uint8Array) }`.
 A buffer's bytes are one slice, a copy or the `{@slice view}` hint's
 view: the IR states the view as an overload beside the `buffer`'s
 (`peek(data: buffer)`, `peek(data: *u8[])`), which is then that buffer's
-bytes rather than a second slice.
+bytes rather than a second slice. Beside a buffer that can be absent
+the view is the same slice, and the buffer is as absent as it was:
+per-monomorphization a `data: buffer!` is `load(data: impl
+BufferSourceLike, usage: u32)` under `slice = "view"` and
+`load_with_null(usage: u32)`, and an `input: buffer?` the one `input:
+Option<impl BufferSourceLike>` under `slice = "view"`.
 
 A typed array named beside the buffer (`ArrayBuffer | ArrayBufferView |
 Uint8Array`) keeps a handle overload of its own (`_with_uint8_array`) in
@@ -2639,7 +2669,7 @@ up with what callers see in the function signature:
 | `Array<T>` / `T[]` | `&[T]`        | `_with_slice`   |
 | `Uint8Array`    | `&Uint8Array`    | `_with_uint8_array` |
 | `Uint8Array` (its copy) | `&[u8]`  | `_with_slice`   |
-| `Uint8Array` (its `{@slice view}`) | `&[u8]` / `&mut [u8]` | `_with_<param>_slice` |
+| `Uint8Array` (its `{@slice view}`) | `&[u8]` / `&mut [u8]` | `_with_slice`, or `_with_<param>_slice` beside a copy |
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |

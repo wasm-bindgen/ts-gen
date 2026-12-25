@@ -114,6 +114,31 @@ fn a_buffer_is_written_as_either_class() {
     assert_eq!(decode_with_slice(&[1]).unwrap(), "utf-8:Uint8Array(1)");
 }
 
+// The bytes lent are never `null`: the handle beside them is.
+#[wasm_bindgen_test]
+fn a_nullable_buffer_and_an_array_buffer_view_lend_their_bytes() {
+    let bytes = Uint8Array::new_from_slice(&[1, 2]);
+    assert_eq!(
+        peek_maybe_with_slice(&[1, 2], "a").unwrap(),
+        "a:view:Uint8Array(1,2)"
+    );
+    assert_eq!(
+        peek_maybe(&bytes.buffer(), "a").unwrap(),
+        "a:whole:ArrayBuffer(1,2)"
+    );
+    assert_eq!(peek_maybe_with_null("a").unwrap(), "a:null");
+    assert_eq!(peek_view(&bytes).unwrap(), "whole:1,2");
+    assert_eq!(peek_view_with_slice(&[1, 2, 3]).unwrap(), "view:1,2,3");
+    assert_eq!(
+        peek_view_with_slice_and_offset(&[1, 2, 3], 1.0).unwrap(),
+        "view:2,3"
+    );
+    let mut written = [1, 2, 3];
+    scramble_view_with_slice(&mut written).unwrap();
+    assert_eq!(written, [3, 2, 1]);
+    scramble_view_with_null().unwrap();
+}
+
 #[wasm_bindgen_test]
 async fn a_buffer_reads_as_its_bytes_or_its_handle() {
     let bytes = Uint8Array::new_from_slice(&[1, 2]);

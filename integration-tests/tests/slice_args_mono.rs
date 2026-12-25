@@ -102,12 +102,8 @@ fn buffer_bytes_are_a_copy_unless_viewed() {
     assert!(owned(&[1u8, 2][..]).unwrap());
     assert!(!owned_view(&[1u8, 2][..]).unwrap());
     assert_eq!(peek(&[5u8, 6][..]).unwrap(), "Uint8Array(5,6)");
-    // The `Uint8Array`'s copy is the slice, as without mono.
+    // The view is the slice: the `Uint8Array` beside it has no copy.
     assert_eq!(peek_bytes(&[5u8, 6][..]).unwrap(), "view:Uint8Array(5,6)");
-    assert_eq!(
-        peek_bytes_with_slice(&[5u8, 6]).unwrap(),
-        "whole:Uint8Array(5,6)"
-    );
     let bytes = js_sys::Uint8Array::new_from_slice(&[5, 6]);
     assert_eq!(
         peek_bytes(&bytes.buffer()).unwrap(),
@@ -117,6 +113,17 @@ fn buffer_bytes_are_a_copy_unless_viewed() {
         peek_bytes_with_uint8_array(&bytes).unwrap(),
         "whole:Uint8Array(5,6)"
     );
+    // A buffer that can be `null` is still the one argument, its bytes a
+    // view, and the `null` a call of its own.
+    assert_eq!(
+        peek_maybe(&[5u8, 6][..], "a").unwrap(),
+        "a:view:Uint8Array(5,6)"
+    );
+    assert_eq!(peek_maybe_with_null("a").unwrap(), "a:null");
+    assert_eq!(peek_view_with_slice(&[5, 6]).unwrap(), "view:5,6");
+    let mut written = [1, 2, 3];
+    scramble_view_with_slice(&mut written).unwrap();
+    assert_eq!(written, [3, 2, 1]);
     assert_eq!(peek_as("a", &[5u8][..]).unwrap(), "a:Uint8Array(5)");
     let item = Item::new("i").unwrap();
     assert_eq!(

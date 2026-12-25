@@ -69,6 +69,22 @@ module "slice-args" {
   /// * `data`
   scramble(data: *mut u8[]) throws;
   /// * `data` - read before the call returns
+  peekMaybe(data: buffer!, label: str): str throws;
+  /// * `data` - read before the call returns
+  peekMaybe(data: *u8[], label: str): str throws;
+  /// * `data` - read before the call returns
+  peekView(data: ArrayBufferView): str throws;
+  /// * `data` - read before the call returns
+  peekView(data: *u8[]): str throws;
+  /// * `data` - read before the call returns
+  peekView(data: ArrayBufferView, offset: f64): str throws;
+  /// * `data` - read before the call returns
+  peekView(data: *u8[], offset: f64): str throws;
+  /// * `data`
+  scrambleView(data: ArrayBufferView!) throws;
+  /// * `data`
+  scrambleView(data: *mut u8[]) throws;
+  /// * `data` - read before the call returns
   peekAs(label: PeekAsLabel, data: buffer): str throws;
   /// * `data` - read before the call returns
   peekAs(label: PeekAsLabel, data: *u8[]): str throws;
@@ -179,5 +195,5 @@ module "slice-args" {
     Item(Item);
   }
 
-  export { Item, numbers, counts, literals, levels, strings, flags, bigints, items, generic, bytes, words, unsigned, buffered, clamped, pixels, floats, maybeBytes, maybeClamped, mixed, spelled, spelled_readonly, array_like, Bag, mixedGeneric, hash, store, echo, peek, concat, owned, ownedView, peekBytes, scramble, peekAs, slab, maybeSlab, slabLater, Slab, decode, length, view, Count, Level, BufferSource };
+  export { Item, numbers, counts, literals, levels, strings, flags, bigints, items, generic, bytes, words, unsigned, buffered, clamped, pixels, floats, maybeBytes, maybeClamped, mixed, spelled, spelled_readonly, array_like, Bag, mixedGeneric, hash, store, echo, peek, concat, owned, ownedView, peekBytes, scramble, peekMaybe, peekView, scrambleView, peekAs, slab, maybeSlab, slabLater, Slab, decode, length, view, Count, Level, BufferSource };
 }

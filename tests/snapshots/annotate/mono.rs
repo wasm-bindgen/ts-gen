@@ -207,22 +207,10 @@ extern "C" {
     pub async fn put_with_slice(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
-        #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn put_with_slice_promise(
-        this: &Bucket,
-        key: impl ::wasm_bindgen::JsStringLike,
-        #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
-    ) -> Promise<Undefined>;
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub async fn put_with_body_bytes_slice(
-        this: &Bucket,
-        key: impl ::wasm_bindgen::JsStringLike,
         #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn put_with_body_bytes_slice_promise(
+    pub fn put_with_slice_promise(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
         #[wasm_bindgen(slice = "view")] body_bytes: &[u8],

@@ -25,6 +25,8 @@
 //    104  of a constructor throw, and 142 never do
 //     31  getters throw, and 2 that a class has of an interface it implements
 //    122  setters throw, and 6 that a class has of an interface it implements
+// What a callee is lent as a view of the caller's memory, which the 71 lines of dom/views.txt alone say, by overload:
+//    121  are read, and 14 written into
 // parse (x2) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // parse (x10) warning: typeof type queries are not supported, reading as an untyped value
 // parse (x3) warning: Call signatures on a class static side are not supported
@@ -6379,18 +6381,34 @@ class AnalyserNode extends AudioNode {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getByteFrequencyData)
   getByteFrequencyData(array: Uint8Array);
+  /// The **`getByteFrequencyData()`** method of the AnalyserNode interface copies the current frequency data into a Uint8Array (unsigned byte array) passed into it.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getByteFrequencyData)
+  getByteFrequencyData(@js(unshared) array: *mut u8[]);
   /// The **`getByteTimeDomainData()`** method of the AnalyserNode Interface copies the current waveform, or time-domain, data into a Uint8Array (unsigned byte array) passed into it.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getByteTimeDomainData)
   getByteTimeDomainData(array: Uint8Array);
+  /// The **`getByteTimeDomainData()`** method of the AnalyserNode Interface copies the current waveform, or time-domain, data into a Uint8Array (unsigned byte array) passed into it.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getByteTimeDomainData)
+  getByteTimeDomainData(@js(unshared) array: *mut u8[]);
   /// The **`getFloatFrequencyData()`** method of the AnalyserNode Interface copies the current frequency data into a Float32Array array passed into it.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getFloatFrequencyData)
   getFloatFrequencyData(array: Float32Array);
+  /// The **`getFloatFrequencyData()`** method of the AnalyserNode Interface copies the current frequency data into a Float32Array array passed into it.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getFloatFrequencyData)
+  getFloatFrequencyData(@js(unshared) array: *mut f32[]);
   /// The **`getFloatTimeDomainData()`** method of the AnalyserNode Interface copies the current waveform, or time-domain, data into a Float32Array array passed into it. Each array value is a sample, the magnitude of the signal at a particular time.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getFloatTimeDomainData)
   getFloatTimeDomainData(array: Float32Array);
+  /// The **`getFloatTimeDomainData()`** method of the AnalyserNode Interface copies the current waveform, or time-domain, data into a Float32Array array passed into it. Each array value is a sample, the magnitude of the signal at a particular time.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getFloatTimeDomainData)
+  getFloatTimeDomainData(@js(unshared) array: *mut f32[]);
 }
 
 interface Animatable {
@@ -6674,7 +6692,15 @@ class AudioBuffer {
   /// The **`copyFromChannel()`** method of the AudioBuffer interface copies the audio sample data from the specified channel of the AudioBuffer to a specified Float32Array.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/copyFromChannel)
+  copyFromChannel(@js(unshared) destination: *mut f32[], channelNumber: u32) throws;
+  /// The **`copyFromChannel()`** method of the AudioBuffer interface copies the audio sample data from the specified channel of the AudioBuffer to a specified Float32Array.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/copyFromChannel)
   copyFromChannel(destination: Float32Array, channelNumber: u32, bufferOffset: u32) throws;
+  /// The **`copyFromChannel()`** method of the AudioBuffer interface copies the audio sample data from the specified channel of the AudioBuffer to a specified Float32Array.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/copyFromChannel)
+  copyFromChannel(@js(unshared) destination: *mut f32[], channelNumber: u32, bufferOffset: u32) throws;
   /// The **`copyToChannel()`** method of the AudioBuffer interface copies the samples to the specified channel of the AudioBuffer, from the source array.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/copyToChannel)
@@ -6682,7 +6708,15 @@ class AudioBuffer {
   /// The **`copyToChannel()`** method of the AudioBuffer interface copies the samples to the specified channel of the AudioBuffer, from the source array.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/copyToChannel)
+  copyToChannel(@js(unshared) source: *f32[], channelNumber: u32) throws;
+  /// The **`copyToChannel()`** method of the AudioBuffer interface copies the samples to the specified channel of the AudioBuffer, from the source array.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/copyToChannel)
   copyToChannel(source: Float32Array, channelNumber: u32, bufferOffset: u32) throws;
+  /// The **`copyToChannel()`** method of the AudioBuffer interface copies the samples to the specified channel of the AudioBuffer, from the source array.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/copyToChannel)
+  copyToChannel(@js(unshared) source: *f32[], channelNumber: u32, bufferOffset: u32) throws;
   /// The **`getChannelData()`** method of the AudioBuffer Interface returns a Float32Array containing the PCM data associated with the channel, defined by the channel parameter (with 0 representing the first channel).
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBuffer/getChannelData)
@@ -14308,6 +14342,10 @@ class Crypto {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues)
   getRandomValues<T: ArrayBufferView>(array: T): T throws;
+  /// The **`Crypto.getRandomValues()`** method lets you get cryptographically strong random values. The array given as the parameter is filled with random numbers (random in its cryptographic meaning).
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues)
+  getRandomValues(@js(unshared) array: *mut u8[]) throws;
   /// The **`randomUUID()`** method of the Crypto interface is used to generate a v4 UUID using a cryptographically secure random number generator.
   /// Available only in secure contexts.
   ///
@@ -38317,6 +38355,10 @@ class TextDecoder implements TextDecoderCommon {
   /// The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)
+  decode(input: *u8[]): str throws;
+  /// The **`TextDecoder.decode()`** method returns a string containing text decoded from the buffer passed as a parameter.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/decode)
   decode(input: buffer?, options: TextDecodeOptions): str throws;
   /// Returns encoding's name, lowercased.
   ///
@@ -38385,6 +38427,10 @@ class TextEncoder implements TextEncoderCommon {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)
   encodeInto(source: str, destination: Uint8Array): TextEncoderEncodeIntoResult;
+  /// The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns an object indicating the progress of the encoding. This is potentially more performant than the encode() method — especially when the target buffer is a view into a Wasm heap.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)
+  encodeInto(source: str, destination: *mut u8[]): TextEncoderEncodeIntoResult;
   /// Returns "utf-8".
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encoding)
@@ -40620,7 +40666,11 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferfv(buffer: u32, drawbuffer: i32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferfv(buffer: u32, drawbuffer: i32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferfv(buffer: u32, drawbuffer: i32, values: Float32List, srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferfv(buffer: u32, drawbuffer: i32, values: *f32[], srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferiv(buffer: u32, drawbuffer: i32, values: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
@@ -40628,7 +40678,11 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferiv(buffer: u32, drawbuffer: i32, values: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferiv(buffer: u32, drawbuffer: i32, values: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferiv(buffer: u32, drawbuffer: i32, values: Int32List, srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferiv(buffer: u32, drawbuffer: i32, values: *i32[], srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferuiv(buffer: u32, drawbuffer: i32, values: Iterable<U32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
@@ -40636,19 +40690,29 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferuiv(buffer: u32, drawbuffer: i32, values: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferuiv(buffer: u32, drawbuffer: i32, values: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferuiv(buffer: u32, drawbuffer: i32, values: Uint32List, srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferuiv(buffer: u32, drawbuffer: i32, values: *u32[], srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clientWaitSync)
   clientWaitSync(sync: WebGLSync, flags: u32, timeout: f64): u32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexImage3D)
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[]);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexSubImage3D)
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyBufferSubData)
   copyBufferSubData(readTarget: u32, writeTarget: u32, readOffset: f64, writeOffset: f64, size: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyTexSubImage3D)
@@ -40700,9 +40764,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getFragDataLocation)
   getFragDataLocation(program: WebGLProgram, name: str): i32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getIndexedParameter)
@@ -40759,7 +40829,9 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage2D)
   texStorage2D(target: u32, levels: i32, internalformat: u32, width: i32, height: i32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage3D)
@@ -40768,7 +40840,9 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!, srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
   transformFeedbackVaryings(program: WebGLProgram, varyings: Iterable<Str>, bufferMode: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
@@ -40784,9 +40858,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform1uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform1uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform1uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform1uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform1uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform1uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2ui(location: WebGLUniformLocation!, v0: u32, v1: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
@@ -40798,9 +40878,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform2uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform2uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform2uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3ui(location: WebGLUniformLocation!, v0: u32, v1: u32, v2: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
@@ -40812,9 +40898,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform3uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform3uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform3uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4ui(location: WebGLUniformLocation!, v0: u32, v1: u32, v2: u32, v3: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
@@ -40826,9 +40918,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform4uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform4uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform4uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformBlockBinding)
   uniformBlockBinding(program: WebGLProgram, uniformBlockIndex: u32, uniformBlockBinding: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -40840,9 +40938,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -40852,9 +40956,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -40864,9 +40974,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -40876,9 +40992,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -40888,9 +41010,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -40900,9 +41028,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribDivisor)
   vertexAttribDivisor(index: u32, divisor: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
@@ -40912,11 +41046,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4iv(index: u32, values: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
+  vertexAttribI4iv(index: u32, values: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4ui(index: u32, x: u32, y: u32, z: u32, w: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4uiv(index: u32, values: Iterable<U32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4uiv(index: u32, values: Uint32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
+  vertexAttribI4uiv(index: u32, values: *u32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribIPointer)
   vertexAttribIPointer(index: u32, size: i32, type: u32, stride: i32, offset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/waitSync)
@@ -41186,38 +41324,60 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, srcData: buffer!, usage: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: buffer);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[]);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[]);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[]);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, offset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView, dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41227,9 +41387,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41239,9 +41405,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41251,9 +41423,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41263,9 +41441,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41275,9 +41459,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41287,9 +41477,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41299,9 +41495,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41311,9 +41513,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -41323,9 +41531,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
@@ -41335,9 +41549,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
@@ -41347,9 +41567,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/canvas)
   get canvas(): WebGL2RenderingContextCanvas;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/drawingBufferColorSpace)
@@ -41621,11 +41847,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib1fv(index: u32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib1fv(index: u32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2f(index: u32, x: f32, y: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2fv(index: u32, values: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2fv(index: u32, values: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib2fv(index: u32, values: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib3f(index: u32, x: f32, y: f32, z: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
@@ -41633,11 +41863,15 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib3fv(index: u32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib3fv(index: u32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4f(index: u32, x: f32, y: f32, z: f32, w: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4fv(index: u32, values: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4fv(index: u32, values: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib4fv(index: u32, values: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttribPointer)
   vertexAttribPointer(index: u32, size: i32, type: u32, normalized: bool, stride: i32, offset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/viewport)
@@ -41968,7 +42202,11 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferfv(buffer: u32, drawbuffer: i32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferfv(buffer: u32, drawbuffer: i32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferfv(buffer: u32, drawbuffer: i32, values: Float32List, srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferfv(buffer: u32, drawbuffer: i32, values: *f32[], srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferiv(buffer: u32, drawbuffer: i32, values: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
@@ -41976,7 +42214,11 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferiv(buffer: u32, drawbuffer: i32, values: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferiv(buffer: u32, drawbuffer: i32, values: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferiv(buffer: u32, drawbuffer: i32, values: Int32List, srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferiv(buffer: u32, drawbuffer: i32, values: *i32[], srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferuiv(buffer: u32, drawbuffer: i32, values: Iterable<U32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
@@ -41984,19 +42226,29 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferuiv(buffer: u32, drawbuffer: i32, values: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferuiv(buffer: u32, drawbuffer: i32, values: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
   clearBufferuiv(buffer: u32, drawbuffer: i32, values: Uint32List, srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clearBuffer)
+  clearBufferuiv(buffer: u32, drawbuffer: i32, values: *u32[], srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/clientWaitSync)
   clientWaitSync(sync: WebGLSync, flags: u32, timeout: f64): u32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexImage3D)
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[]);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage3D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, depth: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/compressedTexSubImage3D)
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyBufferSubData)
   copyBufferSubData(readTarget: u32, writeTarget: u32, readOffset: f64, writeOffset: f64, size: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/copyTexSubImage3D)
@@ -42048,9 +42300,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getFragDataLocation)
   getFragDataLocation(program: WebGLProgram, name: str): i32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getIndexedParameter)
@@ -42107,7 +42365,9 @@ interface WebGL2RenderingContextBase {
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage2D)
   texStorage2D(target: u32, levels: i32, internalformat: u32, width: i32, height: i32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage3D)
@@ -42116,7 +42376,9 @@ interface WebGL2RenderingContextBase {
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[]) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!, srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
   transformFeedbackVaryings(program: WebGLProgram, varyings: Iterable<Str>, bufferMode: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
@@ -42132,9 +42394,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform1uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform1uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform1uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform1uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform1uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform1uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2ui(location: WebGLUniformLocation!, v0: u32, v1: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
@@ -42146,9 +42414,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform2uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform2uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform2uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform2uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3ui(location: WebGLUniformLocation!, v0: u32, v1: u32, v2: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
@@ -42160,9 +42434,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform3uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform3uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform3uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform3uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4ui(location: WebGLUniformLocation!, v0: u32, v1: u32, v2: u32, v3: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
@@ -42174,9 +42454,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4uiv(location: WebGLUniformLocation!, data: Uint32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform4uiv(location: WebGLUniformLocation!, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform4uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
   uniform4uiv(location: WebGLUniformLocation!, data: Uint32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniform)
+  uniform4uiv(location: WebGLUniformLocation!, data: *u32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformBlockBinding)
   uniformBlockBinding(program: WebGLProgram, uniformBlockIndex: u32, uniformBlockBinding: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -42188,9 +42474,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -42200,9 +42492,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -42212,9 +42510,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -42224,9 +42528,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix3x4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -42236,9 +42546,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -42248,9 +42564,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix4x3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribDivisor)
   vertexAttribDivisor(index: u32, divisor: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
@@ -42260,11 +42582,15 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4iv(index: u32, values: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
+  vertexAttribI4iv(index: u32, values: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4ui(index: u32, x: u32, y: u32, z: u32, w: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4uiv(index: u32, values: Iterable<U32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
   vertexAttribI4uiv(index: u32, values: Uint32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribI)
+  vertexAttribI4uiv(index: u32, values: *u32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/vertexAttribIPointer)
   vertexAttribIPointer(index: u32, size: i32, type: u32, stride: i32, offset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/waitSync)
@@ -42537,38 +42863,60 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, srcData: buffer!, usage: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: buffer);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[]);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[]);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, imageSize: i32, offset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[]);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64);
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: ArrayBufferView, srcOffset: f64?, srcLengthOverride: u32);
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, srcData: *u8[], srcOffset: f64?, srcLengthOverride: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[]);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, offset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView, dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42578,9 +42926,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42590,9 +42944,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42602,9 +42962,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42614,9 +42980,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42626,9 +42998,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42638,9 +43016,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42650,9 +43034,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -42662,9 +43052,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Int32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, data: *i32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, data: Int32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, data: *i32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
@@ -42674,9 +43070,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
@@ -42686,9 +43088,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
@@ -42698,9 +43106,15 @@ interface WebGL2RenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: Float32List, srcOffset: f64?, srcLength: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, data: *f32[], srcOffset: f64?, srcLength: u32);
 }
 
 class WebGLActiveInfo {
@@ -43306,11 +43720,15 @@ class WebGLRenderingContext implements WebGLRenderingContextBase, WebGLRendering
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib1fv(index: u32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib1fv(index: u32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2f(index: u32, x: f32, y: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2fv(index: u32, values: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2fv(index: u32, values: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib2fv(index: u32, values: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib3f(index: u32, x: f32, y: f32, z: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
@@ -43318,11 +43736,15 @@ class WebGLRenderingContext implements WebGLRenderingContextBase, WebGLRendering
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib3fv(index: u32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib3fv(index: u32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4f(index: u32, x: f32, y: f32, z: f32, w: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4fv(index: u32, values: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4fv(index: u32, values: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib4fv(index: u32, values: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttribPointer)
   vertexAttribPointer(index: u32, size: i32, type: u32, normalized: bool, stride: i32, offset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/viewport)
@@ -43627,64 +44049,99 @@ class WebGLRenderingContext implements WebGLRenderingContextBase, WebGLRendering
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, data: buffer!, usage: u32);
+  bufferData(target: u32, data: *u8[], usage: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: buffer);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, value: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, value: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, value: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, value: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, value: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, value: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, value: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, value: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, value: *f32[]);
 }
 
 @js(instance = [DEPTH_BUFFER_BIT = 256, STENCIL_BUFFER_BIT = 1024, COLOR_BUFFER_BIT = 16384, POINTS = 0])
@@ -43960,11 +44417,15 @@ interface WebGLRenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib1fv(index: u32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib1fv(index: u32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2f(index: u32, x: f32, y: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2fv(index: u32, values: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib2fv(index: u32, values: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib2fv(index: u32, values: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib3f(index: u32, x: f32, y: f32, z: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
@@ -43972,11 +44433,15 @@ interface WebGLRenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib3fv(index: u32, values: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib3fv(index: u32, values: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4f(index: u32, x: f32, y: f32, z: f32, w: f32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4fv(index: u32, values: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
   vertexAttrib4fv(index: u32, values: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttrib)
+  vertexAttrib4fv(index: u32, values: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttribPointer)
   vertexAttribPointer(index: u32, size: i32, type: u32, normalized: bool, stride: i32, offset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/viewport)
@@ -44284,64 +44749,99 @@ interface WebGLRenderingContextOverloads {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferData)
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, data: buffer!, usage: u32);
+  bufferData(target: u32, data: *u8[], usage: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: buffer);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
+  compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
   compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: ArrayBufferView);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexSubImage2D)
+  compressedTexSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, data: *u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform1iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform2iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform2iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform3iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform3iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, v: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4fv(location: WebGLUniformLocation!, v: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4fv(location: WebGLUniformLocation!, v: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, v: Iterable<I32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform4iv(location: WebGLUniformLocation!, v: Int32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+  uniform4iv(location: WebGLUniformLocation!, v: *i32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, value: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, value: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix2fv(location: WebGLUniformLocation!, transpose: bool, value: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, value: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, value: Float32List);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix3fv(location: WebGLUniformLocation!, transpose: bool, value: *f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, value: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
   uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, value: Float32List);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniformMatrix)
+  uniformMatrix4fv(location: WebGLUniformLocation!, transpose: bool, value: *f32[]);
 }
 
 class WebGLSampler {}

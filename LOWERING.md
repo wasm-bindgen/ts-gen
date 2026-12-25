@@ -206,10 +206,23 @@ array}` adds the plain `Array` of a typed array's elements
 `values: arr<i64>`), and `{@slice copy}` makes a `number[]` the typed
 array's copy (`values: f64[]`).
 
+An `ArrayBufferView` is any typed array or a `DataView`, so its view is
+of its bytes, as [a buffer's](#buffers) is: `into: ArrayBufferView`
+hinted `mut view` is `into: ArrayBufferView` and `into: *mut u8[]`. The
+callee is given a `Uint8Array`, whatever array it reads the bytes as.
+
+A view beside a handle is never `null`: where the parameter can be, the
+handle is. `pixels: ArrayBufferView | null` hinted `view` is `pixels:
+ArrayBufferView!` and `pixels: *u8[]`, and `data: ArrayBuffer |
+ArrayBufferView | null` is `data: buffer!` and `data: *u8[]`.
+
 A view of a typed array with an `ArrayBuffer` argument
 (`Uint8Array<ArrayBuffer>`), whose callee rejects shared memory, is
-`@js(unshared) data: *u8[]`. The tag is stripped from the doc comment,
-and an unknown mode or parameter name warns and is ignored.
+`@js(unshared) data: *u8[]`. An `ArrayBufferView<ArrayBuffer>` and a
+buffer of one [drop the argument](#typed-array-buffer-arguments) before
+the hint is read, so their views don't state it. The tag is stripped
+from the doc comment, and an unknown mode or parameter name warns and is
+ignored.
 
 A tag in a property's doc comment states how the constructor parameter
 that fills the property takes a list. Its setter takes what its getter
@@ -253,7 +266,10 @@ is its enum (`enum Body { Str(str); Buffer(buffer); }`). A typed array named bes
 buffer (`ArrayBuffer | ArrayBufferView | Uint8Array`) keeps an overload
 of its own (`buffer`, `Uint8Array`), and a `{@slice
 view}` is an overload beside the buffer's (`peek(data: buffer)`,
-`peek(data: *u8[])`).
+`peek(data: *u8[])`), also where the buffer can be `null`
+(`peekMaybe(data: buffer!, label: str)`, `peekMaybe(data: *u8[], label:
+str)`). An `ArrayBufferView` without the `ArrayBuffer` is no `buffer`,
+and [is lent the same bytes](#slice-jsdoc-hints).
 
 ## Unions
 

@@ -49,9 +49,12 @@ dom/                           # the web platform, as TypeScript writes WebIDL
 ├── typescript-<version>/      # TypeScript's `lib.dom.d.ts`, vendored
 ├── webref-<version>/          # the WebIDL it is generated from (`@webref/idl`), vendored
 ├── throws.txt                 # what of it throws, a path a line, vetted by hand: nothing else does
+├── views.txt                  # what of it is lent a view of the caller's memory, a parameter a
+│                              #   line, vetted by hand: nothing else is
 ├── dom.d.ts                   # the `//! @ts-gen` flags `dom.tw` is lowered under
 └── dom.tw                     # `lib.dom.d.ts` lowered against std by `tests/dom.rs`, with the
-                               #   WebIDL's widths and constructors and the throws of `throws.txt`:
+                               #   WebIDL's widths and constructors, the throws of `throws.txt`
+                               #   and the views of `views.txt`:
                                #   the corpus check compiles its Rust, and the `webidl_*` tests run it
 
 wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source, a transformer
@@ -89,7 +92,8 @@ tests/
 ├── lower/<name>.{d.ts,tw}     # declarations and the IR `ts-gen --ir` lowers each to, which
 │                              #   the Kotlin and Zena generators' tests take
 ├── lower.rs                   # the producer's snapshots: `.d.ts` → `.tw`, in both directories
-├── dom.rs                     # `dom/dom.tw`, from `lib.dom.d.ts`, the WebIDL and `dom/throws.txt`
+├── dom.rs                     # `dom/dom.tw`, from `lib.dom.d.ts`, the WebIDL, `dom/throws.txt`
+│                              #   and `dom/views.txt`
 ├── common/                    # what the two share: a fixture's parse and its IR's text
 └── cli.rs                     # the `ts-gen` binary, with stand-in generators
 
@@ -196,10 +200,28 @@ Four layers:
      returns a promise is left to reject it. A property's read and its
      write are listed apart, the write as `Interface.property=`. What a
      class has of an interface it implements throws as the interface's
-     does. The IR
+     does. `dom/views.txt` lists the typed arrays, the buffers and the
+     `ArrayBufferView`s a callee is lent as a view of the caller's
+     memory, the last two as their bytes, vetted by hand, as
+     `Interface.method.parameter view` where it reads and `mut view`
+     where it writes: the `{@slice view}` hint, stated on the parameter
+     in each overload that has it, so the IR has the view beside the
+     class (`destination: *mut u8[]`). Nothing else of the dom is a view.
+     `Interface.method(a, b).parameter` names the one call that passes
+     those parameters, which is then an overload of its own, where a
+     later optional one makes the view unsound (`TextDecoder.decode`'s
+     `options`). A `mut view` of a parameter typed by a type parameter
+     whose bound is a buffer's view is one more overload on the IR, of
+     the bytes, that returns nothing (`getRandomValues(@js(unshared)
+     array: *mut u8[])`).
+     A line is listed only where the specification has the callee read
+     or write the bytes before it returns, keep no reference to them, run
+     no code of the page while it holds them, and write inside the view.
+     The IR
      is headed by counts of what was stated and of the WebIDL's sites
-     left as they were, by why. A path of the list that names nothing
-     fails the test, as does a write of what has no setter.
+     left as they were, by why. A path of a list that names nothing
+     fails the test, as does a write of what has no setter, and a view of
+     a parameter that takes none in any overload.
    * The generator's (`cargo test -p ts-gen-wasm-bindgen --test snapshot`):
      every `tests/fixtures/<name>.tw` is rendered by the
      `ts-gen-wasm-bindgen` binary under each configuration in

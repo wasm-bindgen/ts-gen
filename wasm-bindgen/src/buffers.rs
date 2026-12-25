@@ -175,7 +175,8 @@ impl<'a> Gen<'a> {
     /// otherwise passed whole as an alias of classes alone is. A list an
     /// overload of `set` takes
     /// at that position as `arr<T>` (a `{@slice array}` hint) stands for
-    /// the copy, and `f16` has no slice. `passed` pairs each position
+    /// the copy, as does a view one is lent there (`*T[]`, `*mut T[]`),
+    /// and `f16` has no slice. `passed` pairs each position
     /// that passes a parameter as itself with the parameter's index: one a
     /// `@js(args)` template computes from it has no copy.
     pub(crate) fn copies(
@@ -197,6 +198,21 @@ impl<'a> Gen<'a> {
                     o.params.len() == m.params.len()
                         && (o.params.get(j))
                             .is_some_and(|p| self.symbols.empties(&p.ty, cx).0 == list)
+                })
+            };
+            // A view the overload that differs in it alone is lent there is
+            // the slice of it.
+            let lent = |s: Scalar| {
+                let elem = Type::Scalar(s);
+                let same = |(i, (o, own)): (usize, (&Param, &Param))| match i == j {
+                    true => {
+                        matches!(self.symbols.empties(&o.ty, cx).0, Type::View { elem: e, .. } if *e == elem)
+                    }
+                    false => o.name == own.name && o.ty == own.ty,
+                };
+                set.iter().any(|o| {
+                    o.params.len() == m.params.len()
+                        && o.params.iter().zip(&m.params).enumerate().all(same)
                 })
             };
             // A list of numbers, or of the element of a typed array beside it.
@@ -227,7 +243,7 @@ impl<'a> Gen<'a> {
                     None => paired.push(t),
                 }
             }
-            let mut copies = Vec::new();
+            let (mut copies, mut viewed) = (Vec::new(), false);
             for t in &paired {
                 let Some(s) = self.typed_array_element(t, cx) else {
                     continue;
@@ -236,6 +252,10 @@ impl<'a> Gen<'a> {
                 let had =
                     arms.iter().any(|a| a.ty == copy) || copies.iter().any(|c: &Arm| c.ty == copy);
                 if s == Scalar::F16 || listed(s) || had {
+                    continue;
+                }
+                if lent(s) {
+                    viewed = true;
                     continue;
                 }
                 let given = Given::Param(self.ty(&copy, cx, at, Pos::Arg)?);
@@ -247,8 +267,9 @@ impl<'a> Gen<'a> {
                     held: false,
                 });
             }
-            // A list of numbers beside a typed array is passed as its copy.
-            if !copies.is_empty() {
+            // A list of numbers beside a typed array is passed as its copy,
+            // or as the view.
+            if !copies.is_empty() || viewed {
                 arms.retain(|a| !numbers(&a.ty, &paired));
             }
             arms.extend(copies);
@@ -277,17 +298,19 @@ impl<'a> Gen<'a> {
     /// A view the IR states beside a `buffer` overload is that buffer's
     /// bytes, so they stay the one slice. Under mono the buffer's arm
     /// takes a shared view itself, and the view's overload is the same
-    /// binding; without it the buffer has no copy of its own, unless a
-    /// sibling takes the copy or the `Uint8Array` it is derived from.
-    /// `positions` are those of `m`'s parameters, among the overloads
-    /// `set`.
+    /// binding, as absent as the buffer can be; without it the buffer has
+    /// no copy of its own, unless a sibling takes the copy or the
+    /// `Uint8Array` it is derived from. `positions` are those of `m`'s
+    /// parameters, among the overloads `set`, each taken `whole` or not.
     pub(crate) fn fold_views(
         &self,
         m: &Member,
         set: &[&Member],
         positions: &mut [Position],
+        whole: bool,
         cx: &Context<'_>,
-    ) {
+        at: &At<'_>,
+    ) -> Result<(), Unbound> {
         let mono = self.options.experimental_generic_mono;
         let core = |t: &Type| self.symbols.empties(t, cx).0;
         // The overload that differs from `m` in taking `is` at `j`.
@@ -328,31 +351,34 @@ impl<'a> Gen<'a> {
             }
             let view = |t: &Type| matches!(t, Type::View { .. });
             let shared = |t: &Type| matches!(t, Type::View { mutable: false, .. });
+            // The view, and the buffer's parameter it is lent beside.
             let viewed = match core(&p.ty) {
-                Type::Buffer => beside(j, &view).map(|v| core(&v.params[j].ty)),
-                t @ Type::View { .. } => beside(j, &buffer).map(|_| t),
+                Type::Buffer => beside(j, &view).map(|v| (core(&v.params[j].ty), p)),
+                t @ Type::View { .. } => beside(j, &buffer).map(|b| (t, &b.params[j])),
                 _ => None,
             };
-            let Some(viewed) = viewed else {
+            let Some((viewed, lent)) = viewed else {
                 continue;
             };
-            let arms = &mut positions[j].1;
             if mono && shared(&viewed) {
+                // The buffer's arms as they are, so its `Option` and its
+                // `null` stay: only what takes the bytes takes the view.
                 let ty = Type::View {
                     elem: Box::new(Type::Buffer),
                     mutable: false,
                 };
-                *arms = vec![Arm {
-                    ty,
-                    word: "Buffer".to_string(),
-                    given: Given::Param(quote! { impl ::js_sys::BufferSourceLike }),
-                    literal: false,
-                    held: false,
-                }];
+                let mut arms = self.arms(lent, whole, cx, at)?;
+                for a in &mut arms {
+                    if let Given::Param(_) = a.given {
+                        a.ty = a.ty.map(&|t| (*t == Type::Buffer).then(|| ty.clone()));
+                    }
+                }
+                positions[j].1 = arms;
             } else if !mono && buffer(&core(&p.ty)) && beside(j, &copy).is_none() {
-                arms.retain(|a| a.ty != bytes());
+                positions[j].1.retain(|a| a.ty != bytes());
             }
         }
+        Ok(())
     }
 
     /// How a callable's own result of the type `t` is read where it is a
@@ -614,6 +640,75 @@ mod tests {
             &out,
             "pub fn fill_with_slice(#[wasm_bindgen(slice = \"view\")] data: &mut [u8]);",
         );
+    }
+
+    #[test]
+    fn a_view_beside_a_buffer_that_can_be_absent_leaves_it_as_absent() {
+        let ir = "ir 1;\nload(data: buffer!, usage: u32);\nload(data: *u8[], usage: u32);\n\
+                  read(into: ArrayBufferView!, at: f64);\nread(into: *mut u8[], at: f64);";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "pub fn load(data: &ArrayBuffer, usage: u32);");
+        has(
+            &out,
+            "pub fn load_with_typed_array(data: &Object, usage: u32);",
+        );
+        has(&out, "pub fn load_with_null(usage: u32)");
+        has(
+            &out,
+            "pub fn load_with_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8], usage: u32);",
+        );
+        // An `ArrayBufferView` has no copy: its bytes are the view alone.
+        has(&out, "pub fn read(into: &Object, at: f64);");
+        has(&out, "pub fn read_with_null(at: f64)");
+        has(
+            &out,
+            "pub fn read_with_slice(#[wasm_bindgen(slice = \"view\")] into: &mut [u8], at: f64);",
+        );
+        assert!(!out.contains("\"copy\""), "{out}");
+        let out = rust(ir, &mono());
+        has(&out, "pub fn load(#[wasm_bindgen(slice = \"view\")] data: impl ::js_sys::BufferSourceLike, usage: u32);");
+        has(&out, "pub fn load_with_null(usage: u32)");
+        assert!(!out.contains("load_with_slice"), "{out}");
+        // One that can be omitted is the `Option` it was.
+        let ir = "ir 1;\ndecode(input: buffer?, label: str);\ndecode(input: *u8[], label: str);";
+        let out = rust(ir, &mono());
+        has(&out, "pub fn decode( #[wasm_bindgen(slice = \"view\")] input: Option<impl ::js_sys::BufferSourceLike>, label: impl ::wasm_bindgen::JsStringLike, );");
+        assert!(!out.contains("decode_with"), "{out}");
+    }
+
+    #[test]
+    fn a_typed_array_lent_as_a_view_has_no_copy() {
+        let ir = "ir 1;\nenum List { Floats(Float32Array); Numbers(arr<f64>); }\n\
+                  fill(buf: Uint8Array);\nfill(buf: *mut u8[]);\n\
+                  send(data: Float32Array?, at: f64);\nsend(@js(unshared) data: *f32[], at: f64);\n\
+                  uniform(data: List);\nuniform(data: *f32[]);\nuniform(data: List, offset: f64);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            has(&out, "pub fn fill(buf: &Uint8Array);");
+            has(
+                &out,
+                r#"pub fn fill_with_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);"#,
+            );
+            has(
+                &out,
+                r#"pub fn send_with_slice(#[wasm_bindgen(slice = "view")] data: &[f32], at: f64);"#,
+            );
+            has(
+                &out,
+                r#"pub fn uniform_with_slice(#[wasm_bindgen(slice = "view")] data: &[f32]);"#,
+            );
+            // The view's own copy for a shared memory, and that of an
+            // overload no view is stated for.
+            has(
+                &out,
+                r#"pub fn send_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f32], at: f64);"#,
+            );
+            has(
+                &out,
+                r#"pub fn uniform_with_slice_and_offset(#[wasm_bindgen(slice = "copy")] data: &[f32], offset: f64);"#,
+            );
+            assert_eq!(out.matches("\"copy\"").count(), 2, "{out}");
+        }
     }
 
     #[test]
