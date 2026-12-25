@@ -1039,11 +1039,7 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
         let target = gctx.get_type_mut(class_id);
         target.kind = TypeKind::Class(class);
         if class_id != var {
-            // The instance's doc, or else the var's, stating what the two
-            // declarations of the class do.
-            let (text, mut stated) = docs::Stated::split(target.doc.as_deref());
-            stated.merge(&docs::Stated::of(&decl.doc));
-            target.doc = stated.onto(if text.is_some() { &text } else { &decl.doc });
+            target.doc = docs::var_class_doc(&target.doc, &decl.doc);
         }
         consumed.insert(ctor);
     }
@@ -1141,7 +1137,10 @@ fn absorb_instance_interfaces(gctx: &mut GlobalContext, module: &mut Module) {
             unreachable!()
         };
         skip_call_signatures(&iface, &mut gctx.diagnostics);
-        let TypeKind::Class(class) = &mut gctx.get_type_mut(class_id).kind else {
+        let iface_doc = gctx.get_type(iface_id).doc.clone();
+        let target = gctx.get_type_mut(class_id);
+        target.doc = docs::var_class_doc(&iface_doc, &target.doc);
+        let TypeKind::Class(class) = &mut target.kind else {
             unreachable!()
         };
         merge_members(&mut class.members, iface.members, Declared::Later);
@@ -1498,12 +1497,11 @@ fn merge_class_pairs(
                             new_class.body_scope = iface.body_scope;
                         }
                     }
-                    let mut stated = docs::Stated::of(&result[iface_idx].doc);
-                    stated.merge(&docs::Stated::of(&decl.doc));
+                    let doc = docs::var_class_doc(&result[iface_idx].doc, &decl.doc);
                     result[iface_idx] = TypeDeclaration {
                         kind: TypeKind::Class(new_class),
                         module_context: decl.module_context.clone(),
-                        doc: stated.onto(&decl.doc),
+                        doc,
                         scope_id: decl.scope_id,
                     };
                     class_map.insert(key.clone(), iface_idx);
@@ -1537,7 +1535,8 @@ fn merge_class_pairs(
                             class.body_scope = iface_decl.body_scope;
                         }
                     }
-                    docs::merge_stated(&mut result[class_idx].doc, &decl.doc);
+                    let doc = docs::var_class_doc(&decl.doc, &result[class_idx].doc);
+                    result[class_idx].doc = doc;
                     continue;
                 }
 
@@ -2350,6 +2349,64 @@ mod tests {
         assert_eq!(type_params, ["R"], "{src}");
         assert_eq!(parent, None, "{src}");
         assert_eq!(members, ["new", "locked", "values"], "{src}");
+    }
+
+    /// The doc of the class `name` declares in the global scope.
+    fn class_doc(src: &str, name: &str) -> Option<String> {
+        let (module, gctx) = parse_single_source(src, None).unwrap();
+        let id = gctx.scopes.get(module.global_scope).get(name).unwrap();
+        assert!(
+            matches!(gctx.get_type(id).kind, TypeKind::Class(_)),
+            "{src}"
+        );
+        gctx.get_type(id).doc.clone()
+    }
+
+    /// A class made from a constructor `var` and its instance interface has
+    /// the interface's doc, or else the var's, however the two are paired.
+    #[test]
+    fn a_var_class_takes_its_interfaces_doc() {
+        let shapes = [
+            // A lib's `interface X` + `declare var X: { prototype: X; new(): X }`.
+            (
+                "/** I. */ interface X { a(): void; } /** V. */ declare var X: { prototype: X; new (): X };",
+                "/** V. */ declare var X: { prototype: X; new (): X }; /** I. */ interface X { a(): void; }",
+            ),
+            // A var typed by a constructor interface, and its instance.
+            (
+                "/** I. */ interface X { a(): void; } interface XC { new (): X; } /** V. */ declare var X: XC;",
+                "interface XC { new (): X; } /** V. */ declare var X: XC; /** I. */ interface X { a(): void; }",
+            ),
+        ];
+        for (first, second) in shapes {
+            for src in [first, second] {
+                assert_eq!(class_doc(src, "X").as_deref(), Some("I."), "{src}");
+                let src = src.replace("/** I. */ ", "");
+                assert_eq!(class_doc(&src, "X").as_deref(), Some("V."), "{src}");
+            }
+        }
+        // A module's var that a global interface is the instance of.
+        let module = |iface: &str, var: &str| {
+            format!(
+                "{iface} interface Email {{ a(): void; }}
+                declare module \"m\" {{
+                    {var} let _Email: {{ new (): Email }};
+                    export {{ _Email as Email }};
+                }}"
+            )
+        };
+        assert_eq!(
+            class_doc(&module("/** I. */", "/** V. */"), "Email").as_deref(),
+            Some("I.")
+        );
+        assert_eq!(
+            class_doc(&module("", "/** V. */"), "Email").as_deref(),
+            Some("V.")
+        );
+        assert_eq!(
+            class_doc(&module("/** I. */", ""), "Email").as_deref(),
+            Some("I.")
+        );
     }
 
     #[test]

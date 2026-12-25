@@ -110,6 +110,15 @@ pub(crate) fn merge_stated(doc: &mut Option<String>, later: &Option<String>) {
     }
 }
 
+/// The doc of a class made from a constructor `var` and its instance
+/// interface: the interface's text, or else the var's, as the interface is
+/// where a lib writes the doc, stating what the two state together.
+pub(crate) fn var_class_doc(instance: &Option<String>, var: &Option<String>) -> Option<String> {
+    let (text, mut stated) = Stated::split(instance.as_deref());
+    stated.merge(&Stated::of(var));
+    stated.onto(if text.is_some() { &text } else { var })
+}
+
 /// Structured JSDoc data extracted alongside the rendered doc comment.
 ///
 /// Currently carries `@throws` types for callable members; `for_span` keeps
@@ -877,6 +886,26 @@ fn format_param(rest: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_var_class_doc_is_the_instances_or_else_the_vars() {
+        let doc = |s: &str| Some(s.to_string());
+        assert_eq!(var_class_doc(&doc("I."), &doc("V.")), doc("I."));
+        assert_eq!(var_class_doc(&None, &doc("V.")), doc("V."));
+        assert_eq!(
+            var_class_doc(&doc("@tw-feature a"), &doc("V.\n@tw-feature b")),
+            doc("V.\n@tw-feature a\n@tw-feature b")
+        );
+        // Deprecated only when both are, as a merged declaration is.
+        assert_eq!(
+            var_class_doc(&doc("I.\n@deprecated"), &doc("V.")),
+            doc("I.")
+        );
+        assert_eq!(
+            var_class_doc(&doc("@deprecated Use y."), &doc("@deprecated")),
+            doc("@deprecated Use y.")
+        );
+    }
+
     use super::*;
 
     #[test]
