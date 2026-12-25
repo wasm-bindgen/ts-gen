@@ -38,8 +38,10 @@ pub fn parse_dts_files(
     let mut module = Module::new(&mut gctx);
     let global = module.global_scope;
 
-    // Track which files we've already parsed to avoid cycles
-    let mut parsed_files: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    // Track which files we've already parsed to avoid cycles, each with
+    // the scope an import of it binds from
+    let mut parsed_files: std::collections::HashMap<PathBuf, ScopeId> =
+        std::collections::HashMap::new();
     // All file scopes (including deps) for import resolution
     let mut all_file_scopes = Vec::new();
     // Map scope → source file parent directory (for relative import resolution)
@@ -49,12 +51,12 @@ pub fn parse_dts_files(
     for path in paths {
         let path = path.as_ref();
         let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-        parsed_files.insert(canonical.clone());
 
         let source = std::fs::read_to_string(path)
             .with_context(|| format!("Failed to read {}", path.display()))?;
 
         let file_scope = gctx.create_child_scope(global);
+        parsed_files.insert(canonical.clone(), file_scope);
         all_file_scopes.push(file_scope);
         if let Some(parent) = path.parent() {
             scope_dirs.insert(file_scope, parent.to_path_buf());
@@ -63,7 +65,9 @@ pub fn parse_dts_files(
         module.add_file(canonical, file_scope, parsed);
     }
 
-    // Resolve imports: parse dependency files for scope resolution.
+    // Resolve imports: parse dependency files for scope resolution. An
+    // import may name an alias, and an alias what is imported.
+    bind_aliases(&mut gctx);
     resolve_imports(
         &mut gctx,
         global,
@@ -72,6 +76,7 @@ pub fn parse_dts_files(
         &mut parsed_files,
         lib_name,
     )?;
+    bind_aliases(&mut gctx);
     bind_constructor_vars(&mut gctx, &mut module);
     classify::function_interfaces(&mut gctx, &module.types);
     enums::evaluate_ts_enums(&mut gctx, &mut module.types);
@@ -94,6 +99,7 @@ pub fn parse_single_source(
     let path = Path::new("<input>");
     let parsed = parse_single_file(source, path, lib_name, &mut gctx, file_scope)?;
     module.add_file(path.to_path_buf(), file_scope, parsed);
+    bind_aliases(&mut gctx);
     bind_constructor_vars(&mut gctx, &mut module);
     classify::function_interfaces(&mut gctx, &module.types);
     enums::evaluate_ts_enums(&mut gctx, &mut module.types);
@@ -635,6 +641,35 @@ fn bind_import(
     type_id.is_some() || members.is_some()
 }
 
+/// Bind each `import N = A.B` to what its path means where it is written,
+/// as [`bind_import`] binds an import: a declaration, a namespace, or
+/// both. One that names an alias is bound after it; one that names
+/// nothing yet stays pending.
+fn bind_aliases(gctx: &mut GlobalContext) {
+    loop {
+        let pending = std::mem::take(&mut gctx.pending_aliases);
+        let count = pending.len();
+        for alias in pending {
+            let type_id = gctx.resolve_path(alias.scope, &alias.path);
+            let members = gctx.resolve_namespace_path(alias.scope, &alias.path);
+            if let Some(type_id) = type_id {
+                gctx.scopes
+                    .insert(alias.scope, alias.local_name.clone(), type_id);
+            }
+            if let Some(members) = members {
+                gctx.scopes
+                    .insert_namespace(alias.scope, alias.local_name.clone(), members);
+            }
+            if type_id.is_none() && members.is_none() {
+                gctx.pending_aliases.push(alias);
+            }
+        }
+        if gctx.pending_aliases.len() == count {
+            break;
+        }
+    }
+}
+
 /// Merge the declarations of one container (a file's top level, a module
 /// body, a namespace body, or two files' declarations of one global) by
 /// name, as TypeScript merges the declarations of a symbol: an interface
@@ -700,7 +735,7 @@ fn resolve_imports(
     builtin: ScopeId,
     file_scopes: &mut Vec<ScopeId>,
     scope_dirs: &mut std::collections::HashMap<ScopeId, PathBuf>,
-    parsed_files: &mut std::collections::HashSet<PathBuf>,
+    parsed_files: &mut std::collections::HashMap<PathBuf, ScopeId>,
     lib_name: Option<&str>,
 ) -> Result<()> {
     // Track modules that we've already tried and failed to resolve,
@@ -719,7 +754,7 @@ fn resolve_imports(
             break;
         }
 
-        let mut new_files_parsed = false;
+        let mut progress = false;
         let mut still_pending = Vec::new();
 
         for import in pending {
@@ -766,7 +801,15 @@ fn resolve_imports(
             if let Some(path) = resolved_path {
                 let canonical = path.canonicalize().unwrap_or_else(|_| path.clone());
 
-                if !parsed_files.contains(&canonical) {
+                if let Some(&file) = parsed_files.get(&canonical) {
+                    // An input file, or one another specifier names too.
+                    // What it exports of another file is bound in its turn.
+                    if bind_import(gctx, &import, file, false) {
+                        progress = true;
+                    } else {
+                        still_pending.push(import);
+                    }
+                } else {
                     gctx.info(format!(
                         "Resolving import \"{}\" → {}",
                         import.from_module,
@@ -777,7 +820,7 @@ fn resolve_imports(
                         Ok(source) => {
                             let dep_scope = gctx.create_child_scope(builtin);
                             file_scopes.push(dep_scope);
-                            parsed_files.insert(canonical);
+                            parsed_files.insert(canonical, dep_scope);
                             if let Some(parent) = path.parent() {
                                 scope_dirs.insert(dep_scope, parent.to_path_buf());
                             }
@@ -788,7 +831,9 @@ fn resolve_imports(
                             match parse_single_file(&source, &path, lib_name, gctx, dep_scope) {
                                 Ok(dep_type_ids) => {
                                     gctx.get_module_mut(module_id).types = dep_type_ids.types;
-                                    new_files_parsed = true;
+                                    progress = true;
+                                    // The name may be an alias the file exports.
+                                    bind_aliases(gctx);
 
                                     // Now resolve the imported name from the dep's scope
                                     if !bind_import(gctx, &import, dep_scope, false) {
@@ -817,9 +862,6 @@ fn resolve_imports(
                             failed_modules.insert(import.from_module.clone());
                         }
                     }
-                } else {
-                    // File already parsed but module wasn't found — retry next iteration
-                    still_pending.push(import);
                 }
             } else {
                 gctx.warn(format!(
@@ -830,10 +872,9 @@ fn resolve_imports(
             }
         }
 
-        // Re-add imports that couldn't be resolved yet
         gctx.pending_imports.extend(still_pending);
 
-        if !new_files_parsed {
+        if !progress {
             break;
         }
     }

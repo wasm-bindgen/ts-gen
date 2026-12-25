@@ -96,8 +96,6 @@ gaps! {
         ["rust-total"];
     KeyedByAddition: [], "A whole interface, keyed by what is added",
         ["names-grow"];
-    ReopenedByAddition: [], "A lib's generic, declared again by what is added",
-        ["names-grow"];
 }
 
 /// The gaps closed for this run, a bit for each by its place in `Gap`.
@@ -674,16 +672,6 @@ pub(crate) fn keys_its_own() -> bool {
 /// part, by a variable that is added.
 pub(crate) fn no_index(g: &Dts) -> bool {
     g.grown && open(Gap::KeyedByAddition)
-}
-
-/// No issue yet, closed by its name: whether the part a text is grown by
-/// declares no generic of TypeScript's lib again. One the input declares
-/// is the input's interface wherever it is named, and no longer the
-/// `future`, the set or the map the producer reads it as undeclared, so
-/// declared by what is added it retypes each member of the first part
-/// that names it, which `names-grow` holds of no addition.
-pub(crate) fn reopens_none(g: &Dts) -> bool {
-    g.adding && open(Gap::ReopenedByAddition)
 }
 
 /// #295 to #300, #320: for Rust, no rest after a parameter of `params`

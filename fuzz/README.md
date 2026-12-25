@@ -24,7 +24,7 @@ fuzzes each change for what its build leaves of three minutes.
 
 | oracle | checks |
 |---|---|
-| `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal; each constant the text declares is a constant of the IR, of its literal's value and its tag's scalar; with its declarations in the reverse order it lowers to an IR that validates too, with the same `type interface`s; and a map that a function, a class or a variable names only where the IR states less than is written, or where the source alone reads a value, is an `interface` of it; and under `--no-type-interfaces` the same declarations lower to an IR that validates and states no `type interface` |
+| `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal; each constant the text declares is a constant of the IR, of its literal's value and its tag's scalar; with its declarations in the reverse order it lowers to an IR that validates too, with the same `type interface`s; and a map that a function, a class or a variable names only where the IR states less than is written, or where the source alone reads a value, is an `interface` of it; under `--no-type-interfaces` the same declarations lower to an IR that validates and states no `type interface`; and beside the std lib a text with global interfaces that add to a generic of the lib's lowers to the IR of the text without them, which validates, with one warning of each by the member it adds |
 | `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file; and a `@deprecated` or a `@tw-feature` is stated on the member it is written on, a constant too, and on no other |
 | `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR, and none for a member of a `type interface` |
 | `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
@@ -257,8 +257,8 @@ bytes wrote before, in the same order, with these among it. A text
 added, with no bound on a generic's parameter: an interface nothing
 reached is kept whole, `Record` as the bound of an unreached generic
 too, and keyed by what is added it would be a `type interface` without
-its members' names, which `names-grow` would find: the last but one of
-the gaps below. `lower-total` lowers each text with its declarations in the
+its members' names, which `names-grow` would find: the last of the gaps
+below. `lower-total` lowers each text with its declarations in the
 reverse order as well, as `reordered` gives it: what is a `type
 interface` doesn't follow the order.
 It writes the erased shapes of LOWERING.md's "What the IR doesn't
@@ -304,7 +304,7 @@ of those four, the source names the map where a value is typed, and its
 map is a value however it is
 keyed: `reordered` gives the names of the maps so named with the text,
 and `lower-total` holds that none is a `type interface`. The maps are the ones a text declares for
-a keyed shape, never a type parameter. Seven more name the map where
+a keyed shape, never a type parameter. Six more name the map where
 the walk of the source has a reading of its own (LOWERING.md, "Reach"),
 which nothing of the IR shows: in the keys of a mapped type that hold
 its `keyof` and aren't one (`{ [K in Extract<keyof Km1, string>]:
@@ -315,22 +315,39 @@ map; as an `infer` name of the map's, past the branch it is bound in
 (`type Ku2<T> = T extends Promise<infer Km1> ? never : Km1`, of a
 function's `Ku2<string>`); as a function type's own type parameter,
 which the parse binds none of (`cb: <Km1>(x: Km1) => void`, and `r3:
-<T>(x: T) => T` in a generic over `T` that keys it); as `this`, in a
+<T>(x: T) => T` in a generic over `T` that keys it); and as `this`, in a
 property of a map the shape declares and keys itself (`p3: this`,
-`this[]`, `(x: this) => void`); and as the argument of a generic
+`this[]`, `(x: this) => void`). Each of
+the six is a value's reference, and its map one of those `reordered`
+names. The last names the map as the argument of a generic
 TypeScript's lib has too, which the text declares again with a member
-of its own, once (`interface Promise<T> { q3(): void; }` beside `h4():
-Promise<Km1>`, and `PromiseLike`, `Set`, `Map`, `WeakMap`, `Iterable`,
-`ArrayLike` and `ReadableStream`). `lower-total` lowers with no lib IR,
-and the producer reads each of the eight with no declaration of it, so
-it holds them to no parameter that is a map alone there too. Each of
-the seven is a value's reference, and its map one of those `reordered`
-names. The first sixteen shapes are drawn by the bytes that
+of its own, in one of three ways (LOWERING.md, "An interface the lib
+declares too"). A global interface named as the std lib IR's or as a
+type the producer reads with no declaration, once in a text
+(`interface Promise<T> { q3(): void; }` beside `h4(): Promise<Km1>`,
+and `PromiseLike`, `Set`, `Map`, `WeakMap`, `Iterable` and
+`ArrayLike`), adds to the lib's where the text is read beside one:
+`reordered` gives the text without those interfaces, the member each
+adds and the maps named at one, and `lower-total` lowers both texts
+beside the std lib and holds them to one IR that validates, in which
+none of those maps is a `type interface`, and to the same warnings
+but for one of each interface, which names its member. A global
+interface of the web platform's (`ReadableStream`), which no lib IR
+declares, and an interface of a namespace (`declare namespace Kn5 {
+interface Promise<T> { q6(): void; } function h7(): Promise<Km1>; }`,
+and `Set` and `Map`) are the text's own, as each of the first is where
+`lower-total` lowers with no lib IR: nothing reads its type parameter
+as a value, so the map is a `type interface` where something keys it,
+and the text is held to an IR that validates. A declaration with a value of its own named as the
+lib's (`declare class Map<K, V>`) is one too, and TypeScript rejects
+it beside its lib, so no text has it. The first sixteen shapes are
+drawn by the bytes that
 drew them before there were more, so most texts are what they were. In
 a text `grown` the first part names a map and a class of its own, and
-the added part any, and keys what its keyed shapes do. It declares no
-generic of the lib again, and names one the first part did or the
-lib's own: the last of the gaps below.
+the added part any, and keys what its keyed shapes do. It declares a
+generic of the lib again where the first part didn't: one that adds
+to the lib's leaves what the first part named `Promise<A>` a `future`
+still.
 A function, a method, a property, an accessor, a variable and a
 constructor has a doc comment at times: `@tw-nullish`, or `@throws` of
 `never`, `TypeError`, `Error`, an error
@@ -361,7 +378,11 @@ generator, made of the two members; a type is compared as its shape, so
 an enum or a dictionary the producer names for where it's written is the
 same in both. A text is for one stage (`For`), and steps around that
 stage's gaps alone. `rust-total` reads the generator's warnings, and allows a
-skip only by the messages in its `SKIPS`.
+skip only by the messages in its `SKIPS`. The members it looks for are
+those of the IR the generator is handed, lowered beside the std lib,
+where what an interface adds to the lib's is none, each under the name
+its type is exported as: a namespace's `Promise` is declared `Promise_`
+and exported as `Promise`.
 `FUZZ_DUMP=<dir>` keeps each text, to check with `tsc`.
 
 `featured` writes a text of `file`'s shapes that states features
@@ -839,25 +860,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   // `interface D` still: nothing reached names `T`
   declare var v: T;
   // added: `type interface D`
-  ```
-
-* **A lib's generic, declared again by what is added**
-  (no issue yet; `--close ReopenedByAddition`).
-  In a text `grown`, `gen::dts` has the added part declare no generic of
-  TypeScript's lib again: its shape that names one at a map writes the
-  function alone, of a generic the first part declared or of the lib's.
-  A `Promise`, a `Set` or a `Map` the input doesn't declare is the
-  `future`, the set or the map of the IR (LOWERING.md, "Primitive and
-  built-in types"), and one it declares, with one member more, is its
-  own interface wherever it is named. Declared by what is added, each
-  member of the first part that names it is typed again, which
-  `names-grow` holds of no addition:
-
-  ```ts
-  declare function load(): Promise<A>;
-  // `load(): future<A>`, in Rust `async fn load() -> Result<A, JsValue>`
-  interface Promise<T> { cancel(): void; }
-  // added: `load(): Promise<A> throws`, in Rust `fn load() -> Promise_<A>`
   ```
 
 Two more steps of `src/gaps.rs` have no issue and no `Gap`, and nothing

@@ -327,9 +327,13 @@ impl<'a> Walk<'_> {
             return;
         };
         // A type parameter takes no arguments, and a name the walk reads
-        // none of says nothing of its own.
+        // none of says nothing of its own. Nor does a declaration of a
+        // name the parse reads itself, whose arguments it reads as values.
         let generic = of.filter(|path| match &path[..] {
-            [name] => !self.bound.iter().any(|(bound, _)| bound == name),
+            [name] => {
+                !self.bound.iter().any(|(bound, _)| bound == name)
+                    && !crate::parse::types::reads_by_name(name)
+            }
             _ => true,
         });
         for (i, arg) in args.params.iter().enumerate() {
@@ -371,6 +375,7 @@ impl<'a> Walk<'_> {
             }
             _ => false,
         };
+        let outer = self.bound.len();
         for p in &ps.params {
             let of = built.as_ref().and_then(|(path, args)| {
                 let at = args.params.iter().position(|arg| names(arg, p))?;
@@ -378,12 +383,15 @@ impl<'a> Walk<'_> {
             });
             self.bound.push((p.name.name.to_string(), of));
         }
-        for p in &ps.params {
+        for (j, p) in ps.params.iter().enumerate() {
             if let Some(bound) = &p.constraint {
                 self.visit_ts_type(bound);
             }
-            if let Some(default) = &p.default {
-                self.visit_ts_type(default);
+            // A default is the argument of the result where it is one.
+            match (&p.default, self.bound[outer + j].1.clone()) {
+                (Some(default), Some((of, at))) => self.read_as(default, How::Arg(of, at)),
+                (Some(default), None) => self.visit_ts_type(default),
+                (None, _) => {}
             }
         }
     }

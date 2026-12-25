@@ -35,12 +35,12 @@ val Entry.other: WeakRef<Entry>
         return r0!!.unsafeCast<WeakRef<Entry>>()
     }
 
-external interface Error : JsAny
+external interface DataView : JsAny
 
-val Error.code: Double
+val DataView.tag: String
     get() {
-        val r0 = fixtures.with_std.flat.Error_get_code(this)
-        return r0
+        val r0 = fixtures.with_std.flat.DataView_get_tag(this)
+        return r0!!.unsafeCast<JsString>().toString()
     }
 
 external interface FormatSettings : JsAny
@@ -107,14 +107,14 @@ fun Entry(created: fixtures.std.Date, tags: fixtures.std.Map<out JsString, out J
     return r0!!.unsafeCast<Entry>()
 }
 
-fun Error(code: Double): Error {
-    val r0 = fixtures.with_std.flat.Error_new_f64(code)
-    return r0!!.unsafeCast<Error>()
+fun fail(reason: String): fixtures.std.Error {
+    val r2 = try { fixtures.with_std.flat.fail_str(reason.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r2!!.unsafeCast<fixtures.std.Error>()
 }
 
-fun fail(reason: String): Error {
-    val r2 = try { fixtures.with_std.flat.fail_str(reason.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return r2!!.unsafeCast<Error>()
+fun view(): DataView {
+    val r0 = try { fixtures.with_std.flat.view() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r0!!.unsafeCast<DataView>()
 }
 
 fun FormatSettings(required: LocalesArgument?, nullable: LocalesArgument?): FormatSettings {

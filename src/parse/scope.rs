@@ -658,6 +658,18 @@ pub struct PendingImport {
     pub original_name: String,
 }
 
+/// An `import N = A.B` of an entity, bound once every name is collected.
+/// Stored in a side table on GlobalContext, not in the scope.
+#[derive(Clone, Debug)]
+pub struct PendingAlias {
+    /// The scope that contains this alias.
+    pub scope: ScopeId,
+    /// The local name in that scope.
+    pub local_name: String,
+    /// The dotted path of the entity, as the scope reads it.
+    pub path: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

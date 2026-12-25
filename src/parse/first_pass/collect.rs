@@ -326,7 +326,9 @@ impl<'a> CollectCtx<'a> {
                         }
                     }
                     ast::TSModuleReference::IdentifierReference(_)
-                    | ast::TSModuleReference::QualifiedName(_) => {}
+                    | ast::TSModuleReference::QualifiedName(_) => {
+                        self.collect_entity_alias(decl, scope, false);
+                    }
                 }
             }
 
@@ -380,8 +382,42 @@ impl<'a> CollectCtx<'a> {
             ast::Declaration::TSGlobalDeclaration(global) => {
                 self.collect_global(&global.body.body);
             }
-            ast::Declaration::TSImportEqualsDeclaration(_) => {}
+            ast::Declaration::TSImportEqualsDeclaration(decl) => {
+                self.collect_entity_alias(decl, scope, exported);
+            }
         }
+    }
+
+    /// `import N = A.B` is bound to what `A.B` names once every name is
+    /// collected, as the entity may be declared after it. With `export`,
+    /// the alias is an export of its block.
+    fn collect_entity_alias(
+        &mut self,
+        decl: &ast::TSImportEqualsDeclaration<'_>,
+        scope: ScopeId,
+        exported: bool,
+    ) {
+        let path = match &decl.module_reference {
+            ast::TSModuleReference::IdentifierReference(id) => id.name.to_string(),
+            ast::TSModuleReference::QualifiedName(name) => {
+                let (head, rest) = crate::parse::types::collect_type_name_path(&name.left);
+                let left = std::iter::once(head).chain(rest);
+                let path: Vec<String> = left.chain([name.right.name.to_string()]).collect();
+                path.join(".")
+            }
+            ast::TSModuleReference::ExternalModuleReference(_) => return,
+        };
+        let local_name = decl.id.name.to_string();
+        if exported {
+            self.gctx.exports.insert(scope, &local_name, &local_name);
+        }
+        self.gctx
+            .pending_aliases
+            .push(crate::parse::scope::PendingAlias {
+                scope,
+                local_name,
+                path,
+            });
     }
 
     /// A `declare global` block binds into the file scope, from which

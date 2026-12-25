@@ -1216,16 +1216,19 @@ mod front {
 
     /// What marks the last erased shape, by the generic of TypeScript's
     /// lib its text declares again: a function's result, that generic
-    /// at a map.
-    const REOPENED: [&str; 8] = [
-        "(): Promise<Km>;",
-        "(): PromiseLike<Km>;",
-        "(): Set<Km>;",
-        "(): Map<string, Km>;",
-        "(): WeakMap<object, Km>;",
-        "(): Iterable<Km>;",
-        "(): ArrayLike<Km>;",
-        "(): ReadableStream<Km>;",
+    /// at a map. Each is with whether its global interface adds to a
+    /// lib's declaration (LOWERING.md, "An interface the lib declares
+    /// too"), which the last, the web platform's, doesn't, and whether
+    /// a namespace declares it too, as its own.
+    const REOPENED: [(&str, bool, bool); 8] = [
+        ("(): Promise<Km>;", true, true),
+        ("(): PromiseLike<Km>;", true, false),
+        ("(): Set<Km>;", true, true),
+        ("(): Map<string, Km>;", true, true),
+        ("(): WeakMap<object, Km>;", true, false),
+        ("(): Iterable<Km>;", true, false),
+        ("(): ArrayLike<Km>;", true, false),
+        ("(): ReadableStream<Km>;", false, false),
     ];
 
     /// `text` without the number each of its names ends in.
@@ -1245,16 +1248,26 @@ mod front {
     /// The generator writes each erased shape, for each stage, and says
     /// of each text which maps its shapes name, so `lower-total` has a
     /// map to hold to an `interface` wherever one is written. A text
-    /// declares a generic of the lib again once.
+    /// declares a generic of the lib again once as a global interface,
+    /// and in a namespace for each function there that names it. Of the
+    /// global ones that add to a lib's, it says which they are, with the
+    /// member each adds, the text without them, and the maps named at
+    /// one: what `lower-total` holds the text to beside the std lib. A
+    /// map named at one that is the text's own is held to nothing.
     #[test]
     fn maps_are_erased_each_way() {
         for target in [For::Ir { strict: false }, For::Rust] {
             let mut written = vec![0; ERASED.len()];
             let mut reopened = [0; REOPENED.len()];
+            let mut local = [0; REOPENED.len()];
             for seed in 0..5000 {
                 let bytes = seed_bytes(seed);
-                let dts::Reordered { text, whole, .. } =
-                    dts::reordered(&mut Source::new(&bytes), target);
+                let dts::Reordered {
+                    text,
+                    whole,
+                    beside,
+                    ..
+                } = dts::reordered(&mut Source::new(&bytes), target);
                 let plain = unnumbered(&text);
                 let mut named = 0;
                 for (at, (shape, maps)) in ERASED.iter().enumerate() {
@@ -1262,15 +1275,55 @@ mod front {
                     written[at] += found;
                     named += found * maps;
                 }
-                for (at, shape) in REOPENED.iter().enumerate() {
-                    let found = plain.matches(shape).count();
-                    reopened[at] += found;
-                    named += found;
-                    let lib = &shape[4..shape.find('<').unwrap()];
-                    let blocks = text.matches(&format!("interface {lib}<")).count();
-                    assert_eq!(blocks, found.min(1), "seed {seed}: `{lib}`\n{text}");
-                }
                 assert_eq!(named, whole.len(), "seed {seed}\n{text}");
+                let (mut merged, mut adds, mut unopened) = (0, Vec::new(), text.clone());
+                for (at, (shape, merges, _)) in REOPENED.iter().enumerate() {
+                    let lib = &shape[4..shape.find('<').unwrap()];
+                    let names = |line: &&str| line.ends_with(shape);
+                    let (inner, outer): (Vec<&str>, Vec<&str>) = plain
+                        .lines()
+                        .filter(names)
+                        .partition(|line| line.starts_with("  function "));
+                    reopened[at] += outer.len();
+                    local[at] += inner.len();
+                    let declares = |indent: &str| {
+                        let head = format!("{indent}interface {lib}<");
+                        text.lines().filter(move |line| line.starts_with(&head))
+                    };
+                    let blocks: Vec<&str> = declares("").collect();
+                    assert_eq!(
+                        blocks.len(),
+                        outer.len().min(1),
+                        "seed {seed}: `{lib}`\n{text}"
+                    );
+                    assert_eq!(
+                        declares("  ").count(),
+                        inner.len(),
+                        "seed {seed}: `{lib}`\n{text}"
+                    );
+                    if *merges {
+                        merged += outer.len();
+                        for block in blocks {
+                            let member = block.split_once("{ ").unwrap().1;
+                            let member = member.strip_suffix("(): void; }").unwrap();
+                            adds.push((lib, member.to_string()));
+                            unopened = unopened.replace(&format!("{block}\n"), "");
+                        }
+                    }
+                }
+                match beside {
+                    Some(beside) => {
+                        assert_eq!(beside.adds, adds, "seed {seed}\n{text}");
+                        assert_eq!(beside.unopened, unopened, "seed {seed}\n{text}");
+                        assert_eq!(beside.whole.len(), merged, "seed {seed}\n{text}");
+                        for map in &beside.whole {
+                            let declared = text.contains(&format!("interface {map} "))
+                                || text.contains(&format!("type {map} = "));
+                            assert!(declared, "seed {seed}: `{map}`\n{text}");
+                        }
+                    }
+                    None => assert_eq!((merged, adds.len()), (0, 0), "seed {seed}\n{text}"),
+                }
                 for map in &whole {
                     let declared = text.contains(&format!("interface {map} "))
                         || text.contains(&format!("type {map} = "));
@@ -1281,12 +1334,15 @@ mod front {
             let unwritten: Vec<usize> = (0..ERASED.len()).filter(unwritten).collect();
             let unwritten: Vec<&str> = unwritten.into_iter().map(|at| ERASED[at].0).collect();
             assert_eq!(unwritten, [""; 0], "{written:?}");
-            let unopened = |at: &usize| reopened[*at] == 0;
+            let unopened = |at: &usize| reopened[*at] == 0 || REOPENED[*at].2 && local[*at] == 0;
             let unopened: Vec<usize> = (0..REOPENED.len()).filter(unopened).collect();
-            let unopened: Vec<&str> = unopened.into_iter().map(|at| REOPENED[at]).collect();
-            assert_eq!(unopened, [""; 0], "{reopened:?}");
+            let unopened: Vec<&str> = unopened.into_iter().map(|at| REOPENED[at].0).collect();
+            assert_eq!(unopened, [""; 0], "{reopened:?} {local:?}");
+            let stray = |at: &usize| !REOPENED[*at].2 && local[*at] != 0;
+            assert_eq!((0..REOPENED.len()).find(stray), None, "{local:?}");
             let all: usize = reopened.iter().sum();
             assert!(all >= 20, "{reopened:?}");
+            assert!(local.iter().sum::<usize>() >= 5, "{local:?}");
         }
     }
 

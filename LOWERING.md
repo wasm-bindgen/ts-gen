@@ -72,7 +72,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 | `[A, B]`                              | `(A, B)`; `Tuple<A, B>` as a type argument      |
 | `(a: A, ...rest: B[]) => R`           | `fn(A, ...arr<B>) -> R`                         |
 | `Promise<T>`, `PromiseLike<T>`        | `future<T>`                                     |
-| `ReadonlySet<T>`, `ReadonlyMap<K, V>` | `Set<T>`, `Map<K, V>`, unless the input declares its own |
+| `ReadonlySet<T>`, `ReadonlyMap<K, V>` | `Set<T>`, `Map<K, V>`                            |
 
 The types are [IR.md §3](IR.md#built-in-types)'s. A `Promise<T>` result
 makes its callable async, whose failures are the future's
@@ -415,6 +415,14 @@ string | number` beside `set x(v: string | number | boolean)` are
 `StrOrF64` and `StrOrF64OrBool`, of [two methods](#a-setters-union)),
 the results of two overloads, and a
 function type's parameter and its result.
+
+A dictionary's [object constructor](#classes-and-interfaces) takes the
+properties its parents require too, each a use of its own: the `to:
+string | Blob` of `Base` is `ChildTo` in the constructor of `Child
+extends Base`, an enum of the property's arms. A union the property's
+type is only of is the enum the property names in the parent beside it,
+since a list of another enum is no list of it: `keys: (string |
+number)[]` of `Base` is `arr<BaseKeys>` in both constructors.
 
 An arm is named for what it holds ([IR.md §8](IR.md#8-enums)), in
 [its words](#synthesized-names): `"deflate-raw"` is `DeflateRaw`,
@@ -775,6 +783,69 @@ enum, don't (see [Duplicate identifiers](#duplicate-identifiers)). As in
 TypeScript, a method's overloads accumulate across the merged declarations
 (see [overloads](#overloads-and-parameters)), while a property,
 getter or setter declared again stays one member.
+
+### An interface the lib declares too
+
+TypeScript merges an input's global interface with the one its lib
+declares under that name: `interface Promise<T> { tap(...): Promise<T>
+}` adds `tap` to the built-in, and `Promise<Config>` is the built-in
+promise still. So it is here. A global interface with no JS value of its
+own adds to the declaration the input is read beside, where its name
+is one of
+
+* a class or an interface of a `--with` lib (the standard library's
+  `Map`, `Set`, `Iterable`, `Error`), or
+* a type of TypeScript's own lib that is read with no declaration: one
+  the IR has a type for (`Promise`, `PromiseLike`, `Array`,
+  `ReadonlyArray`, `Record`, `ReadonlySet`, `ReadonlyMap`), a built-in
+  class of the standard library no lib IR declares (`WeakMap`,
+  `WeakRef`, `TypeError`), a utility type, and a name read by itself
+  whatever declares it (`String`, `Object`, `Awaited`, `ThisType`).
+
+Every reference lowers as it does with no such block written, wherever
+the block is: in the same file, after its uses, in a `declare global`
+of a module, in another file. So does what extends it: `interface Failed
+extends Error` extends the lib's `Error`. The block declares nothing.
+
+```ts
+interface Promise<T> { tap(f: (value: T) => void): Promise<T>; }
+interface Map<K, V> { shuffle(): void; }
+declare function load(): Promise<Config>;
+declare function all(): Map<string, Config>;
+```
+
+```
+load(): future<Config>;
+all(): Map<Str, Config> throws;
+```
+
+**What the block adds is left out**, with one warning for the interface
+that names each member: the IR states no member of a declaration
+another IR has ([IR.md §5](IR.md#lib-irs)), so `tap` and `shuffle` have no
+binding. A block with no member (`interface Disposable {}`, as a
+declaration file written for an older lib has it) adds nothing and
+warns of nothing. A type computed from the interface (`keyof Error`,
+`Error["code"]`, `Partial<Error>`) is still computed from the members
+the input writes, which are all the producer has of it.
+
+A declaration that is the type itself isn't added to anything, and
+shadows the lib's for the input, as before:
+
+* one of a namespace or of a module (`declare module "m" { interface
+  Promise<T> { … } }`), which is that scope's own;
+* one with a JS value of its own, which TypeScript rejects beside its
+  lib, so the input is the environment for it: a `declare class`, an
+  interface with a construct signature, an interface and the `declare
+  var` that constructs it (workers-types' `EventTarget`);
+* one of the web platform's (`Event`, `ReadableStream`) where no
+  `--with` lib declares it: an environment's to declare, and the input
+  is the only one;
+* any declaration of an input read beside no lib at all, which is its
+  own environment, and a root of a lib (`--lib-name`).
+
+A name the parse reads by itself is the exception to shadowing: `class
+Array<T>` declares a class no `Array<X>` names, since that is `arr<X>`
+whatever declares `Array`.
 
 ### A class's parents
 
@@ -1525,7 +1596,9 @@ narrows in TS (a conditional or indexed-access type, or a union other
 than of literals, see below; parenthesised or not) has no structural
 reading and is dropped with a warning, and `object` / `unknown` add
 nothing, so `(T extends X ? … : unknown) & { fetch(): … }` is still an
-interface with `fetch`.
+interface with `fetch`. An alias of such a union as a part is a parent
+the interface is lowered without, with a warning, as nothing extends a
+union.
 
 In parameter position an intersection of named types alone
 (`refine(value: Derived & Base)`) is not hoisted: a fresh subtype would
@@ -2553,6 +2626,10 @@ enum SignalMapKind {
   arms. An empty any property has is on `T`, not an arm, and `T` has
   each one a property has: over `{ a: A | null; b?: A }`, where `a` is
   an `A!` and `b` an `A?`, `T` is `A?!`.
+* A generic class is no type without its arguments, which the
+  properties may not share, so the class in common is the nearest that
+  takes none: `Map<string, A>` and `Map<string, B>` have none, and are
+  the two arms of an enum.
 * An open map (`Record<string, V>`) reads its value's type, and a type
   parameter as the class that bounds it.
 * Properties no enum can be declared of warn, and the lookup states
@@ -3246,6 +3323,19 @@ declaration of the block named `Public` is a different binding and is
 not that export. `export { X as Y } from "...";` (with source) is
 registered as an import from the named module.
 
+`import N = A.B;` binds `N` in its block to what `A.B` names there: the
+declaration, the namespace, or both where they merge. A reference to `N`
+or to `N.Member` is one to what it aliases, wherever in the input that is
+declared, and `export import N = A.B;` makes `N` a name the block exports
+too, so `NS.N` and `import { N }` reach it. The IR declares nothing under
+the alias's name.
+
+```ts
+interface M { a: string }
+declare namespace NS { export import N = M; }
+declare function v(x: NS.N): void;   // v(x: M) throws;
+```
+
 A `module` block's export list carries its renames. A namespace has no
 list, and JS has what it exports by the exported name alone, so a
 function or variable is declared by each name the namespace exports it
@@ -3367,7 +3457,10 @@ on which file comes first.
 A file is looked for from the directory of the file the import is
 written in, also for an import in a `declare module` block, so the
 output does not depend on where ts-gen runs: `import { P } from "pkg"`
-in a block finds the `pkg` in the `node_modules` beside its file. As in
+in a block finds the `pkg` in the `node_modules` beside its file. The
+file found may be one of the inputs, whose export the import then names,
+under whatever local name: `import { M as N } from "./a"` beside an input
+`a.d.ts` reads `N` as the `M` that file exports. As in
 TypeScript, two kinds of import are not resolved, each reported with
 TypeScript's message: a relative name such as `"./dep"` in a script's
 `declare module` block (TS2439), and any import or re-export in a module
@@ -3810,6 +3903,13 @@ interface Sized { … }            // size?
   rest: with `type Maybe<T> = T | undefined`,
   `NonNullable<Maybe<T> | null>` is `T`.
   One that removes nothing stays the alias.
+* **`Exclude` and `Extract` test each member** for being one of the
+  test's: the same type, a literal of its primitive, anything where the
+  test has `unknown` or `any`, and for `object` a class, an interface, a
+  list, a tuple, a function or an alias of one. With `interface M`,
+  `Extract<M | string, object>` is `M` and `Exclude<M | string, object>`
+  is `string`. Any other member is one of no test's, a type parameter
+  and an intersection among them.
 * **A dictionary capturing a type parameter is generic over it.** Inside
   `interface Holder<T> { partial: Partial<Box<T>> }` the field is
   `PartialBox<T>`, a dictionary declared with `T` as its own parameter;
@@ -3995,15 +4095,17 @@ argument it is given.
   var`'s object type or an interface, as a constructor type (`new
   <T>(init: T) => Slot<T>`), with a qualified result (`lib.Slot<T>`), and
   through an alias (`type Made<T> = Slot<T>`), where every parameter of
-  what the alias names is a value.
-* A declaration TypeScript's own lib has too is more than the input
-  writes of it, so none of its parameters is a map alone: `interface
-  Promise<T> { cancel(): void }` beside `load(): Promise<M>` has `M` a
-  value. That is a global a lib IR declares (`--with`, the standard
-  library's `Map`, `Set`, `Iterable`), and an interface with no JS value
-  of its own that the producer reads undeclared: a built-in (`Promise`,
-  `WeakMap`, `ReadableStream`), `PromiseLike`, `Record`, a utility type.
-  One the input gives a constructor of its own is all there is of it.
+  what the alias names is a value. Its default is the result's argument
+  where none is written, as a declaration's is: `new <T = M>(): Em<T>`
+  reads `M` as `Em` reads `T`.
+* An interface that [adds to the lib's](#an-interface-the-lib-declares-too)
+  is more than the input writes of it, so none of its parameters is a
+  map alone: `interface Promise<T> { cancel(): void }` beside `load():
+  Promise<M>` has `M` a value. One that is the type itself (a
+  declaration with a JS value of its own, one of the web platform's
+  that no lib declares) is all there is of it. The arguments of a name
+  the parse reads by itself (`Awaited<M>`, `Array<M>`) are values
+  whatever declares the name.
 
 **What a name is** is the parse's to say, and the walk has no reading of
 its own. Each reference is kept with the scope the parse populates its
@@ -4556,6 +4658,9 @@ are:
   * A parent of a class after [the class it
     extends](#a-classs-parents) that is a class too, and one that is an
     interface of a `with` lib.
+  * A parent that is an alias of a union, which names an enum, or no
+    declaration where it has type parameters: `type B<T> = A<T> & { x: T
+    }` over `type A<T> = T | string` is an interface of `x` alone.
   * The methods, statics and constructors of an interface that nothing
     but a `keyof` or an index names, a [`type interface`](#reach):
     `` `Api`: nothing but a `keyof` or an index names it, so it is a

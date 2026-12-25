@@ -814,7 +814,7 @@ impl Lowerer<'_> {
             .gctx
             .scopes
             .resolve(self.module.global_scope, name)
-            .is_some_and(|id| !self.gctx.builtin_type_ids.contains(&id));
+            .is_some_and(|id| !self.builtin(id));
         (!declared).then_some(name)
     }
 
@@ -1050,8 +1050,7 @@ impl Lowerer<'_> {
         // A lib declares one a root names, as it does a function alias,
         // and the builtin `Intl.LocalesArgument` is declared where named.
         let written = self.written_alias(id) && self.alias_places.contains_key(&id);
-        let stated = (written || self.gctx.builtin_type_ids.contains(&id))
-            && !self.left_out.aliases.contains_key(&id);
+        let stated = (written || self.builtin(id)) && !self.left_out.aliases.contains_key(&id);
         if !stated || self.alias_taken(&key) {
             return None;
         }
@@ -1617,10 +1616,7 @@ impl Lowerer<'_> {
         let TypeKind::TypeAlias(alias) = &self.gctx.get_type(id).kind else {
             return false;
         };
-        if alias.from_module.is_some()
-            || self.gctx.builtin_type_ids.contains(&id)
-            || !self.alias_places.contains_key(&id)
-        {
+        if alias.from_module.is_some() || self.builtin(id) || !self.alias_places.contains_key(&id) {
             return false;
         }
         // Lowering reads other types' structure, which an alias would
@@ -1822,7 +1818,7 @@ impl Lowerer<'_> {
         let decl = self.gctx.get_type(id);
         matches!(&decl.kind, TypeKind::TypeAlias(a)
             if a.from_module.is_none() && a.body_scope != decl.scope_id)
-            && !self.gctx.builtin_type_ids.contains(&id)
+            && !self.builtin(id)
     }
 
     /// Whether an alias declared at `key` would take another declaration's
@@ -2264,7 +2260,7 @@ impl Lowerer<'_> {
             .scopes
             .get(self.module.global_scope)
             .namespace("Intl");
-        match self.gctx.builtin_type_ids.contains(&id) && intl == Some(decl.scope_id) {
+        match self.builtin(id) && intl == Some(decl.scope_id) {
             true => place.child("Intl"),
             false => place,
         }
@@ -2323,12 +2319,17 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn resolve_id(&self, segments: &[String], cx: &Tcx) -> Option<TypeId> {
-        match segments {
+        let id = match segments {
             [name] => match self.gctx.scopes.resolve_binding(cx.scope, name)? {
-                Binding::Declared(id) => Some(id),
-                _ => None,
+                Binding::Declared(id) => id,
+                _ => return None,
             },
-            _ => self.gctx.resolve_path(cx.scope, &segments.join(".")),
+            _ => self.gctx.resolve_path(cx.scope, &segments.join("."))?,
+        };
+        // What adds to a lib's declaration names what the lib's does.
+        match self.merged.get(&id) {
+            Some(built_in) => *built_in,
+            None => Some(id),
         }
     }
 
@@ -2362,7 +2363,7 @@ impl Lowerer<'_> {
         let is_enum = matches!(kind, TypeKind::StringEnum(_) | TypeKind::NumericEnum(_));
         let outside_lib =
             self.opts.lib.is_some() && self.info.contains_key(&id) && !self.is_root(id) && !is_enum;
-        if self.gctx.builtin_type_ids.contains(&id) || outside_lib {
+        if self.builtin(id) || outside_lib {
             return self.lib(&segments.join("."), args, cx);
         }
         if let (true, Some(info)) = (is_enum, self.info.get(&id)) {
@@ -2504,15 +2505,22 @@ impl Lowerer<'_> {
     }
 
     /// Whether `name` is a global of TypeScript's own lib that the
-    /// producer reads with no declaration of it: a built-in of the model,
-    /// a type [`Self::lib`] has a reading of, a utility type.
+    /// producer reads with no declaration of it: a built-in of the model
+    /// that is the standard library's, a type [`Self::lib`] or the parse
+    /// has a reading of, a utility type.
     pub(crate) fn reads_undeclared(name: &str) -> bool {
-        crate::parse::builtins::is_builtin(name)
+        crate::parse::builtins::is_standard(name)
             || crate::parse::eval::is_utility(name)
+            || crate::parse::types::reads_by_name(name)
             || INTERFACE_BUILTINS.contains(&name)
             || matches!(
                 name,
-                "PromiseLike" | "Record" | "ReadonlySet" | "ReadonlyMap" | "ReadonlyArray"
+                "PromiseLike"
+                    | "Record"
+                    | "ReadonlySet"
+                    | "ReadonlyMap"
+                    | "ReadonlyArray"
+                    | "ArrayBufferLike"
             )
     }
 

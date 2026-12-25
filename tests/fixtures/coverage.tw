@@ -1,4 +1,4 @@
-// ts-gen-wasm-bindgen --export .GlobalMixin .globalHelper .GLOBAL_VERSION .StringMap .NumberIndexed .MixedWithIndex .StreamingRequest .WithRecordParent .HasName .HasAge .Person .Serializable .SerializablePerson .Direction .HttpStatus .TreeNode .LinkedList .Iterable .AsyncIterable .parse .stringify .SignedValues .MultiExtend .EventTarget .EventEmitter .Storage .Cache .FetchOptions .SimpleConfig .NotificationOptions .MutableWidget .DefaultProcessor .createProcessor --export my-module
+// ts-gen-wasm-bindgen --export .GlobalMixin .globalHelper .GLOBAL_VERSION .StringMap .NumberIndexed .MixedWithIndex .StreamingRequest .WithRecordParent .HasName .HasAge .Person .Serializable .SerializablePerson .Direction .HttpStatus .TreeNode .LinkedList .Walkable .AsyncWalkable .parse .stringify .SignedValues .MultiExtend .EventTarget .EventEmitter .Storage .Cache .FetchOptions .SimpleConfig .NotificationOptions .MutableWidget .DefaultProcessor .createProcessor --export my-module
 // parse (x2) warning: Found export declaration without --lib-name; treating as global
 ir 1;
 with std;
@@ -124,7 +124,7 @@ interface LinkedList {
   set next(value: LinkedList!);
 }
 
-interface Iterable {
+interface Walkable {
   @js(symbol = iterator)
   iterator(): Iterator<Any> throws;
   @js(symbol = toStringTag)
@@ -133,7 +133,7 @@ interface Iterable {
   set toStringTag(value: str);
 }
 
-interface AsyncIterable {
+interface AsyncWalkable {
   @js(symbol = asyncIterator)
   asyncIterator(): AsyncIterator<Any> throws;
 }

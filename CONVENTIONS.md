@@ -1364,7 +1364,10 @@ implemented for what takes one: `clicks(button.as_ref())`.
 * **An ancestor beyond its own parents that no crate declares is left
   out**, without the error a parent of its own gets: std's
   `IteratorObject` extends `Disposable`, which `js_sys` lacks, and that
-  is nothing the input names for `--external` to map.
+  is nothing the input names for `--external` to map. **So is a parent
+  of its own that a lib IR declares**, with no error and no `use` of
+  its name: `interface StubBase<T> extends Disposable` is `extends =
+  Object`. A binding that takes the type still has the error.
 * **An upcast is by the shape the IR states, not a test of the value.**
   A class that implements an interface that extends a class lists that
   class too, whether or not it is on its prototype chain: `class Cross
@@ -1723,7 +1726,10 @@ returns.
   a type of its name in another module. A path from outside the output,
   as an `--external` can state one (`crate::events::Keys`), names every
   map of its name. **A map nothing of the output names
-  emits nothing at all**, no type and no marker module:
+  emits nothing at all**, no type and no marker module, and a module
+  left with nothing by it, as a namespace of such maps alone is, isn't
+  emitted either, unless a `use` names it (the module a namespace's
+  second export re-exports):
   * one whose only index is a keyed return, which has no twin
     ([Keyed members](#keyed-members)):
     `createElement<K extends keyof HTMLElementTagNameMap>(tagName: K):
@@ -1733,7 +1739,9 @@ returns.
     is an alias of an intersection with it, [a value's
     reference](LOWERING.md#reach));
   * one only a `keyof` names (`has<K extends keyof Flags>(key: K):
-    boolean`), whose key is the `&str` it was.
+    boolean`), whose key is the `&str` it was;
+  * one with no marker, which has no twin
+    ([Keyed members](#keyed-members)).
 * A lib's are all declared, for the crates that name them.
 * Its [features](#features) gate the type, its markers and its twins,
   and its [deprecation](#deprecation) is a line of the type's doc.
@@ -3373,7 +3381,11 @@ it erased, as it always has: the key is a `&str`, and the index is the
 type the IR states for it, `M[K] = T`
 ([LOWERING.md](LOWERING.md#what-a-lookup-reads-as-with-its-key-erased)):
 the one type the map's properties are, the class they extend, or the
-enum of them, which binds as any [enum](#unions) does. A `_typed` twin
+enum of them, which binds as any [enum](#unions) does. An argument has
+the empties that type states, as one of the type has
+([Writes](#writes)): `put<K extends keyof N>(key: K, value: N[K])` over
+properties typed `A | null`, an `N[K] = A!`, is `put(key: &str, value:
+&A)` beside `put_with_null(key: &str)`. A `_typed` twin
 states the relation. It takes the
 key as a type argument in place of the string, a marker type that
 implements `MapKey` for the map, and reads each index as that marker's
@@ -3418,7 +3430,14 @@ socket.add_event_listener("message", &on_event)?; // fn(Event), as before
   be called with: the map's name in snake case, holding a marker per
   property, its key cased as a type is and numbered as types are where
   two case alike (`Url` and, for `URL`, `Url2`). A property whose type
-  isn't a non-generic class or interface has no marker.
+  isn't a non-generic class or interface has no marker, one under an
+  empty (`A | null`, `a?: A`) among them.
+* The module stands beside its map, so that of a namespace's map is in
+  the namespace's module: `B.Keys` has `b::keys`, and a twin over it is
+  called with `b::keys::Other`. A marker named as the map, or as the
+  type of a property, stands before it in the module, which names that
+  type by the module outside: `keys` of `Keys` is
+  `impl MapKey<super::Keys> for Keys`.
 * The twin wraps the plain binding, passing `K::KEY` for the key, so it
   is the same under `--experimental-generic-mono`. `_typed` closes the
   name as it does for an
@@ -3431,6 +3450,11 @@ socket.add_event_listener("message", &on_event)?; // fn(Event), as before
   (`Socket` above).
 * An open map (`Record<string, Event>`) has no markers, since any
   string is a key: the plain name is its only reading.
+* A twin is over a map it can be called with. A declared map with no
+  marker (an open one, or one whose properties are all primitives,
+  generic or under an empty) has no twin and no module, and a subclass
+  that gives its parent one has none either. The twin over a class's
+  parameter stays, for the maps that have markers.
 * A map only keys and indexes name is a [type
   interface](#type-interfaces): the type `MapKey<M>` is over and its
   marker module, and no dictionary. One that nothing of the output

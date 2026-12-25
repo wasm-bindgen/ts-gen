@@ -472,6 +472,20 @@ fn typed_array_buffer_arguments_drop_without_a_warning() {
     assert!(!stderr.contains("warning"), "{stderr}");
 }
 
+/// A parent the lib declares and Rust has no type for is left out: it
+/// is no unresolved type, and no `use` stands for it.
+#[test]
+fn a_lib_parent_with_no_rust_type_is_dropped_without_an_error() {
+    let out = scratch("lib-parent").join("bindings.rs");
+    let output = Ir::of("workers-types").generator(&out).output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(!stderr.contains("Disposable"), "{stderr}");
+    let rust = std::fs::read_to_string(&out).unwrap();
+    assert!(rust.contains("pub type StubBase<T"), "{rust}");
+    assert!(!rust.contains("Disposable;"), "{rust}");
+}
+
 /// The README's library example, `generate_from_ir` on an IR, gives the
 /// binary's output.
 #[test]

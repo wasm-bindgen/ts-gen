@@ -27,8 +27,8 @@ use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    AbiTag, EnumSource, FunctionDecl, Module, ModuleContext, NamespaceDecl, TypeKind, TypeRef,
-    VariableDecl,
+    AbiTag, EnumSource, FunctionDecl, InterfaceDecl, Member, Module, ModuleContext, NamespaceDecl,
+    TypeKind, TypeRef, VariableDecl,
 };
 use crate::parse::docs::Stated;
 use crate::parse::scope::ScopeId;
@@ -1030,6 +1030,11 @@ pub(crate) struct Lowerer<'a> {
     keyed: Vec<String>,
     /// Each `with` lib type, by its dotted path.
     lib_types: HashMap<String, LibType>,
+    /// The global interfaces of the input that add to a declaration it
+    /// is read beside ([`Self::merges`]), each with the built-in of the
+    /// model its name is, which a reference to it resolves to as it does
+    /// with no such block written. They declare nothing.
+    merged: HashMap<TypeId, Option<TypeId>>,
     /// Each `with` lib union an import writes out, by its dotted path,
     /// with the leaves it is written as.
     lib_written: HashMap<String, Vec<types::Leaf>>,
@@ -1159,6 +1164,7 @@ impl<'a> Lowerer<'a> {
             keyed: Vec::new(),
             lib_written: lib_written(&opts.with, &lib_types),
             lib_types,
+            merged: HashMap::new(),
             with_used: HashSet::new(),
             synth: HashMap::new(),
             enums: HashSet::new(),
@@ -1206,6 +1212,9 @@ impl<'a> Lowerer<'a> {
     /// Whether `id`, at `place`, belongs in the output: in lib mode, a
     /// root or a namespace holding one.
     fn in_lib(&self, id: TypeId, place: &Place) -> bool {
+        if self.merged.contains_key(&id) {
+            return false;
+        }
         let Some(lib) = &self.opts.lib else {
             return true;
         };
@@ -1298,6 +1307,15 @@ impl<'a> Lowerer<'a> {
             self.declared.insert((None, vec![c.decl.name.clone()]));
         }
         let ids = self.module.types.clone();
+        let merged = ids.iter().copied().filter(|id| self.merges(*id));
+        self.merged = merged.map(|id| (id, self.built_in(id))).collect();
+        for &id in &ids {
+            if let (true, TypeKind::Interface(i)) =
+                (self.merged.contains_key(&id), &self.gctx.get_type(id).kind)
+            {
+                self.added(id, i);
+            }
+        }
         for id in ids {
             let place = Place::of(&self.gctx.get_type(id).module_context);
             self.index_decl(id, &place);
@@ -1307,7 +1325,88 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// Whether the declaration `id` adds to one the input is read beside,
+    /// as TypeScript merges the blocks of an interface: a global
+    /// interface with no JS value of its own, named as a lib's class or
+    /// interface or as a type of TypeScript's own lib the producer reads
+    /// with no declaration. An input read beside no lib is its own
+    /// environment, and so is a lib for its roots.
+    fn merges(&self, id: TypeId) -> bool {
+        let decl = self.gctx.get_type(id);
+        let TypeKind::Interface(i) = &decl.kind else {
+            return false;
+        };
+        let global = matches!(decl.module_context, ModuleContext::Global);
+        let root = self
+            .opts
+            .lib
+            .as_ref()
+            .is_some_and(|lib| lib.roots.contains(&i.js_name));
+        let of_a_lib = matches!(self.lib_types.get(&i.js_name), Some((_, _, Some(_))));
+        global
+            && i.construct.is_empty()
+            && !self.opts.with.is_empty()
+            && !root
+            && (of_a_lib || Self::reads_undeclared(&i.js_name))
+    }
+
+    /// The built-in of the model that the global declaration `id` took
+    /// the name of.
+    fn built_in(&self, id: TypeId) -> Option<TypeId> {
+        let name = crate::parse::declaration_name(&self.gctx.get_type(id).kind)?;
+        let global = self.module.global_scope;
+        self.gctx.builtin_type_ids.iter().copied().find(|b| {
+            let decl = self.gctx.get_type(*b);
+            decl.scope_id == global
+                && crate::parse::declaration_name(&decl.kind).as_ref() == Some(&name)
+        })
+    }
+
+    /// Whether `id` is no declaration of the input's: a built-in of the
+    /// model, or one of the input's blocks that adds to a lib's.
+    pub(crate) fn builtin(&self, id: TypeId) -> bool {
+        self.gctx.builtin_type_ids.contains(&id) || self.merged.contains_key(&id)
+    }
+
+    /// The warning of what the merged interface `i` adds to the lib's,
+    /// which no IR form states.
+    fn added(&mut self, id: TypeId, i: &InterfaceDecl) {
+        let mut names: Vec<String> = Vec::new();
+        let keyed = self.symbol_members(id, &i.js_name);
+        for m in i.members.iter().chain(&keyed) {
+            let name = match m {
+                Member::Getter(g) => g.js_name.clone(),
+                Member::Setter(s) => s.js_name.clone(),
+                Member::Method(m) => m.js_name.clone(),
+                Member::IndexSignature(_) => "[index]".to_string(),
+                _ => continue,
+            };
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        if !i.call.is_empty() {
+            names.push("(call)".to_string());
+        }
+        if names.is_empty() {
+            return;
+        }
+        let names: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
+        self.warn(format!(
+            "`{}` adds to the lib's `{}`, which the IR has no form for: {} left out",
+            i.js_name,
+            i.js_name,
+            match &names[..] {
+                [one] => format!("{one} is"),
+                _ => format!("{} are", names.join(", ")),
+            }
+        ));
+    }
+
     fn index_decl(&mut self, id: TypeId, place: &Place) {
+        if self.merged.contains_key(&id) {
+            return;
+        }
         let decl = self.gctx.get_type(id);
         let js_name = match &decl.kind {
             TypeKind::Namespace(ns) => {
@@ -2038,23 +2137,11 @@ impl<'a> Lowerer<'a> {
         // a class, an interface with a JS value of its own.
         let mut real = HashSet::new();
         let mut ids = HashMap::new();
-        // A declaration TypeScript's lib has too is more than the input
-        // writes of it: one a lib IR declares, or an interface with no JS
-        // value of its own that the producer reads undeclared.
-        let mut shared = HashSet::new();
+        let shared: HashSet<TypeId> = self.merged.keys().copied().collect();
         for (id, decl) in self.gctx.iter_types() {
             let Some(loc) = located(&id) else {
                 continue;
             };
-            let own = stated.get(&loc).is_some_and(|c| reach::is_real(c));
-            let undeclared = match (&decl.kind, &loc.path[..]) {
-                (TypeKind::Interface(_), [name]) => Self::reads_undeclared(name) && !own,
-                _ => false,
-            };
-            let of_a_lib = self.lib_types.contains_key(&loc.path.join("."));
-            if loc.module.is_none() && (of_a_lib || undeclared) {
-                shared.insert(id);
-            }
             let whole = match (&decl.kind, stated.get(&loc)) {
                 (TypeKind::Interface(_), Some(c)) => reach::is_real(c) || named.contains(&loc),
                 (TypeKind::Interface(_), None) | (TypeKind::Class(_), _) => true,

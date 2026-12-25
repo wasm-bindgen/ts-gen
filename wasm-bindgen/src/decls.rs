@@ -75,6 +75,11 @@ impl Mod {
         path.iter().fold(self, |m, name| m.child(name))
     }
 
+    /// `item`, the last of the module at `path`.
+    pub(crate) fn push(&mut self, path: &[String], item: TokenStream) {
+        self.at(path).entries.push(Entry::Item(item));
+    }
+
     fn is_empty(&self) -> bool {
         self.entries.iter().all(|e| match e {
             Entry::Item(item) => item.is_empty(),
@@ -353,26 +358,42 @@ impl Named {
     }
 
     /// `items`, those of the module `at`, less each `type interface`
-    /// nothing names.
-    fn drop(&self, items: &mut Vec<syn::Item>, at: usize) {
+    /// nothing names, and less each module that leaves with nothing but
+    /// its `use`s: whether any was dropped. A module a `use` of another
+    /// names stays.
+    fn drop(&self, items: &mut Vec<syn::Item>, at: usize) -> bool {
         let unnamed = |name: &syn::Ident| {
             let map = (at, name.to_string());
             self.maps.contains(&map) && !self.named.contains(&map)
         };
-        for item in items.iter_mut() {
-            match item {
-                syn::Item::Mod(m) => {
-                    if let Some((_, items)) = &mut m.content {
-                        self.drop(items, self.modules[at].modules[&m.ident.to_string()]);
-                    }
-                }
-                syn::Item::ForeignMod(block) => block
-                    .items
-                    .retain(|i| !matches!(i, syn::ForeignItem::Type(t) if unnamed(&t.ident))),
-                _ => {}
+        // Its own modules name it by their `use super::*`.
+        let used = |module: usize| {
+            let by = |m: &Declared| m.parent != Some(module) && m.globs.contains(&module);
+            self.modules.iter().any(by)
+        };
+        let mut dropped = false;
+        items.retain_mut(|item| match item {
+            syn::Item::Mod(m) => {
+                let module = self.modules[at].modules[&m.ident.to_string()];
+                let Some((_, items)) = &mut m.content else {
+                    return true;
+                };
+                let less = self.drop(items, module);
+                dropped |= less;
+                let left = items.iter().all(|i| matches!(i, syn::Item::Use(_)));
+                !(less && left) || used(module)
             }
-        }
-        items.retain(|i| !matches!(i, syn::Item::ForeignMod(block) if block.items.is_empty()));
+            syn::Item::ForeignMod(block) => {
+                let declared = block.items.len();
+                block
+                    .items
+                    .retain(|i| !matches!(i, syn::ForeignItem::Type(t) if unnamed(&t.ident)));
+                dropped |= block.items.len() != declared;
+                !block.items.is_empty()
+            }
+            _ => true,
+        });
+        dropped
     }
 }
 
@@ -1040,15 +1061,22 @@ impl<'a> Gen<'a> {
         // an upcast, at its arguments.
         let parent = |attrs: &mut Vec<TokenStream>, parent: &TypeRef, stated: bool| {
             let bare = attrs.is_empty();
+            let own = match self.symbols.head(&Type::Named(parent.clone()), &cx) {
+                Type::Named(head) => self.symbols.lib_of(&head.path, &cx).is_none(),
+                _ => true,
+            };
             let named = |args: &[Type]| {
                 let t = Type::Named(TypeRef {
                     path: parent.path.clone(),
                     args: args.to_vec(),
                 });
-                // One no crate declares that the type doesn't name itself
-                // is nothing to map: it is left out without a word.
+                // One no crate declares that the type doesn't name itself,
+                // or that a lib declares, is nothing to map: it is left
+                // out without a word, and without the `use` of its name.
                 self.bound(|| match self.ty(&t, &cx, at, Pos::Ret)? {
-                    p if !stated && self.is_unresolved(&p) => Err(crate::types::Unbound::new()),
+                    p if !(stated && own) && self.is_unresolved(&p) => {
+                        Err(crate::types::Unbound::new())
+                    }
                     p => Ok(p),
                 })
             };
@@ -1340,6 +1368,29 @@ mod tests {
     }
 
     #[test]
+    fn a_parent_a_lib_declares_and_no_crate_does_is_no_error() {
+        let ir = "ir 1;\nwith std;
+            interface Stub<T> extends Disposable { get(): T; }
+            class Held extends Stub<str> implements Disposable {}";
+        let generate = |ir: &str| {
+            let ir = ts_gen_abi::text::parse(ir).unwrap();
+            crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap()
+        };
+        let (out, diagnostics) = generate(ir);
+        assert_eq!(extends(&out, "Stub"), ["Object"]);
+        assert_eq!(extends(&out, "Held"), ["Stub", "Object"]);
+        assert!(diagnostics.errors.is_empty(), "{:?}", diagnostics.errors);
+        assert!(!out.contains("Disposable"), "{out}");
+
+        // What takes the type is still told of it.
+        let (out, diagnostics) = generate(&format!("{ir}\ntake(d: Disposable);"));
+        let unresolved = "Unresolved type `Disposable`. Use --external to map this type.";
+        assert_eq!(diagnostics.errors, [unresolved]);
+        assert!(out.contains("use JsValue as Disposable;"), "{out}");
+        assert_eq!(extends(&out, "Stub"), ["Object"]);
+    }
+
+    #[test]
     fn an_export_is_not_imported() {
         let ir = "ir 1;\nexport run(a: Unit): str;\nexport run(a: f64): str;\nstop();";
         let out = rust(ir, &GenerateOptions::new());
@@ -1599,6 +1650,21 @@ mod tests {
         );
         assert!(!out.contains("M;") && !out.contains("MapKey"), "{out}");
         has(&out, "pub fn make(r#type: &str) -> E;");
+    }
+
+    #[test]
+    fn a_module_of_type_interfaces_nothing_names_is_not_declared() {
+        let ir = "ir 1;\ninterface E { get type(): str; }\n\
+            namespace A { type interface Keys { get a(): E; } namespace Inner { type interface Keys { get i(): E; } } }\n\
+            namespace B { type interface Keys { get b(): E; } f(); }\n\
+            module \"m\" { namespace _N { type interface Keys { get n(): E; } } export { _N as N1, _N as N2 }; }\n\
+            has<K in keyof A.Keys>(key: K): bool;\nhas2<K in keyof A.Inner.Keys>(key: K): bool;";
+        let out = rust(ir, &GenerateOptions::new().roots(vec![crate::Root::Ir]));
+        assert!(!out.contains("Keys") && !out.contains("mod a"), "{out}");
+        assert!(!out.contains("mod inner"), "{out}");
+        // What declares anything else stays, and so does what a `use` names.
+        has(&out, "pub mod b { #[allow(unused_imports)] use super::*; #[wasm_bindgen] extern \"C\" { #[wasm_bindgen(js_namespace = \"B\")] pub fn f(); } }");
+        has(&out, "pub mod n1 { #[allow(unused_imports)] use super::*; } pub mod n2 { pub use super::n1::*; }");
     }
 
     #[test]

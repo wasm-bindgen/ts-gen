@@ -326,7 +326,7 @@ impl<'a> Lowerer<'a> {
             }
             _ => self.resolve_id(segments, cx),
         };
-        id.filter(|id| !self.gctx.builtin_type_ids.contains(id))
+        id.filter(|id| !self.builtin(*id))
     }
 
     /// The class or interface a parent names, with its inside as `cx`
@@ -731,7 +731,7 @@ impl<'a> Lowerer<'a> {
 
     /// The symbol-keyed methods of the blocks that declare `id`, in
     /// declaration order.
-    fn symbol_members(&self, id: TypeId, js_name: &str) -> Vec<Member> {
+    pub(crate) fn symbol_members(&self, id: TypeId, js_name: &str) -> Vec<Member> {
         let mut found: Vec<(ScopeId, &Member)> = self
             .gctx
             .scopes
@@ -811,7 +811,7 @@ impl<'a> Lowerer<'a> {
             }
             _ => self.resolve_id(segments, &cx),
         };
-        id.filter(|id| !self.gctx.builtin_type_ids.contains(id))
+        id.filter(|id| !self.builtin(*id))
     }
 
     /// Whether an interface has an `instance` (IR.md §4): it declares a
@@ -1533,7 +1533,24 @@ impl<'a> Lowerer<'a> {
             }),
             _ => None,
         };
-        match self.ty(path.as_ref().unwrap_or(t), cx) {
+        let t = path.as_ref().unwrap_or(t);
+        // A union alias names an enum, or nothing the IR declares where it
+        // has type parameters: no class or interface to extend.
+        if let TypeRef::Reference {
+            segments,
+            generic_args,
+        } = t
+        {
+            if self.union_alias(segments, generic_args, cx).is_some() {
+                self.warn(format!(
+                    "{}: its parent `{}` is a union, which nothing extends, so it is left out",
+                    cx.location(),
+                    t.format_ts()
+                ));
+                return None;
+            }
+        }
+        match self.ty(t, cx) {
             abi::Type::Named(r) => Some(r),
             _ => None,
         }

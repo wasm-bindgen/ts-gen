@@ -310,12 +310,6 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (is_type_of = | _ | false)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type AnyEvents;
-}
-#[wasm_bindgen]
-extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Item;
@@ -337,14 +331,6 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "onAny")]
     pub fn on_any(r#type: &str, listener: &Function<fn(Event) -> Undefined>)
         -> Result<(), JsValue>;
-}
-pub fn on_any_typed<K: MapKey<AnyEvents>>(
-    listener: &Function<fn(<K as MapKey<AnyEvents>>::Value) -> Undefined>,
-) -> Result<(), JsValue> {
-    on_any(
-        <K as MapKey<AnyEvents>>::KEY,
-        ::wasm_bindgen::JsCast::unchecked_ref(listener),
-    )
 }
 #[wasm_bindgen]
 extern "C" {

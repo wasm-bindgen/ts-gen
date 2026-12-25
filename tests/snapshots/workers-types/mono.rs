@@ -11697,7 +11697,7 @@ pub mod rpc {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = super :: Disposable , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type StubBase<T = JsValue>;
         #[wasm_bindgen(method, catch)]
@@ -11705,7 +11705,7 @@ pub mod rpc {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Provider , extends = StubBase < T > , extends = super :: Disposable , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Provider , extends = StubBase < T > , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Stub<T = JsValue>;
         #[wasm_bindgen(method, catch)]
@@ -51765,12 +51765,6 @@ impl From<D1PreparedStatementRawOptions> for D1PreparedStatementRawOptionsBuilde
     fn from(inner: D1PreparedStatementRawOptions) -> Self {
         Self { inner }
     }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Disposable;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

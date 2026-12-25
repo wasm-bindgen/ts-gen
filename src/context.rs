@@ -5,7 +5,7 @@
 //! then borrowed immutably for codegen.
 
 use crate::ir::TypeDeclaration;
-use crate::parse::scope::{PendingImport, ScopeArena, ScopeId};
+use crate::parse::scope::{PendingAlias, PendingImport, ScopeArena, ScopeId};
 use crate::util::diagnostics::DiagnosticCollector;
 
 /// Well-typed index into the type arena.
@@ -57,6 +57,9 @@ pub struct GlobalContext {
     pub projections: std::collections::HashMap<(ScopeId, String), Projection>,
     /// Pending imports that need to be resolved during import resolution.
     pub pending_imports: Vec<PendingImport>,
+    /// The `import N = A.B` aliases not bound yet: see
+    /// [`crate::parse::bind_aliases`].
+    pub(crate) pending_aliases: Vec<PendingAlias>,
     /// The built-in declarations: the opaque interfaces of the global
     /// names no input declares (`Error`, `Promise`, `ReadableStream`, …)
     /// and the aliases of the built-in `Intl` namespace. Lowering reads a
@@ -202,6 +205,7 @@ impl GlobalContext {
             literal_fills: Default::default(),
             projections: Default::default(),
             pending_imports: Vec::new(),
+            pending_aliases: Vec::new(),
             builtin_type_ids: std::collections::HashSet::new(),
             evaluated_type_ids: std::collections::HashSet::new(),
             ambient_module_scopes: std::collections::HashMap::new(),
@@ -338,14 +342,20 @@ impl GlobalContext {
         let Some((namespaces, member)) = path.rsplit_once('.') else {
             return self.scopes.resolve(scope, path);
         };
-        let mut namespaces = namespaces.split('.');
-        let first = self.scopes.resolve_namespace(scope, namespaces.next()?)?;
-        let members = namespaces.try_fold(first, |ns, name| {
-            let (local, bindings) = self.exports.binding(ns, name)?;
-            self.scopes.get(bindings).namespace(local)
-        })?;
+        let members = self.resolve_namespace_path(scope, namespaces)?;
         let (local, bindings) = self.exports.binding(members, member)?;
         self.scopes.get(bindings).get(local)
+    }
+
+    /// The member scope of the namespace a dotted path names, resolved as
+    /// [`Self::resolve_path`] resolves the namespaces of one.
+    pub(crate) fn resolve_namespace_path(&self, scope: ScopeId, path: &str) -> Option<ScopeId> {
+        let mut namespaces = path.split('.');
+        let first = self.scopes.resolve_namespace(scope, namespaces.next()?)?;
+        namespaces.try_fold(first, |ns, name| {
+            let (local, bindings) = self.exports.binding(ns, name)?;
+            self.scopes.get(bindings).namespace(local)
+        })
     }
 
     /// The scope a declaration of `name` in `scope` binds in: the exports a

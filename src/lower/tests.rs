@@ -489,6 +489,38 @@ fn properties_under_a_class_like_parent_are_no_dictionary() {
     assert_eq!(lowered.diagnostics, Vec::<String>::new());
 }
 
+/// An heir's object constructor fills the properties its parent declares,
+/// so a union inside the type of one, in a list, a tuple or a function,
+/// is the enum the parent's property names. One the type is itself is the
+/// heir's own, which holds the property's arms.
+#[test]
+fn an_heirs_constructor_names_the_enum_of_the_property_it_fills() {
+    let text = ir("declare class A {}
+        interface I4 {
+          p8x: Array<\"a\"> | null;
+          t: [\"a\", number];
+          u: (x: \"a\") => void;
+          s: Array<A | string>;
+          r: A | string;
+        }
+        interface KM15 extends I4 { e16: A; own: Array<\"a\" | \"b\">; }
+        interface Far extends KM15 { last: string }
+        declare function f(k: KM15, far: Far): void;");
+    assert_lines(
+        &text,
+        &[
+            "  new(p8x: arr<I4P8x>!, t: (I4T, f64), u: fn(I4U), s: arr<I4S>, r: I4R);",
+            "  new(p8x: arr<I4P8x>!, t: (I4T, f64), u: fn(I4U), s: arr<I4S>, r: Km15R, e16: A, own: arr<Km15Own>);",
+            "  new(p8x: arr<I4P8x>!, t: (I4T, f64), u: fn(I4U), s: arr<I4S>, r: FarR, e16: A, own: arr<Km15Own>, last: str);",
+        ],
+    );
+    assert_eq!(
+        enums(&text),
+        ["I4P8x", "I4T", "I4U", "I4S", "I4R", "Km15R", "Km15Own", "FarR"],
+        "{text}"
+    );
+}
+
 #[test]
 fn a_read_only_collection_is_the_collection() {
     let text =
@@ -1079,6 +1111,41 @@ export declare class C {{ m(): {result}; static s(): {result}; }}"
             ],
         );
     }
+}
+
+/// A union alias names an enum, or no declaration where it has type
+/// parameters, so an interface is lowered without one as its parent: of
+/// an intersection, through itself too, and of an `extends`.
+#[test]
+fn a_union_alias_is_no_parent() {
+    let src = "type A<T> = B<T> | string;
+         type B<T> = A<T[]> & { x: T };
+         declare function f(a: A<number>): void;";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_lines(&text, &["interface B<T> {", "f(a: FA) throws;"]);
+    assert_eq!(enum_arms(&text, "FA"), ["B(.B<F64>);", "Str(str);"]);
+    let warning = "`B`: its parent `A<T[]>` is a union, which nothing extends, so it is left out";
+    assert!(
+        lowered.diagnostics.iter().any(|d| d == warning),
+        "{:#?}",
+        lowered.diagnostics
+    );
+    let text = ir("declare class Blob {}
+         type U = Blob | string;
+         type G<T> = T | Blob;
+         type B = U & { x: number };
+         interface C<T> extends G<T> { y: T }
+         declare function f(b: B, c: C<number>): void;");
+    assert_lines(
+        &text,
+        &[
+            "interface B {",
+            "interface C<T> {",
+            "f(b: B, c: C<F64>) throws;",
+        ],
+    );
 }
 
 const UNION_DECLS: &str = r#"
@@ -2710,6 +2777,46 @@ interface WebSocket {
         &[
             "  createElement<K in keyof HTMLElementTagNameMap>(tagName: K): HTMLElementTagNameMap[K] = HTMLElement throws;",
             "  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any) throws;",
+        ],
+    );
+    assert_eq!(enums(&text), [""; 0], "{text}");
+}
+
+/// A generic class is no type without its arguments, so one the
+/// properties share at different ones is no class a lookup states.
+#[test]
+fn a_lookup_states_no_generic_class_its_values_share() {
+    let (text, _) = std_ir(
+        "declare class A {}
+         interface I5 { p6x: Map<string, A | null>; p7x: Map<string, A>; }
+         declare function kf9x<K extends keyof I5>(key: K, value: I5[K]): void;",
+    );
+    assert_lines(
+        &text,
+        &["kf9x<K in keyof I5>(key: K, value: I5[K] = I5Kind) throws;"],
+    );
+    assert_eq!(
+        enum_arms(&text, "I5Kind"),
+        ["Map(Map<Str, A!>);", "Map2(Map<Str, A>);"]
+    );
+    // The nearest class that is one, where a generic one is nearer.
+    let text = ir("declare class Base {}
+         declare class G<T> extends Base { t: T }
+         declare class B extends G<string> {}
+         declare class C extends G<number> {}
+         declare class D extends B {}
+         interface Own { a: G<string>; b: G<number> }
+         interface Heirs { a: B; b: C }
+         interface Near { a: B; b: D }
+         declare function own<K extends keyof Own>(k: K): Own[K];
+         declare function heirs<K extends keyof Heirs>(k: K): Heirs[K];
+         declare function near<K extends keyof Near>(k: K): Near[K];");
+    assert_lines(
+        &text,
+        &[
+            "own<K in keyof Own>(k: K): Own[K] = Base throws;",
+            "heirs<K in keyof Heirs>(k: K): Heirs[K] = Base throws;",
+            "near<K in keyof Near>(k: K): Near[K] = B throws;",
         ],
     );
     assert_eq!(enums(&text), [""; 0], "{text}");
@@ -8690,9 +8797,22 @@ fn an_instances_declaration_stays_where_a_folded_static_leaves_no_constant() {
     );
 }
 
-/// The IR of the input files `files`, in their order, each a name and its
-/// source, with the errors.
-fn ir_errors_of(files: &[(&str, &str)], lib_name: Option<&str>) -> (String, Vec<String>) {
+/// The parse of the input files `files`, in their order, each a name
+/// and its source.
+fn parsed_files(
+    files: &[(&str, &str)],
+    lib_name: Option<&str>,
+) -> (crate::ir::Module, crate::context::GlobalContext) {
+    parsed_inputs(files, files.len(), lib_name)
+}
+
+/// As [`parsed_files`], of the first `inputs` of `files`: the rest are
+/// beside them, for an import to reach.
+fn parsed_inputs(
+    files: &[(&str, &str)],
+    inputs: usize,
+    lib_name: Option<&str>,
+) -> (crate::ir::Module, crate::context::GlobalContext) {
     use std::hash::{Hash, Hasher};
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     files.hash(&mut hash);
@@ -8706,9 +8826,26 @@ fn ir_errors_of(files: &[(&str, &str)], lib_name: Option<&str>) -> (String, Vec<
     for (path, (_, src)) in paths.iter().zip(files) {
         std::fs::write(path, src).unwrap();
     }
-    let parsed = crate::parse::parse_dts_files(&paths, lib_name);
+    let parsed = crate::parse::parse_dts_files(&paths[..inputs], lib_name);
     std::fs::remove_dir_all(&dir).unwrap();
-    let (module, gctx) = parsed.unwrap();
+    parsed.unwrap()
+}
+
+/// [`std_ir`], of the input files `files`.
+fn std_ir_of(files: &[(&str, &str)]) -> (String, Vec<String>) {
+    let (module, gctx) = parsed_files(files, None);
+    let opts = Options {
+        with: vec![ts_gen_abi::text::parse(crate::STD_IR).unwrap()],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    (ts_gen_abi::text::print(&lowered.ir), lowered.diagnostics)
+}
+
+/// The IR of the input files `files`, in their order, each a name and its
+/// source, with the errors.
+fn ir_errors_of(files: &[(&str, &str)], lib_name: Option<&str>) -> (String, Vec<String>) {
+    let (module, gctx) = parsed_files(files, lib_name);
     let lowered = lower(&module, &gctx);
     let parse = (gctx.diagnostics.diagnostics.iter())
         .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Error)
@@ -9662,6 +9799,90 @@ fn a_type_query_of_a_renamed_import_names_what_it_imports() {
     assert_eq!(errors, [""; 0]);
     assert_lines(&out, &["  get Flags(): Flags2;", "    const C: f64 = 3;"]);
     assert_eq!(out.matches("const ").count(), 1, "{out}");
+}
+
+#[test]
+fn an_import_from_another_input_file_names_what_the_file_exports() {
+    let a = "export interface M { a: string }";
+    let b = "import { M as N } from \"./a\";
+         export declare function w(x: N): void;";
+    for files in [
+        [("a.d.ts", a), ("b.d.ts", b)],
+        [("b.d.ts", b), ("a.d.ts", a)],
+    ] {
+        for (lib, line) in [
+            (None, "w(x: M) throws;"),
+            (Some("lib"), "  w(x: M) throws;"),
+        ] {
+            let (out, errors) = ir_errors_of(&files, lib);
+            assert_eq!(errors, [""; 0]);
+            assert_lines(&out, &[line]);
+            assert_no_line(&out, "class ");
+        }
+    }
+    // Under its own name too, which no global of a module's is.
+    let b = "import { M } from \"./a\";
+         export declare function w(x: M): void;";
+    let (out, errors) = ir_errors_of(&[("a.d.ts", a), ("b.d.ts", b)], Some("lib"));
+    assert_eq!(errors, [""; 0]);
+    assert_lines(&out, &["  w(x: M) throws;"]);
+    assert_no_line(&out, "class ");
+}
+
+#[test]
+fn an_import_from_a_file_that_is_no_input_names_the_alias_it_exports() {
+    let warnings = |gctx: &crate::context::GlobalContext| -> Vec<String> {
+        (gctx.diagnostics.diagnostics.iter())
+            .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Warning)
+            .map(|d| d.message.clone())
+            .collect()
+    };
+    let b = "import { N, P } from \"./a\";
+         export declare function w(x: N, y: P.M): void;";
+    // An alias of what the file declares, of a namespace, and of what is
+    // declared after it.
+    let a = "export import N = Q.M;
+         export import P = Q;
+         declare namespace Q { export interface M { a: string } }";
+    let (module, gctx) = parsed_inputs(&[("b.d.ts", b), ("a.d.ts", a)], 1, Some("lib"));
+    assert_eq!(warnings(&gctx), [""; 0]);
+    // Bound, each names what the lowering finds in no input.
+    let lowered = lower(&module, &gctx);
+    assert_eq!(
+        lowered.diagnostics,
+        [
+            "`w.x`: `N` is declared outside the input and reads as `Any`",
+            "`w.y`: `P.M` is declared outside the input and reads as `Any`",
+        ]
+    );
+}
+
+#[test]
+fn an_import_alias_names_the_entity_it_aliases() {
+    let out = ir("interface M { a: string }
+         declare namespace NS { export import N = M; }
+         declare function v(x: NS.N): void;");
+    assert_lines(&out, &["v(x: M) throws;"]);
+    let out = ir("interface M { a: string }
+         import N = M;
+         declare function v(x: N): void;");
+    assert_lines(&out, &["v(x: M) throws;"]);
+    assert_no_line(&out, "class ");
+    // A namespace's member, a namespace, and an alias of an alias,
+    // whichever is written first.
+    let out = ir("declare namespace NS {
+           import R = P.M;
+           import P = Q;
+           export import N = Q.M;
+           export function u(x: P.M, y: N, z: R): void;
+         }
+         declare namespace Q { export interface M { a: string } }
+         declare function v(x: NS.N): void;");
+    assert_lines(
+        &out,
+        &["  u(x: Q.M, y: Q.M, z: Q.M) throws;", "v(x: Q.M) throws;"],
+    );
+    assert_no_line(&out, "class ");
 }
 
 #[test]
@@ -10748,7 +10969,270 @@ fn a_libs_type_interface_stays_with_no_type_interfaces() {
 }
 
 #[test]
-fn a_declaration_the_lib_has_too_reads_no_parameter_as_a_map() {
+fn a_global_interface_named_as_the_libs_adds_to_it() {
+    let config = "interface Config { depth: number }";
+    let tap = "interface Promise<T> { tap(f: (value: T) => void): Promise<T>; }";
+    let load = "declare function load(): Promise<Config>;";
+    let warning =
+        "`Promise` adds to the lib's `Promise`, which the IR has no form for: `tap` is left out";
+    let (plain, none) = std_ir(&format!("{config}\n{load}"));
+    assert_eq!(none, [""; 0]);
+    assert!(plain.contains("\nload(): future<Config>;"), "{plain}");
+    // Wherever the block is written, the references are the lib's.
+    for src in [
+        format!("{config}\n{tap}\n{load}"),
+        format!("{config}\n{load}\n{tap}"),
+    ] {
+        let (text, warnings) = std_ir(&src);
+        assert_eq!(text, plain, "{src}");
+        assert_eq!(warnings, [warning], "{src}");
+    }
+    let (text, warnings) = std_ir_of(&[("a.d.ts", &format!("{config}\n{load}")), ("b.d.ts", tap)]);
+    assert_eq!((text, warnings), (plain.clone(), vec![warning.to_string()]));
+    let (text, warnings) = std_ir_of(&[
+        ("a.d.ts", &format!("{config}\n{load}")),
+        (
+            "b.d.ts",
+            &format!("export {{}};\ndeclare global {{ {tap} }}"),
+        ),
+    ]);
+    assert_eq!((text, warnings), (plain.clone(), vec![warning.to_string()]));
+    // Every block of it is the one addition, warned of once.
+    let (text, warnings) = std_ir(&format!(
+        "{config}\n{tap}\n{load}\ninterface Promise<T> {{ readonly done: boolean; tap(): void }}"
+    ));
+    assert_eq!(text, plain);
+    assert_eq!(
+        warnings,
+        ["`Promise` adds to the lib's `Promise`, which the IR has no form for: `tap`, `done` are left out"]
+    );
+}
+
+#[test]
+fn an_interface_added_to_reads_as_the_libs_does() {
+    for (block, uses) in [
+        (
+            "interface Map<K, V> { shuffle(): void }",
+            "Map<string, Config>",
+        ),
+        ("interface Set<T> { shuffle(): void }", "Set<Config>"),
+        ("interface Array<T> { shuffle(): void }", "Array<Config>"),
+        ("interface Array<T> { shuffle(): void }", "Config[]"),
+        (
+            "interface ReadonlyArray<T> { last(): T }",
+            "ReadonlyArray<Config>",
+        ),
+        (
+            "interface ReadonlySet<T> { extra(): void }",
+            "ReadonlySet<Config>",
+        ),
+        (
+            "interface Iterable<T> { extra(): void }",
+            "Iterable<Config>",
+        ),
+        (
+            "interface ArrayLike<T> { extra(): void }",
+            "ArrayLike<Config>",
+        ),
+        (
+            "interface PromiseLike<T> { extra(): void }",
+            "PromiseLike<Config>",
+        ),
+        (
+            "interface WeakMap<K, V> { extra(): void }",
+            "WeakMap<object, Config>",
+        ),
+        (
+            "interface Record<K, V> { extra(): void }",
+            "Record<string, Config>",
+        ),
+        ("interface Error { code: number }", "Error"),
+        ("interface String { capitalize(): string }", "String"),
+        ("interface Uint8Array { extra(): void }", "Uint8Array"),
+    ] {
+        let rest = format!(
+            "interface Config {{ depth: number }}
+             declare function all(): {uses};
+             declare function take(x: {uses}): void;
+             declare class Holder {{ held: {uses}; }}
+             interface Heir extends Config {{ inner: {uses} }}"
+        );
+        let (plain, none) = std_ir(&rest);
+        assert_eq!(none, [""; 0], "{uses}");
+        let (text, warnings) = std_ir(&format!("{block}\n{rest}"));
+        assert_eq!(text, plain, "{block}");
+        assert!(
+            matches!(&warnings[..], [w] if w.contains("adds to the lib's")),
+            "{block}: {warnings:?}"
+        );
+    }
+    // What extends it extends the lib's, and has none of what is added.
+    for (block, parent) in [
+        ("interface Error { code: number }", "Error"),
+        (
+            "interface Map<K, V> { shuffle(): void }",
+            "Map<string, number>",
+        ),
+        (
+            "interface Iterable<T> { extra(): void }",
+            "Iterable<string>",
+        ),
+        (
+            "interface ArrayLike<T> { extra: number }",
+            "ArrayLike<string>",
+        ),
+    ] {
+        let rest = format!(
+            "interface Heir extends {parent} {{ more: string }}
+             declare class Sub implements {parent} {{ sub(): void }}
+             declare function heir(): Heir;"
+        );
+        let (plain, _) = std_ir(&rest);
+        let (text, _) = std_ir(&format!("{block}\n{rest}"));
+        assert_eq!(text, plain, "{block}");
+    }
+    // A block with nothing in it adds nothing.
+    let (text, warnings) =
+        std_ir("interface Map<K, V> {}\ndeclare function all(): Map<string, number>;");
+    assert!(!text.contains("interface Map"), "{text}");
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn an_interface_adds_to_the_one_a_lib_declares() {
+    let lib = "ir 1;\nlib dom;\n\nclass CustomEvent<T> {\n  get detail(): T;\n}\n";
+    let lib = ts_gen_abi::text::parse(lib).unwrap();
+    let lower = |src: &str, with: &[ts_gen_abi::ir::Ir]| {
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        let opts = Options {
+            with: with.to_vec(),
+            ..Options::default()
+        };
+        let lowered = lower_with(&module, &gctx, &opts);
+        let checks = ts_gen_abi::validate::Options {
+            libs: &opts.with,
+            ..Default::default()
+        };
+        let text = ts_gen_abi::text::print(&lowered.ir);
+        ts_gen_abi::validate::validate_with(&lowered.ir, checks).expect(&text);
+        (text, lowered.diagnostics)
+    };
+    let src = "interface M { a: string; b: number }
+         declare function key<K extends keyof M>(k: K): M[K];
+         interface CustomEvent<T> { extra(): void }
+         declare function last(): CustomEvent<M>;";
+    let std = ts_gen_abi::text::parse(crate::STD_IR).unwrap();
+    let (text, warnings) = lower(src, &[std.clone(), lib]);
+    assert!(
+        !text.contains("interface CustomEvent")
+            && text.contains("\nlast(): CustomEvent<M> throws;")
+            && text.contains("\ninterface M {"),
+        "{text}"
+    );
+    assert_eq!(
+        warnings,
+        ["`CustomEvent` adds to the lib's `CustomEvent`, which the IR has no form for: `extra` is left out"]
+    );
+    // Where no lib declares it, the input's is the type, and a parameter
+    // nothing of it reads is a map's.
+    let (text, warnings) = lower(src, &[std]);
+    assert!(
+        text.contains("\ninterface CustomEvent<T> {") && text.contains("\ntype interface M {"),
+        "{text}"
+    );
+    assert_eq!(warnings, [""; 0]);
+}
+
+#[test]
+fn a_declaration_of_its_own_scope_or_value_shadows_the_libs() {
+    let config = "interface Config { depth: number }";
+    let tap = "interface Promise<T> { tap(f: (value: T) => void): Promise<T>; }";
+    let load = "function load(): Promise<Config>;";
+    // A namespace's and a module's are their own, and the global one
+    // outside them is the lib's still.
+    let (text, warnings) = std_ir(&format!(
+        "{config}\ndeclare namespace inner {{ {tap} {load} }}\ndeclare {load}"
+    ));
+    assert_eq!(warnings, [""; 0]);
+    assert!(
+        text.contains("  interface Promise<T> {\n    tap(f: fn(T)): Promise<T> throws;\n  }\n")
+            && text.contains("  load(): Promise<Config> throws;\n")
+            && text.contains("\nload(): future<Config>;"),
+        "{text}"
+    );
+    let (text, warnings) = std_ir(&format!(
+        "{config}\ndeclare module \"m\" {{ {tap} export {load} }}\ndeclare {load}"
+    ));
+    assert_eq!(warnings, [""; 0]);
+    assert!(
+        text.contains("  interface Promise<T> {\n    tap(f: fn(T)): Promise<T> throws;\n  }\n")
+            && text.contains("  load(): Promise<Config> throws;\n")
+            && text.contains("\nload(): future<Config>;"),
+        "{text}"
+    );
+    // One with a JS value of its own is the whole of the type.
+    for own in [
+        format!(
+            "{tap}\ndeclare var Promise: {{ new <T>(): Promise<T>; prototype: Promise<any> }};"
+        ),
+        "declare class Promise<T> { tap(f: (value: T) => void): Promise<T>; }".to_string(),
+        "interface Promise<T> { new (): Promise<T>; tap(f: (value: T) => void): Promise<T>; }"
+            .to_string(),
+    ] {
+        let (text, warnings) = std_ir(&format!("{config}\n{own}\ndeclare {load}"));
+        assert_eq!(warnings, [""; 0], "{own}");
+        assert!(
+            text.contains("\nload(): Promise<Config> throws;"),
+            "{own}\n{text}"
+        );
+    }
+    // An input read beside no lib is its own environment.
+    let text = ir(&format!("{config}\n{tap}\ndeclare {load}"));
+    assert!(
+        text.contains("interface Promise<T> {\n  tap(f: fn(T)): Promise<T> throws;\n}")
+            && text.contains("load(): Promise<Config> throws;"),
+        "{text}"
+    );
+    // The web platform's are an environment's: the input's, where no lib
+    // declares them.
+    let (text, warnings) =
+        std_ir("interface Event { readonly type: string }\ndeclare function last(): Event;");
+    assert_eq!(warnings, [""; 0]);
+    assert!(
+        text.contains("interface Event {") && text.contains("  get type(): str;\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_construct_signatures_default_is_the_argument_of_its_result() {
+    let map = "interface M { a: string }
+         declare function key<K extends keyof M>(k: K): void;";
+    // The parameter is the result's, which reads it as a map alone.
+    let (text, _) = std_ir(&format!(
+        "{map}
+         interface Em<T> {{ on<K extends keyof T>(type: K): void }}
+         declare var Em: {{ new <T = M>(): Em<T> }};"
+    ));
+    assert!(text.contains("\ntype interface M {"), "{text}");
+    // One the result takes no argument of is a value's.
+    let (text, _) = std_ir(&format!(
+        "{map}
+         interface Em {{ on(type: string): void }}
+         declare var Em: {{ new <T = M>(first: T): Em }};"
+    ));
+    assert!(text.contains("\ninterface M {"), "{text}");
+    // And so is one of a result that reads its parameter as a value.
+    let (text, _) = std_ir(&format!(
+        "{map}
+         interface Em<T> {{ first(): T }}
+         declare var Em: {{ new <T = M>(): Em<T> }};"
+    ));
+    assert!(text.contains("\ninterface M {"), "{text}");
+}
+
+#[test]
+fn an_interface_added_to_reads_no_parameter_as_a_map() {
     let map = "interface M { a: string; b: number }
          declare function key<K extends keyof M>(k: K): M[K];";
     let own = "interface Own<T> { extra(): void }\ndeclare function all(): Own<M>;";
@@ -10762,18 +11246,29 @@ fn a_declaration_the_lib_has_too_reads_no_parameter_as_a_map() {
         "interface WeakMap<K, V> { extra(): void }\ndeclare function all(): WeakMap<object, M>;",
         "interface Iterable<T> { extra(): void }\ndeclare function all(): Iterable<M>;",
         "interface ArrayLike<T> { extra(): void }\ndeclare function all(): ArrayLike<M>;",
-        "interface ReadableStream<R> { extra(): void }\ndeclare function all(): ReadableStream<M>;",
         "interface Record<K, V> { extra(): void }\ndeclare function all(): Record<string, M>;",
+        "interface Array<T> { extra(): void }\ndeclare function all(): Array<M>;",
+        // A name the parse reads itself is no declaration's, whatever
+        // declares it.
+        "interface Awaited<T> { extra(): void }\ndeclare function all(): Awaited<M>;",
+        "interface ThisType<T> { extra(): void }\ndeclare function all(): ThisType<M>;",
+        "declare class Awaited<T> { extra(): void }\ndeclare function all(): Awaited<M>;",
+        "declare class Array<T> { extra(): void }\ndeclare function all(): Array<M>;",
     ] {
         let (text, _) = std_ir(&format!("{map}\n{reopened}"));
         assert!(text.contains("\ninterface M {"), "{reopened}\n{text}");
     }
-    // One the input gives a JS value of its own is all there is of it.
-    let whole = "interface ReadableStream<R> { at<K extends keyof R>(k: K): R[K] }
+    // One the input gives a JS value of its own is all there is of it,
+    // and so is one of the web platform's no lib declares.
+    for whole in [
+        "interface ReadableStream<R> { at<K extends keyof R>(k: K): R[K] }
          declare var ReadableStream: { new <R>(): ReadableStream<R> };
-         declare function all(): ReadableStream<M>;";
-    let (text, _) = std_ir(&format!("{map}\n{whole}"));
-    assert!(text.contains("\ntype interface M {"), "{text}");
+         declare function all(): ReadableStream<M>;",
+        "interface ReadableStream<R> { extra(): void }\ndeclare function all(): ReadableStream<M>;",
+    ] {
+        let (text, _) = std_ir(&format!("{map}\n{whole}"));
+        assert!(text.contains("\ntype interface M {"), "{whole}\n{text}");
+    }
 }
 
 #[test]
