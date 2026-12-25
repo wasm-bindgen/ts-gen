@@ -710,6 +710,10 @@ fn sources(v: &Variant) -> Vec<(TokenStream, TokenStream)> {
     let Some(payload) = &v.payload else {
         return Vec::new();
     };
+    // The `Object` of a view is only read: a view is written as itself.
+    if v.name == "ArrayBufferView" {
+        return Vec::new();
+    }
     let string = quote! { ::std::string::String };
     let js = quote! { ::js_sys::JsString };
     match &v.ty {
@@ -745,11 +749,15 @@ fn conversions(name: &syn::Ident, arms: &Arms) -> TokenStream {
             }
         }
     };
+    // Two iterables both hold `JsValue`: the first converts from it.
+    let mut taken = std::collections::HashSet::new();
     let conversion = |v: &Variant| {
         let variant = ident(&v.name);
-        let all = sources(v)
+        let all: Vec<_> = sources(v)
             .into_iter()
-            .map(|(source, make)| from(source, &variant, make));
+            .filter(|(source, _)| taken.insert(source.to_string()))
+            .map(|(source, make)| from(source, &variant, make))
+            .collect();
         quote! { #(#all)* }
     };
     let all = arms.variants.iter().map(conversion);

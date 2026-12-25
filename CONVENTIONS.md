@@ -3700,7 +3700,9 @@ CfProperties>` is expected, through covariance. The erased Rust form
 so a caller holding a `Request<MyMeta, MyCf>` would have to upcast it
 and lose its type. So when a parameter's own type is a generic class or
 class-like interface and one of its argument positions lowers to the
-top type `JsValue` (a default, `unknown`/`any`, a union's enum), that
+top type `JsValue` (a default, `unknown`/`any`, a union's enum), or to
+the `Object` of an enum of shapes alone ([one variant](#one-variant),
+workers-types' `CfProperties`, the incoming or the outgoing `cf`), that
 position takes a fresh type parameter on the binding instead:
 
 ```ts
@@ -4435,7 +4437,12 @@ A variant is an arm a read can tell from the others, in the IR's order.
 
   `ArrayBufferView` is the typed-array family and `DataView`, which no
   one Rust type is: a read is the `Uint8Array`, the most useful of them,
-  which `JsCast::dyn_into` re-casts.
+  told by its class. Any other view is the variant after it,
+  `#[wasm_bindgen(is_type_of = ::js_sys::ArrayBuffer::is_view)]
+  ArrayBufferView(::js_sys::Object)`, which `JsCast::dyn_into` re-casts:
+  read as the `Uint8Array`, an `Int16Array`'s elements would be copied
+  as bytes, and with no variant for it the read would fail. It is only
+  read, so nothing converts into it.
 * Arms of one Rust payload are one variant, the first (`str` and
   `Str`).
 * A [shape](#shapes-have-no-runtime-class) or `Object` arm (`object`,
@@ -4522,6 +4529,17 @@ A variant is an arm a read can tell from the others, in the IR's order.
   last, and so does an arm of a type no crate declares, which is
   `JsValue` under its name. The shape arm before it keeps its
   `is_object` check and isn't the fallback.
+* An `Iterable` or `AsyncIterable` arm reads as `JsValue`, but is told
+  by its iterator: it is a variant after every other arm but the shapes,
+  `Iterable(JsValue)` or `AsyncIterable(JsValue)`, with an `is_type_of`
+  that passes an object `Symbol.iterator` (`Symbol.asyncIterator`) is
+  `in`. A list or an iterable class is tried before it, as its own arm's;
+  a record after it would otherwise take a list of pairs, as an array is
+  an object: `type HeadersInit = Headers | Iterable<Iterable<string>> |
+  Record<string, string>` is `Headers(Headers)`, `Iterable(JsValue)` and
+  the fallback `Record(Object<JsString>)`. A string is iterable but no
+  object, and is its own arm's. The first of the two converts from
+  `JsValue`.
 * An arm that is an enum with a payload is that enum's variants, in its
   place, each once. JS tests such an arm as its own arms among the
   others ([IR.md §8](IR.md#flattened-payload-enums)), and a variant

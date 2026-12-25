@@ -482,6 +482,20 @@ impl<'a> Gen<'a> {
         }
     }
 
+    /// Whether `t`, read as `arg`, is an enum of shapes alone, which Rust
+    /// declares as `Object` ([one variant](CONVENTIONS.md#one-variant)):
+    /// like `JsValue`, it stands for any of several types, so a parameter
+    /// hoists it as it does `JsValue` (`Request<Meta, CfProperties>`,
+    /// where `CfProperties` is the incoming or the outgoing shape).
+    fn erased_enum(&self, t: &Type, arg: &TokenStream, cx: &Context<'_>) -> bool {
+        let Type::Named(r) = t else { return false };
+        arg.to_string() == "Object"
+            && matches!(
+                self.symbols.resolve_decl(&r.path, cx),
+                Some((_, TypeDecl::Enum(_)))
+            )
+    }
+
     /// Whether `t` is any value, as an index of an open map is.
     pub(crate) fn top(&self, t: &Type, cx: &Context<'_>) -> bool {
         let erased = keyed::erased(&self.symbols, t, cx);
@@ -637,18 +651,23 @@ impl<'a> Gen<'a> {
         let mut floor = 0;
         let mut args = Vec::new();
         for (i, p) in tparams.iter().enumerate().take(count) {
-            let arg = match r.args.get(i) {
-                Some(a) => self.ty(a, cx, at, pos)?,
+            let (arg, erased) = match r.args.get(i) {
+                Some(a) => {
+                    let arg = self.ty(a, cx, at, pos)?;
+                    let erased = self.erased_enum(a, &arg, cx);
+                    (arg, erased)
+                }
                 None => {
                     let d = default(i, &read);
                     let cx = &cx.with_tparams(&hoisted);
                     let arg = self.ty(&d, cx, at, pos)?;
+                    let erased = self.erased_enum(&d, &arg, cx);
                     read.insert(&p.name, d);
-                    arg
+                    (arg, erased)
                 }
             };
             args.push(match &mut fresh {
-                Some(fresh) if is_js_value(&arg) => {
+                Some(fresh) if is_js_value(&arg) || erased => {
                     // A declared type of the name would be shadowed.
                     let declares = |name: &str| {
                         let found = self.symbols.resolve(&Path::new([name]), cx);
@@ -1057,6 +1076,20 @@ mod tests {
         // A dictionary is made by its factory, which nothing else types.
         // A class the IR declares hoists, a platform crate's namesake or not.
         let sent = ["(r: &Req<M>, q: &Queue<Body2>, d: &Options, p: &Request<R>);"];
+        has(&bound(ir, &GenerateOptions::new()), &sent);
+    }
+
+    #[test]
+    fn a_parameter_hoists_an_enum_of_shapes_as_it_does_js_value() {
+        // `CfProperties` is the incoming or the outgoing shape, so Rust
+        // declares it as `Object`: a request of either is taken.
+        let ir = "ir 1;\ninterface In { get a(): f64; }\ninterface Out { get b(): f64; }\nenum Cf { In(In); Out(Out); }\nclass Req<M = Any, C = Cf> {}\nsend(r: Req);\nwritten(r: Req<Any, Cf>);\nmade(): Req;";
+        let sent = [
+            "pub fn send<M: JsGeneric, C: JsGeneric>(r: &Req<M, C>);",
+            "pub fn written<M: JsGeneric, C: JsGeneric>(r: &Req<M, C>);",
+            // A result keeps the declared defaults.
+            "pub fn made() -> Req;",
+        ];
         has(&bound(ir, &GenerateOptions::new()), &sent);
     }
 

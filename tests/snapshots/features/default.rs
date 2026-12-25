@@ -1281,6 +1281,8 @@ pub mod event_map {
 pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
 }
 #[cfg(all(feature = "d1", feature = "r2"))]
 #[doc = " Every JS error class named by a `@throws` in these bindings; `Other` is any other thrown value. `Display` is the error's `message`."]

@@ -1099,6 +1099,8 @@ impl ::core::convert::From<&Parcel> for DepotStampedResult {
 pub enum DepotViewResult {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     ParcelBytes(ParcelBytes),
     Parcel(Parcel),
 }
@@ -1148,6 +1150,8 @@ impl ::core::convert::From<&Parcel> for DepotViewResult {
 pub enum DepotWindowResult {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     ParcelBytes(ParcelBytes),
     Parcel(Parcel),
 }
@@ -1197,6 +1201,8 @@ impl ::core::convert::From<&Parcel> for DepotWindowResult {
 pub enum DepotChunkResult {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
+    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]
+    ArrayBufferView(::js_sys::Object),
     ParcelBytes(ParcelBytes),
     Parcel(Parcel),
 }

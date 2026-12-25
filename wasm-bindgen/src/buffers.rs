@@ -761,7 +761,7 @@ mod tests {
         let out = rust(ir, &GenerateOptions::new());
         has(
             &out,
-            "pub enum Buffer { ArrayBuffer(ArrayBuffer), Uint8Array(Uint8Array), }",
+            "pub enum Buffer { ArrayBuffer(ArrayBuffer), Uint8Array(Uint8Array), # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)] ArrayBufferView(::js_sys::Object), }",
         );
         has(&out, "#[wasm_bindgen(method, catch, js_name = \"read\")] pub fn read_js_buffer(this: &Kv, key: &str) -> Result<Option<Buffer>, JsValue>;");
         has(&out, "#[wasm_bindgen(method, catch, js_name = \"read\")] fn __read(this: &Kv, key: &str) -> Result<Option<JsValue>, JsValue>;");

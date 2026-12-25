@@ -647,11 +647,26 @@ impl<'a> Gen<'a> {
             tests.all(same).then(|| first.clone())
         };
         let mut untold: Vec<String> = Vec::new();
+        let mut viewed = false;
+        let mut iterables: Vec<Kept> = Vec::new();
         for (a, payload, text, own) in &read {
             let Some(payload) = payload else {
                 kept.push((a.clone(), None, None));
                 continue;
             };
+            // An iterable no binding states is told by its iterator, after
+            // every other arm but the shapes: a list or an iterable class is
+            // its own arm's, and a record after it would take a list of pairs.
+            if let Some(kind) = iterable(a, &|p| self.symbols.lib_of(p, &cx).is_some()) {
+                let test = iterable_test(kind);
+                if !iterables
+                    .iter()
+                    .any(|(_, _, t)| t.as_ref().map(|t| t.to_string()) == Some(test.to_string()))
+                {
+                    iterables.push((a.clone(), Some(payload.clone()), Some(test)));
+                }
+                continue;
+            }
             let test = told(text);
             let spelled = print_type(&by_name(a));
             if own.is_some() && test.is_none() && !untold.contains(&spelled) {
@@ -671,6 +686,13 @@ impl<'a> Gen<'a> {
                 payloads.push(text.clone());
                 kept.push(arm);
             }
+            // A view other than a `Uint8Array` is the `Object` of any view,
+            // after it, where it would fail the read, or be another arm's.
+            if self.is_view(a, &cx) && !viewed {
+                viewed = true;
+                let test = quote! { ::js_sys::ArrayBuffer::is_view };
+                kept.push((a.clone(), Some(quote! { ::js_sys::Object }), Some(test)));
+            }
         }
         // Shapes can't be told apart, so several are the one `Object`.
         let merged = shapes.len() > 1;
@@ -688,6 +710,7 @@ impl<'a> Gen<'a> {
             false => shapes.pop(),
         };
         let fallback = shape.is_some() && !catch_all;
+        kept.extend(iterables);
         kept.extend(shape);
         if catch_all {
             kept.push((Type::Any, Some(quote! { JsValue }), None));
@@ -962,6 +985,32 @@ impl Held<'_, '_> {
     }
 }
 
+/// Which iterable `a` is, where it is the standard library's `Iterable`
+/// or `AsyncIterable`, as `lib` tells a path of a lib.
+fn iterable(a: &Type, lib: &dyn Fn(&Path) -> bool) -> Option<&'static str> {
+    let Type::Named(r) = a else { return None };
+    let kind = match r.path.segments.as_slice() {
+        [n] if n == "Iterable" => "Iterable",
+        [n] if n == "AsyncIterable" => "AsyncIterable",
+        _ => return None,
+    };
+    lib(&r.path).then_some(kind)
+}
+
+/// The `is_type_of` of an iterable of `kind`: an object its iterator's
+/// symbol is `in`. A string is iterable too, but no object, which `in`
+/// would throw on. `js_in` reads the same under either js-sys API.
+fn iterable_test(kind: &str) -> TokenStream {
+    let symbol = match kind {
+        "AsyncIterable" => quote! { async_iterator },
+        _ => quote! { iterator },
+    };
+    quote! {
+        |v: &::wasm_bindgen::JsValue| v.is_object()
+            && ::wasm_bindgen::JsValue::from(::js_sys::Symbol::#symbol()).js_in(v)
+    }
+}
+
 /// The variants of the arms `kept`, each named for its literal or its
 /// payload, a name used twice numbered. `held` is the type of a list's
 /// element.
@@ -971,6 +1020,16 @@ fn variants(kept: Vec<Kept>, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Vec
     for (ty, payload, test) in kept {
         let base = match (&ty, &payload) {
             (Type::Lit(_), _) => rustify(Kind::Arm, &shared::arm_name(&ty)),
+            // An iterable, and the view that is no `Uint8Array`, are
+            // named for what they are, where their payload is any value.
+            (Type::Named(r), Some(p))
+                if matches!(
+                    r.path.segments.last().map(String::as_str),
+                    Some("Iterable" | "AsyncIterable" | "ArrayBufferView")
+                ) && matches!(p.to_string().as_str(), "JsValue" | ":: js_sys :: Object") =>
+            {
+                r.path.segments.last().cloned().unwrap_or_default()
+            }
             // A record is named as written, where it reads as the
             // `Object` of its values, and a list by the name of its
             // elements, whatever they read as.
@@ -2315,16 +2374,44 @@ mod tests {
     }
 
     #[test]
+    fn an_iterable_is_told_by_its_iterator_in_its_place() {
+        let ir = "ir 1;\ninterface Record<V> { @js(index) at(key: str): V?; @js(index) setAt(key: str, value: V); }\nclass Fields {}\nenum FieldsInit { Fields(Fields); Iterable(Iterable<Iterable<str>>); Record(Record<str>); }\nenum Body { Str(str); Iterable(Iterable<str>); AsyncIterable(AsyncIterable<str>); }\ninterface O { get h(): FieldsInit; get b(): Body; }";
+        let items = [
+            // A list of pairs is no record: the record is the fallback after it.
+            "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum FieldsInit {\n    Fields(Fields),\n    # [wasm_bindgen (is_type_of = | v : & :: wasm_bindgen :: JsValue | v . is_object () && :: wasm_bindgen :: JsValue :: from (:: js_sys :: Symbol :: iterator ()) . js_in (v))]\n    Iterable(JsValue),\n    Record(Object<JsString>),\n}",
+            "Symbol :: async_iterator ()",
+            "    AsyncIterable(JsValue),\n}",
+            // Of the two iterables, the first converts from a `JsValue`.
+            "impl ::core::convert::From<JsValue> for Body {\n    fn from(value: JsValue) -> Self {\n        Self::Iterable(value)",
+        ];
+        check(ir, &GenerateOptions::new(), &items);
+        let out = rust(ir, &GenerateOptions::new());
+        assert_eq!(out.matches("From<JsValue> for Body").count(), 1);
+    }
+
+    #[test]
+    fn an_iterable_leaves_a_later_class_or_list_its_own() {
+        // A class and a list are iterable too, so they are tried first.
+        let ir = "ir 1;\nclass Fields {}\nenum E { It(Iterable<str>); Fs(Fields); L(arr<str>); }\ninterface O { get e(): E; }";
+        let items = ["pub enum E {\n    Fields(Fields),\n    VecOfString(Vec<String>),\n    # [wasm_bindgen (is_type_of"];
+        check(ir, &GenerateOptions::new(), &items);
+        has(
+            &rust(ir, &GenerateOptions::new()),
+            "    Iterable(JsValue),\n}",
+        );
+    }
+
+    #[test]
     fn a_buffer_arm_is_its_two_classes_beside_a_class_named_buffer() {
         let ir = "ir 1;\nclass Buffer { get n(): f64; }\nenum V { Bytes(buffer); Text(str); Node(Buffer); }\nenum L { Each(arr<buffer>); Text(str); }\ntype Bytes = buffer;\ninterface O { get v(): V; }\n\
                   other(): buffer;\ntake(p: V);\nlists(): L;";
         let items = [
-            "pub enum V {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n    String(String),\n    Buffer(Buffer),\n}",
+            "pub enum V {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]\n    ArrayBufferView(::js_sys::Object),\n    String(String),\n    Buffer(Buffer),\n}",
             "pub fn v(this: &O) -> V;",
             "pub fn take(p: &V);",
             // The enum of a buffer read alone is numbered beside the class.
             "pub fn other_js_buffer() -> Buffer2;",
-            "pub enum Buffer2 {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n}",
+            "pub enum Buffer2 {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n    # [wasm_bindgen (is_type_of = :: js_sys :: ArrayBuffer :: is_view)]\n    ArrayBufferView(::js_sys::Object),\n}",
             "pub type Bytes = Buffer2;",
         ];
         check(ir, &GenerateOptions::new(), &items);
