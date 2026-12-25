@@ -143,6 +143,8 @@ pub(crate) enum Call {
     Static,
     /// `__name(..)`: a free function, beside its block.
     Free,
+    /// `Function.prototype.call.call(self, undefined, ..)` in an `impl` of the type (`@js(call)`).
+    Apply,
 }
 
 /// One binding of a callable, about to be printed.
@@ -162,9 +164,12 @@ pub(crate) struct Function<'f> {
     pub slots: &'f [Slot],
     pub ret: Option<TokenStream>,
     pub asyncness: bool,
+    pub catch: bool,
+    pub variadic: bool,
     /// Neither the import nor its wrapper is `pub`.
     pub private: bool,
     pub call: Call,
+    pub mono: bool,
     pub read: Option<Read>,
 }
 
@@ -229,7 +234,8 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
     let Function {
         doc, cfg, attrs, ..
     } = &f;
-    let wrapped = Function::wrapped(f.slots) || f.read.is_some();
+    let apply = f.call == Call::Apply;
+    let wrapped = apply || Function::wrapped(f.slots) || f.read.is_some();
     let name = fn_ident(f.name);
     let import = match wrapped {
         true => format_ident!("__{}", name),
@@ -243,15 +249,19 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
         quote! { #attr #name: #ty }
     });
     let public = (!f.private).then(|| quote! { pub });
-    let (doc, vis) = match wrapped {
+    let (doc_import, vis) = match wrapped {
         true => (None, None),
         false => (Some(doc), public.clone()),
     };
-    let item = quote! {
-        #cfg
-        #doc
-        #attr
-        #vis #asyncness fn #import #generics (#(#params),*) #ret #bounds;
+    let item = if apply {
+        quote! {}
+    } else {
+        quote! {
+            #cfg
+            #doc_import
+            #attr
+            #vis #asyncness fn #import #generics (#(#params),*) #ret #bounds;
+        }
     };
     if !wrapped {
         return Binding {
@@ -259,7 +269,7 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
             wrapper: None,
         };
     }
-    let receiver = (f.call == Call::Method).then(|| quote! { &self, });
+    let receiver = matches!(f.call, Call::Method | Call::Apply).then(|| quote! { &self, });
     let made = |s: &Slot| s.fill.as_ref().is_some_and(|f| f.made);
     let given = f
         .slots
@@ -270,7 +280,7 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
         let ty = s.converted.as_ref().map_or(&s.ty, |c| &c.ty);
         quote! { #name: #ty }
     });
-    let args = f
+    let args: Vec<TokenStream> = f
         .slots
         .iter()
         .filter(|s| !s.receiver)
@@ -284,7 +294,8 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
                     (None, None) => quote! { #name },
                 }
             }
-        });
+        })
+        .collect();
     let fills = f.slots.iter().filter_map(|s| {
         let (name, fill) = (&s.name, s.fill.as_ref()?);
         let object = match fill.made {
@@ -321,21 +332,66 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
         Some(quote! { #object #(#sets)* })
     });
     let fills: Vec<TokenStream> = fills.collect();
-    let callee = match f.call {
-        Call::Method => quote! { self.#import },
-        Call::Static => quote! { Self::#import },
-        Call::Free => quote! { #import },
-    };
     let awaited = f.asyncness.then(|| quote! { .await });
-    let call = quote! { #callee(#(#args),*) #awaited };
+    let call = if apply {
+        let catch_attr = f.catch.then(|| quote! { , catch });
+        let variadic_attr = f.variadic.then(|| quote! { , variadic });
+        let block_attr = match f.mono {
+            true => quote! { #[wasm_bindgen(experimental_generic_mono)] },
+            false => quote! { #[wasm_bindgen] },
+        };
+        let this_ty = f
+            .slots
+            .iter()
+            .find(|s| s.receiver)
+            .map(|s| s.ty.clone())
+            .expect("`@js(call)` has a receiver");
+        let arg_params = f
+            .slots
+            .iter()
+            .filter(|s| !s.receiver)
+            .map(|Slot { name, ty, attr, .. }| quote! { #attr #name: #ty });
+        // `Function.prototype.call.call(target, this, ..)`: positional, and
+        // no property of the receiver is read, so a proxy's `apply` trap runs.
+        quote! {
+            #block_attr
+            extern "C" {
+                #[wasm_bindgen(
+                    js_namespace = ["Function", "prototype", "call"],
+                    js_name = call #catch_attr #variadic_attr
+                )]
+                #asyncness fn __call #generics (
+                    target: #this_ty,
+                    this_arg: &::wasm_bindgen::JsValue,
+                    #(#arg_params),*
+                ) #ret #bounds;
+            }
+            __call(self, &::wasm_bindgen::JsValue::UNDEFINED, #(#args),*) #awaited
+        }
+    } else {
+        let callee = match f.call {
+            Call::Method => quote! { self.#import },
+            Call::Static => quote! { Self::#import },
+            Call::Free => quote! { #import },
+            Call::Apply => unreachable!(),
+        };
+        quote! { #callee(#(#args),*) #awaited }
+    };
     let (ret, body) = match &f.read {
-        Some(Read { ret, value, caught }) => (
-            Some(quote! { -> #ret }),
-            match caught {
-                true => quote! { #call.map(|v| #value) },
-                false => quote! { let v = #call; #value },
-            },
-        ),
+        Some(Read { ret, value, caught }) => {
+            let expr = if apply {
+                quote! { { #call } }
+            } else {
+                call
+            };
+            (
+                Some(quote! { -> #ret }),
+                match caught {
+                    true => quote! { #expr.map(|v| #value) },
+                    false => quote! { let v = #expr; #value },
+                },
+            )
+        }
         None => (ret, call),
     };
     let doc = f.doc;
@@ -444,8 +500,11 @@ mod tests {
             slots,
             ret: None,
             asyncness: false,
+            catch: false,
+            variadic: false,
             private: false,
             call,
+            mono: false,
             read: None,
         }
     }

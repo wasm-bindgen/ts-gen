@@ -257,7 +257,7 @@ impl<'a> Gen<'a> {
             let awaited = f.asyncness.then(|| quote! { .await });
             let ret = f.ret.as_ref().map(|r| quote! { -> #r });
             let (this, callee) = match call {
-                Call::Method => (Some(quote! { &self, }), quote! { self.#plain }),
+                Call::Method | Call::Apply => (Some(quote! { &self, }), quote! { self.#plain }),
                 Call::Static => (None, quote! { Self::#plain }),
                 Call::Free => (None, quote! { #plain }),
             };

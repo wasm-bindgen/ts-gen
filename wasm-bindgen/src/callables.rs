@@ -54,6 +54,7 @@ pub(crate) struct Function<'f> {
     /// The whole return type.
     ret: Option<TokenStream>,
     pub(crate) asyncness: bool,
+    catch: bool,
 }
 
 impl Function<'_> {
@@ -214,6 +215,7 @@ impl<'a> Gen<'a> {
         }
         let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some() || record.is_some();
         let variadic = v.args.iter().any(|a| a.rest).then(|| quote! { variadic });
+        let is_variadic = variadic.is_some();
         let of_type: &[TypeParam] = match owner {
             Owner::Type { tparams, .. } => tparams,
             Owner::Free => &[],
@@ -284,12 +286,16 @@ impl<'a> Gen<'a> {
                 slots: f.params,
                 ret: f.ret,
                 asyncness: f.asyncness,
+                catch: f.catch,
+                variadic: is_variadic,
                 private: matches!(owner, Owner::Type { private: true, .. }),
-                call: match (owner, method) {
-                    (Owner::Free, _) => Call::Free,
-                    (_, true) => Call::Method,
-                    (_, false) => Call::Static,
+                call: match (owner, method, m.is_call()) {
+                    (Owner::Free, _, _) => Call::Free,
+                    (_, true, true) => Call::Apply,
+                    (_, true, false) => Call::Method,
+                    (_, false, _) => Call::Static,
                 },
+                mono: self.options.experimental_generic_mono,
                 read,
             };
             let twin = self.keyed_twin(v, owner, &described, generic, cx, at);
@@ -361,10 +367,11 @@ impl<'a> Gen<'a> {
             Some(_) => return Err("element access of no one key".into()),
             None => None,
         };
+        let is_call = m.is_call();
         // The JS name a binding named `name` states, if it must.
         let stated = |name: &str| {
             let named = wrapped || needs_js_name(&fn_ident(name), js);
-            (named && indexing.is_none()).then_some(js)
+            (named && indexing.is_none() && !is_call).then_some(js)
         };
         let (instance, statics) = match owner {
             Owner::Type {
@@ -407,6 +414,7 @@ impl<'a> Gen<'a> {
                     value,
                     ret: Some(ret),
                     asyncness: false,
+                    catch: throws,
                 })])
             }
             (MemberKind::New(_), _) => Err("a named constructor".into()),
@@ -477,6 +485,7 @@ impl<'a> Gen<'a> {
                             },
                             value,
                             asyncness: promise.is_none(),
+                            catch: throws,
                         }));
                     }
                     if mode != PromiseReturns::Both || record.is_some() {
@@ -504,6 +513,7 @@ impl<'a> Gen<'a> {
                             false => promise,
                         }),
                         asyncness: false,
+                        catch: throws,
                     }));
                     return Ok(out);
                 }
@@ -515,7 +525,7 @@ impl<'a> Gen<'a> {
                 // `toString()` is `Display`, which `ToString` reads: only
                 // the catching binding stands, `Display` calling it.
                 let display = !m.is_static && v.args.is_empty() && m.result == Type::Str;
-                let display = display && indexing.is_none();
+                let display = display && indexing.is_none() && !is_call;
                 if let (true, "toString", Owner::Type { path, .. }) = (display, js, owner) {
                     let read = &values[0].1;
                     bound.retain(|(_, value)| !std::ptr::eq(*value, read));
@@ -531,6 +541,7 @@ impl<'a> Gen<'a> {
                         ret: Some(caught(read)),
                         value: read.clone(),
                         asyncness: false,
+                        catch: true,
                     };
                     match throws {
                         true => out.push(finish(caught)),
@@ -556,6 +567,7 @@ impl<'a> Gen<'a> {
                         },
                         value: value.clone(),
                         asyncness: false,
+                        catch: throws,
                     }));
                 }
                 Ok(out)
@@ -597,6 +609,7 @@ impl<'a> Gen<'a> {
                         },
                         value,
                         asyncness: false,
+                        catch: fails,
                     }));
                 }
                 Ok(out)
@@ -627,6 +640,7 @@ impl<'a> Gen<'a> {
                     value: None,
                     ret: fails.then(|| caught(&None)),
                     asyncness: false,
+                    catch: fails,
                 })])
             }
             // A constant is no callable: its container declares it.
@@ -736,6 +750,7 @@ fn js_entry(e: &JsEntry) -> &'static str {
         JsEntry::Getter => "getter",
         JsEntry::Setter => "setter",
         JsEntry::Optional => "optional",
+        JsEntry::Call => "call",
     }
 }
 

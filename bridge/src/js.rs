@@ -3113,6 +3113,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         let list = argv.join(", ");
         Ok(match &m.kind {
             MemberKind::New(_) => format!("new {base}({list})"),
+            MemberKind::Method(_) if m.is_call() => format!("{base}({list})"),
             MemberKind::Method(_) if m.indexing().is_some() => match (m.indexing(), argv) {
                 (Some(Indexing::Get), [i]) => format!("{base}[{i}]"),
                 (Some(Indexing::Set), [i, v]) => format!("({base}[{i}] = {v}, undefined)"),
