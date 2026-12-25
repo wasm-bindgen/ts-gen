@@ -2728,6 +2728,13 @@ A fence that opens with no language, anywhere in a doc, is labelled
 `@tw-nullish`, `{@slice}`) are not rendered; any other tag stays as
 written.
 
+A class made from a constructor `var` and its instance interface
+(`interface X` with `declare var X: { prototype: X; new (): X }`, a var
+typed by a constructor interface, or a module's var a global interface
+is the instance of) has the interface's doc, or else the var's: a lib
+writes the doc on the interface. It is deprecated when both are and has
+the features of either ([Deprecation](#deprecation), [Features](#features)).
+
 A property is a getter and a setter (or a getter alone, when
 `readonly`), and both carry the property's doc, whichever way the
 property is declared: a property, an optional method read as one, a

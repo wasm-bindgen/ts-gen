@@ -26024,6 +26024,7 @@ module "cloudflare:durable-objects" {
 
 @feature("email")
 module "cloudflare:email" {
+  /// An email message that can be sent from a Worker.
   @feature("email")
   class EmailMessage {
     new(from: str, to: str, raw: EmailMessageRaw) throws;
