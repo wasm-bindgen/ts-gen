@@ -35,9 +35,8 @@ export interface Probe {
 // The object type of a literal is the same function type.
 export type Done = { (count: number): void };
 
-// A call signature beside another member is skipped: the interface has
-// more to it than a function type says. So is the one an interface
-// inherits, with the function type it would have for a parent.
+// A call signature beside another member, or inherited from a function type,
+// lowers to an `@js(call)` method on the class-like interface.
 export interface Labelled {
   (count: number): void;
   label: string;
@@ -47,8 +46,8 @@ export interface Tagged extends FrameCallback {
   tag: string;
 }
 
-// Skipped too: a signature that reaches its own interface, and one with
-// type parameters of its own.
+// A signature reaching its own interface stays an interface with `@js(call)`.
+// One with type parameters of its own is skipped.
 export interface Visitor {
   (node: string, children: Visitor[]): void;
 }
@@ -78,6 +77,8 @@ export declare class Ticker {
 export declare function fold(items: number[], reducer: Reducer<number, string>, initial: string): string;
 export declare function labelled(): Labelled;
 export declare function tagged(tag: string): Tagged;
+/** A callable Proxy whose `get` trap intercepts arbitrary property lookups (including `.call`). */
+export declare function proxied(tag: string): Tagged;
 /** An object that counts the events it handles. */
 export declare function counter(): ListenerObject;
 export declare function counted(counter: ListenerObject): number;

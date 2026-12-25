@@ -1890,6 +1890,15 @@ impl<'a> Validator<'a> {
                     }
                     "delete"
                 }
+                JsEntry::Call => {
+                    if !matches!(m.kind, MemberKind::Method(_)) || m.is_static || owner.is_none() {
+                        self.err(
+                            span,
+                            format!("`@js(call)` applies to an instance method of a class or interface, not `{label}`"),
+                        );
+                    }
+                    "call"
+                }
                 JsEntry::Getter => {
                     if !matches!(m.kind, MemberKind::Method(_)) || !m.params.is_empty() {
                         self.err(
@@ -2031,6 +2040,22 @@ impl<'a> Validator<'a> {
                 self.err(
                     span,
                     format!("`{label}`: `@js({k})` at the top of a module has no object to access an element of"),
+                );
+            }
+        }
+        if kinds.contains_key("call") {
+            for other in ["name", "symbol", "index", "delete", "getter", "setter"] {
+                if kinds.contains_key(other) {
+                    self.err(
+                        span,
+                        format!("`{label}`: `@js(call)` calls its receiver directly, so it excludes `{other}`"),
+                    );
+                }
+            }
+            if incoming || owner.is_some_and(|c| c.export) {
+                self.err(
+                    span,
+                    format!("`@js(call)` applies to an import, not `{label}`"),
                 );
             }
         }

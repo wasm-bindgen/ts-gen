@@ -27,6 +27,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [Property accessors](#property-accessors)
 * [Variables](#variables)
 * [Indexed access](#indexed-access)
+* [Callable interfaces (`@js(call)`)](#callable-interfaces-jscall)
 * [Constants](#constants)
 * [Naming conversion](#naming-conversion)
 * [JS-name collisions with `js_sys` glob imports](#js-name-collisions-with-js_sys-glob-imports)
@@ -872,6 +873,47 @@ and what it throws bind as a method's do, and a parent's are
   receiver for: the member is skipped with a warning.
 * **`Record`** stays an `Object` of its values: the interface the
   producer declares for it binds nothing.
+
+## Callable interfaces (`@js(call)`)
+
+An `@js(call)` method on a class or interface invokes the JS receiver directly
+(`o(a, b)`) rather than calling a named method (`o.call(a, b)`).
+
+Because `wasm-bindgen` has no direct `callable` attribute and JS Proxies
+intercept `.call` as a property lookup rather than invoking the proxy's `apply`
+trap, `ts-gen-wasm-bindgen` emits an `impl` method with a single positional
+import of `Function.prototype.call.call(self, undefined, ...)`:
+
+```rust
+impl GreeterLoopback {
+    pub fn call(&self, opts: &GreeterCallOptions) -> Result<GreeterStub, JsValue> {
+        #[wasm_bindgen]
+        extern "C" {
+            #[wasm_bindgen(
+                js_namespace = ["Function", "prototype", "call"],
+                js_name = call,
+                catch
+            )]
+            fn __call(
+                target: &GreeterLoopback,
+                this_arg: &::wasm_bindgen::JsValue,
+                opts: &__GreeterCallOptionsJs,
+            ) -> Result<GreeterStub, JsValue>;
+        }
+        __call(
+            self,
+            &::wasm_bindgen::JsValue::UNDEFINED,
+            &GreeterCallOptions::__to_js(opts),
+        )
+    }
+}
+```
+
+* One JS crossing with no temporary array, works on generic interfaces as well
+  as zero-argument, fixed, and variadic (`variadic`) signatures.
+* Composes with `struct` parameters/results (`@tw-struct`), `args`/`let`,
+  overloads, optional parameters, `Promise<T>` returns, and `@throws` error
+  rules like any regular method.
 
 ## Constants
 
