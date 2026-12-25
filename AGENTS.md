@@ -53,8 +53,8 @@ dom/                           # the web platform, as TypeScript writes WebIDL
 │                              #   line, vetted by hand: nothing else is
 ├── dom.d.ts                   # the `//! @ts-gen` flags `dom.tw` is lowered under
 └── dom.tw                     # `lib.dom.d.ts` lowered against std by `tests/dom.rs`, with the
-                               #   WebIDL's widths and constructors, the throws of `throws.txt`
-                               #   and the views of `views.txt`:
+                               #   WebIDL's widths, constructors, constants and `readonly`, the
+                               #   throws of `throws.txt` and the views of `views.txt`:
                                #   the corpus check compiles its Rust, and the `webidl_*` tests run it
 
 workers/                       # the Workers runtime, as `@cloudflare/workers-types` declares it
@@ -210,7 +210,15 @@ Four layers:
      joined by name. The WebIDL of `dom/webref-<version>/` gives each
      `number` its width, on the alias a typedef is or on the member, and
      each constant the width its `const` states, on the class that has
-     it. It drops the `new` of an interface it gives no constructor.
+     it. A constant TypeScript declares on instances alone, a mixin's or
+     that of an interface with no interface object, is the static every
+     other is, so no instance reads one. It drops the `new` of an
+     interface it gives no constructor, and a signature of one that
+     passes fewer arguments than any constructor it gives requires. It
+     drops the setter of what it declares `readonly`, `[Replaceable]` or
+     not: of a global, which TypeScript declares a `var`, of a
+     namespace's attribute and of an interface's, but for the
+     `[PutForwards]` one TypeScript types as what it writes to.
      `dom/throws.txt` lists what throws, vetted by hand: a method, a
      function or a constructor it doesn't name never throws, and one that
      returns a promise is left to reject it. A property's read and its

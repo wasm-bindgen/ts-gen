@@ -2,7 +2,8 @@
 //! fixture of `tests/fixtures/` is, `dom/dom.d.ts` its fixture. What
 //! TypeScript doesn't write is stated on the parse first, joined by name:
 //! the width the WebIDL of `dom/webref-<version>/` gives a number, which
-//! interfaces it lets `new` construct, what throws, which is what
+//! interfaces it lets `new` construct and with how few arguments, what it
+//! declares `readonly`, its constants as statics, what throws, which is what
 //! `dom/throws.txt` lists and nothing else, and which arrays a callee
 //! may be lent as views of the caller's memory, which is what
 //! `dom/views.txt` lists and nothing else. The IR is checked in, headed
@@ -16,7 +17,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use ts_gen::context::{GlobalContext, TypeId};
-use ts_gen::ir::{AbiScalar, Member, Module, Param, SliceModeHint, Throws, TypeKind, TypeRef};
+use ts_gen::ir::{
+    AbiScalar, ConstructorMember, Member, Module, Param, SliceModeHint, StaticGetterMember, Throws,
+    TypeKind, TypeRef,
+};
+use ts_gen::parse::classify::classify_interface;
 
 mod common;
 use common::root;
@@ -48,6 +53,8 @@ enum Slot {
     Property {
         name: String,
         is_static: bool,
+        /// What a write to it does, where the attribute is `readonly`.
+        readonly: Option<Readonly>,
     },
     Return {
         operation: String,
@@ -66,6 +73,33 @@ enum Slot {
     },
     /// A site of no name, as what it is.
     Unnamed(&'static str),
+}
+
+/// What a write to a `readonly` attribute does, by the extended attribute
+/// that says so.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Readonly {
+    /// `[PutForwards=name]`: it is a write to the attribute `name` of the
+    /// value read.
+    Forwards,
+    /// `[Replaceable]`: the property is redefined as the value written,
+    /// whatever it is.
+    Replaceable,
+    /// `[LegacyUnforgeable]`: nothing, and nothing redefines it.
+    Unforgeable,
+    /// Nothing, or a `TypeError` in strict code.
+    Plain,
+}
+
+impl Readonly {
+    fn describe(self) -> &'static str {
+        match self {
+            Readonly::Forwards => "`[PutForwards]`",
+            Readonly::Replaceable => "`[Replaceable]`",
+            Readonly::Unforgeable => "`[LegacyUnforgeable]`",
+            Readonly::Plain => "no extended attribute",
+        }
+    }
 }
 
 const UNHELD: &str = "a constant whose value its width doesn't hold";
@@ -103,11 +137,13 @@ struct Idl {
     sites: Vec<Site>,
     typedefs: BTreeMap<String, Ty>,
     unparsed: Vec<Unparsed>,
-    /// Each interface by its path in JS, with whether `new` constructs it:
+    /// Each interface by its path in JS, with the fewest arguments a
+    /// constructor of it requires, if `new` constructs it:
     /// `[HTMLConstructor]` is the constructor of a custom element alone.
-    interfaces: BTreeMap<String, bool>,
-    /// The name of each `[LegacyFactoryFunction]`, a constructor.
-    factories: BTreeSet<String>,
+    interfaces: BTreeMap<String, Option<usize>>,
+    /// Each `[LegacyFactoryFunction]`, a constructor, by its name, with
+    /// the fewest arguments it requires.
+    factories: BTreeMap<String, usize>,
     /// `Window` and the mixins it includes: their members are the globals.
     globals: BTreeSet<String>,
 }
@@ -227,6 +263,31 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
         }
     }
 
+    fn readonly(list: &Option<ExtendedAttributeList>) -> Readonly {
+        let named = |name: &str| {
+            list.iter().flat_map(|l| &l.body.list).any(|a| match a {
+                ExtendedAttribute::Ident(a) => a.lhs_identifier.0 == name,
+                ExtendedAttribute::NoArgs(a) => (a.0).0 == name,
+                _ => false,
+            })
+        };
+        if named("PutForwards") {
+            Readonly::Forwards
+        } else if named("Replaceable") {
+            Readonly::Replaceable
+        } else if named("LegacyUnforgeable") {
+            Readonly::Unforgeable
+        } else {
+            Readonly::Plain
+        }
+    }
+
+    /// How many of `args` a call has to pass.
+    fn required(args: &ArgumentList) -> usize {
+        let required = |a: &&Argument| matches!(a, Argument::Single(a) if a.optional.is_none());
+        args.list.iter().filter(required).count()
+    }
+
     struct Container<'s> {
         sites: &'s mut Vec<Site>,
         name: &'s str,
@@ -283,9 +344,13 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
             });
         }
 
-        fn property(&mut self, name: &str, is_static: bool, of: &Type) {
-            let name = name.to_string();
-            self.site(Slot::Property { name, is_static }, ty(of));
+        fn property(&mut self, name: &str, is_static: bool, readonly: Option<Readonly>, of: &Type) {
+            let slot = Slot::Property {
+                name: name.to_string(),
+                is_static,
+                readonly,
+            };
+            self.site(slot, ty(of));
         }
 
         fn interface(&mut self, members: &[InterfaceMember]) {
@@ -298,7 +363,8 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                     InterfaceMember::Attribute(a) => {
                         let is_static =
                             matches!(a.modifier, Some(StringifierOrInheritOrStatic::Static(_)));
-                        self.property(a.identifier.0, is_static, &a.type_.type_);
+                        let readonly = a.readonly.map(|_| readonly(&a.attributes));
+                        self.property(a.identifier.0, is_static, readonly, &a.type_.type_);
                     }
                     InterfaceMember::Constructor(c) => {
                         self.arguments(&c.args.body, |_, name| Slot::ConstructorArgument { name })
@@ -342,7 +408,8 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                         self.site(Slot::Constant { name }, constant(&c.const_type))
                     }
                     MixinMember::Attribute(a) => {
-                        self.property(a.identifier.0, false, &a.type_.type_)
+                        let readonly = a.readonly.map(|_| readonly(&a.attributes));
+                        self.property(a.identifier.0, false, readonly, &a.type_.type_)
                     }
                     MixinMember::Operation(o) => {
                         let name = o.identifier.map(|i| i.0);
@@ -361,7 +428,8 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                         self.site(Slot::Constant { name }, constant(&c.const_type))
                     }
                     NamespaceMember::Attribute(a) => {
-                        self.property(a.identifier.0, false, &a.type_.type_)
+                        let readonly = Some(readonly(&a.attributes));
+                        self.property(a.identifier.0, false, readonly, &a.type_.type_)
                     }
                     NamespaceMember::Operation(o) => {
                         let name = o.identifier.map(|i| i.0);
@@ -373,7 +441,7 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
 
         fn dictionary(&mut self, members: &[DictionaryMember]) {
             for m in members {
-                self.property(m.identifier.0, false, &m.type_.type_);
+                self.property(m.identifier.0, false, None, &m.type_.type_);
             }
         }
     }
@@ -392,7 +460,9 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                 ExtendedAttribute::NamedArgList(a)
                     if a.lhs_identifier.0 == "LegacyFactoryFunction" =>
                 {
-                    idl.factories.insert(a.rhs_identifier.0.to_string());
+                    let name = a.rhs_identifier.0.to_string();
+                    let fewest = idl.factories.entry(name).or_insert(usize::MAX);
+                    *fewest = (*fewest).min(required(&a.args.body));
                     let mut factory = Container {
                         sites: &mut idl.sites,
                         name: a.rhs_identifier.0,
@@ -406,14 +476,16 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
         namespace
     }
 
-    fn constructs(members: &[InterfaceMember]) -> bool {
+    fn constructs(members: &[InterfaceMember]) -> Option<usize> {
         let custom = |a: &ExtendedAttribute| matches!(a, ExtendedAttribute::NoArgs(a) if (a.0).0 == "HTMLConstructor");
-        members.iter().any(|m| match m {
+        let constructors = members.iter().filter_map(|m| match m {
             InterfaceMember::Constructor(c) => {
-                !c.attributes.iter().flat_map(|l| &l.body.list).any(custom)
+                let custom = c.attributes.iter().flat_map(|l| &l.body.list).any(custom);
+                (!custom).then(|| required(&c.args.body))
             }
-            _ => false,
-        })
+            _ => None,
+        });
+        constructors.min()
     }
 
     let mut idl = Idl {
@@ -421,7 +493,7 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
         typedefs: BTreeMap::new(),
         unparsed: Vec::new(),
         interfaces: BTreeMap::new(),
-        factories: BTreeSet::new(),
+        factories: BTreeMap::new(),
         globals: BTreeSet::from(["Window".to_string()]),
     };
     // A partial states no `[LegacyNamespace]`: its interface's does.
@@ -496,14 +568,15 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
             }
             let end = definition_end(stuck);
             let text = stuck[..end].to_string();
-            // What the parse of an interface would have said of `new`.
+            // What the parse of an interface would have said of `new`, less
+            // the arguments it requires.
             let (kind, name) = definition_head(&text);
             if kind == ["interface"] {
                 let text = uncommented(&text);
                 let custom = |at: usize| text[..at].trim_end().ends_with("[HTMLConstructor]");
                 let mut constructors = text.match_indices("constructor(");
                 let constructs = constructors.any(|(at, _)| !custom(at));
-                idl.interfaces.insert(name, constructs);
+                idl.interfaces.insert(name, constructs.then_some(0));
             }
             idl.unparsed.push(Unparsed {
                 file: file.clone(),
@@ -1002,7 +1075,9 @@ impl Dom {
         let (key, parameter) = match &site.slot {
             Slot::Unnamed(why) => return Err(why),
             Slot::Constant { name } => return self.constants(gctx, site, name),
-            Slot::Property { name, is_static } => match is_static {
+            Slot::Property {
+                name, is_static, ..
+            } => match is_static {
                 true => (Key::StaticProperty(name.clone()), None),
                 false => (Key::Property(name.clone()), None),
             },
@@ -1374,10 +1449,30 @@ fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<St
 }
 
 /// Drops the `new` of each interface the WebIDL gives no constructor: it
-/// throws whatever it is given, so nothing binds it. One the WebIDL
-/// doesn't declare keeps what TypeScript declares.
+/// throws whatever it is given, so nothing binds it. A signature that
+/// passes fewer arguments than any constructor the WebIDL gives requires
+/// throws as surely: it requires them where it has them to pass, and is
+/// dropped where it hasn't. One the WebIDL doesn't declare keeps what
+/// TypeScript declares.
 fn constructors(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<String>) {
-    let (mut kept, mut dropped, mut unknown) = (0, 0, 0);
+    /// Whether `new` can pass the `fewest` arguments a constructor
+    /// requires, each of which it requires then.
+    fn passes(c: &mut ConstructorMember, fewest: usize, short: &mut usize) -> bool {
+        let required = |p: &&Param| !p.optional && !p.variadic;
+        let rest = c.params.iter().take(fewest).any(|p| p.variadic);
+        if rest || c.params.iter().take_while(required).count() >= fewest {
+            return true;
+        }
+        *short += 1;
+        if c.params.len() < fewest {
+            return false;
+        }
+        c.params[..fewest]
+            .iter_mut()
+            .for_each(|p| p.optional = false);
+        true
+    }
+    let (mut kept, mut dropped, mut unknown, mut short) = (0, 0, 0, 0);
     for (path, ids) in &dom.names {
         for &id in ids {
             let kind = &mut gctx.get_type_mut(id).kind;
@@ -1391,30 +1486,166 @@ fn constructors(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<
             if !declared {
                 continue;
             }
-            let constructs = match idl.factories.contains(path) {
-                true => Some(true),
-                false => idl.interfaces.get(path).copied(),
+            let constructs = match idl.factories.get(path) {
+                Some(fewest) => Some(Some(*fewest)),
+                None => idl.interfaces.get(path).copied(),
             };
-            match constructs {
-                Some(true) => kept += 1,
-                None => unknown += 1,
-                Some(false) => {
-                    dropped += 1;
-                    if let TypeKind::Interface(i) = kind {
-                        i.construct.clear();
-                    }
-                    let members = members_mut(kind).expect("it has a constructor");
-                    members.retain(|m| !matches!(m, Member::Constructor(_)));
+            let fewest = match constructs {
+                Some(fewest) => fewest,
+                None => {
+                    unknown += 1;
+                    continue;
                 }
+            };
+            match fewest {
+                Some(_) => kept += 1,
+                None => dropped += 1,
             }
+            let mut passes =
+                |c: &mut ConstructorMember| fewest.is_some_and(|n| passes(c, n, &mut short));
+            if let TypeKind::Interface(i) = kind {
+                i.construct.retain_mut(&mut passes);
+            }
+            let members = members_mut(kind).expect("it has a constructor");
+            members.retain_mut(|m| match m {
+                Member::Constructor(c) => passes(c),
+                _ => true,
+            });
         }
     }
     notes.push("Interfaces TypeScript declares a `new` of:".into());
     notes.push(format!(
         "{dropped:>6}  the WebIDL gives no constructor, or `[HTMLConstructor]`'s: not bound"
     ));
-    notes.push(format!("{kept:>6}  the WebIDL gives one"));
+    notes.push(format!(
+        "{kept:>6}  the WebIDL gives one, which {short} signatures pass fewer arguments than it \
+         requires: not bound"
+    ));
     notes.push(format!("{unknown:>6}  the WebIDL doesn't declare"));
+}
+
+/// Drops the setter of what the WebIDL declares `readonly` and TypeScript
+/// doesn't: a global, which is an attribute of `Window` or of a mixin it
+/// includes and a `var` to TypeScript, stated a `const`, a namespace's
+/// attribute, as one is, and an interface's. A write to a
+/// `[Replaceable]` one redefines the property as whatever is written,
+/// which is no write of its type, so it is none either. `[PutForwards]`
+/// writes to an attribute of the value read: an interface's keeps the
+/// setter TypeScript types as that one, and a global's, which has the one
+/// type of its variable, has none.
+fn readonly(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<String>) {
+    let mut globals: BTreeMap<&str, usize> = BTreeMap::new();
+    let (mut namespaced, mut properties, mut forwarded) = (0, 0, 0);
+    for site in &idl.sites {
+        let Slot::Property {
+            name,
+            is_static,
+            readonly: Some(readonly),
+        } = &site.slot
+        else {
+            continue;
+        };
+        let global = match site.in_namespace {
+            true => Some(format!("{}.{name}", site.container)),
+            false => (!is_static && idl.globals.contains(&site.container)).then(|| name.clone()),
+        };
+        let variable = global.and_then(|path| dom.global(gctx, &path, false));
+        if let Some(TypeKind::Variable(v)) = variable.map(|id| &mut gctx.get_type_mut(id).kind) {
+            if !v.is_const {
+                v.is_const = true;
+                match site.in_namespace {
+                    true => namespaced += 1,
+                    false => *globals.entry(readonly.describe()).or_default() += 1,
+                }
+            }
+        }
+        let class = dom.class(gctx, &site.container).ok();
+        let members = class.and_then(|id| members_mut(&mut gctx.get_type_mut(id).kind));
+        let Some(members) = members.filter(|_| !site.in_namespace) else {
+            continue;
+        };
+        let written = |m: &Member| match m {
+            Member::Setter(s) => !is_static && s.js_name == *name,
+            Member::StaticSetter(s) => *is_static && s.js_name == *name,
+            _ => false,
+        };
+        if *readonly == Readonly::Forwards {
+            forwarded += members.iter().filter(|m| written(m)).count();
+            continue;
+        }
+        let before = members.len();
+        members.retain(|m| !written(m));
+        properties += before - members.len();
+    }
+    notes.push("Setters TypeScript declares of what the WebIDL declares `readonly`:".into());
+    notes.push(format!(
+        "{:>6}  of a global, an attribute of `Window` or of a mixin it includes ({}): not bound",
+        globals.values().sum::<usize>(),
+        tally(&globals),
+    ));
+    notes.push(format!(
+        "{namespaced:>6}  of a namespace's attribute: not bound"
+    ));
+    notes.push(format!(
+        "{properties:>6}  of an interface's attribute: not bound"
+    ));
+    notes.push(format!(
+        "{forwarded:>6}  of an interface's `[PutForwards]` attribute, typed as what it writes to"
+    ));
+}
+
+/// States each WebIDL constant TypeScript declares on instances alone as
+/// the static every other is: a mixin's, and that of an interface with no
+/// interface object. A class that includes the mixin has the constant its
+/// own static declares, and no getter of the mixin's beside it. An
+/// interface with a static is no dictionary, as the parse classifies one.
+fn instance_constants(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<String>) {
+    let mut stated = 0;
+    for site in &idl.sites {
+        let Slot::Constant { name } = &site.slot else {
+            continue;
+        };
+        let Ok(id) = dom.class(gctx, &site.container) else {
+            continue;
+        };
+        let kind = &mut gctx.get_type_mut(id).kind;
+        let before = stated;
+        let members = members_mut(kind).expect("it is a class or an interface");
+        let other = members.iter().any(|m| match m {
+            Member::StaticGetter(g) => g.js_name == *name,
+            Member::StaticSetter(s) => s.js_name == *name,
+            Member::Setter(s) => s.js_name == *name,
+            _ => false,
+        });
+        for m in members.iter_mut().filter(|_| !other) {
+            let Member::Getter(g) = m else {
+                continue;
+            };
+            let literal = matches!(g.type_ref, TypeRef::NumberLiteral(..));
+            if g.js_name != *name || !literal || g.optional || g.throws != Throws::None {
+                continue;
+            }
+            *m = Member::StaticGetter(StaticGetterMember {
+                scope: g.scope,
+                js_name: g.js_name.clone(),
+                type_ref: g.type_ref.clone(),
+                optional: false,
+                doc: g.doc.take(),
+                throws: Throws::None,
+            });
+            stated += 1;
+        }
+        if let TypeKind::Interface(i) = kind {
+            if stated > before {
+                i.classification = classify_interface(&i.members);
+            }
+        }
+    }
+    let heading = "Constants TypeScript declares on instances alone, each stated a static:";
+    notes.push(heading.into());
+    notes.push(format!(
+        "{stated:>6}  of a mixin, or of an interface with no interface object"
+    ));
 }
 
 /// What a path of `dom/throws.txt` lists of a class or an interface: a
@@ -2170,6 +2401,7 @@ fn a_constant_has_the_width_its_webidl_states() {
         interface mixin Base { const GLenum DEPTH = 0x100; };
         interface Context {};
         Context includes Base;
+        [LegacyNoInterfaceObject] interface Extension { const GLenum MIN = 0x8007; };
         callback interface NodeFilter { const unsigned short FILTER_ACCEPT = 1; };";
     let idl = parse_idl(&[("dom.idl".into(), idl.into())]);
     let src = "interface Node { readonly ELEMENT_NODE: 1; readonly BIG: 2; readonly WIDE: 256; }
@@ -2179,31 +2411,180 @@ fn a_constant_has_the_width_its_webidl_states() {
           readonly BIG: 2;
           readonly WIDE: 256;
         };
-        interface Base { readonly DEPTH: 0x100; }
+        interface Base { readonly DEPTH: 0x100; draw(): void; }
         interface Context extends Base {}
         declare var Context: { prototype: Context; readonly DEPTH: 0x100 };
+        interface Extension { readonly MIN: 0x8007; }
         type NodeFilter = (node: Node) => number;
         declare var NodeFilter: { readonly FILTER_ACCEPT: 1 };";
     let (module, mut gctx) = ts_gen::parse_source(src, None).unwrap();
     let mut dom = Dom::index(&module, &gctx);
     let mut notes = Vec::new();
+    instance_constants(&idl, &dom, &mut gctx, &mut notes);
     widths(&idl, &mut dom, &mut gctx, &mut notes);
     let ir = ts_gen_abi::text::print(&ts_gen::lower::lower(&module, &gctx).ir);
-    for constant in [
-        "static const ELEMENT_NODE: u16 = 1;",
+    for (constant, count) in [
+        ("static const ELEMENT_NODE: u16 = 1;", 1),
         // A `long long` is a JS number, and 256 is no `octet`.
-        "static const BIG: f64 = 2;",
-        "static const WIDE: f64 = 256;",
-        // A mixin's, on the class that includes it.
-        "static const DEPTH: u32 = 256;",
-        "const FILTER_ACCEPT: u16 = 1;",
+        ("static const BIG: f64 = 2;", 1),
+        ("static const WIDE: f64 = 256;", 1),
+        // A mixin's, on it and on the class that includes it.
+        ("static const DEPTH: u32 = 256;", 2),
+        // One of an interface with no interface object.
+        ("static const MIN: u32 = 32775;", 1),
+        ("const FILTER_ACCEPT: u16 = 1;", 1),
     ] {
-        assert!(ir.contains(constant), "no `{constant}` in:\n{ir}");
+        assert_eq!(
+            ir.matches(constant).count(),
+            count,
+            "`{constant}` in:\n{ir}"
+        );
+    }
+    // No instance reads a constant, no enum is the type of one, and no
+    // object of them is built.
+    for getter in ["get DEPTH", "get MIN", "get ELEMENT_NODE", "enum ", "new"] {
+        assert!(!ir.contains(getter), "`{getter}` in:\n{ir}");
     }
     let notes = notes.join("\n");
     for note in [
-        "     3  constants (u16 2, u32 1), for 3 sites of the WebIDL",
+        "     2  of a mixin, or of an interface with no interface object",
+        "     5  constants (u32 3, u16 2), for 4 sites of the WebIDL",
         "     1  a constant whose value its width doesn't hold",
+    ] {
+        assert!(notes.contains(note), "no `{note}` in:\n{notes}");
+    }
+}
+
+#[test]
+fn a_setter_of_what_the_webidl_declares_readonly_is_not_bound() {
+    let idl = "interface Window {
+          [LegacyUnforgeable] readonly attribute Document document;
+          [Replaceable] readonly attribute Window self;
+          [PutForwards=href, LegacyUnforgeable] readonly attribute Location location;
+          attribute DOMString status;
+        };
+        interface mixin Scope { readonly attribute Crypto crypto; };
+        Window includes Scope;
+        namespace CSS { readonly attribute Registry highlights; };
+        interface Document { [PutForwards=href] readonly attribute Location? location; };
+        interface Pair {
+          readonly attribute DOMString local;
+          attribute DOMString remote;
+          static readonly attribute long count;
+        };";
+    let idl = parse_idl(&[("dom.idl".into(), idl.into())]);
+    let src = "interface Document {
+          get location(): Location;
+          set location(href: string);
+          close(): void;
+        }
+        interface Location { assign(url: string): void; }
+        interface Window { readonly self: Window; status: string; close(): void; }
+        interface Crypto { randomUUID(): string; }
+        interface Registry { clear(): void; }
+        interface Console { log(): void; }
+        declare var document: Document;
+        declare var self: Window;
+        declare var location: Location;
+        declare var status: string;
+        declare var crypto: Crypto;
+        declare var console: Console;
+        declare namespace CSS { var highlights: Registry; }
+        interface Pair { local: string; remote: string; close(): void; }
+        declare var Pair: { prototype: Pair; count: number; };";
+    let (module, mut gctx) = ts_gen::parse_source(src, None).unwrap();
+    let dom = Dom::index(&module, &gctx);
+    let mut notes = Vec::new();
+    readonly(&idl, &dom, &mut gctx, &mut notes);
+    let ir = ts_gen_abi::text::print(&ts_gen::lower::lower(&module, &gctx).ir);
+    let mut setters: Vec<&str> = ir.lines().map(str::trim).collect();
+    setters.retain(|l| l.starts_with("set"));
+    assert_eq!(
+        setters,
+        [
+            // TypeScript types it as the `href` a write is forwarded to.
+            "setLocation(value: str);",
+            "set status(value: str);",
+            "set status(value: str);",
+            // What the WebIDL has no attribute of is as TypeScript declares it.
+            "set console(value: Console);",
+            "set remote(value: str);",
+        ],
+        "{ir}"
+    );
+    for getter in ["document", "self", "location", "crypto", "highlights"] {
+        let getter = format!("get {getter}(): ");
+        assert!(ir.contains(&getter), "no `{getter}` in:\n{ir}");
+    }
+    assert_eq!(
+        notes,
+        [
+            "Setters TypeScript declares of what the WebIDL declares `readonly`:",
+            "     4  of a global, an attribute of `Window` or of a mixin it includes \
+             (`[LegacyUnforgeable]` 1, `[PutForwards]` 1, `[Replaceable]` 1, no extended \
+             attribute 1): not bound",
+            "     1  of a namespace's attribute: not bound",
+            "     2  of an interface's attribute: not bound",
+            "     1  of an interface's `[PutForwards]` attribute, typed as what it writes to",
+        ]
+    );
+}
+
+#[test]
+fn a_new_of_fewer_arguments_than_its_webidl_requires_is_not_bound() {
+    let idl = "interface Entry { constructor(EntryInit init); };
+        interface Timeline { constructor(Options options, optional long more); };
+        interface Either { constructor(DOMString a, DOMString b); constructor(); };
+        interface Rest { constructor(DOMString first, DOMString... rest); };
+        interface Frame { constructor(Frame from, long at); };
+        [LegacyFactoryFunction=Sound(DOMString src)] interface Audio {
+          [HTMLConstructor] constructor();
+        };";
+    let idl = parse_idl(&[("dom.idl".into(), idl.into())]);
+    let src = "interface Options { close(): void }
+        interface Entry { readonly time: number; }
+        declare var Entry: { prototype: Entry; new(): Entry; };
+        interface Timeline { readonly time: number; }
+        declare var Timeline: { prototype: Timeline; new(options?: Options, more?: number): Timeline; };
+        interface Either { readonly time: number; }
+        declare var Either: { prototype: Either; new(): Either; new(a?: string, b?: string): Either; };
+        interface Rest { readonly time: number; }
+        declare var Rest: { prototype: Rest; new(...parts: string[]): Rest; };
+        declare class Frame { constructor(from?: Frame); constructor(from: Frame, at: number); }
+        interface Audio { readonly time: number; }
+        declare var Audio: { prototype: Audio; new(): Audio; };
+        interface Sound { readonly time: number; }
+        declare var Sound: { prototype: Sound; new(): Sound; new(src: string): Sound; };";
+    let (module, mut gctx) = ts_gen::parse_source(src, None).unwrap();
+    let dom = Dom::index(&module, &gctx);
+    let mut notes = Vec::new();
+    constructors(&idl, &dom, &mut gctx, &mut notes);
+    let ir = ts_gen_abi::text::print(&ts_gen::lower::lower(&module, &gctx).ir);
+    let mut news: Vec<&str> = ir.lines().map(str::trim).collect();
+    news.retain(|l| l.starts_with("new"));
+    assert_eq!(
+        news,
+        [
+            // What was optional and the WebIDL requires is required.
+            "new(options: Options) throws;",
+            "new(options: Options, more: f64) throws;",
+            // One constructor of the WebIDL takes nothing.
+            "new() throws;",
+            "new(a: str) throws;",
+            "new(a: str?, b: str) throws;",
+            // A rest parameter passes as many as are required.
+            "new(...parts: arr<str>) throws;",
+            "new(from: Frame, at: f64) throws;",
+            "new(src: str) throws;",
+        ],
+        "{ir}"
+    );
+    let notes = notes.join("\n");
+    for note in [
+        "     1  the WebIDL gives no constructor, or `[HTMLConstructor]`'s: not bound",
+        "     6  the WebIDL gives one, which 4 signatures pass fewer arguments than it requires: \
+         not bound",
+        "     0  the WebIDL doesn't declare",
     ] {
         assert!(notes.contains(note), "no `{note}` in:\n{notes}");
     }
@@ -2216,7 +2597,9 @@ fn dom_ir_is_current() {
     let mut dom = Dom::index(&parsed.module, &parsed.gctx);
     let mut notes = vec!["What tests/dom.rs states on lib.dom.d.ts before it is lowered.".into()];
     constructors(&idl, &dom, &mut parsed.gctx, &mut notes);
+    readonly(&idl, &dom, &mut parsed.gctx, &mut notes);
     handles(&dom, &mut parsed.gctx);
+    instance_constants(&idl, &dom, &mut parsed.gctx, &mut notes);
     widths(&idl, &mut dom, &mut parsed.gctx, &mut notes);
     let list = std::fs::read_to_string(root().join("dom/throws.txt")).unwrap();
     let list = listed(&list).unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
