@@ -489,7 +489,11 @@ impl<'a> Gen<'a> {
             .filter_map(|a| Some((a.name.clone(), element(a, true)?)))
             .collect();
         for a in bindings.iter_mut().flat_map(|b| &mut b.2) {
-            let other = |elem: &Type| slices.iter().any(|(n, e)| *n == a.name && e != elem);
+            // The buffer's own argument, folded over its bytes' view, is
+            // an element beside the others and keeps its own word.
+            let other = |elem: &Type| {
+                *elem != Type::Buffer && slices.iter().any(|(n, e)| *n == a.name && e != elem)
+            };
             if let Some(elem) = element(a, false).filter(other) {
                 a.arm.word = format!("{}Slice", self.type_word(&elem, cx));
             }
@@ -894,6 +898,18 @@ mod tests {
             &out,
             "pub fn g_with_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8]);",
         );
+    }
+
+    #[test]
+    fn a_buffer_s_folded_view_keeps_its_name_beside_another_element() {
+        let out = rust(
+            "ir 1;\nclass Gl { load(size: f64, usage: u32); load(data: buffer!, usage: u32); \
+             load(data: *u8[], usage: u32); load(data: *f32[], usage: u32); }",
+            &GenerateOptions::new().experimental_generic_mono(true),
+        );
+        has(&out, "pub fn load_with_buffer(");
+        has(&out, "pub fn load_with_f32_slice(");
+        assert!(!out.contains("buffer_slice"), "{out}");
     }
 
     #[test]
