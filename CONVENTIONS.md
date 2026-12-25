@@ -446,6 +446,23 @@ parameter alone is lent it. One the IR states itself (`data: u8[]`) is
 kept, and the view is then named apart from it by its parameter
 (`_with_<param>_slice`).
 
+A view beside a slice of another element at its parameter, a view or a
+copy, is named by its own element, `_with_<element>_slice`, as the views
+a hint states of a buffer are. For
+`bufferData(target: u32, data: buffer!, usage: u32)` beside `data:
+*u8[]`, `data: *u16[]` and `data: *f32[]`:
+
+```rs
+pub fn buffer_data_with_buffer(this: &Gl, target: u32, data: &BufferSource, usage: u32);
+pub fn buffer_data_with_u8_slice(this: &Gl, target: u32, #[wasm_bindgen(slice = "view")] data: &[u8], usage: u32);
+pub fn buffer_data_with_u16_slice(this: &Gl, target: u32, #[wasm_bindgen(slice = "view")] data: &[u16], usage: u32);
+pub fn buffer_data_with_f32_slice(this: &Gl, target: u32, #[wasm_bindgen(slice = "view")] data: &[f32], usage: u32);
+```
+
+The callee is given the typed array of the element, a `Uint16Array` for
+a `&[u16]`. One view alone is `_with_slice`, whatever its element, and
+so is a view beside the copy of its own element that has the bare name.
+
 `view` is the author asserting, as a fact about the host API, that the
 callee neither retains the buffer past the call nor re-enters wasm —
 ts-gen never infers it, and emits it explicitly rather than as the
@@ -478,7 +495,8 @@ pub fn read_into_with_slice(#[wasm_bindgen(slice = "view")] dst: &mut [u8], at: 
 
 The callee is handed a `Uint8Array` over the slice, so where it tells
 its argument's class, as WebGL's pixel calls do by their `type`, the
-slice serves what takes bytes and the class overload the rest.
+slice serves what takes bytes, a view of [another element](#slice-jsdoc-hints)
+what takes that, and the class overload the rest.
 
 A `*T[]` is a shared `&[T]`, which the callee must only read. An
 unshared `mut view` has no atomics form: a copy's writes would never
@@ -636,7 +654,12 @@ the view is the same slice, and the buffer is as absent as it was:
 per-monomorphization a `data: buffer!` is `load(data: impl
 BufferSourceLike, usage: u32)` under `slice = "view"` and
 `load_with_null(usage: u32)`, and an `input: buffer?` the one `input:
-Option<impl BufferSourceLike>` under `slice = "view"`.
+Option<impl BufferSourceLike>` under `slice = "view"`. A view of any
+other element (`data: *f32[]`) is no bytes of the buffer's: it is a
+binding of its own in both modes (`load_with_f32_slice(data: &[f32],
+usage: u32)`), and beside views of those alone the buffer's bytes are
+the copy they were (`load_with_slice(data: &[u8], usage: u32)` under
+`slice = "copy"`).
 
 A typed array named beside the buffer (`ArrayBuffer | ArrayBufferView |
 Uint8Array`) keeps a handle overload of its own (`_with_uint8_array`) in
@@ -2682,6 +2705,7 @@ up with what callers see in the function signature:
 | `Uint8Array`    | `&Uint8Array`    | `_with_uint8_array` |
 | `Uint8Array` (its copy) | `&[u8]`  | `_with_slice`   |
 | `Uint8Array` (its `{@slice view}`) | `&[u8]` / `&mut [u8]` | `_with_slice`, or `_with_<param>_slice` beside a copy |
+| a view beside a slice of another element (`*u16[]`, `*f32[]`) | `&[u16]`, `&[f32]` | `_with_u16_slice`, `_with_f32_slice` |
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |

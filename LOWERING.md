@@ -211,6 +211,16 @@ of its bytes, as [a buffer's](#buffers) is: `into: ArrayBufferView`
 hinted `mut view` is `into: ArrayBufferView` and `into: *mut u8[]`. The
 callee is given a `Uint8Array`, whatever array it reads the bytes as.
 
+The scalars after `view` are the elements a buffer or an
+`ArrayBufferView` is lent as, where the callee reads the array by its
+elements: a view of each, in the order `i8`, `u8`, `i16`, `u16`, `i32`,
+`u32`, `f32`, `f64`, `i64`, `u64`, and none of the bytes it doesn't
+state. `data: ArrayBuffer | ArrayBufferView | null` hinted `view u16
+f32` is `data: buffer!`, `data: *u16[]` and `data: *f32[]`, and the
+callee is given a `Uint16Array` or a `Float32Array`. They state nothing
+on a typed array, whose view is of its own elements, and a scalar that
+is no element of a view, or one stated twice, is an unknown mode.
+
 A view beside a handle is never `null`: where the parameter can be, the
 handle is. `pixels: ArrayBufferView | null` hinted `view` is `pixels:
 ArrayBufferView!` and `pixels: *u8[]`, and `data: ArrayBuffer |
@@ -218,11 +228,14 @@ ArrayBufferView | null` is `data: buffer!` and `data: *u8[]`.
 
 A view of a typed array with an `ArrayBuffer` argument
 (`Uint8Array<ArrayBuffer>`), whose callee rejects shared memory, is
-`@js(unshared) data: *u8[]`. An `ArrayBufferView<ArrayBuffer>` and a
-buffer of one [drop the argument](#typed-array-buffer-arguments) before
-the hint is read, so their views don't state it. The tag is stripped
-from the doc comment, and an unknown mode or parameter name warns and is
-ignored.
+`@js(unshared) data: *u8[]`. So is that of an
+`ArrayBufferView<ArrayBuffer>`, and of a buffer of one, through the
+aliases that write it: `data: BufferSource`, which is
+`ArrayBufferView<ArrayBuffer> | ArrayBuffer`, hinted `view` is `data:
+buffer` and `@js(unshared) data: *u8[]`, where `data:
+AllowSharedBufferSource` is `data: buffer` and `data: *u8[]`. The tag is
+stripped from the doc comment, and an unknown mode or parameter name
+warns and is ignored.
 
 A tag in a property's doc comment states how the constructor parameter
 that fills the property takes a list. Its setter takes what its getter
@@ -238,7 +251,10 @@ Since TS 5.7 the typed arrays, `DataView` and `ArrayBufferView` are
 generic over their buffer (`Uint8Array<ArrayBuffer>`,
 `Float64Array<ArrayBufferLike>`). The lib's classes aren't, so the
 argument is dropped in every position without a warning, and
-`Uint8Array<ArrayBuffer>` lowers exactly like `Uint8Array`.
+`Uint8Array<ArrayBuffer>` lowers exactly like `Uint8Array`. The
+`ArrayBuffer` of a typed array and of an `ArrayBufferView` is read by a
+[`{@slice view}` hint](#slice-jsdoc-hints) alone, whose view it states
+`@js(unshared)`.
 
 ### Buffers
 

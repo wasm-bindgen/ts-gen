@@ -146,7 +146,9 @@ pub enum TypeRef {
     /// `ArrayBufferView` is a TS-only union alias for the typed-array
     /// family + `DataView`. There is no JS class with this name, so it
     /// can't lower to a `js_sys` ident — codegen erases it to `Object`.
-    ArrayBufferView,
+    /// One over an `ArrayBuffer` (`ArrayBufferView<ArrayBuffer>`) rejects a
+    /// view of shared memory, as a typed array over one does.
+    ArrayBufferView(SharedMemory),
     /// TypeScript's built-in `PropertyKey` alias for `string | number |
     /// symbol`. Kept distinct from the equivalent [`TypeRef::Union`] so
     /// per-monomorphization arguments can use the `js_sys::PropertyKey`
@@ -280,10 +282,11 @@ impl PartialEq for ObjectProp {
     }
 }
 
-/// Whether a typed-array parameter accepts a view of shared memory. TS 5.7+
-/// spells one that doesn't, a WebIDL buffer without `[AllowShared]`, with an
-/// `ArrayBuffer` argument (`Uint8Array<ArrayBuffer>`); the bare form defaults
-/// to `ArrayBufferLike`, which includes `SharedArrayBuffer`.
+/// Whether a typed-array parameter, or one of an `ArrayBufferView`, accepts
+/// a view of shared memory. TS 5.7+ spells one that doesn't, a WebIDL buffer
+/// without `[AllowShared]`, with an `ArrayBuffer` argument
+/// (`Uint8Array<ArrayBuffer>`, `ArrayBufferView<ArrayBuffer>`); the bare
+/// form defaults to `ArrayBufferLike`, which includes `SharedArrayBuffer`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SharedMemory {
     Accepted,
@@ -751,7 +754,10 @@ impl TypeRef {
             TypeRef::Unknown => "unknown".into(),
             TypeRef::Object => "object".into(),
             TypeRef::Symbol => "symbol".into(),
-            TypeRef::ArrayBufferView => "ArrayBufferView".into(),
+            TypeRef::ArrayBufferView(SharedMemory::Accepted) => "ArrayBufferView".into(),
+            TypeRef::ArrayBufferView(SharedMemory::Rejected) => {
+                "ArrayBufferView<ArrayBuffer>".into()
+            }
             TypeRef::PropertyKey => "PropertyKey".into(),
             TypeRef::AbiScalar(s) => s.as_str().into(),
             TypeRef::Array(inner) => {
@@ -894,23 +900,83 @@ pub struct Param {
 /// `View` is the author asserting, as a fact about the host API, that the
 /// callee neither retains the buffer past the call nor re-enters wasm —
 /// ts-gen never infers it. `mut view` says the callee also writes into it,
-/// so Rust takes `&mut [T]` and the IR `*mut T[]`.
+/// so Rust takes `&mut [T]` and the IR `*mut T[]`. The scalars after it
+/// (`view u16 f32`) are the elements a buffer or an `ArrayBufferView` is
+/// lent as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SliceModeHint {
-    View { mutable: bool },
+    View {
+        mutable: bool,
+        elements: ViewElements,
+    },
     Array,
     Copy,
+}
+
+/// The elements a `view` hint states, which a buffer or an
+/// `ArrayBufferView` is lent as, a view each: with none, its bytes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ViewElements(u16);
+
+impl ViewElements {
+    /// The elements of the typed arrays a view is, in the order the views
+    /// of a parameter are lowered in.
+    const ALL: [AbiScalar; 10] = [
+        AbiScalar::I8,
+        AbiScalar::U8,
+        AbiScalar::I16,
+        AbiScalar::U16,
+        AbiScalar::I32,
+        AbiScalar::U32,
+        AbiScalar::F32,
+        AbiScalar::F64,
+        AbiScalar::I64,
+        AbiScalar::U64,
+    ];
+
+    /// The elements `names` lists, each once: `None` where one is no
+    /// element of a view, or is repeated.
+    pub fn parse<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<Self> {
+        let mut stated = 0;
+        for name in names {
+            let scalar = AbiScalar::parse(name)?;
+            let bit = 1 << Self::ALL.iter().position(|s| *s == scalar)?;
+            if stated & bit != 0 {
+                return None;
+            }
+            stated |= bit;
+        }
+        Some(Self(stated))
+    }
+
+    /// The stated elements, or the bytes where none is.
+    pub fn scalars(self) -> Vec<AbiScalar> {
+        let stated = |(i, _): &(usize, &AbiScalar)| self.0 & (1 << i) != 0;
+        let stated = Self::ALL.iter().enumerate().filter(stated);
+        match self.0 {
+            0 => vec![AbiScalar::U8],
+            _ => stated.map(|(_, s)| *s).collect(),
+        }
+    }
 }
 
 impl SliceModeHint {
     /// Parse the mode name from a `{@slice <mode>}` tag.
     pub fn parse(name: &str) -> Option<Self> {
+        let view = |mutable, elements: &str| {
+            if !elements.is_empty() && !elements.starts_with(char::is_whitespace) {
+                return None;
+            }
+            let elements = ViewElements::parse(elements.split_whitespace())?;
+            Some(Self::View { mutable, elements })
+        };
         match name {
-            "view" => Some(Self::View { mutable: false }),
-            "mut view" => Some(Self::View { mutable: true }),
             "array" => Some(Self::Array),
             "copy" => Some(Self::Copy),
-            _ => None,
+            _ => match name.strip_prefix("mut view") {
+                Some(elements) => view(true, elements),
+                None => view(false, name.strip_prefix("view")?),
+            },
         }
     }
 
@@ -1886,7 +1952,7 @@ mod tests {
         let ty = TypeRef::union([
             TypeRef::String,
             TypeRef::ident("ArrayBuffer"),
-            TypeRef::ArrayBufferView,
+            TypeRef::ArrayBufferView(SharedMemory::Accepted),
         ]);
         assert_eq!(ty.format_ts(), "string | ArrayBuffer | ArrayBufferView");
     }

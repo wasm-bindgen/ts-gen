@@ -335,7 +335,10 @@ fn convert_type_reference(
             "Array" | "ReadonlyArray" if type_args.len() == 1 => {
                 return TypeRef::Array(Box::new(type_args.into_iter().next().unwrap()));
             }
-            "ArrayBufferView" => return TypeRef::ArrayBufferView,
+            "ArrayBufferView" => {
+                let shared = crate::ir::SharedMemory::of_typed_array_args(&type_args);
+                return TypeRef::ArrayBufferView(shared);
+            }
             "Boolean" => return TypeRef::Boolean,
             "Number" => return TypeRef::Number,
             "String" => return TypeRef::String,

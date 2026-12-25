@@ -477,6 +477,23 @@ impl<'a> Gen<'a> {
         if bindings.is_empty() {
             return Vec::new();
         }
+        // A view beside a slice of another element at its parameter, a
+        // view or a copy, is named by its own: one alone is the slice of
+        // its parameter.
+        let element = |a: &Arg, copy: bool| match bare(&a.arm.ty) {
+            Type::View { elem, .. } => Some((**elem).clone()),
+            Type::Vec(elem) if copy => Some((**elem).clone()),
+            _ => None,
+        };
+        let slices: Vec<(String, Type)> = (bindings.iter().flat_map(|b| &b.2))
+            .filter_map(|a| Some((a.name.clone(), element(a, true)?)))
+            .collect();
+        for a in bindings.iter_mut().flat_map(|b| &mut b.2) {
+            let other = |elem: &Type| slices.iter().any(|(n, e)| *n == a.name && e != elem);
+            if let Some(elem) = element(a, false).filter(other) {
+                a.arm.word = format!("{}Slice", self.type_word(&elem, cx));
+            }
+        }
         let tag =
             |args: &[Arg]| -> Vec<Literal> { args.iter().filter_map(Arg::tag).cloned().collect() };
         // A literal every binding passes names nothing, but for a literal
@@ -834,6 +851,49 @@ mod tests {
         has(&out, "pub fn f_with_a_slice_and_b_slice_2(");
         has(&out, "pub fn f_k_with_a_slice(a: Option<&[i32]>) {");
         has(&out, "pub fn f_k_with_a_slice_2(a: &[String]) {");
+    }
+
+    #[test]
+    fn views_of_one_parameter_are_named_by_their_elements() {
+        let out = rust(
+            "ir 1;\nclass Gl { load(data: buffer!, usage: u32); load(data: *u8[], usage: u32); \
+             load(data: *f32[], usage: u32); load(data: *u8[], usage: u32, at: f64); \
+             load(data: *f32[], usage: u32, at: f64); read(into: buffer); read(into: *mut u16[]); \
+             fill(into: *mut u8[]); fill(into: *mut u16[]); }",
+            &GenerateOptions::new(),
+        );
+        for name in [
+            "load_with_u8_slice",
+            "load_with_f32_slice",
+            "load_with_u8_slice_and_at",
+            "load_with_f32_slice_and_at",
+            // One view is the slice of its parameter, as it was.
+            "read_with_slice",
+            "fill",
+            "fill_with_u16_slice",
+        ] {
+            has(&out, &format!("pub fn {name}("));
+        }
+        has(&out, "data: &[f32],");
+        has(&out, "into: &mut [u16]);");
+        // Beside a copy of another element it is named by its own, and
+        // beside one of the same it is the slice.
+        let out = rust(
+            "ir 1;\nf(data: u8[]);\nf(data: *u16[]);\ng(data: u8[]);\ng(data: *u8[]);",
+            &GenerateOptions::new(),
+        );
+        has(
+            &out,
+            "pub fn f(#[wasm_bindgen(slice = \"copy\")] data: &[u8]);",
+        );
+        has(
+            &out,
+            "pub fn f_with_u16_slice(#[wasm_bindgen(slice = \"view\")] data: &[u16]);",
+        );
+        has(
+            &out,
+            "pub fn g_with_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8]);",
+        );
     }
 
     #[test]

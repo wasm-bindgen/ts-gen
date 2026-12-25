@@ -218,7 +218,10 @@ Four layers:
      drops the setter of what it declares `readonly`, `[Replaceable]` or
      not: of a global, which TypeScript declares a `var`, of a
      namespace's attribute and of an interface's, but for the
-     `[PutForwards]` one TypeScript types as what it writes to.
+     `[PutForwards]` one TypeScript types as what it writes to. What it
+     declares an `interface` or an `interface mixin` is no dictionary,
+     though TypeScript declares properties alone and no `var` of it, so
+     it has no object factory: a `dictionary` keeps its own.
      `dom/throws.txt` lists what throws, vetted by hand: a method, a
      function or a constructor it doesn't name never throws, and one that
      returns a promise is left to reject it. A property's read and its
@@ -226,7 +229,8 @@ Four layers:
      class has of an interface it implements throws as the interface's
      does. `dom/views.txt` lists the typed arrays, the buffers and the
      `ArrayBufferView`s a callee is lent as a view of the caller's
-     memory, the last two as their bytes, vetted by hand, as
+     memory, the last two as their bytes or as the elements the line
+     states (`view u16 f32`), vetted by hand, as
      `Interface.method.parameter view` where it reads and `mut view`
      where it writes: the `{@slice view}` hint, stated on the parameter
      in each overload that has it, so the IR has the view beside the

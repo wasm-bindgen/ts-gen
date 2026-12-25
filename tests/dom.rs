@@ -3,7 +3,8 @@
 //! TypeScript doesn't write is stated on the parse first, joined by name:
 //! the width the WebIDL of `dom/webref-<version>/` gives a number, which
 //! interfaces it lets `new` construct and with how few arguments, what it
-//! declares `readonly`, its constants as statics, what throws, which is what
+//! declares `readonly`, its constants as statics, which interfaces are no
+//! dictionaries, what throws, which is what
 //! `dom/throws.txt` lists and nothing else, and which arrays a callee
 //! may be lent as views of the caller's memory, which is what
 //! `dom/views.txt` lists and nothing else. The IR is checked in, headed
@@ -18,8 +19,8 @@ use std::path::{Path, PathBuf};
 
 use ts_gen::context::{GlobalContext, TypeId};
 use ts_gen::ir::{
-    AbiScalar, ConstructorMember, Member, Module, Param, SliceModeHint, StaticGetterMember, Throws,
-    TypeKind, TypeRef,
+    AbiScalar, ConstructorMember, InterfaceClassification, Member, Module, Param, SliceModeHint,
+    StaticGetterMember, Throws, TypeKind, TypeRef,
 };
 use ts_gen::parse::classify::classify_interface;
 
@@ -54,7 +55,7 @@ enum Slot {
         name: String,
         is_static: bool,
         /// What a write to it does, where the attribute is `readonly`.
-        readonly: Option<Readonly>,
+        write: Option<Readonly>,
     },
     Return {
         operation: String,
@@ -146,6 +147,8 @@ struct Idl {
     factories: BTreeMap<String, usize>,
     /// `Window` and the mixins it includes: their members are the globals.
     globals: BTreeSet<String>,
+    /// Each `interface mixin`.
+    mixins: BTreeSet<String>,
 }
 
 /// The typed sites, typedefs and interfaces of every `.idl` file of `dir`.
@@ -263,7 +266,9 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
         }
     }
 
-    fn readonly(list: &Option<ExtendedAttributeList>) -> Readonly {
+    /// What a write to a `readonly` attribute of the extended attributes
+    /// `list` does.
+    fn write_of(list: &Option<ExtendedAttributeList>) -> Readonly {
         let named = |name: &str| {
             list.iter().flat_map(|l| &l.body.list).any(|a| match a {
                 ExtendedAttribute::Ident(a) => a.lhs_identifier.0 == name,
@@ -344,11 +349,11 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
             });
         }
 
-        fn property(&mut self, name: &str, is_static: bool, readonly: Option<Readonly>, of: &Type) {
+        fn property(&mut self, name: &str, is_static: bool, write: Option<Readonly>, of: &Type) {
             let slot = Slot::Property {
                 name: name.to_string(),
                 is_static,
-                readonly,
+                write,
             };
             self.site(slot, ty(of));
         }
@@ -363,8 +368,8 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                     InterfaceMember::Attribute(a) => {
                         let is_static =
                             matches!(a.modifier, Some(StringifierOrInheritOrStatic::Static(_)));
-                        let readonly = a.readonly.map(|_| readonly(&a.attributes));
-                        self.property(a.identifier.0, is_static, readonly, &a.type_.type_);
+                        let write = a.readonly.map(|_| write_of(&a.attributes));
+                        self.property(a.identifier.0, is_static, write, &a.type_.type_);
                     }
                     InterfaceMember::Constructor(c) => {
                         self.arguments(&c.args.body, |_, name| Slot::ConstructorArgument { name })
@@ -408,8 +413,8 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                         self.site(Slot::Constant { name }, constant(&c.const_type))
                     }
                     MixinMember::Attribute(a) => {
-                        let readonly = a.readonly.map(|_| readonly(&a.attributes));
-                        self.property(a.identifier.0, false, readonly, &a.type_.type_)
+                        let write = a.readonly.map(|_| write_of(&a.attributes));
+                        self.property(a.identifier.0, false, write, &a.type_.type_)
                     }
                     MixinMember::Operation(o) => {
                         let name = o.identifier.map(|i| i.0);
@@ -428,8 +433,8 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                         self.site(Slot::Constant { name }, constant(&c.const_type))
                     }
                     NamespaceMember::Attribute(a) => {
-                        let readonly = Some(readonly(&a.attributes));
-                        self.property(a.identifier.0, false, readonly, &a.type_.type_)
+                        let write = Some(write_of(&a.attributes));
+                        self.property(a.identifier.0, false, write, &a.type_.type_)
                     }
                     NamespaceMember::Operation(o) => {
                         let name = o.identifier.map(|i| i.0);
@@ -495,6 +500,7 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
         interfaces: BTreeMap::new(),
         factories: BTreeMap::new(),
         globals: BTreeSet::from(["Window".to_string()]),
+        mixins: BTreeSet::new(),
     };
     // A partial states no `[LegacyNamespace]`: its interface's does.
     let mut namespaces: BTreeMap<String, String> = BTreeMap::new();
@@ -528,6 +534,7 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                         container(sites, d.identifier.0, false).interface(&d.members.body)
                     }
                     Definition::InterfaceMixin(d) => {
+                        idl.mixins.insert(d.identifier.0.to_string());
                         container(sites, d.identifier.0, false).mixin(&d.members.body)
                     }
                     Definition::PartialInterfaceMixin(d) => {
@@ -577,6 +584,8 @@ fn parse_idl(files: &[(String, String)]) -> Idl {
                 let mut constructors = text.match_indices("constructor(");
                 let constructs = constructors.any(|(at, _)| !custom(at));
                 idl.interfaces.insert(name, constructs.then_some(0));
+            } else if kind == ["interface", "mixin"] {
+                idl.mixins.insert(name);
             }
             idl.unparsed.push(Unparsed {
                 file: file.clone(),
@@ -1456,23 +1465,25 @@ fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<St
 /// TypeScript declares.
 fn constructors(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<String>) {
     /// Whether `new` can pass the `fewest` arguments a constructor
-    /// requires, each of which it requires then.
-    fn passes(c: &mut ConstructorMember, fewest: usize, short: &mut usize) -> bool {
+    /// requires, each of which it requires then. `short` counts the
+    /// signatures that can't, and those that now require them.
+    fn passes(c: &mut ConstructorMember, fewest: usize, short: &mut (usize, usize)) -> bool {
         let required = |p: &&Param| !p.optional && !p.variadic;
         let rest = c.params.iter().take(fewest).any(|p| p.variadic);
         if rest || c.params.iter().take_while(required).count() >= fewest {
             return true;
         }
-        *short += 1;
         if c.params.len() < fewest {
+            short.0 += 1;
             return false;
         }
+        short.1 += 1;
         c.params[..fewest]
             .iter_mut()
             .for_each(|p| p.optional = false);
         true
     }
-    let (mut kept, mut dropped, mut unknown, mut short) = (0, 0, 0, 0);
+    let (mut kept, mut dropped, mut unknown, mut short) = (0, 0, 0, (0, 0));
     for (path, ids) in &dom.names {
         for &id in ids {
             let kind = &mut gctx.get_type_mut(id).kind;
@@ -1517,9 +1528,11 @@ fn constructors(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<
     notes.push(format!(
         "{dropped:>6}  the WebIDL gives no constructor, or `[HTMLConstructor]`'s: not bound"
     ));
+    let (unbound, required) = short;
     notes.push(format!(
-        "{kept:>6}  the WebIDL gives one, which {short} signatures pass fewer arguments than it \
-         requires: not bound"
+        "{kept:>6}  the WebIDL gives one, which {} signatures pass fewer arguments than it \
+         requires, of which {unbound} are not bound and {required} now require them",
+        unbound + required
     ));
     notes.push(format!("{unknown:>6}  the WebIDL doesn't declare"));
 }
@@ -1540,7 +1553,7 @@ fn readonly(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<Stri
         let Slot::Property {
             name,
             is_static,
-            readonly: Some(readonly),
+            write: Some(write),
         } = &site.slot
         else {
             continue;
@@ -1555,7 +1568,7 @@ fn readonly(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<Stri
                 v.is_const = true;
                 match site.in_namespace {
                     true => namespaced += 1,
-                    false => *globals.entry(readonly.describe()).or_default() += 1,
+                    false => *globals.entry(write.describe()).or_default() += 1,
                 }
             }
         }
@@ -1569,7 +1582,7 @@ fn readonly(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<Stri
             Member::StaticSetter(s) => *is_static && s.js_name == *name,
             _ => false,
         };
-        if *readonly == Readonly::Forwards {
+        if *write == Readonly::Forwards {
             forwarded += members.iter().filter(|m| written(m)).count();
             continue;
         }
@@ -1645,6 +1658,36 @@ fn instance_constants(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mu
     notes.push(heading.into());
     notes.push(format!(
         "{stated:>6}  of a mixin, or of an interface with no interface object"
+    ));
+}
+
+/// States what the WebIDL declares an `interface` or an `interface mixin`
+/// no dictionary, where TypeScript declares properties alone and no `var`
+/// of it: nothing builds an instance of one from its properties, so it has
+/// no object factory. A WebIDL `dictionary` keeps its own.
+fn interfaces(idl: &Idl, dom: &Dom, gctx: &mut GlobalContext, notes: &mut Vec<String>) {
+    let (mut own, mut mixins) = (0, 0);
+    let declared = idl.interfaces.keys().map(|name| (name, false));
+    for (name, mixin) in declared.chain(idl.mixins.iter().map(|name| (name, true))) {
+        let Ok(id) = dom.class(gctx, name) else {
+            continue;
+        };
+        let TypeKind::Interface(i) = &mut gctx.get_type_mut(id).kind else {
+            continue;
+        };
+        if i.classification != InterfaceClassification::Dictionary {
+            continue;
+        }
+        i.classification = InterfaceClassification::ClassLike;
+        match mixin {
+            true => mixins += 1,
+            false => own += 1,
+        }
+    }
+    let heading = "Interfaces TypeScript declares as properties alone, each stated no dictionary:";
+    notes.push(heading.into());
+    notes.push(format!(
+        "{own:>6}  the WebIDL declares an `interface`, and {mixins} an `interface mixin`: no object factory"
     ));
 }
 
@@ -2045,12 +2088,15 @@ struct View<'a> {
     call: Option<Vec<&'a str>>,
     parameter: &'a str,
     mutable: bool,
+    /// The `{@slice}` hint the line states, with the elements it lists.
+    hint: SliceModeHint,
 }
 
 impl<'a> View<'a> {
     fn parse(line: &'a str) -> Option<Self> {
         let (path, mode) = line.split_once(' ')?;
-        let SliceModeHint::View { mutable } = SliceModeHint::parse(mode)? else {
+        let hint = SliceModeHint::parse(mode)?;
+        let SliceModeHint::View { mutable, .. } = hint else {
             return None;
         };
         let (path, parameter) = path.rsplit_once('.')?;
@@ -2069,6 +2115,7 @@ impl<'a> View<'a> {
             call,
             parameter,
             mutable,
+            hint,
         })
     }
 }
@@ -2135,9 +2182,7 @@ fn views<'a>(
                 continue;
             }
             for p in params.iter_mut().filter(|p| js_name(p) == view.parameter) {
-                p.slice_mode = Some(SliceModeHint::View {
-                    mutable: view.mutable,
-                });
+                p.slice_mode = Some(view.hint);
                 stated += 1;
             }
         }
@@ -2205,17 +2250,17 @@ fn views_of_type_parameters(ir: &mut ts_gen_abi::ir::Ir, views: &[View]) {
 /// How many overloads of the IR take a view `views` states, those the
 /// callee reads and those it writes into, and what's wrong where a line
 /// has none: its parameter is no typed array, no buffer and no
-/// `ArrayBufferView`.
+/// `ArrayBufferView`, or is lent no view of an element the line states.
 fn lent(ir: &ts_gen_abi::ir::Ir, views: &[View]) -> Result<(usize, usize), String> {
-    use ts_gen_abi::ir::{Decl, MemberKind, Type};
-    fn lends(t: &Type, write: bool) -> bool {
+    use ts_gen_abi::ir::{Decl, MemberKind, Scalar, Type};
+    fn lends(t: &Type, write: bool) -> Option<&Type> {
         match t {
             Type::Nullable(t, _) => lends(t, write),
-            Type::View { mutable, .. } => *mutable == write,
-            _ => false,
+            Type::View { mutable, elem } => (*mutable == write).then_some(&**elem),
+            _ => None,
         }
     }
-    fn walk(items: &[Decl], prefix: &str, views: &[View], found: &mut [usize]) {
+    fn walk(items: &[Decl], prefix: &str, views: &[View], found: &mut [Vec<Type>]) {
         for d in items {
             match d {
                 Decl::Namespace(n) => walk(&n.items, &format!("{prefix}{}.", n.name), views, found),
@@ -2229,37 +2274,53 @@ fn lent(ir: &ts_gen_abi::ir::Ir, views: &[View]) -> Result<(usize, usize), Strin
                             |m| matches!(&m.kind, MemberKind::Method(n) if n == view.method),
                         );
                         let params = named.flat_map(|m| &m.params);
-                        *found += params
-                            .filter(|p| p.name == view.parameter)
-                            .filter(|p| lends(&p.ty, view.mutable))
-                            .count();
+                        let params = params.filter(|p| p.name == view.parameter);
+                        found.extend(params.filter_map(|p| lends(&p.ty, view.mutable).cloned()));
                     }
                 }
                 Decl::Member(_) | Decl::Enum(_) | Decl::Module(_) | Decl::Alias(_) => {}
             }
         }
     }
-    let mut found = vec![0; views.len()];
+    let mut found = vec![Vec::new(); views.len()];
     walk(&ir.items, "", views, &mut found);
-    let none = views.iter().zip(&found).filter(|(_, n)| **n == 0);
-    let none: Vec<String> = none
-        .map(|(v, _)| {
-            format!(
+    let mut errors = Vec::new();
+    for (v, found) in views.iter().zip(&found) {
+        let SliceModeHint::View { elements, .. } = v.hint else {
+            continue;
+        };
+        if found.is_empty() {
+            errors.push(format!(
                 "`{}`: `{}` is no typed array, no buffer and no `ArrayBufferView` in any \
                  overload, so it takes no view",
                 v.line, v.parameter
+            ));
+            continue;
+        }
+        // The elements a line states are those of a buffer's views: a
+        // typed array has its own.
+        let stated = elements.scalars().into_iter().map(|s| s.scalar());
+        let stated = stated.filter(|_| elements != Default::default());
+        let unlent = |s: &Scalar| !found.contains(&Type::Scalar(*s));
+        errors.extend(stated.filter(unlent).map(|s| {
+            format!(
+                "`{}`: `{}` is lent no view of `{}`: a line states the elements of a buffer \
+                 or an `ArrayBufferView`",
+                v.line,
+                v.parameter,
+                s.name()
             )
-        })
-        .collect();
-    if !none.is_empty() {
-        return Err(none.join("\n"));
+        }));
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
     }
     let count = |mutable| {
         let of = views
             .iter()
             .zip(&found)
             .filter(|(v, _)| v.mutable == mutable);
-        of.map(|(_, n)| n).sum()
+        of.map(|(_, n)| n.len()).sum()
     };
     Ok((count(false), count(true)))
 }
@@ -2325,6 +2386,15 @@ fn a_view_is_stated_where_its_line_names_a_typed_array() {
         ("Sink.fill.from view", "names no parameter of the method"),
         ("Sink.fill(at).into view", "names no call of the method"),
         ("Sink.fill(into).at view", "names no call of the method"),
+        // An element is a typed array's, stated once.
+        (
+            "Sink.keep.data view u8 str",
+            "is no `Interface.method.parameter view` or `mut view`",
+        ),
+        (
+            "Sink.keep.data view f32 f32",
+            "is no `Interface.method.parameter view` or `mut view`",
+        ),
     ] {
         let stated = views(&[line], &dom, &mut gctx);
         assert_eq!(stated.unwrap_err(), format!("`{line}` {error}"));
@@ -2334,8 +2404,8 @@ fn a_view_is_stated_where_its_line_names_a_typed_array() {
         "Sink.decode(input).input view",
         "Sink.fill.into mut view",
         "Sink.keep.data view",
-        "Sink.load.data view",
-        "Sink.pull.into mut view",
+        "Sink.load.data view u8 f32",
+        "Sink.pull.into mut view u16",
         "Sink.random.array mut view",
         "Sink.send.data view",
     ];
@@ -2345,7 +2415,14 @@ fn a_view_is_stated_where_its_line_names_a_typed_array() {
     let mut ir = ts_gen::lower::lower(&module, &gctx).ir;
     views_of_type_parameters(&mut ir, &stated);
     views_of_type_parameters(&mut ir, &none);
-    assert_eq!(lent(&ir, &stated), Ok((4, 6)));
+    assert_eq!(lent(&ir, &stated), Ok((5, 6)));
+    // A typed array is lent as its own elements, whatever a line states.
+    let own = views(&["Sink.send.data view u16"], &dom, &mut gctx).unwrap();
+    assert_eq!(
+        lent(&ir, &own).unwrap_err(),
+        "`Sink.send.data view u16`: `data` is lent no view of `u16`: a line states the elements \
+         of a buffer or an `ArrayBufferView`"
+    );
     assert_eq!(
         lent(&ir, &none).unwrap_err(),
         "`Sink.pick.array mut view`: `array` is no typed array, no buffer and no \
@@ -2364,10 +2441,12 @@ fn a_view_is_stated_where_its_line_names_a_typed_array() {
         "keep(data: *u8[]) throws;",
         "load(data: buffer!, usage: f64) throws;",
         "load(data: *u8[], usage: f64) throws;",
+        // A view of each element its line states, in place of the bytes.
+        "load(data: *f32[], usage: f64) throws;",
         "pull(into: ArrayBufferView!) throws;",
-        "pull(into: *mut u8[]) throws;",
+        "pull(into: *mut u16[]) throws;",
         "pull(into: ArrayBufferView!, at: f64) throws;",
-        "pull(into: *mut u8[], at: f64) throws;",
+        "pull(into: *mut u16[], at: f64) throws;",
         // The bytes of a type parameter's view are one more overload, which
         // gives nothing back.
         "random<T: ArrayBufferView>(array: T): T throws;",
@@ -2531,6 +2610,49 @@ fn a_setter_of_what_the_webidl_declares_readonly_is_not_bound() {
 }
 
 #[test]
+fn an_interface_of_the_webidl_has_no_object_factory() {
+    let idl = "interface Rate { readonly attribute double? alpha; };
+        interface mixin Aria { attribute DOMString? role; };
+        interface Held { attribute DOMString name; undefined close(); };
+        dictionary Init { double alpha; };";
+    let idl = parse_idl(&[("dom.idl".into(), idl.into())]);
+    let src = "interface Rate { readonly alpha: number | null; }
+        interface Aria { role: string | null; }
+        interface Held { name: string; close(): void; }
+        interface Init { alpha?: number; }
+        interface Shape { width: number; }";
+    let (module, mut gctx) = ts_gen::parse_source(src, None).unwrap();
+    let dom = Dom::index(&module, &gctx);
+    let factories = |gctx: &GlobalContext| {
+        let ir = ts_gen_abi::text::print(&ts_gen::lower::lower(&module, gctx).ir);
+        let mut of = Vec::new();
+        let mut interface = "";
+        for line in ir.lines() {
+            match line.strip_prefix("interface ") {
+                Some(rest) => interface = rest.split(' ').next().unwrap(),
+                None if line.trim_start().starts_with("@js(object") => {
+                    of.push(interface.to_string())
+                }
+                None => {}
+            }
+        }
+        of
+    };
+    assert_eq!(factories(&gctx), ["Rate", "Aria", "Init", "Shape"]);
+    let mut notes = Vec::new();
+    interfaces(&idl, &dom, &mut gctx, &mut notes);
+    // A dictionary of the WebIDL, and what it doesn't declare, keep theirs.
+    assert_eq!(factories(&gctx), ["Init", "Shape"]);
+    assert_eq!(
+        notes,
+        [
+            "Interfaces TypeScript declares as properties alone, each stated no dictionary:",
+            "     1  the WebIDL declares an `interface`, and 1 an `interface mixin`: no object factory",
+        ]
+    );
+}
+
+#[test]
 fn a_new_of_fewer_arguments_than_its_webidl_requires_is_not_bound() {
     let idl = "interface Entry { constructor(EntryInit init); };
         interface Timeline { constructor(Options options, optional long more); };
@@ -2582,8 +2704,8 @@ fn a_new_of_fewer_arguments_than_its_webidl_requires_is_not_bound() {
     let notes = notes.join("\n");
     for note in [
         "     1  the WebIDL gives no constructor, or `[HTMLConstructor]`'s: not bound",
-        "     6  the WebIDL gives one, which 4 signatures pass fewer arguments than it requires: \
-         not bound",
+        "     6  the WebIDL gives one, which 4 signatures pass fewer arguments than it requires, \
+         of which 3 are not bound and 1 now require them",
         "     0  the WebIDL doesn't declare",
     ] {
         assert!(notes.contains(note), "no `{note}` in:\n{notes}");
@@ -2600,6 +2722,7 @@ fn dom_ir_is_current() {
     readonly(&idl, &dom, &mut parsed.gctx, &mut notes);
     handles(&dom, &mut parsed.gctx);
     instance_constants(&idl, &dom, &mut parsed.gctx, &mut notes);
+    interfaces(&idl, &dom, &mut parsed.gctx, &mut notes);
     widths(&idl, &mut dom, &mut parsed.gctx, &mut notes);
     let list = std::fs::read_to_string(root().join("dom/throws.txt")).unwrap();
     let list = listed(&list).unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));

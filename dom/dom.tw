@@ -2,7 +2,7 @@
 // What tests/dom.rs states on lib.dom.d.ts before it is lowered.
 // Interfaces TypeScript declares a `new` of:
 //    470  the WebIDL gives no constructor, or `[HTMLConstructor]`'s: not bound
-//    230  the WebIDL gives one, which 5 signatures pass fewer arguments than it requires: not bound
+//    230  the WebIDL gives one, which 5 signatures pass fewer arguments than it requires, of which 4 are not bound and 1 now require them
 //      6  the WebIDL doesn't declare
 // Setters TypeScript declares of what the WebIDL declares `readonly`:
 //     52  of a global, an attribute of `Window` or of a mixin it includes (`[Replaceable]` 32, no extended attribute 16, `[LegacyUnforgeable]` 3, `[PutForwards]` 1): not bound
@@ -11,6 +11,8 @@
 //     25  of an interface's `[PutForwards]` attribute, typed as what it writes to
 // Constants TypeScript declares on instances alone, each stated a static:
 //    687  of a mixin, or of an interface with no interface object
+// Interfaces TypeScript declares as properties alone, each stated no dictionary:
+//      3  the WebIDL declares an `interface`, and 35 an `interface mixin`: no object factory
 // Widths, from the WebIDL of dom/webref-3.88.3/. A `long long` is a JS number, as a `double` is, and has none.
 //     24  aliases (u32 17, i32 5, f32 2), which 753 sites of the WebIDL are written as
 //    813  types TypeScript writes `number` (u32 448, i32 159, f32 124, u16 67, i16 9, u8 6), for 793 sites of the WebIDL:
@@ -32,8 +34,8 @@
 //    101  of a constructor throw, and 141 never do
 //     31  getters throw, and 2 that a class has of an interface it implements
 //    122  setters throw, and 6 that a class has of an interface it implements
-// What a callee is lent as a view of the caller's memory, which the 71 lines of dom/views.txt alone say, by overload:
-//    121  are read, and 14 written into
+// What a callee is lent as a view of the caller's memory, which the 77 lines of dom/views.txt alone say, by overload:
+//    190  are read, and 34 written into
 // parse (x2) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // parse (x10) warning: typeof type queries are not supported, reading as an untyped value
 // parse (x3) warning: Call signatures on a class static side are not supported
@@ -44,7 +46,6 @@
 // `UnderlyingDefaultSource.type: undefined` holds no value, so it is not lowered
 // `UnderlyingSink.type: undefined` holds no value, so it is not lowered
 // `Document.defaultView`: `WindowProxy & typeof query` reads as `WindowProxy` alone
-// `ElementCSSInlineStyle`: its required `style` is written as `str`, which isn't its `CSSStyleDeclaration` or an arm of it, so `new()` builds the empty object and requires nothing
 // `FontFaceSet` extends `Set<FontFace>` after another class: a class has one prototype chain, so it is left out
 // `IDBValidKey`: recursive alias `IDBValidKey` reads as `Any`
 // `IDBCursor.key`: recursive alias `IDBValidKey` reads as `Any`
@@ -6027,8 +6028,6 @@ interface ANGLE_instanced_arrays {
 }
 
 interface ARIAMixin {
-  @js(object = { ariaActiveDescendantElement = ariaActiveDescendantElement, ariaAtomic = ariaAtomic, ariaAutoComplete = ariaAutoComplete, ariaBrailleLabel = ariaBrailleLabel, ariaBrailleRoleDescription = ariaBrailleRoleDescription, ariaBusy = ariaBusy, ariaChecked = ariaChecked, ariaColCount = ariaColCount, ariaColIndex = ariaColIndex, ariaColIndexText = ariaColIndexText, ariaColSpan = ariaColSpan, ariaControlsElements = ariaControlsElements, ariaCurrent = ariaCurrent, ariaDescribedByElements = ariaDescribedByElements, ariaDescription = ariaDescription, ariaDetailsElements = ariaDetailsElements, ariaDisabled = ariaDisabled, ariaErrorMessageElements = ariaErrorMessageElements, ariaExpanded = ariaExpanded, ariaFlowToElements = ariaFlowToElements, ariaHasPopup = ariaHasPopup, ariaHidden = ariaHidden, ariaInvalid = ariaInvalid, ariaKeyShortcuts = ariaKeyShortcuts, ariaLabel = ariaLabel, ariaLabelledByElements = ariaLabelledByElements, ariaLevel = ariaLevel, ariaLive = ariaLive, ariaModal = ariaModal, ariaMultiLine = ariaMultiLine, ariaMultiSelectable = ariaMultiSelectable, ariaOrientation = ariaOrientation, ariaOwnsElements = ariaOwnsElements, ariaPlaceholder = ariaPlaceholder, ariaPosInSet = ariaPosInSet, ariaPressed = ariaPressed, ariaReadOnly = ariaReadOnly, ariaRelevant = ariaRelevant, ariaRequired = ariaRequired, ariaRoleDescription = ariaRoleDescription, ariaRowCount = ariaRowCount, ariaRowIndex = ariaRowIndex, ariaRowIndexText = ariaRowIndexText, ariaRowSpan = ariaRowSpan, ariaSelected = ariaSelected, ariaSetSize = ariaSetSize, ariaSort = ariaSort, ariaValueMax = ariaValueMax, ariaValueMin = ariaValueMin, ariaValueNow = ariaValueNow, ariaValueText = ariaValueText, role = role })
-  new(ariaActiveDescendantElement: Element!, ariaAtomic: str!, ariaAutoComplete: str!, ariaBrailleLabel: str!, ariaBrailleRoleDescription: str!, ariaBusy: str!, ariaChecked: str!, ariaColCount: str!, ariaColIndex: str!, ariaColIndexText: str!, ariaColSpan: str!, ariaControlsElements: arr<Element>!, ariaCurrent: str!, ariaDescribedByElements: arr<Element>!, ariaDescription: str!, ariaDetailsElements: arr<Element>!, ariaDisabled: str!, ariaErrorMessageElements: arr<Element>!, ariaExpanded: str!, ariaFlowToElements: arr<Element>!, ariaHasPopup: str!, ariaHidden: str!, ariaInvalid: str!, ariaKeyShortcuts: str!, ariaLabel: str!, ariaLabelledByElements: arr<Element>!, ariaLevel: str!, ariaLive: str!, ariaModal: str!, ariaMultiLine: str!, ariaMultiSelectable: str!, ariaOrientation: str!, ariaOwnsElements: arr<Element>!, ariaPlaceholder: str!, ariaPosInSet: str!, ariaPressed: str!, ariaReadOnly: str!, ariaRelevant: str!, ariaRequired: str!, ariaRoleDescription: str!, ariaRowCount: str!, ariaRowIndex: str!, ariaRowIndexText: str!, ariaRowSpan: str!, ariaSelected: str!, ariaSetSize: str!, ariaSort: str!, ariaValueMax: str!, ariaValueMin: str!, ariaValueNow: str!, ariaValueText: str!, role: str!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/ariaActiveDescendantElement)
   get ariaActiveDescendantElement(): Element!;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/ariaActiveDescendantElement)
@@ -13361,8 +13360,6 @@ class CanvasCaptureMediaStreamTrack extends MediaStreamTrack {
 }
 
 interface CanvasCompositing {
-  @js(object = { globalAlpha = globalAlpha, globalCompositeOperation = globalCompositeOperation })
-  new(globalAlpha: f64, globalCompositeOperation: GlobalCompositeOperation);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalAlpha)
   get globalAlpha(): f64;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalAlpha)
@@ -13429,8 +13426,6 @@ interface CanvasFillStrokeStyles {
 }
 
 interface CanvasFilters {
-  @js(object = { filter = filter })
-  new(filter: str);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/filter)
   get filter(): str;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/filter)
@@ -13460,8 +13455,6 @@ interface CanvasImageData {
 }
 
 interface CanvasImageSmoothing {
-  @js(object = { imageSmoothingEnabled = imageSmoothingEnabled, imageSmoothingQuality = imageSmoothingQuality })
-  new(imageSmoothingEnabled: bool, imageSmoothingQuality: ImageSmoothingQuality);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/imageSmoothingEnabled)
   get imageSmoothingEnabled(): bool;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/imageSmoothingEnabled)
@@ -13798,8 +13791,6 @@ interface CanvasSettings {
 }
 
 interface CanvasShadowStyles {
-  @js(object = { shadowBlur = shadowBlur, shadowColor = shadowColor, shadowOffsetX = shadowOffsetX, shadowOffsetY = shadowOffsetY })
-  new(shadowBlur: f64, shadowColor: str, shadowOffsetX: f64, shadowOffsetY: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowBlur)
   get shadowBlur(): f64;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowBlur)
@@ -13843,8 +13834,6 @@ interface CanvasText {
 }
 
 interface CanvasTextDrawingStyles {
-  @js(object = { direction = direction, font = font, fontKerning = fontKerning, fontStretch = fontStretch, fontVariantCaps = fontVariantCaps, letterSpacing = letterSpacing, textAlign = textAlign, textBaseline = textBaseline, textRendering = textRendering, wordSpacing = wordSpacing })
-  new(direction: CanvasDirection, font: str, fontKerning: CanvasFontKerning, fontStretch: CanvasFontStretch, fontVariantCaps: CanvasFontVariantCaps, letterSpacing: str, textAlign: CanvasTextAlign, textBaseline: CanvasTextBaseline, textRendering: CanvasTextRendering, wordSpacing: str);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/direction)
   get direction(): CanvasDirection;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/direction)
@@ -15518,8 +15507,6 @@ class DeviceMotionEvent extends Event {
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/DeviceMotionEventAcceleration)
 interface DeviceMotionEventAcceleration {
-  @js(object = { x = x, y = y, z = z })
-  new(x: f64!, y: f64!, z: f64!);
   /// The **`x`** read-only property of the DeviceMotionEventAcceleration interface indicates the amount of acceleration that occurred along the X axis in a DeviceMotionEventAcceleration object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/DeviceMotionEventAcceleration/x)
@@ -15539,8 +15526,6 @@ interface DeviceMotionEventAcceleration {
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/DeviceMotionEventRotationRate)
 interface DeviceMotionEventRotationRate {
-  @js(object = { alpha = alpha, beta = beta, gamma = gamma })
-  new(alpha: f64!, beta: f64!, gamma: f64!);
   /// The **`alpha`** read-only property of the DeviceMotionEventRotationRate interface indicates the rate of rotation around the Z axis, in degrees per second.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/DeviceMotionEventRotationRate/alpha)
@@ -17608,8 +17593,6 @@ class Element extends Node implements ARIAMixin, Animatable, ChildNode, NonDocum
 }
 
 interface ElementCSSInlineStyle {
-  @js(object)
-  new();
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/attributeStyleMap)
   get attributeStyleMap(): StylePropertyMap;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/style)
@@ -17620,8 +17603,6 @@ interface ElementCSSInlineStyle {
 }
 
 interface ElementContentEditable {
-  @js(object = { contentEditable = contentEditable, enterKeyHint = enterKeyHint, inputMode = inputMode, isContentEditable = isContentEditable })
-  new(contentEditable: str, enterKeyHint: str, inputMode: str, isContentEditable: bool);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/contentEditable)
   get contentEditable(): str;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/contentEditable)
@@ -17931,6 +17912,10 @@ class EncodedAudioChunk {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EncodedAudioChunk/copyTo)
   copyTo(destination: buffer) throws;
+  /// The **`copyTo()`** method of the EncodedAudioChunk interface copies the encoded chunk of audio data.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EncodedAudioChunk/copyTo)
+  copyTo(destination: *mut u8[]) throws;
 }
 
 class EncodedVideoChunk {
@@ -17955,6 +17940,10 @@ class EncodedVideoChunk {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EncodedVideoChunk/copyTo)
   copyTo(destination: buffer) throws;
+  /// The **`copyTo()`** method of the EncodedVideoChunk interface copies the encoded chunk of video data.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EncodedVideoChunk/copyTo)
+  copyTo(destination: *mut u8[]) throws;
 }
 
 class ErrorEvent extends Event {
@@ -18678,8 +18667,6 @@ class FontFaceSetLoadEvent extends Event {
 }
 
 interface FontFaceSource {
-  @js(object = { fonts = fonts })
-  new(fonts: FontFaceSet);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/fonts)
   get fonts(): FontFaceSet;
 }
@@ -19248,8 +19235,6 @@ class GPUInternalError extends GPUError {
 }
 
 interface GPUObjectBase {
-  @js(object = { label = label })
-  new(label: str);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUBindGroup/label)
   get label(): str;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUBindGroup/label)
@@ -19327,11 +19312,59 @@ class GPUQueue implements GPUObjectBase {
   /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u8[]) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u16[]) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u32[]) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *f32[]) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
   writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: buffer, dataOffset: f64) throws;
   /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u8[], dataOffset: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u16[], dataOffset: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u32[], dataOffset: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *f32[], dataOffset: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
   writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: buffer, dataOffset: f64?, size: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u8[], dataOffset: f64?, size: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u16[], dataOffset: f64?, size: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *u32[], dataOffset: f64?, size: f64) throws;
+  /// The **`writeBuffer()`** method of the GPUQueue interface writes a provided data source into a given GPUBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeBuffer)
+  writeBuffer(buffer: GPUBuffer, bufferOffset: f64, data: *f32[], dataOffset: f64?, size: f64) throws;
   /// The **`writeTexture()`** method of the GPUQueue interface writes a provided data source into a given GPUTexture.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/GPUQueue/writeTexture)
@@ -19803,8 +19836,6 @@ class GamepadHapticActuator {
 }
 
 interface GenericTransformStream {
-  @js(object = { readable = readable, writable = writable })
-  new(readable: ReadableStream<Any>, writable: WritableStream<Any>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CompressionStream/readable)
   get readable(): ReadableStream<Any>;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CompressionStream/writable)
@@ -27541,8 +27572,6 @@ class LargestContentfulPaint extends PerformanceEntry implements PaintTimingMixi
 }
 
 interface LinkStyle {
-  @js(object = { sheet = sheet })
-  new(sheet: CSSStyleSheet!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLLinkElement/sheet)
   get sheet(): CSSStyleSheet!;
 }
@@ -29871,8 +29900,6 @@ class Navigator implements NavigatorAutomationInformation, NavigatorBadge, Navig
 }
 
 interface NavigatorAutomationInformation {
-  @js(object = { webdriver = webdriver })
-  new(webdriver: bool);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/webdriver)
   get webdriver(): bool;
 }
@@ -29888,8 +29915,6 @@ interface NavigatorBadge {
 }
 
 interface NavigatorConcurrentHardware {
-  @js(object = { hardwareConcurrency = hardwareConcurrency })
-  new(hardwareConcurrency: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/hardwareConcurrency)
   get hardwareConcurrency(): f64;
 }
@@ -29902,15 +29927,11 @@ interface NavigatorContentUtils {
 }
 
 interface NavigatorCookies {
-  @js(object = { cookieEnabled = cookieEnabled })
-  new(cookieEnabled: bool);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/cookieEnabled)
   get cookieEnabled(): bool;
 }
 
 interface NavigatorGPU {
-  @js(object = { gpu = gpu })
-  new(gpu: GPU);
   /// Available only in secure contexts.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/gpu)
@@ -29918,8 +29939,6 @@ interface NavigatorGPU {
 }
 
 interface NavigatorID {
-  @js(object = { appCodeName = appCodeName, appName = appName, appVersion = appVersion, platform = platform, product = product, productSub = productSub, userAgent = userAgent, vendor = vendor, vendorSub = vendorSub })
-  new(appCodeName: str, appName: str, appVersion: str, platform: str, product: str, productSub: str, userAgent: str, vendor: str, vendorSub: str);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/appCodeName)
   get appCodeName(): str;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/appName)
@@ -29941,8 +29960,6 @@ interface NavigatorID {
 }
 
 interface NavigatorLanguage {
-  @js(object = { language = language, languages = languages })
-  new(language: str, languages: arr<str>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/language)
   get language(): str;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/languages)
@@ -29951,8 +29968,6 @@ interface NavigatorLanguage {
 
 /// Available only in secure contexts.
 interface NavigatorLocks {
-  @js(object = { locks = locks })
-  new(locks: LockManager);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/locks)
   get locks(): LockManager;
 }
@@ -29965,8 +29980,6 @@ class NavigatorLogin {
 }
 
 interface NavigatorOnLine {
-  @js(object = { onLine = onLine })
-  new(onLine: bool);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/onLine)
   get onLine(): bool;
 }
@@ -29984,8 +29997,6 @@ interface NavigatorPlugins {
 
 /// Available only in secure contexts.
 interface NavigatorStorage {
-  @js(object = { storage = storage })
-  new(storage: StorageManager);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Navigator/storage)
   get storage(): StorageManager;
 }
@@ -30236,8 +30247,6 @@ interface NodeListOf<TNode: Node> extends NodeList {
 }
 
 interface NonDocumentTypeChildNode {
-  @js(object = { nextElementSibling = nextElementSibling, previousElementSibling = previousElementSibling })
-  new(nextElementSibling: Element!, previousElementSibling: Element!);
   /// Returns the first following sibling that is an element, and null otherwise.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CharacterData/nextElementSibling)
@@ -30874,8 +30883,6 @@ class PageTransitionEvent extends Event {
 }
 
 interface PaintTimingMixin {
-  @js(object = { paintTime = paintTime, presentationTime = presentationTime })
-  new(paintTime: f64, presentationTime: f64!);
   get paintTime(): f64;
   get presentationTime(): f64!;
 }
@@ -31993,8 +32000,6 @@ class PopStateEvent extends Event {
 }
 
 interface PopoverTargetAttributes {
-  @js(object = { popoverTargetAction = popoverTargetAction, popoverTargetElement = popoverTargetElement })
-  new(popoverTargetAction: str, popoverTargetElement: Element!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLButtonElement/popoverTargetAction)
   get popoverTargetAction(): str;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLButtonElement/popoverTargetAction)
@@ -32128,8 +32133,6 @@ class PushManager {
 
 /// Available only in secure contexts.
 interface PushManagerAttribute {
-  @js(object = { pushManager = pushManager })
-  new(pushManager: PushManager);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ServiceWorkerRegistration/pushManager)
   get pushManager(): PushManager;
 }
@@ -32328,6 +32331,7 @@ class RTCDataChannel extends EventTarget {
   send(data: Blob) throws;
   send(data: ArrayBuffer) throws;
   send(data: ArrayBufferView) throws;
+  send(@js(unshared) data: *u8[]) throws;
   addEventListener<K in keyof RTCDataChannelEventMap>(type: K, listener: fn(RTCDataChannelEventMap[K] = Event) -> Any);
   addEventListener<K in keyof RTCDataChannelEventMap>(type: K, listener: fn(RTCDataChannelEventMap[K] = Event) -> Any, options: RTCDataChannelAddEventListenerOptions);
   addEventListener(type: str, listener: EventListenerOrEventListenerObject);
@@ -32521,8 +32525,6 @@ class RTCIceCandidate {
 
 /// The **`RTCIceCandidatePair`** dictionary describes a pair of ICE candidates which together comprise a description of a viable connection between two WebRTC endpoints. It is used as the return value from RTCIceTransport.getSelectedCandidatePair() to identify the currently-selected candidate pair identified by the ICE agent.
 interface RTCIceCandidatePair {
-  @js(object = { local = local, remote = remote })
-  new(local: RTCIceCandidate, remote: RTCIceCandidate);
   /// The **`local`** property of the RTCIceCandidatePair dictionary specifies the RTCIceCandidate which describes the configuration of the local end of a viable WebRTC connection.
   get local(): RTCIceCandidate;
   /// The **`remote`** property of the RTCIceCandidatePair dictionary specifies the RTCIceCandidate describing the configuration of the remote end of a viable WebRTC connection.
@@ -33857,8 +33859,6 @@ class SVGAnimatedNumberList {
 }
 
 interface SVGAnimatedPoints {
-  @js(object = { animatedPoints = animatedPoints, points = points })
-  new(animatedPoints: SVGPointList, points: SVGPointList);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGPolygonElement/animatedPoints)
   get animatedPoints(): SVGPointList;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGPolygonElement/points)
@@ -35420,8 +35420,6 @@ class SVGFilterElement extends SVGElement implements SVGURIReference {
 }
 
 interface SVGFilterPrimitiveStandardAttributes {
-  @js(object = { height = height, result = result, width = width, x = x, y = y })
-  new(height: SVGAnimatedLength, result: SVGAnimatedString, width: SVGAnimatedLength, x: SVGAnimatedLength, y: SVGAnimatedLength);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGFEBlendElement/height)
   get height(): SVGAnimatedLength;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGFEBlendElement/result)
@@ -35435,8 +35433,6 @@ interface SVGFilterPrimitiveStandardAttributes {
 }
 
 interface SVGFitToViewBox {
-  @js(object = { preserveAspectRatio = preserveAspectRatio, viewBox = viewBox })
-  new(preserveAspectRatio: SVGAnimatedPreserveAspectRatio, viewBox: SVGAnimatedRect);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGMarkerElement/preserveAspectRatio)
   get preserveAspectRatio(): SVGAnimatedPreserveAspectRatio;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGMarkerElement/viewBox)
@@ -36579,8 +36575,6 @@ class SVGTSpanElement extends SVGTextPositioningElement {
 }
 
 interface SVGTests {
-  @js(object = { requiredExtensions = requiredExtensions, systemLanguage = systemLanguage })
-  new(requiredExtensions: SVGStringList, systemLanguage: SVGStringList);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAnimationElement/requiredExtensions)
   get requiredExtensions(): SVGStringList;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAnimationElement/systemLanguage)
@@ -36839,8 +36833,6 @@ class SVGTransformList {
 }
 
 interface SVGURIReference {
-  @js(object = { href = href })
-  new(href: SVGAnimatedString);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAElement/href)
   get href(): SVGAnimatedString;
 }
@@ -37525,8 +37517,6 @@ class SharedWorker extends EventTarget implements AbstractWorker {
 }
 
 interface Slottable {
-  @js(object = { assignedSlot = assignedSlot })
-  new(assignedSlot: HTMLSlotElement!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/assignedSlot)
   get assignedSlot(): HTMLSlotElement!;
 }
@@ -37608,6 +37598,10 @@ class SourceBuffer extends EventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/appendBuffer)
   appendBuffer(data: buffer) throws;
+  /// The **`appendBuffer()`** method of the SourceBuffer interface appends media segment data from an ArrayBuffer, a TypedArray or a DataView object to the SourceBuffer.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/appendBuffer)
+  appendBuffer(@js(unshared) data: *u8[]) throws;
   /// The **`changeType()`** method of the SourceBuffer interface sets the MIME type that future calls to appendBuffer() should expect the new media data to conform to. This makes it possible to change codecs or container type mid-stream.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/changeType)
@@ -38341,8 +38335,6 @@ class TextDecoder implements TextDecoderCommon {
 }
 
 interface TextDecoderCommon {
-  @js(object = { encoding = encoding, fatal = fatal, ignoreBOM = ignoreBOM })
-  new(encoding: str, fatal: bool, ignoreBOM: bool);
   /// Returns encoding's name, lowercased.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextDecoder/encoding)
@@ -38404,8 +38396,6 @@ class TextEncoder implements TextEncoderCommon {
 }
 
 interface TextEncoderCommon {
-  @js(object = { encoding = encoding })
-  new(encoding: str);
   /// Returns "utf-8".
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encoding)
@@ -40705,13 +40695,31 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u16[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u32[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut f32[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u16[], dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u32[], dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut f32[], dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getFragDataLocation)
   getFragDataLocation(program: WebGLProgram, name: str): i32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getIndexedParameter)
@@ -40769,8 +40777,14 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[]) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u16[]) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u32[]) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *f32[]) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage2D)
   texStorage2D(target: u32, levels: i32, internalformat: u32, width: i32, height: i32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage3D)
@@ -40780,8 +40794,14 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[]) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u16[]) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u32[]) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *f32[]) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!, srcOffset: f64) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
   transformFeedbackVaryings(program: WebGLProgram, varyings: Iterable<Str>, bufferMode: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
@@ -41002,18 +41022,39 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, srcData: buffer!, usage: u32);
   bufferData(target: u32, srcData: *u8[], usage: u32);
+  bufferData(target: u32, srcData: *u16[], usage: u32);
+  bufferData(target: u32, srcData: *u32[], usage: u32);
+  bufferData(target: u32, srcData: *f32[], usage: u32);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u16[], usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u32[], usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *f32[], usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64, length: u32);
   bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u16[], usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u32[], usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *f32[], usage: u32, srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *f32[]);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u16[], srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u32[], srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *f32[], srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64, length: u32);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u16[], srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u32[], srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *f32[], srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView);
@@ -41034,27 +41075,54 @@ class WebGL2RenderingContext implements WebGL2RenderingContextBase, WebGL2Render
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut f32[]);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, offset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView, dstOffset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[], dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u16[], dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u32[], dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut f32[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -41681,13 +41749,31 @@ interface WebGL2RenderingContextBase {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut f32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u16[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u32[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut f32[], dstOffset: f64);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: ArrayBufferView, dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
   getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u8[], dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u16[], dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut u32[], dstOffset: f64?, length: u32);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getBufferSubData)
+  getBufferSubData(target: u32, srcByteOffset: f64, dstBuffer: *mut f32[], dstOffset: f64?, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getFragDataLocation)
   getFragDataLocation(program: WebGLProgram, name: str): i32;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/getIndexedParameter)
@@ -41745,8 +41831,14 @@ interface WebGL2RenderingContextBase {
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[]) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u16[]) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u32[]) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *f32[]) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
   texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texImage3D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, depth: i32, border: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage2D)
   texStorage2D(target: u32, levels: i32, internalformat: u32, width: i32, height: i32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/texStorage3D)
@@ -41756,8 +41848,14 @@ interface WebGL2RenderingContextBase {
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[]) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u16[]) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u32[]) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *f32[]) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: ArrayBufferView!, srcOffset: f64) throws;
   texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texSubImage3D(target: u32, level: i32, xoffset: i32, yoffset: i32, zoffset: i32, width: i32, height: i32, depth: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
   transformFeedbackVaryings(program: WebGLProgram, varyings: Iterable<Str>, bufferMode: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
@@ -42243,18 +42341,39 @@ interface WebGL2RenderingContextOverloads {
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, srcData: buffer!, usage: u32);
   bufferData(target: u32, srcData: *u8[], usage: u32);
+  bufferData(target: u32, srcData: *u16[], usage: u32);
+  bufferData(target: u32, srcData: *u32[], usage: u32);
+  bufferData(target: u32, srcData: *f32[], usage: u32);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u16[], usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *u32[], usage: u32, srcOffset: f64);
+  bufferData(target: u32, srcData: *f32[], usage: u32, srcOffset: f64);
   bufferData(target: u32, srcData: ArrayBufferView, usage: u32, srcOffset: f64, length: u32);
   bufferData(target: u32, srcData: *u8[], usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u16[], usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *u32[], usage: u32, srcOffset: f64, length: u32);
+  bufferData(target: u32, srcData: *f32[], usage: u32, srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bufferSubData)
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *f32[]);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u16[], srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u32[], srcOffset: f64);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *f32[], srcOffset: f64);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: ArrayBufferView, srcOffset: f64, length: u32);
   bufferSubData(target: u32, dstByteOffset: f64, srcData: *u8[], srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u16[], srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *u32[], srcOffset: f64, length: u32);
+  bufferSubData(target: u32, dstByteOffset: f64, srcData: *f32[], srcOffset: f64, length: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, imageSize: i32, offset: f64);
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, srcData: ArrayBufferView);
@@ -42275,27 +42394,54 @@ interface WebGL2RenderingContextOverloads {
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut f32[]);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, offset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: ArrayBufferView, dstOffset: f64);
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u8[], dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u16[], dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut u32[], dstOffset: f64);
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, dstData: *mut f32[], dstOffset: f64);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pboOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, source: TexImageSource) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pboOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, source: TexImageSource) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: ArrayBufferView, srcOffset: f64) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u8[], srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u16[], srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *u32[], srcOffset: f64) throws;
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, srcData: *f32[], srcOffset: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, data: Iterable<F32>);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
@@ -43132,10 +43278,19 @@ class WebGLRenderingContext implements WebGLRenderingContextBase, WebGLRendering
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, data: buffer!, usage: u32);
   bufferData(target: u32, data: *u8[], usage: u32);
+  bufferData(target: u32, data: *u16[], usage: u32);
+  bufferData(target: u32, data: *u32[], usage: u32);
+  bufferData(target: u32, data: *f32[], usage: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: *u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: ArrayBufferView);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
@@ -43148,15 +43303,33 @@ class WebGLRenderingContext implements WebGLRenderingContextBase, WebGLRendering
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Iterable<F32>);
@@ -43831,10 +44004,19 @@ interface WebGLRenderingContextOverloads {
   bufferData(target: u32, size: f64, usage: u32);
   bufferData(target: u32, data: buffer!, usage: u32);
   bufferData(target: u32, data: *u8[], usage: u32);
+  bufferData(target: u32, data: *u16[], usage: u32);
+  bufferData(target: u32, data: *u32[], usage: u32);
+  bufferData(target: u32, data: *f32[], usage: u32);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: buffer);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
   bufferSubData(target: u32, offset: f64, data: *u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bufferSubData)
+  bufferSubData(target: u32, offset: f64, data: *f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
   compressedTexImage2D(target: u32, level: i32, internalformat: u32, width: i32, height: i32, border: i32, data: ArrayBufferView);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compressedTexImage2D)
@@ -43847,15 +44029,33 @@ interface WebGLRenderingContextOverloads {
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
   readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u8[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u16[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut u32[]);
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+  readPixels(x: i32, y: i32, width: i32, height: i32, format: u32, type: u32, pixels: *mut f32[]);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
   texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texImage2D)
+  texImage2D(target: u32, level: i32, internalformat: i32, width: i32, height: i32, border: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texImage2D(target: u32, level: i32, internalformat: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: ArrayBufferView!) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u8[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u16[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *u32[]) throws;
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/texSubImage2D)
+  texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, width: i32, height: i32, format: u32, type: u32, pixels: *f32[]) throws;
   texSubImage2D(target: u32, level: i32, xoffset: i32, yoffset: i32, format: u32, type: u32, source: TexImageSource) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
   uniform1fv(location: WebGLUniformLocation!, v: Iterable<F32>);
@@ -44030,7 +44230,19 @@ class WebSocket extends EventTarget {
   /// The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of bufferedAmount by the number of bytes needed to contain the data. If the data can't be sent (for example, because it needs to be buffered but the buffer is full), the socket is closed automatically. The browser will throw an exception if you call send() when the connection is in the CONNECTING state. If you call send() when the connection is in the CLOSING or CLOSED states, the browser will silently discard the data.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)
-  send(data: WebSocketData) throws;
+  send(data: buffer) throws;
+  /// The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of bufferedAmount by the number of bytes needed to contain the data. If the data can't be sent (for example, because it needs to be buffered but the buffer is full), the socket is closed automatically. The browser will throw an exception if you call send() when the connection is in the CONNECTING state. If you call send() when the connection is in the CLOSING or CLOSED states, the browser will silently discard the data.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)
+  send(@js(unshared) data: *u8[]) throws;
+  /// The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of bufferedAmount by the number of bytes needed to contain the data. If the data can't be sent (for example, because it needs to be buffered but the buffer is full), the socket is closed automatically. The browser will throw an exception if you call send() when the connection is in the CONNECTING state. If you call send() when the connection is in the CLOSING or CLOSED states, the browser will silently discard the data.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)
+  send(data: Blob) throws;
+  /// The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of bufferedAmount by the number of bytes needed to contain the data. If the data can't be sent (for example, because it needs to be buffered but the buffer is full), the socket is closed automatically. The browser will throw an exception if you call send() when the connection is in the CONNECTING state. If you call send() when the connection is in the CLOSING or CLOSED states, the browser will silently discard the data.
+  ///
+  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)
+  send(data: str) throws;
   addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any);
   addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any, options: WebSocketAddEventListenerOptions);
   addEventListener(type: str, listener: EventListenerOrEventListenerObject);
@@ -45275,8 +45487,6 @@ interface WindowEventHandlers {
 }
 
 interface WindowLocalStorage {
-  @js(object = { localStorage = localStorage })
-  new(localStorage: Storage);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/localStorage)
   get localStorage(): Storage throws;
 }
@@ -45343,8 +45553,6 @@ interface WindowOrWorkerGlobalScope {
 }
 
 interface WindowSessionStorage {
-  @js(object = { sessionStorage = sessionStorage })
-  new(sessionStorage: Storage);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/sessionStorage)
   get sessionStorage(): Storage throws;
 }
@@ -54871,13 +55079,6 @@ enum WebSocketReadyState {
   1;
   2;
   3;
-}
-
-/// The `data` argument of `WebSocket.send`.
-enum WebSocketData {
-  Blob(Blob);
-  Buffer(buffer);
-  Str(str);
 }
 
 /// The `options` argument of `WebSocket.addEventListener`.

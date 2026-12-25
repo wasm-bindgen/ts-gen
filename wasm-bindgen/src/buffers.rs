@@ -350,10 +350,16 @@ impl<'a> Gen<'a> {
                 arms.retain(|a| !numbers(&a.ty));
             }
             let view = |t: &Type| matches!(t, Type::View { .. });
-            let shared = |t: &Type| matches!(t, Type::View { mutable: false, .. });
+            // A view of the buffer's bytes stands for them: one of any
+            // other element is a binding beside them.
+            let of_bytes = |t: &Type| matches!(t, Type::View { elem, .. } if **elem == Type::Scalar(Scalar::U8));
+            let shared = |t: &Type| of_bytes(t) && matches!(t, Type::View { mutable: false, .. });
             // The view, and the buffer's parameter it is lent beside.
             let viewed = match core(&p.ty) {
-                Type::Buffer => beside(j, &view).map(|v| (core(&v.params[j].ty), p)),
+                Type::Buffer => {
+                    let lent = beside(j, &of_bytes).or_else(|| beside(j, &view));
+                    lent.map(|v| (core(&v.params[j].ty), p))
+                }
                 t @ Type::View { .. } => beside(j, &buffer).map(|b| (t, &b.params[j])),
                 _ => None,
             };
@@ -374,7 +380,11 @@ impl<'a> Gen<'a> {
                     }
                 }
                 positions[j].1 = arms;
-            } else if !mono && buffer(&core(&p.ty)) && beside(j, &copy).is_none() {
+            } else if !mono
+                && buffer(&core(&p.ty))
+                && of_bytes(&viewed)
+                && beside(j, &copy).is_none()
+            {
                 positions[j].1.retain(|a| a.ty != bytes());
             }
         }
@@ -674,6 +684,46 @@ mod tests {
         let out = rust(ir, &mono());
         has(&out, "pub fn decode( #[wasm_bindgen(slice = \"view\")] input: Option<impl ::js_sys::BufferSourceLike>, label: impl ::wasm_bindgen::JsStringLike, );");
         assert!(!out.contains("decode_with"), "{out}");
+    }
+
+    #[test]
+    fn a_view_of_other_elements_beside_a_buffer_is_a_binding_of_its_own() {
+        let ir = "ir 1;\nload(data: buffer!, usage: u32);\nload(data: *u8[], usage: u32);\n\
+                  load(data: *f32[], usage: u32);\nread(data: buffer);\nread(data: *u16[]);";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn load_with_u8_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8], usage: u32);",
+        );
+        has(
+            &out,
+            "pub fn load_with_f32_slice(#[wasm_bindgen(slice = \"view\")] data: &[f32], usage: u32);",
+        );
+        // Beside a view of another element alone, the bytes are the copy
+        // they were.
+        has(
+            &out,
+            "pub fn read_with_slice(#[wasm_bindgen(slice = \"copy\")] data: &[u8]);",
+        );
+        has(
+            &out,
+            "pub fn read_with_u16_slice(#[wasm_bindgen(slice = \"view\")] data: &[u16]);",
+        );
+        // Only its bytes are an `impl BufferSourceLike`'s to take.
+        let out = rust(ir, &mono());
+        has(&out, "pub fn load(#[wasm_bindgen(slice = \"view\")] data: impl ::js_sys::BufferSourceLike, usage: u32);");
+        has(
+            &out,
+            "pub fn load_with_f32_slice(#[wasm_bindgen(slice = \"view\")] data: &[f32], usage: u32);",
+        );
+        has(
+            &out,
+            "pub fn read(#[wasm_bindgen(slice = \"copy\")] data: impl ::js_sys::BufferSourceLike);",
+        );
+        has(
+            &out,
+            "pub fn read_with_slice(#[wasm_bindgen(slice = \"view\")] data: &[u16]);",
+        );
     }
 
     #[test]

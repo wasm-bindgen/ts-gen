@@ -5,6 +5,33 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::slice_args::*;
 
+// Each view is the typed array of its element over the slice, in place.
+#[wasm_bindgen_test]
+fn a_buffer_lends_the_elements_its_hint_states() {
+    assert_eq!(
+        peek_elements_with_f32_slice(&[0.5, 2.0], "a").unwrap(),
+        "a:view:Float32Array(0.5,2)"
+    );
+    assert_eq!(
+        peek_elements_with_u16_slice(&[258, 3], "a").unwrap(),
+        "a:view:Uint16Array(258,3)"
+    );
+    let bytes = Uint8Array::new_from_slice(&[1, 2]);
+    assert_eq!(
+        peek_elements_with_typed_array(&bytes, "a").unwrap(),
+        "a:whole:Uint8Array(1,2)"
+    );
+    // The bytes it doesn't state are the buffer's copy.
+    assert_eq!(
+        peek_elements_with_slice(&[1, 2], "a").unwrap(),
+        "a:whole:Uint8Array(1,2)"
+    );
+    assert_eq!(peek_elements_with_null("a").unwrap(), "a:null");
+    let mut written: [u16; 3] = [1, 300, 5];
+    double_elements_with_slice(&mut written).unwrap();
+    assert_eq!(written, [2, 600, 10]);
+}
+
 #[wasm_bindgen_test]
 fn slice_arguments_arrive_as_arrays() {
     assert_eq!(numbers(&[1.0, 2.5]).unwrap(), "Array(1,2.5)");

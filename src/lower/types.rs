@@ -510,7 +510,7 @@ impl Lowerer<'_> {
             // An interface, so the bridge tests for a non-null object.
             TypeRef::Object => self.stub("Object", Vec::new(), abi::ClassKind::Interface, cx),
             TypeRef::Symbol => self.stub("Symbol", Vec::new(), abi::ClassKind::Class, cx),
-            TypeRef::ArrayBufferView => {
+            TypeRef::ArrayBufferView(_) => {
                 self.stub("ArrayBufferView", Vec::new(), abi::ClassKind::Interface, cx)
             }
             TypeRef::Array(e) => T::Array(Box::new(self.inner(e, &cx.within()))),
