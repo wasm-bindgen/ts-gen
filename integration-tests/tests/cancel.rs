@@ -4,8 +4,8 @@ use std::future::Future;
 use std::pin::Pin;
 use std::task::{Context, Waker};
 
-use js_sys::{JsString, Object, Reflect};
-use wasm_bindgen::JsValue;
+use js_sys::{JsString, Object};
+use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::cancel::*;
@@ -25,10 +25,6 @@ fn started<F: Future>(f: F) -> Pin<Box<F>> {
 /// Whether the signal the last call follows has aborted.
 fn aborted() -> bool {
     last_signal().unwrap().is_some_and(|s| s.aborted())
-}
-
-fn field(of: &JsValue, name: &str) -> JsValue {
-    Reflect::get(of, &name.into()).unwrap()
 }
 
 /// A job named `name` that follows the signal of `ctl`.
@@ -62,9 +58,9 @@ async fn a_future_never_polled_makes_no_call() {
 async fn the_call_is_given_a_copy_of_the_callers_options() {
     let options = WaitOptions::builder().label("named").build();
     let pending = started(wait_with_options(1000.0, &options));
-    let given = last_options().unwrap();
+    let given: WaitOptions = last_options().unwrap().unchecked_into();
     assert!(!Object::is(&given, &options));
-    assert_eq!(field(&given, "label"), "named");
+    assert_eq!(given.label().as_deref(), Some("named"));
     drop(pending);
     assert!(aborted());
     assert!(options.signal().is_none());
