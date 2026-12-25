@@ -68,6 +68,23 @@ export function tagged(tag) {
   return fn;
 }
 
+export function proxied(tag) {
+  const fn = () => {};
+  fn.tag = tag;
+  return new Proxy(fn, {
+    get: (t, k) =>
+      k === "tag"
+        ? t.tag
+        : () => {
+            throw new Error(`stub ${String(k)}`);
+          },
+    apply: (t, thisArg, args) => {
+      if (args[0] < 0) throw new RangeError("negative");
+      t.tag = `proxy:${args.join(",")}:${thisArg === undefined}`;
+    },
+  });
+}
+
 export function counter() {
   return {
     count: 0,

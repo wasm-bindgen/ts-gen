@@ -879,36 +879,41 @@ and what it throws bind as a method's do, and a parent's are
 An `@js(call)` method on a class or interface invokes the JS receiver directly
 (`o(a, b)`) rather than calling a named method (`o.call(a, b)`).
 
-Because `wasm-bindgen` has no direct `callable` attribute and JS Proxies (such
-as Cloudflare Workers RPC loopback stubs) intercept `.call` as a property
-lookup rather than invoking the proxy's `apply` trap, `ts-gen-wasm-bindgen`
-emits an `impl` method that packs its arguments with `Array.of(...)` and
-invokes the receiver through `Reflect.apply(self, undefined, args)`:
+Because `wasm-bindgen` has no direct `callable` attribute and JS Proxies
+intercept `.call` as a property lookup rather than invoking the proxy's `apply`
+trap, `ts-gen-wasm-bindgen` emits an `impl` method with a single positional
+import of `Function.prototype.call.call(self, undefined, ...)`:
 
 ```rust
 impl GreeterLoopback {
-    pub fn call_with_opts(&self, opts: &GreeterCallOptions) -> Result<GreeterStub, JsValue> {
+    pub fn call(&self, opts: &GreeterCallOptions) -> Result<GreeterStub, JsValue> {
         #[wasm_bindgen]
         extern "C" {
-            #[wasm_bindgen(js_namespace = Array, js_name = of)]
-            fn __args(opts: &GreeterCallOptions) -> ::js_sys::Array;
-            #[wasm_bindgen(js_namespace = Reflect, js_name = apply, catch)]
-            fn __apply(
+            #[wasm_bindgen(
+                js_namespace = ["Function", "prototype", "call"],
+                js_name = call,
+                catch
+            )]
+            fn __call(
                 target: &GreeterLoopback,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                opts: &__GreeterCallOptionsJs,
             ) -> Result<GreeterStub, JsValue>;
         }
-        let __a = __args(opts);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(
+            self,
+            &::wasm_bindgen::JsValue::UNDEFINED,
+            &GreeterCallOptions::__to_js(opts),
+        )
     }
 }
 ```
 
-* Zero-argument calls omit `__args` and pass `&::js_sys::Array::new()`.
-* Variadic call signatures attach `variadic` to `__args`.
-* Overloads, optional parameters, `Promise<T>` returns, and `--fallible` /
-  `try_*` companions follow the same naming and return rules as regular methods.
+* One JS crossing with no temporary array, works on generic interfaces as well
+  as zero-argument, fixed, and variadic (`variadic`) signatures.
+* Composes with `struct` parameters/results (`@tw-struct`), `args`/`let`,
+  overloads, optional parameters, `Promise<T>` returns, and `@throws` error
+  rules like any regular method.
 
 ## Constants
 

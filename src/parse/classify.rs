@@ -40,6 +40,8 @@ pub(crate) fn function_interfaces(gctx: &mut GlobalContext, roots: &[TypeId]) {
         };
         if functions.contains(&id) {
             let call = iface.call.remove(0);
+            let iface_name = iface.name.clone();
+            let has_throws = !matches!(call.throws, Throws::None);
             let alias = TypeAliasDecl {
                 name: iface.name.clone(),
                 type_params: std::mem::take(&mut iface.type_params),
@@ -49,6 +51,11 @@ pub(crate) fn function_interfaces(gctx: &mut GlobalContext, roots: &[TypeId]) {
             };
             decl.kind = TypeKind::TypeAlias(alias);
             decl.doc = decl.doc.take().or(call.doc);
+            if has_throws {
+                gctx.diagnostics.warn(format!(
+                    "`@throws` on the call signature of `{iface_name}` is not supported, skipping"
+                ));
+            }
             continue;
         }
         if !iface.call.is_empty() {
@@ -61,33 +68,23 @@ pub(crate) fn function_interfaces(gctx: &mut GlobalContext, roots: &[TypeId]) {
             TypeKind::Class(c) => (c.name.clone(), c.extends.clone()),
             _ => continue,
         };
-        let inherited: Vec<Option<FunctionSig>> = parents
+        let inherited: Vec<bool> = parents
             .iter()
-            .map(|parent| inherited_function_sig(gctx, parent))
+            .map(|parent| inherited_function_sig(gctx, parent).is_some())
             .collect();
-        if !inherited.iter().any(Option::is_some) {
+        if !inherited.iter().any(|&b| b) {
             continue;
         }
         match &mut gctx.get_type_mut(id).kind {
+            // Keep the function-type parent on `i.extends` so lowering can read
+            // its call signature with the parent's type arguments substituted
+            // and its types resolved in the alias's own scope.
             TypeKind::Interface(i) => {
-                let mut iter = inherited.into_iter();
-                i.extends.retain(|_| {
-                    if let Some(sig) = iter.next().unwrap() {
-                        if !i.call.iter().any(|c| c.sig.is_identical(&sig)) {
-                            i.call.push(CallSignature { sig, doc: None });
-                        }
-                        false
-                    } else {
-                        true
-                    }
-                });
-                if !i.call.is_empty() {
-                    i.classification = InterfaceClassification::ClassLike;
-                }
+                i.classification = InterfaceClassification::ClassLike;
             }
             TypeKind::Class(c) => {
                 let mut iter = inherited.into_iter();
-                c.extends.retain(|_| iter.next().unwrap().is_none());
+                c.extends.retain(|_| !iter.next().unwrap());
                 crate::parse::members::skip_call_signature(&name, &mut gctx.diagnostics);
             }
             _ => unreachable!(),
@@ -775,18 +772,18 @@ mod tests {
                 .map(|h| h.type_ref.format_ts())
                 .collect()
         };
-        for name in ["Ext", "ExtOnly", "ExtWritten", "Tagged"] {
-            assert!(parents(name).is_empty(), "{name}");
+        for name in ["Ext", "ExtOnly", "ExtWritten", "Tagged", "Kept"] {
             let iface = interface(&module, &gctx, name);
-            assert_eq!(iface.call.len(), 1, "{name}");
+            assert!(
+                !parents(name).is_empty(),
+                "{name}: function-type parent stays for lowering"
+            );
             assert_eq!(
                 iface.classification,
                 InterfaceClassification::ClassLike,
                 "{name}"
             );
         }
-        assert_eq!(parents("Kept"), ["Base"]);
-        assert_eq!(interface(&module, &gctx, "Kept").call.len(), 1);
         assert!(call_warnings(&gctx).is_empty());
     }
 

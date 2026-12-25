@@ -143,7 +143,7 @@ pub(crate) enum Call {
     Static,
     /// `__name(..)`: a free function, beside its block.
     Free,
-    /// `Reflect.apply(self, undefined, Array.of(..))` in an `impl` of the type (`@js(call)`).
+    /// `Function.prototype.call.call(self, undefined, ..)` in an `impl` of the type (`@js(call)`).
     Apply,
 }
 
@@ -164,6 +164,8 @@ pub(crate) struct Function<'f> {
     pub slots: &'f [Slot],
     pub ret: Option<TokenStream>,
     pub asyncness: bool,
+    pub catch: bool,
+    pub variadic: bool,
     /// Neither the import nor its wrapper is `pub`.
     pub private: bool,
     pub call: Call,
@@ -332,9 +334,8 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
     let fills: Vec<TokenStream> = fills.collect();
     let awaited = f.asyncness.then(|| quote! { .await });
     let call = if apply {
-        let has_attr = |k: &str| f.attrs.iter().any(|a| a.to_string().trim() == k);
-        let catch_attr = has_attr("catch").then(|| quote! { , catch });
-        let variadic_attr = has_attr("variadic").then(|| quote! { , variadic });
+        let catch_attr = f.catch.then(|| quote! { , catch });
+        let variadic_attr = f.variadic.then(|| quote! { , variadic });
         let block_attr = match f.mono {
             true => quote! { #[wasm_bindgen(experimental_generic_mono)] },
             false => quote! { #[wasm_bindgen] },
@@ -345,39 +346,27 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
             .find(|s| s.receiver)
             .map(|s| s.ty.clone())
             .expect("`@js(call)` has a receiver");
-        let non_recv: Vec<&Slot> = f.slots.iter().filter(|s| !s.receiver).collect();
-        let arg_params = non_recv.iter().map(|Slot { name, ty, attr, .. }| {
-            quote! { #attr #name: #ty }
-        });
-        if non_recv.is_empty() {
-            quote! {
-                #block_attr
-                extern "C" {
-                    #[wasm_bindgen(js_namespace = Reflect, js_name = apply #catch_attr)]
-                    #asyncness fn __apply #generics (
-                        target: #this_ty,
-                        this_arg: &::wasm_bindgen::JsValue,
-                        args: &::js_sys::Array,
-                    ) #ret #bounds;
-                }
-                __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &::js_sys::Array::new()) #awaited
+        let arg_params = f
+            .slots
+            .iter()
+            .filter(|s| !s.receiver)
+            .map(|Slot { name, ty, attr, .. }| quote! { #attr #name: #ty });
+        // `Function.prototype.call.call(target, this, ..)`: positional, and
+        // no property of the receiver is read, so a proxy's `apply` trap runs.
+        quote! {
+            #block_attr
+            extern "C" {
+                #[wasm_bindgen(
+                    js_namespace = ["Function", "prototype", "call"],
+                    js_name = call #catch_attr #variadic_attr
+                )]
+                #asyncness fn __call #generics (
+                    target: #this_ty,
+                    this_arg: &::wasm_bindgen::JsValue,
+                    #(#arg_params),*
+                ) #ret #bounds;
             }
-        } else {
-            quote! {
-                #block_attr
-                extern "C" {
-                    #[wasm_bindgen(js_namespace = Array, js_name = of #variadic_attr)]
-                    fn __args #generics (#(#arg_params),*) -> ::js_sys::Array #bounds;
-                    #[wasm_bindgen(js_namespace = Reflect, js_name = apply #catch_attr)]
-                    #asyncness fn __apply #generics (
-                        target: #this_ty,
-                        this_arg: &::wasm_bindgen::JsValue,
-                        args: &::js_sys::Array,
-                    ) #ret #bounds;
-                }
-                let __a = __args(#(#args),*);
-                __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a) #awaited
-            }
+            __call(self, &::wasm_bindgen::JsValue::UNDEFINED, #(#args),*) #awaited
         }
     } else {
         let callee = match f.call {
@@ -511,6 +500,8 @@ mod tests {
             slots,
             ret: None,
             asyncness: false,
+            catch: false,
+            variadic: false,
             private: false,
             call,
             mono: false,

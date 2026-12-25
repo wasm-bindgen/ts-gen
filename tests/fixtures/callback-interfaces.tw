@@ -50,6 +50,8 @@ module "callback-interfaces" {
   fold(items: arr<f64>, reducer: Reducer<f64, str>, initial: str): str throws;
   labelled(): Labelled throws;
   tagged(tag: str): Tagged throws;
+  /// A callable Proxy whose `get` trap intercepts arbitrary property lookups (including `.call`).
+  proxied(tag: str): Tagged throws;
   /// An object that counts the events it handles.
   counter(): ListenerObject throws;
   counted(counter: ListenerObject): f64 throws;
@@ -79,5 +81,5 @@ module "callback-interfaces" {
     ListenerObject(ListenerObject);
   }
 
-  export { TickEvent, Ticker, fold, labelled, tagged, counter, counted, FrameCallback, Reducer, Listener, ListenerObject, Logger, Probe, Done, Labelled, Tagged, Visitor, Identity };
+  export { TickEvent, Ticker, fold, labelled, tagged, proxied, counter, counted, FrameCallback, Reducer, Listener, ListenerObject, Logger, Probe, Done, Labelled, Tagged, Visitor, Identity };
 }

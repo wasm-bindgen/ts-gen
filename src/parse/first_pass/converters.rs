@@ -146,11 +146,7 @@ pub fn interface_from_signatures(
             }
             ast::TSSignature::TSCallSignatureDeclaration(cs) if cs.type_parameters.is_none() => {
                 let (doc, info) = ctx.docs.info_for_span(cs.span.start).unzip();
-                if info.is_some_and(|info| !info.throws.is_empty() || info.nothrow) {
-                    ctx.diag.warn(format!(
-                        "`@throws` on the call signature of `{name}` is not supported, skipping"
-                    ));
-                }
+                let throws = info.map_or(ir::Throws::None, |info| info.throws());
                 let sig = crate::parse::types::convert_call_signature(
                     cs,
                     body_scope,
@@ -162,7 +158,7 @@ pub fn interface_from_signatures(
                     .iter()
                     .any(|c: &ir::CallSignature| c.sig.is_identical(&sig))
                 {
-                    call.push(ir::CallSignature { sig, doc });
+                    call.push(ir::CallSignature { sig, doc, throws });
                 }
             }
             sig => members.extend(convert_ts_signature(sig, Some(&parent), body_scope, ctx)),

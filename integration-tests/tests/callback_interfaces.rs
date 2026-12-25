@@ -142,12 +142,30 @@ fn mixed_interface_keeps_its_members() {
     assert_eq!(f.label(), "labelled:42");
 }
 
-// An interface that extends a function type copies the call signature as an
-// `@js(call)` method alongside its own properties.
+// An interface that extends a function type lowers the inherited call signature
+// as an `@js(call)` method alongside its own properties.
 #[wasm_bindgen_test]
 fn extending_interface_keeps_its_members() {
     let t = tagged("js").unwrap();
     assert_eq!(t.tag(), "js");
     t.call(16.5).unwrap();
     assert_eq!(t.tag(), "js:16.5");
+}
+
+// A Proxy whose `get` trap answers every property (including `.call`) still runs
+// its `apply` trap with `this === undefined`, and a throw surfaces as `Err`.
+#[wasm_bindgen_test]
+fn proxy_runs_apply_trap_without_reading_call_property() {
+    let p = proxied("init").unwrap();
+    assert_eq!(p.tag(), "init");
+    p.call(16.5).unwrap();
+    assert_eq!(p.tag(), "proxy:16.5:true");
+    let err = p.call(-1.0).unwrap_err();
+    assert!(
+        err.as_string()
+            .or_else(|| js_sys::JsString::from(err).as_string())
+            .unwrap_or_default()
+            .contains("negative"),
+        "expected RangeError from apply trap"
+    );
 }

@@ -365,6 +365,43 @@ impl<'a> Lowerer<'a> {
         None
     }
 
+    /// If a heritage clause names a function type alias (directly or through a
+    /// chain of aliases), returns its call signature along with the alias's own
+    /// scope and substituted type arguments.
+    fn inherited_call_sig(
+        &mut self,
+        h: &Heritage,
+        cx: &Tcx,
+    ) -> Option<(crate::ir::FunctionSig, Tcx)> {
+        let gctx = self.gctx;
+        let (mut t, mut cx) = (&h.type_ref, cx.at(h.scope));
+        for _ in 0..16 {
+            match t {
+                TypeRef::Function(sig) => return Some((sig.clone(), cx)),
+                TypeRef::Reference {
+                    segments,
+                    generic_args,
+                } => {
+                    let id = self.named_id(segments, &cx)?;
+                    let TypeKind::TypeAlias(a) = &gctx.get_type(id).kind else {
+                        return None;
+                    };
+                    let mut subst =
+                        self.bind(&a.type_params, generic_args, a.body_scope, &cx, None);
+                    subst.retain(|name, _| a.type_params.iter().any(|p| p.name == *name));
+                    cx = Tcx {
+                        scope: a.body_scope,
+                        subst: std::rc::Rc::new(subst),
+                        ..cx
+                    };
+                    t = &a.target;
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
     /// What a parent is in the IR: a class, an interface, or neither. A
     /// class no export reaches is an interface there (IR.md §5).
     fn parent_kind(&self, h: &Heritage) -> Option<abi::ClassKind> {
@@ -760,47 +797,49 @@ impl<'a> Lowerer<'a> {
         let mut cx = Tcx::owned(i.body_scope, &place, &i.js_name, &ir);
         cx.subst = self.defaults(&i.type_params, &cx);
         cx.this = self.this_type(id, &tparams, &place);
-        let parents: Vec<(&Heritage, abi::TypeRef)> = i
-            .extends
-            .iter()
-            .filter_map(|h| Some((h, self.parent(&h.type_ref, &cx.at(h.scope))?)))
-            .collect();
+        let mut inherited_calls: Vec<(crate::ir::FunctionSig, Tcx)> = Vec::new();
+        let mut parents: Vec<(&Heritage, abi::TypeRef)> = Vec::new();
+        for h in &i.extends {
+            if let Some(call) = self.inherited_call_sig(h, &cx) {
+                inherited_calls.push(call);
+            } else if let Some(parent) = self.parent(&h.type_ref, &cx.at(h.scope)) {
+                parents.push((h, parent));
+            }
+        }
         let instance = self.interface_instance(i, &parents);
         let extends = parents.into_iter().map(|(_, r)| r).collect();
         let mut out = Vec::new();
         for m in &i.members {
             self.member(m, &i.members, &cx, &mut out);
         }
-        if !i.call.is_empty() {
-            let has_call_member = i.members.iter().any(|m| match m {
-                Member::Method(m) => m.name == "call" || m.js_name == "call",
-                Member::Getter(g) => g.js_name == "call",
-                Member::Setter(s) => s.js_name == "call",
-                _ => false,
+        let lower_call = |this: &mut Self,
+                          sig: &crate::ir::FunctionSig,
+                          doc: Option<String>,
+                          throws: Throws,
+                          call_cx: &Tcx,
+                          out: &mut Vec<Overload>| {
+            let method = Member::Method(crate::ir::MethodMember {
+                name: "call".into(),
+                js_name: "call".into(),
+                type_params: Vec::new(),
+                params: sig.params.clone(),
+                return_type: (*sig.return_type).clone(),
+                optional: false,
+                doc,
+                throws,
+                body_scope: call_cx.scope,
             });
-            let call_name = if has_call_member {
-                "callInvoke"
-            } else {
-                "call"
-            };
-            for c in &i.call {
-                let method = Member::Method(crate::ir::MethodMember {
-                    name: call_name.into(),
-                    js_name: call_name.into(),
-                    type_params: Vec::new(),
-                    params: c.sig.params.clone(),
-                    return_type: (*c.sig.return_type).clone(),
-                    optional: false,
-                    doc: c.doc.clone(),
-                    throws: Throws::default(),
-                    body_scope: i.body_scope,
-                });
-                let before = out.len();
-                self.member(&method, &[], &cx, &mut out);
-                for o in &mut out[before..] {
-                    o.member.meta.attrs.js.push(abi::JsEntry::Call);
-                }
+            let before = out.len();
+            this.member(&method, &[], call_cx, out);
+            for o in &mut out[before..] {
+                o.member.meta.attrs.js.push(abi::JsEntry::Call);
             }
+        };
+        for c in &i.call {
+            lower_call(self, &c.sig, c.doc.clone(), c.throws.clone(), &cx, &mut out);
+        }
+        for (sig, pcx) in &inherited_calls {
+            lower_call(self, sig, None, Throws::None, pcx, &mut out);
         }
         for m in self.symbol_members(id, &i.js_name) {
             self.member(&m, &[], &cx, &mut out);

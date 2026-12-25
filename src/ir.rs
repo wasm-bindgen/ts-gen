@@ -1103,6 +1103,7 @@ pub struct ClassDecl {
 pub struct CallSignature {
     pub sig: FunctionSig,
     pub doc: Option<String>,
+    pub throws: Throws,
 }
 
 #[derive(Clone, Debug)]

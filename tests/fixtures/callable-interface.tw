@@ -2,37 +2,45 @@
 ir 1;
 
 module "callable-interface" {
-  interface GreeterProps {
-    @js(object)
-    new();
-    get prefix(): str?;
-    set prefix(value: str);
+  struct GreeterProps {
+    prefix: str?;
+    count: f64?;
   }
 
-  interface GreeterCallOptions {
-    @js(object)
-    new();
-    get props(): GreeterProps?;
-    set props(value: GreeterProps);
+  struct GreeterCallOptions {
+    props: GreeterProps;
   }
 
   interface GreeterStub {
     greet(name: str): future<str>;
   }
 
-  /// A hybrid callable loopback stub (methods via extends + call signature).
+  /// A hybrid callable loopback stub (methods via extends + call signature with `@tw-struct` opts).
   interface GreeterLoopback extends GreeterStub {
-    @js(call)
-    call(): GreeterStub throws;
     @js(call)
     call(opts: GreeterCallOptions): GreeterStub throws;
   }
 
-  /// Overloaded call signatures beside a property.
+  struct LoopbackExports {
+    Greeter: GreeterLoopback;
+    Plain: GreeterStub;
+  }
+
+  /// A generic hybrid callable interface.
+  interface Getter<T> {
+    get label(): str;
+    @js(call)
+    call(key: str): T throws;
+  }
+
+  /// Overloaded call signatures beside a property, including typed `@throws`.
   interface Formatter {
     get locale(): str;
+    /// ## Errors
+    ///
+    /// * `TypeError` — if `value` is not finite
     @js(call)
-    call(value: f64): str throws;
+    call(value: f64): str throws TypeErr;
     @js(call)
     call(value: str, upper: bool): str throws;
   }
@@ -44,17 +52,51 @@ module "callable-interface" {
     call(...parts: arr<str>): f64 throws;
   }
 
-  /// An interface that already declares a `call` method renames its call signature.
+  /// An interface that already declares a `call` method keeps both methods.
   interface HasCallMethod {
     call(tag: str) throws;
     @js(call)
-    callInvoke(count: f64): str throws;
+    call(count: f64): str throws;
+  }
+
+  interface ExtCb {
+    get tag(): str;
+    @js(call)
+    call(x: str) throws;
+  }
+
+  namespace NS {
+    interface Ev {
+      @js(object = { a = a })
+      new(a: str);
+      get a(): str;
+    }
+
+    type Handler = fn(Ev);
+  }
+
+  interface ScopedHandler {
+    get tag(): str;
+    @js(call)
+    call(e: NS.Ev) throws;
   }
 
   greeterLoopback(): GreeterLoopback throws;
+  loopbackExports(): LoopbackExports throws;
+  getter<T>(): Getter<T> throws;
   formatter(): Formatter throws;
   accumulator(): Accumulator throws;
   hasCallMethod(): HasCallMethod throws;
+  extCb(): ExtCb throws;
+  scopedHandler(): ScopedHandler throws;
 
-  export { greeterLoopback, formatter, accumulator, hasCallMethod, GreeterProps, GreeterCallOptions, GreeterStub, GreeterLoopback, Formatter, Accumulator, HasCallMethod };
+  enum TypeErr {
+    @js(instance = TypeError) TypeError(Str);
+    @fallback Error(Str);
+  }
+
+  /// Inherited call signatures substitute type arguments and keep the parent's scope.
+  type Cb<T> = fn(T);
+
+  export { NS, greeterLoopback, loopbackExports, getter, formatter, accumulator, hasCallMethod, extCb, scopedHandler, GreeterProps, GreeterCallOptions, GreeterStub, GreeterLoopback, LoopbackExports, Getter, Formatter, Accumulator, HasCallMethod, Cb, ExtCb, ScopedHandler };
 }

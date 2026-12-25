@@ -54,6 +54,7 @@ pub(crate) struct Function<'f> {
     /// The whole return type.
     ret: Option<TokenStream>,
     pub(crate) asyncness: bool,
+    catch: bool,
 }
 
 impl Function<'_> {
@@ -214,6 +215,7 @@ impl<'a> Gen<'a> {
         }
         let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some() || record.is_some();
         let variadic = v.args.iter().any(|a| a.rest).then(|| quote! { variadic });
+        let is_variadic = variadic.is_some();
         let of_type: &[TypeParam] = match owner {
             Owner::Type { tparams, .. } => tparams,
             Owner::Free => &[],
@@ -284,6 +286,8 @@ impl<'a> Gen<'a> {
                 slots: f.params,
                 ret: f.ret,
                 asyncness: f.asyncness,
+                catch: f.catch,
+                variadic: is_variadic,
                 private: matches!(owner, Owner::Type { private: true, .. }),
                 call: match (owner, method, m.is_call()) {
                     (Owner::Free, _, _) => Call::Free,
@@ -410,6 +414,7 @@ impl<'a> Gen<'a> {
                     value,
                     ret: Some(ret),
                     asyncness: false,
+                    catch: throws,
                 })])
             }
             (MemberKind::New(_), _) => Err("a named constructor".into()),
@@ -480,6 +485,7 @@ impl<'a> Gen<'a> {
                             },
                             value,
                             asyncness: promise.is_none(),
+                            catch: throws,
                         }));
                     }
                     if mode != PromiseReturns::Both || record.is_some() {
@@ -507,6 +513,7 @@ impl<'a> Gen<'a> {
                             false => promise,
                         }),
                         asyncness: false,
+                        catch: throws,
                     }));
                     return Ok(out);
                 }
@@ -534,6 +541,7 @@ impl<'a> Gen<'a> {
                         ret: Some(caught(read)),
                         value: read.clone(),
                         asyncness: false,
+                        catch: true,
                     };
                     match throws {
                         true => out.push(finish(caught)),
@@ -559,6 +567,7 @@ impl<'a> Gen<'a> {
                         },
                         value: value.clone(),
                         asyncness: false,
+                        catch: throws,
                     }));
                 }
                 Ok(out)
@@ -600,6 +609,7 @@ impl<'a> Gen<'a> {
                         },
                         value,
                         asyncness: false,
+                        catch: fails,
                     }));
                 }
                 Ok(out)
@@ -630,6 +640,7 @@ impl<'a> Gen<'a> {
                     value: None,
                     ret: fails.then(|| caught(&None)),
                     asyncness: false,
+                    catch: fails,
                 })])
             }
             // A constant is no callable: its container declares it.

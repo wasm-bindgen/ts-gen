@@ -976,6 +976,11 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
             }
             None => continue,
         };
+        let static_side = match &gctx.get_type(ctor).kind {
+            TypeKind::Interface(side) => side.clone(),
+            _ => unreachable!(),
+        };
+        skip_call_signatures(&static_side, &mut gctx.diagnostics);
         merge_members(
             &mut members,
             std::mem::take(&mut class.members),

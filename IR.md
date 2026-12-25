@@ -1229,10 +1229,12 @@ interface Event {
   * Used for TypeScript call signatures on hybrid callable interfaces
     (interfaces declaring call signatures alongside other members,
     `extends`, or multiple call signatures).
-  * The IR name is the producer's (conventionally `call`, or `callInvoke`
-    when the interface already declares a member named `call`), and
-    `call` excludes `name`, `symbol`, `index`, `delete`, `getter` and
-    `setter`.
+  * The IR name is the producer's (conventionally `call`), and `call`
+    excludes `name`, `symbol`, `index`, `delete`, `getter` and `setter`.
+  * `call` composes with `args` and `let`, since it only replaces the
+    callee:
+    `@js(call, args = (key, "text")) text(key: str): str throws;` and
+    `@js(call, args = (options? { mode = "byob" }), let options = Opts.new()) byob(): f64 throws;`.
 * A result of the enclosing type stands for TS `this` results.
 
 ### Generic members in keys

@@ -4,98 +4,74 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+#[derive(Clone, Debug)]
+pub struct GreeterProps {
+    pub prefix: Option<String>,
+    pub count: Option<f64>,
+}
+#[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc(hidden)]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type GreeterProps;
-    #[wasm_bindgen(method, getter)]
-    pub fn prefix(this: &GreeterProps) -> Option<String>;
+    pub type __GreeterProps;
     #[wasm_bindgen(method, getter, js_name = "prefix")]
-    pub fn prefix_js_string(this: &GreeterProps) -> Option<JsString>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_prefix(this: &GreeterProps, val: impl ::wasm_bindgen::JsStringLike);
+    fn get_prefix(this: &__GreeterProps) -> Option<String>;
+    #[wasm_bindgen(method, setter, js_name = "prefix")]
+    fn set_prefix(this: &__GreeterProps, val: &str);
+    #[wasm_bindgen(method, getter, js_name = "count")]
+    fn get_count(this: &__GreeterProps) -> Option<f64>;
+    #[wasm_bindgen(method, setter, js_name = "count")]
+    fn set_count(this: &__GreeterProps, val: f64);
 }
 impl GreeterProps {
-    #[doc = " Construct a new [`GreeterProps`]."]
-    pub fn new() -> GreeterProps {
-        Self::builder().build()
+    #[doc(hidden)]
+    pub fn __to_js(&self) -> __GreeterProps {
+        let js: __GreeterProps = ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Object::new());
+        if let Some(v) = &self.prefix {
+            js.set_prefix(v);
+        }
+        if let Some(v) = &self.count {
+            js.set_count(*v);
+        }
+        js
     }
-    #[doc = " Start building a new [`GreeterProps`]."]
-    pub fn builder() -> GreeterPropsBuilder {
-        GreeterPropsBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
+    #[doc(hidden)]
+    pub fn __from_js(js: &__GreeterProps) -> GreeterProps {
+        GreeterProps {
+            prefix: js.get_prefix(),
+            count: js.get_count(),
         }
     }
 }
-impl Default for GreeterProps {
-    fn default() -> Self {
-        Self::new()
-    }
+#[derive(Clone, Debug)]
+pub struct GreeterCallOptions {
+    pub props: GreeterProps,
 }
-#[doc = " Builds a new [`GreeterProps`]: set its optional fields, then [`build`](Self::build) it."]
-pub struct GreeterPropsBuilder {
-    inner: GreeterProps,
-}
-impl GreeterPropsBuilder {
-    pub fn prefix(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_prefix(val);
-        self
-    }
-    #[doc = " The [`GreeterProps`] built."]
-    pub fn build(self) -> GreeterProps {
-        self.inner
-    }
-}
-impl From<GreeterProps> for GreeterPropsBuilder {
-    fn from(inner: GreeterProps) -> Self {
-        Self { inner }
-    }
-}
-#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+#[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc(hidden)]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type GreeterCallOptions;
-    #[wasm_bindgen(method, getter)]
-    pub fn props(this: &GreeterCallOptions) -> Option<GreeterProps>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_props(this: &GreeterCallOptions, val: &GreeterProps);
+    pub type __GreeterCallOptions;
+    #[wasm_bindgen(method, getter, js_name = "props")]
+    fn get_props(this: &__GreeterCallOptions) -> __GreeterProps;
+    #[wasm_bindgen(method, setter, js_name = "props")]
+    fn set_props(this: &__GreeterCallOptions, val: &__GreeterProps);
 }
 impl GreeterCallOptions {
-    #[doc = " Construct a new [`GreeterCallOptions`]."]
-    pub fn new() -> GreeterCallOptions {
-        Self::builder().build()
+    #[doc(hidden)]
+    pub fn __to_js(&self) -> __GreeterCallOptions {
+        let js: __GreeterCallOptions =
+            ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Object::new());
+        js.set_props(&GreeterProps::__to_js(&self.props));
+        js
     }
-    #[doc = " Start building a new [`GreeterCallOptions`]."]
-    pub fn builder() -> GreeterCallOptionsBuilder {
-        GreeterCallOptionsBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
+    #[doc(hidden)]
+    pub fn __from_js(js: &__GreeterCallOptions) -> GreeterCallOptions {
+        GreeterCallOptions {
+            props: GreeterProps::__from_js(&js.get_props()),
         }
-    }
-}
-impl Default for GreeterCallOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-#[doc = " Builds a new [`GreeterCallOptions`]: set its optional fields, then [`build`](Self::build) it."]
-pub struct GreeterCallOptionsBuilder {
-    inner: GreeterCallOptions,
-}
-impl GreeterCallOptionsBuilder {
-    pub fn props(self, val: &GreeterProps) -> Self {
-        self.inner.set_props(val);
-        self
-    }
-    #[doc = " The [`GreeterCallOptions`] built."]
-    pub fn build(self) -> GreeterCallOptions {
-        self.inner
-    }
-}
-impl From<GreeterCallOptions> for GreeterCallOptionsBuilder {
-    fn from(inner: GreeterCallOptions) -> Self {
-        Self { inner }
     }
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
@@ -121,47 +97,98 @@ extern "C" {
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
 extern "C" {
-    #[doc = " A hybrid callable loopback stub (methods via extends + call signature)."]
+    #[doc = " A hybrid callable loopback stub (methods via extends + call signature with `@tw-struct` opts)."]
     # [wasm_bindgen (extends = GreeterStub , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type GreeterLoopback;
 }
 impl GreeterLoopback {
-    pub fn call(&self) -> Result<GreeterStub, JsValue> {
+    pub fn call(&self, opts: &GreeterCallOptions) -> Result<GreeterStub, JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &GreeterLoopback,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                opts: &__GreeterCallOptions,
             ) -> Result<GreeterStub, JsValue>;
         }
-        __apply(
+        __call(
             self,
             &::wasm_bindgen::JsValue::UNDEFINED,
-            &::js_sys::Array::new(),
+            &GreeterCallOptions::__to_js(opts),
         )
     }
-    pub fn call_with_opts(&self, opts: &GreeterCallOptions) -> Result<GreeterStub, JsValue> {
-        #[wasm_bindgen(experimental_generic_mono)]
-        extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(opts: &GreeterCallOptions) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
-                target: &GreeterLoopback,
-                this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
-            ) -> Result<GreeterStub, JsValue>;
+}
+#[derive(Clone, Debug)]
+pub struct LoopbackExports {
+    pub greeter: GreeterLoopback,
+    pub plain: GreeterStub,
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc(hidden)]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type __LoopbackExports;
+    #[wasm_bindgen(method, getter, js_name = "Greeter")]
+    fn get_greeter(this: &__LoopbackExports) -> GreeterLoopback;
+    #[wasm_bindgen(method, setter, js_name = "Greeter")]
+    fn set_greeter(this: &__LoopbackExports, val: &GreeterLoopback);
+    #[wasm_bindgen(method, getter, js_name = "Plain")]
+    fn get_plain(this: &__LoopbackExports) -> GreeterStub;
+    #[wasm_bindgen(method, setter, js_name = "Plain")]
+    fn set_plain(this: &__LoopbackExports, val: &GreeterStub);
+}
+impl LoopbackExports {
+    #[doc(hidden)]
+    pub fn __to_js(&self) -> __LoopbackExports {
+        let js: __LoopbackExports = ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Object::new());
+        js.set_greeter(&self.greeter);
+        js.set_plain(&self.plain);
+        js
+    }
+    #[doc(hidden)]
+    pub fn __from_js(js: &__LoopbackExports) -> LoopbackExports {
+        LoopbackExports {
+            greeter: js.get_greeter(),
+            plain: js.get_plain(),
         }
-        let __a = __args(opts);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
     }
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Overloaded call signatures beside a property."]
+    #[doc = " A generic hybrid callable interface."]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Getter<T = JsValue>;
+    #[wasm_bindgen(method, getter)]
+    pub fn label<T>(this: &Getter<T>) -> String;
+    #[wasm_bindgen(method, getter, js_name = "label")]
+    pub fn label_js_string<T>(this: &Getter<T>) -> JsString;
+}
+impl<T> Getter<T> {
+    pub fn call(&self, key: impl ::wasm_bindgen::JsStringLike) -> Result<T, JsValue>
+    where
+        T: ::wasm_bindgen::convert::FromWasmAbi,
+    {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call<T>(
+                target: &Getter<T>,
+                this_arg: &::wasm_bindgen::JsValue,
+                key: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<T, JsValue>
+            where
+                T: ::wasm_bindgen::convert::FromWasmAbi;
+        }
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, key)
+    }
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    #[doc = " Overloaded call signatures beside a property, including typed `@throws`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Formatter;
@@ -171,35 +198,35 @@ extern "C" {
     pub fn locale_js_string(this: &Formatter) -> JsString;
 }
 impl Formatter {
-    pub fn call(&self, value: f64) -> Result<String, JsValue> {
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `TypeError` — if `value` is not finite"]
+    pub fn call(&self, value: f64) -> Result<String, TypeError> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(value: f64) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &Formatter,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
-            ) -> Result<String, JsValue>;
+                value: f64,
+            ) -> Result<String, TypeError>;
         }
-        let __a = __args(value);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, value)
     }
-    pub fn call_js_string(&self, value: f64) -> Result<JsString, JsValue> {
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `TypeError` — if `value` is not finite"]
+    pub fn call_js_string(&self, value: f64) -> Result<JsString, TypeError> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(value: f64) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &Formatter,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
-            ) -> Result<JsString, JsValue>;
+                value: f64,
+            ) -> Result<JsString, TypeError>;
         }
-        let __a = __args(value);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, value)
     }
     pub fn call_with_str_and_upper(
         &self,
@@ -208,17 +235,15 @@ impl Formatter {
     ) -> Result<String, JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(value: impl ::wasm_bindgen::JsStringLike, upper: bool) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &Formatter,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                value: impl ::wasm_bindgen::JsStringLike,
+                upper: bool,
             ) -> Result<String, JsValue>;
         }
-        let __a = __args(value, upper);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, value, upper)
     }
     pub fn call_with_str_and_upper_js_string(
         &self,
@@ -227,17 +252,15 @@ impl Formatter {
     ) -> Result<JsString, JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(value: impl ::wasm_bindgen::JsStringLike, upper: bool) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &Formatter,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                value: impl ::wasm_bindgen::JsStringLike,
+                upper: bool,
             ) -> Result<JsString, JsValue>;
         }
-        let __a = __args(value, upper);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, value, upper)
     }
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
@@ -253,22 +276,19 @@ impl Accumulator {
     pub fn call(&self, parts: &[impl ::wasm_bindgen::JsStringLike]) -> Result<f64, JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of , variadic)]
-            fn __args(parts: &[impl ::wasm_bindgen::JsStringLike]) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch , variadic)]
+            fn __call(
                 target: &Accumulator,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                parts: &[impl ::wasm_bindgen::JsStringLike],
             ) -> Result<f64, JsValue>;
         }
-        let __a = __args(parts);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, parts)
     }
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
 extern "C" {
-    #[doc = " An interface that already declares a `call` method renames its call signature."]
+    #[doc = " An interface that already declares a `call` method keeps both methods."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type HasCallMethod;
@@ -279,41 +299,130 @@ extern "C" {
     ) -> Result<(), JsValue>;
 }
 impl HasCallMethod {
-    pub fn call_invoke(&self, count: f64) -> Result<String, JsValue> {
+    pub fn call_2(&self, count: f64) -> Result<String, JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(count: f64) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &HasCallMethod,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                count: f64,
             ) -> Result<String, JsValue>;
         }
-        let __a = __args(count);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, count)
     }
-    pub fn call_invoke_js_string(&self, count: f64) -> Result<JsString, JsValue> {
+    pub fn call_2_js_string(&self, count: f64) -> Result<JsString, JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(count: f64) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &HasCallMethod,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                count: f64,
             ) -> Result<JsString, JsValue>;
         }
-        let __a = __args(count);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, count)
+    }
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ExtCb;
+    #[wasm_bindgen(method, getter)]
+    pub fn tag(this: &ExtCb) -> String;
+    #[wasm_bindgen(method, getter, js_name = "tag")]
+    pub fn tag_js_string(this: &ExtCb) -> JsString;
+}
+impl ExtCb {
+    pub fn call(&self, x: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
+                target: &ExtCb,
+                this_arg: &::wasm_bindgen::JsValue,
+                x: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<(), JsValue>;
+        }
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, x)
+    }
+}
+pub mod ns {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Ev;
+        #[wasm_bindgen(method, getter)]
+        pub fn a(this: &Ev) -> String;
+        #[wasm_bindgen(method, getter, js_name = "a")]
+        pub fn a_js_string(this: &Ev) -> JsString;
+    }
+    impl Ev {
+        #[doc = " Construct a new [`Ev`]."]
+        pub fn new(a: impl ::wasm_bindgen::JsStringLike) -> Ev {
+            let inner: Ev = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_a(a);
+            inner
+        }
+    }
+    #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_a(this: &Ev, val: impl ::wasm_bindgen::JsStringLike);
+    }
+    #[allow(dead_code)]
+    pub type Handler = Function<fn(Ev) -> Undefined>;
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ScopedHandler;
+    #[wasm_bindgen(method, getter)]
+    pub fn tag(this: &ScopedHandler) -> String;
+    #[wasm_bindgen(method, getter, js_name = "tag")]
+    pub fn tag_js_string(this: &ScopedHandler) -> JsString;
+}
+impl ScopedHandler {
+    pub fn call(&self, e: &ns::Ev) -> Result<(), JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
+                target: &ScopedHandler,
+                this_arg: &::wasm_bindgen::JsValue,
+                e: &ns::Ev,
+            ) -> Result<(), JsValue>;
+        }
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, e)
     }
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "greeterLoopback")]
     pub fn greeter_loopback() -> Result<GreeterLoopback, JsValue>;
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "loopbackExports")]
+    fn __loopback_exports() -> Result<__LoopbackExports, JsValue>;
+}
+pub fn loopback_exports() -> Result<LoopbackExports, JsValue> {
+    __loopback_exports().map(|v| LoopbackExports::__from_js(&v))
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn getter() -> Result<Getter, JsValue>;
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "getter")]
+    pub fn getter_typed<T>() -> Result<Getter<T>, JsValue>;
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
 extern "C" {
@@ -330,3 +439,16 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "hasCallMethod")]
     pub fn has_call_method() -> Result<HasCallMethod, JsValue>;
 }
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "extCb")]
+    pub fn ext_cb() -> Result<ExtCb, JsValue>;
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "scopedHandler")]
+    pub fn scoped_handler() -> Result<ScopedHandler, JsValue>;
+}
+#[doc = " Inherited call signatures substitute type arguments and keep the parent's scope."]
+#[allow(dead_code)]
+pub type Cb<T> = Function<fn(T) -> Undefined>;

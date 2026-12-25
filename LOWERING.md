@@ -1235,8 +1235,7 @@ construct signatures, a second call signature, `extends`, an inherited
 function-type parent, or a self-referential cycle that prevents turning
 the interface into a function type alias—the interface stays a
 class-like interface and each call signature lowers to an `@js(call)`
-instance method named `call` (or `callInvoke` if the interface already
-declares a member named `call`):
+instance method named `call` (preserving any `@throws` JSDoc on it):
 
 * beside another member, a construct signature or a second call
   signature (overloads), declared in the same block or in another;
@@ -1245,17 +1244,26 @@ declares a member named `call`):
   FrameRequestCallback { tag: string }` and `type Tagged =
   FrameRequestCallback & { tag: string }` drop the function-type parent
   and carry its call signature as an `@js(call)` method on the
-  interface;
-* reaching its own interface (`interface Visitor { (node: string,
-  children: Visitor[]): void }`): stays an interface with `@js(call)`
-  because a Rust type alias cannot name itself.
+  interface, with any type arguments substituted and types resolved in
+  the parent's scope;
+* reaching its own interface, in its own types or through the aliases
+  they name: `interface Visitor { (node: string, children: Visitor[]):
+  void }`, or `interface Ping { (pong: Pong): void }` beside `interface
+  Pong { (ping: Ping): void }`. A class or another interface between
+  ends the cycle, being a type of its own, unless an indexed access
+  reads a member of it: `interface Handler { (next: Ctx["next"]): void
+  }` reaches itself where `Ctx` has `next: Handler`. The check is of
+  what is written, so it also keeps apart what an inline object type, a
+  union alias or a `keyof` would have. A lone non-recursive call
+  signature lowers to a function type alias; a recursive one stays an
+  interface with `@js(call)` because a Rust type alias cannot name
+  itself.
 
 Call signatures are still skipped with a warning when they have:
 
 * type parameters of their own (`<T>(x: T): T`);
-* a class as their owner (either a class static side or an interface a
-  class merges as its instance side).
-  [constructor `var`](#var-x--new-t--patterns), takes as its instance
+* a class as their owner: on an interface that a class, or the class of
+  a [constructor `var`](#var-x--new-t--patterns), takes as its instance
   side, and on a static side, with a construct signature beside it or
   without.
 

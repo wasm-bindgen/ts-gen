@@ -28,17 +28,14 @@ impl Labelled {
     pub fn call(&self, count: f64) -> Result<(), JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(count: f64) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &Labelled,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                count: f64,
             ) -> Result<(), JsValue>;
         }
-        let __a = __args(count);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, count)
     }
 }
 #[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
@@ -57,17 +54,14 @@ impl Tagged {
     pub fn call(&self, time: f64) -> Result<(), JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(time: f64) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &Tagged,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                time: f64,
             ) -> Result<(), JsValue>;
         }
-        let __a = __args(time);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, time)
     }
 }
 #[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
@@ -84,20 +78,15 @@ impl Visitor {
     ) -> Result<(), JsValue> {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
-            # [wasm_bindgen (js_namespace = Array , js_name = of)]
-            fn __args(
-                node: impl ::wasm_bindgen::JsStringLike,
-                children: &[Visitor],
-            ) -> ::js_sys::Array;
-            # [wasm_bindgen (js_namespace = Reflect , js_name = apply , catch)]
-            fn __apply(
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
                 target: &Visitor,
                 this_arg: &::wasm_bindgen::JsValue,
-                args: &::js_sys::Array,
+                node: impl ::wasm_bindgen::JsStringLike,
+                children: &[Visitor],
             ) -> Result<(), JsValue>;
         }
-        let __a = __args(node, children);
-        __apply(self, &::wasm_bindgen::JsValue::UNDEFINED, &__a)
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, node, children)
     }
 }
 #[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
@@ -187,6 +176,12 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch)]
     pub fn tagged(tag: impl ::wasm_bindgen::JsStringLike) -> Result<Tagged, JsValue>;
+}
+#[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
+extern "C" {
+    #[doc = " A callable Proxy whose `get` trap intercepts arbitrary property lookups (including `.call`)."]
+    #[wasm_bindgen(catch)]
+    pub fn proxied(tag: impl ::wasm_bindgen::JsStringLike) -> Result<Tagged, JsValue>;
 }
 #[wasm_bindgen(module = "callback-interfaces", experimental_generic_mono)]
 extern "C" {
