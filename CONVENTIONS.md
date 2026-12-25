@@ -4530,10 +4530,11 @@ A variant is an arm a read can tell from the others, in the IR's order.
   `JsValue` under its name. The shape arm before it keeps its
   `is_object` check and isn't the fallback.
 * An `Iterable` or `AsyncIterable` arm reads as `JsValue`, but is told
-  by its iterator: it is a variant in its place, `Iterable(JsValue)` or
-  `AsyncIterable(JsValue)`, with an `is_type_of` that passes an object
-  `Symbol.iterator` (`Symbol.asyncIterator`) is `in`. A
-  record after it would otherwise take a list of pairs, as an array is
+  by its iterator: it is a variant after every other arm but the shapes,
+  `Iterable(JsValue)` or `AsyncIterable(JsValue)`, with an `is_type_of`
+  that passes an object `Symbol.iterator` (`Symbol.asyncIterator`) is
+  `in`. A list or an iterable class is tried before it, as its own arm's;
+  a record after it would otherwise take a list of pairs, as an array is
   an object: `type HeadersInit = Headers | Iterable<Iterable<string>> |
   Record<string, string>` is `Headers(Headers)`, `Iterable(JsValue)` and
   the fallback `Record(Object<JsString>)`. A string is iterable but no

@@ -647,19 +647,23 @@ impl<'a> Gen<'a> {
             tests.all(same).then(|| first.clone())
         };
         let mut untold: Vec<String> = Vec::new();
-        let (mut viewed, mut iterables) = (false, Vec::new());
+        let mut viewed = false;
+        let mut iterables: Vec<Kept> = Vec::new();
         for (a, payload, text, own) in &read {
             let Some(payload) = payload else {
                 kept.push((a.clone(), None, None));
                 continue;
             };
-            // An iterable no binding states is told by its iterator, in its
-            // place: as the `JsValue` the others leave, a record before it
-            // would take a list of pairs.
+            // An iterable no binding states is told by its iterator, after
+            // every other arm but the shapes: a list or an iterable class is
+            // its own arm's, and a record after it would take a list of pairs.
             if let Some(kind) = iterable(a, &|p| self.symbols.lib_of(p, &cx).is_some()) {
-                if !iterables.contains(&kind) {
-                    iterables.push(kind);
-                    kept.push((a.clone(), Some(payload.clone()), Some(iterable_test(kind))));
+                let test = iterable_test(kind);
+                if !iterables
+                    .iter()
+                    .any(|(_, _, t)| t.as_ref().map(|t| t.to_string()) == Some(test.to_string()))
+                {
+                    iterables.push((a.clone(), Some(payload.clone()), Some(test)));
                 }
                 continue;
             }
@@ -706,6 +710,7 @@ impl<'a> Gen<'a> {
             false => shapes.pop(),
         };
         let fallback = shape.is_some() && !catch_all;
+        kept.extend(iterables);
         kept.extend(shape);
         if catch_all {
             kept.push((Type::Any, Some(quote! { JsValue }), None));
@@ -980,9 +985,6 @@ impl Held<'_, '_> {
     }
 }
 
-/// The variants of the arms `kept`, each named for its literal or its
-/// payload, a name used twice numbered. `held` is the type of a list's
-/// element.
 /// Which iterable `a` is, where it is the standard library's `Iterable`
 /// or `AsyncIterable`, as `lib` tells a path of a lib.
 fn iterable(a: &Type, lib: &dyn Fn(&Path) -> bool) -> Option<&'static str> {
@@ -1009,6 +1011,9 @@ fn iterable_test(kind: &str) -> TokenStream {
     }
 }
 
+/// The variants of the arms `kept`, each named for its literal or its
+/// payload, a name used twice numbered. `held` is the type of a list's
+/// element.
 fn variants(kept: Vec<Kept>, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Vec<Variant> {
     let mut used = HashSet::new();
     let mut out = Vec::new();
@@ -2382,6 +2387,18 @@ mod tests {
         check(ir, &GenerateOptions::new(), &items);
         let out = rust(ir, &GenerateOptions::new());
         assert_eq!(out.matches("From<JsValue> for Body").count(), 1);
+    }
+
+    #[test]
+    fn an_iterable_leaves_a_later_class_or_list_its_own() {
+        // A class and a list are iterable too, so they are tried first.
+        let ir = "ir 1;\nclass Fields {}\nenum E { It(Iterable<str>); Fs(Fields); L(arr<str>); }\ninterface O { get e(): E; }";
+        let items = ["pub enum E {\n    Fields(Fields),\n    VecOfString(Vec<String>),\n    # [wasm_bindgen (is_type_of"];
+        check(ir, &GenerateOptions::new(), &items);
+        has(
+            &rust(ir, &GenerateOptions::new()),
+            "    Iterable(JsValue),\n}",
+        );
     }
 
     #[test]

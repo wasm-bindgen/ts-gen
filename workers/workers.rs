@@ -149267,20 +149267,10 @@ impl ::core::convert::From<&Blob> for UrlObject {
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum UrlSearchParamsInit {
+    String(String),
     # [wasm_bindgen (is_type_of = | v : & :: wasm_bindgen :: JsValue | v . is_object () && :: wasm_bindgen :: JsValue :: from (:: js_sys :: Symbol :: iterator ()) . js_in (v))]
     Iterable(JsValue),
-    String(String),
     Record(Object<JsString>),
-}
-impl ::core::convert::From<JsValue> for UrlSearchParamsInit {
-    fn from(value: JsValue) -> Self {
-        Self::Iterable(value)
-    }
-}
-impl ::core::convert::From<&JsValue> for UrlSearchParamsInit {
-    fn from(value: &JsValue) -> Self {
-        Self::Iterable(::core::clone::Clone::clone(value))
-    }
 }
 impl ::core::convert::From<&str> for UrlSearchParamsInit {
     fn from(value: &str) -> Self {
@@ -149305,6 +149295,16 @@ impl ::core::convert::From<::js_sys::JsString> for UrlSearchParamsInit {
 impl ::core::convert::From<&::js_sys::JsString> for UrlSearchParamsInit {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<JsValue> for UrlSearchParamsInit {
+    fn from(value: JsValue) -> Self {
+        Self::Iterable(value)
+    }
+}
+impl ::core::convert::From<&JsValue> for UrlSearchParamsInit {
+    fn from(value: &JsValue) -> Self {
+        Self::Iterable(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<Object<JsString>> for UrlSearchParamsInit {
