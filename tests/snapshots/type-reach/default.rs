@@ -289,24 +289,120 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Anchor;
+    pub type Tag;
     #[wasm_bindgen(method, getter)]
-    pub fn href(this: &Anchor) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_href(this: &Anchor, val: &str);
+    pub fn name(this: &Tag) -> String;
 }
-impl Anchor {
-    #[doc = " Construct a new [`Anchor`]."]
-    pub fn new(href: &str) -> Anchor {
-        let inner: Anchor = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_href(href);
+impl Tag {
+    #[doc = " Construct a new [`Tag`]."]
+    pub fn new(name: &str) -> Tag {
+        let inner: Tag = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
         inner
     }
 }
 #[wasm_bindgen]
 extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_name(this: &Tag, val: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Tag , extends = Object , is_type_of = { href })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Anchor;
+    #[wasm_bindgen(method, getter)]
+    pub fn href(this: &Anchor) -> String;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_href(this: &Anchor, val: &str);
+    #[wasm_bindgen(method, catch)]
+    pub fn visit(this: &Anchor) -> Result<String, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Tag , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Canvas;
+    #[wasm_bindgen(method, catch)]
+    pub fn draw(this: &Canvas) -> Result<f64, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (is_type_of = | _ | false)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type TagMap;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type TagList<T: ::wasm_bindgen::JsGeneric = JsValue>;
+    #[wasm_bindgen(method, getter)]
+    pub fn length<T: ::wasm_bindgen::JsGeneric>(this: &TagList<T>) -> f64;
+    #[wasm_bindgen(method, catch)]
+    pub fn item<T: ::wasm_bindgen::JsGeneric>(this: &TagList<T>, index: f64) -> Result<T, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Page;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Page, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "createElement")]
+    pub fn create_element(this: &Page, tag: &str) -> Result<Tag, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "querySelector")]
+    pub fn query_selector(this: &Page, selectors: &str) -> Result<Option<Tag>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "querySelectorAll")]
+    pub fn query_selector_all(this: &Page, selectors: &str) -> Result<TagList<Tag>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub async fn load(this: &Page, tag: &str) -> Result<Tag, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    pub fn load_promise(this: &Page, tag: &str) -> Promise<Tag>;
+}
+impl Page {
+    pub fn create_element_typed<K: MapKey<TagMap>>(
+        &self,
+    ) -> Result<<K as MapKey<TagMap>>::Value, JsValue> {
+        self.create_element(<K as MapKey<TagMap>>::KEY)
+            .map(::wasm_bindgen::JsCast::unchecked_into)
+    }
+}
+impl Page {
+    pub fn query_selector_typed<K: MapKey<TagMap>>(
+        &self,
+    ) -> Result<Option<<K as MapKey<TagMap>>::Value>, JsValue> {
+        self.query_selector(<K as MapKey<TagMap>>::KEY)
+            .map(|v| v.map(::wasm_bindgen::JsCast::unchecked_into))
+    }
+}
+impl Page {
+    pub fn query_selector_all_typed<K: MapKey<TagMap>>(
+        &self,
+    ) -> Result<TagList<<K as MapKey<TagMap>>::Value>, JsValue> {
+        self.query_selector_all(<K as MapKey<TagMap>>::KEY)
+            .map(::wasm_bindgen::JsCast::unchecked_into)
+    }
+}
+impl Page {
+    pub async fn load_typed<K: MapKey<TagMap>>(
+        &self,
+    ) -> Result<<K as MapKey<TagMap>>::Value, JsValue> {
+        self.load(<K as MapKey<TagMap>>::KEY)
+            .await
+            .map(::wasm_bindgen::JsCast::unchecked_into)
+    }
+    pub fn load_typed_promise<K: MapKey<TagMap>>(&self) -> Promise<<K as MapKey<TagMap>>::Value> {
+        ::wasm_bindgen::JsCast::unchecked_into(self.load_promise(<K as MapKey<TagMap>>::KEY))
+    }
+}
+#[wasm_bindgen]
+extern "C" {
     #[wasm_bindgen(catch, js_name = "createElement")]
-    pub fn create_element(tag: &str) -> Result<Anchor, JsValue>;
+    pub fn create_element(tag: &str) -> Result<Tag, JsValue>;
+}
+pub fn create_element_typed<K: MapKey<TagMap>>() -> Result<<K as MapKey<TagMap>>::Value, JsValue> {
+    create_element(<K as MapKey<TagMap>>::KEY).map(::wasm_bindgen::JsCast::unchecked_into)
 }
 #[wasm_bindgen]
 extern "C" {
@@ -810,6 +906,23 @@ pub mod task_event_map {
     impl MapKey<TaskEventMap> for Open {
         type Value = Event;
         const KEY: &'static str = "open";
+    }
+}
+#[doc = " The keys of [`TagMap`]."]
+pub mod tag_map {
+    #[allow(unused_imports)]
+    use super::*;
+    #[doc = " `a` of [`TagMap`]."]
+    pub struct A;
+    impl MapKey<TagMap> for A {
+        type Value = Anchor;
+        const KEY: &'static str = "a";
+    }
+    #[doc = " `canvas` of [`TagMap`]."]
+    pub struct Canvas;
+    impl MapKey<TagMap> for Canvas {
+        type Value = super::Canvas;
+        const KEY: &'static str = "canvas";
     }
 }
 #[doc = " The keys of [`IndexedMap`]."]

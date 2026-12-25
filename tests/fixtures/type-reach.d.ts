@@ -64,14 +64,40 @@ interface Bag extends BaseBag {
 declare function takeBag(bag: Bag): void;
 declare function hasBase<K extends keyof BaseBag>(key: K): boolean;
 
-// A map only a keyed result indexes has no twin, so Rust declares
-// nothing of it.
-interface Anchor {
+// A map a keyed result indexes is the map of a twin too: its marker
+// gives the key, and the result is that marker's value, bare, under an
+// empty, as a type argument and awaited. The overload of any string has
+// none.
+interface Tag {
+  readonly name: string;
+}
+
+interface Anchor extends Tag {
   href: string;
+  visit(): string;
+}
+
+interface Canvas extends Tag {
+  draw(): number;
 }
 
 interface TagMap {
   a: Anchor;
+  canvas: Canvas;
+}
+
+interface TagList<T> {
+  readonly length: number;
+  item(index: number): T;
+}
+
+declare class Page {
+  constructor();
+  createElement<K extends keyof TagMap>(tag: K): TagMap[K];
+  createElement(tag: string): Tag;
+  querySelector<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  querySelectorAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  load<K extends keyof TagMap>(tag: K): Promise<TagMap[K]>;
 }
 
 declare function createElement<K extends keyof TagMap>(tag: K): TagMap[K];

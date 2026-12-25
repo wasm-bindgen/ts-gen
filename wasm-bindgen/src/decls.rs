@@ -1641,15 +1641,16 @@ mod tests {
 
     #[test]
     fn a_type_interface_nothing_names_declares_nothing() {
-        // A keyed result has no twin, and a `keyof` alone no marker.
+        // A list of a keyed result has no twin, and a `keyof` alone no
+        // marker.
         let out = rust(
             &format!(
-                "{MAP}make<K in keyof M>(type: K): M[K] = E;\nhas<K in keyof M>(type: K): bool;"
+                "{MAP}make<K in keyof M>(type: K): arr<M[K] = E>;\nhas<K in keyof M>(type: K): bool;"
             ),
             &GenerateOptions::default(),
         );
         assert!(!out.contains("M;") && !out.contains("MapKey"), "{out}");
-        has(&out, "pub fn make(r#type: &str) -> E;");
+        has(&out, "pub fn make(r#type: &str) -> Vec<E>;");
     }
 
     #[test]

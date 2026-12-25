@@ -8,8 +8,9 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::type_reach::{
-    indexed_map, indexed_typed, rooted_map, task_event_map, wire_event_map, Bag, CloseEvent, Event,
-    HeldMap, IndexedMap, ListenOptions, Read, RootedMap, TaskWire, Tuner, Wire, WireEventMap,
+    create_element_typed, indexed_map, indexed_typed, rooted_map, tag_map, task_event_map,
+    wire_event_map, Bag, CloseEvent, Event, HeldMap, IndexedMap, ListenOptions, Page, Read,
+    RootedMap, Tag, TagMap, TaskWire, Tuner, Wire, WireEventMap,
 };
 
 // The fixture has no backing module, so the globals are installed before
@@ -28,7 +29,21 @@ fn install() {
            constructor(options) { this.options = options; }
            set(key, value) { this.options[key] = value; }
          };
-         globalThis.indexed = (type, value) => { globalThis.indexedLast = [type, value.depth]; };",
+         globalThis.indexed = (type, value) => { globalThis.indexedLast = [type, value.depth]; };
+         globalThis.createElement = (tag) => tag === 'a'
+           ? { name: tag, href: '/', visit() { return `visited ${this.href}`; } }
+           : { name: tag, draw() { return 2; } };
+         globalThis.Page = class {
+           createElement(tag) { return globalThis.createElement(tag); }
+           querySelector(selectors) {
+             return selectors === 'canvas' ? null : this.createElement(selectors);
+           }
+           querySelectorAll(selectors) {
+             const items = [this.createElement(selectors), this.createElement(selectors)];
+             return { length: items.length, item: (index) => items[index] };
+           }
+           async load(tag) { return this.createElement(tag); }
+         };",
     )
     .unwrap();
 }
@@ -78,6 +93,53 @@ fn an_indexed_property_is_a_whole_dictionary() {
     indexed_typed::<indexed_map::Detail>(&Read::new(3.0)).unwrap();
     let last = js_sys::eval("globalThis.indexedLast.join()").unwrap();
     assert_eq!(last.as_string().as_deref(), Some("detail,3"));
+}
+
+// A lookup in the result is its marker's value: what a twin returns has
+// that type's own members, and the plain name the type every key reads.
+#[wasm_bindgen_test]
+fn a_twin_returns_its_markers_value() {
+    install();
+    let page = Page::new().unwrap();
+    let anchor = page.create_element_typed::<tag_map::A>().unwrap();
+    assert_eq!(anchor.visit().unwrap(), "visited /");
+    let canvas = page.create_element_typed::<tag_map::Canvas>().unwrap();
+    assert_eq!(canvas.draw().unwrap(), 2.0);
+    let tag: Tag = page.create_element("a").unwrap();
+    assert_eq!(tag.name(), "a");
+    let free = create_element_typed::<tag_map::A>().unwrap();
+    assert_eq!(free.href(), "/");
+    assert!(!JsValue::from(js_sys::Object::new()).has_type::<TagMap>());
+}
+
+// A result under an empty is an `Option` of the value, and one that takes
+// the lookup as an argument takes the value.
+#[wasm_bindgen_test]
+fn a_twin_returns_its_markers_value_under_an_empty_and_as_an_argument() {
+    install();
+    let page = Page::new().unwrap();
+    let found = page.query_selector_typed::<tag_map::A>().unwrap();
+    assert_eq!(found.unwrap().visit().unwrap(), "visited /");
+    let none = page.query_selector_typed::<tag_map::Canvas>().unwrap();
+    assert!(none.is_none());
+    let all = page.query_selector_all_typed::<tag_map::Canvas>().unwrap();
+    assert_eq!(all.length(), 2.0);
+    assert_eq!(all.item(1.0).unwrap().draw().unwrap(), 2.0);
+    let erased = page.query_selector_all("a").unwrap();
+    assert_eq!(erased.item(0.0).unwrap().name(), "a");
+}
+
+// An awaited result is cast once awaited, and the promise handed back
+// resolves to the value.
+#[wasm_bindgen_test]
+async fn a_twin_awaits_its_markers_value() {
+    install();
+    let page = Page::new().unwrap();
+    let canvas = page.load_typed::<tag_map::Canvas>().await.unwrap();
+    assert_eq!(canvas.draw().unwrap(), 2.0);
+    let promise = page.load_typed_promise::<tag_map::A>();
+    let anchor = wasm_bindgen_futures::JsFuture::from(promise).await.unwrap();
+    assert_eq!(anchor.visit().unwrap(), "visited /");
 }
 
 // A map a signature takes is the dictionary it was, with its builder.

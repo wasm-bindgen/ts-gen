@@ -1,4 +1,4 @@
-// ts-gen-wasm-bindgen --export .Event .CloseEvent .Wire .TaskWire .ListenOptions .Tuner .BaseBag .Bag .takeBag .hasBase .Anchor .createElement .Item .onAny .setSlot .ClassMap .VarMap .onClass .onVar .Read .Unread .indexed .keyed .Alone .HeldMap .Holder .onHeld .Handlers .Jack .onHandler .RootedMap .onRooted .Feeds .GuardedMap .onGuarded .isGuarded .ChosenMap .onChosen .chosen .Chain .chain .StoredMap .Store .store .onApi .PlugMap .Plug .onPlug
+// ts-gen-wasm-bindgen --export .Event .CloseEvent .Wire .TaskWire .ListenOptions .Tuner .BaseBag .Bag .takeBag .hasBase .Tag .Anchor .Canvas .TagList .Page .createElement .Item .onAny .setSlot .ClassMap .VarMap .onClass .onVar .Read .Unread .indexed .keyed .Alone .HeldMap .Holder .onHeld .Handlers .Jack .onHandler .RootedMap .onRooted .Feeds .GuardedMap .onGuarded .isGuarded .ChosenMap .onChosen .chosen .Chain .chain .StoredMap .Store .store .onApi .PlugMap .Plug .onPlug
 // parse (x1) warning: Conditional types are not supported, reading as an untyped value
 // parse (x1) warning: `{ [P in keyof T]: T[P] }` could not be evaluated, approximating as `mapped type`
 // `chosen`: `conditional type` has no IR type and reads as `Any`
@@ -71,18 +71,43 @@ interface Bag extends BaseBag {
 takeBag(bag: Bag) throws;
 hasBase<K in keyof BaseBag>(key: K): bool throws;
 
-interface Anchor {
-  @js(object = { href = href })
-  new(href: str);
+interface Tag {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+}
+
+@js(instance = [href])
+interface Anchor extends Tag {
   get href(): str;
   set href(value: str);
+  visit(): str throws;
+}
+
+interface Canvas extends Tag {
+  draw(): f64 throws;
 }
 
 type interface TagMap {
   get a(): Anchor;
+  get canvas(): Canvas;
 }
 
-createElement<K in keyof TagMap>(tag: K): TagMap[K] = Anchor throws;
+interface TagList<T> {
+  get length(): f64;
+  item(index: f64): T throws;
+}
+
+class Page {
+  new() throws;
+  createElement<K in keyof TagMap>(tag: K): TagMap[K] = Tag throws;
+  createElement(tag: str): Tag throws;
+  querySelector<K in keyof TagMap>(selectors: K): (TagMap[K] = Tag)! throws;
+  querySelectorAll<K in keyof TagMap>(selectors: K): TagList<TagMap[K] = Tag> throws;
+  load<K in keyof TagMap>(tag: K): future<TagMap[K] = Tag>;
+}
+
+createElement<K in keyof TagMap>(tag: K): TagMap[K] = Tag throws;
 
 type interface AnyEvents {
   @js(index)

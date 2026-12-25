@@ -1730,14 +1730,15 @@ returns.
   left with nothing by it, as a namespace of such maps alone is, isn't
   emitted either, unless a `use` names it (the module a namespace's
   second export re-exports):
-  * one whose only index is a keyed return, which has no twin
-    ([Keyed members](#keyed-members)):
-    `createElement<K extends keyof HTMLElementTagNameMap>(tagName: K):
-    HTMLElementTagNameMap[K]` binds `create_element(tag_name: &str) ->
-    HTMLElement`, and `HTMLElementTagNameMap` isn't in the output.
-    (lib.dom's own is still a dictionary: its `ElementTagNameMap`
-    is an alias of an intersection with it, [a value's
-    reference](LOWERING.md#reach));
+  * one whose only index is a result no twin casts
+    ([Keyed members](#keyed-members)): `all<K extends keyof TagMap>(tag:
+    K): TagMap[K][]` binds `all(tag: &str) -> Result<Vec<Tag>, JsValue>`,
+    and `TagMap` isn't in the output. One a twin returns the value of
+    is declared: `createElement<K extends keyof
+    HTMLElementTagNameMap>(tagName: K): HTMLElementTagNameMap[K]` has
+    `create_element_typed::<K>`. (lib.dom's own is a dictionary all the
+    same: its `ElementTagNameMap` is an alias of an intersection with
+    it, [a value's reference](LOWERING.md#reach));
   * one only a `keyof` names (`has<K extends keyof Flags>(key: K):
     boolean`), whose key is the `&str` it was;
   * one with no marker, which has no twin
@@ -3374,10 +3375,10 @@ pub fn schedule(this: &Store, callback: &Function, args: &[JsValue]) -> Result<f
 
 ### Keyed members
 
-A type parameter bounded by `keyof` a map, where another argument is
-typed by an index of that map, ties a string to a type: the key passed
-picks the property that types the rest of the call. The plain name reads
-it erased, as it always has: the key is a `&str`, and the index is the
+A type parameter bounded by `keyof` a map, where another argument or
+the result is typed by an index of that map, ties a string to a type:
+the key passed picks the property that types the rest of the call. The
+plain name reads it erased, as it always has: the key is a `&str`, and the index is the
 type the IR states for it, `M[K] = T`
 ([LOWERING.md](LOWERING.md#what-a-lookup-reads-as-with-its-key-erased)):
 the one type the map's properties are, the class they extend, or the
@@ -3426,6 +3427,55 @@ socket.add_event_listener_typed::<socket_event_map::Message>(&on_message)?; // f
 socket.add_event_listener("message", &on_event)?; // fn(Event), as before
 ```
 
+A lookup in the result is the marker's `Value` as well. The twin takes
+no key, and casts what the plain binding returns:
+
+```ts
+interface TagMap {
+  a: Anchor;
+  canvas: Canvas;
+}
+declare class Page {
+  createElement<K extends keyof TagMap>(tag: K): TagMap[K];
+  createElement(tag: string): Tag;
+  querySelector<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  querySelectorAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  load<K extends keyof TagMap>(tag: K): Promise<TagMap[K]>;
+}
+```
+
+```rust
+pub fn create_element(this: &Page, tag: &str) -> Result<Tag, JsValue>;
+pub fn query_selector(this: &Page, selectors: &str) -> Result<Option<Tag>, JsValue>;
+pub fn query_selector_all(this: &Page, selectors: &str) -> Result<TagList<Tag>, JsValue>;
+pub async fn load(this: &Page, tag: &str) -> Result<Tag, JsValue>;
+impl Page {
+    pub fn create_element_typed<K: MapKey<TagMap>>(&self) -> Result<K::Value, JsValue> {
+        self.create_element(K::KEY).map(JsCast::unchecked_into)
+    }
+    pub fn query_selector_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue>;
+    pub fn query_selector_all_typed<K: MapKey<TagMap>>(&self) -> Result<TagList<K::Value>, JsValue>;
+    pub async fn load_typed<K: MapKey<TagMap>>(&self) -> Result<K::Value, JsValue>;
+    pub fn load_typed_promise<K: MapKey<TagMap>>(&self) -> Promise<K::Value>;
+}
+
+let canvas: Canvas = page.create_element_typed::<tag_map::Canvas>()?;
+let anchor: Option<Anchor> = page.query_selector_typed::<tag_map::A>()?;
+let tag: Tag = page.create_element("canvas")?; // as before
+```
+
+* The result cast is the handle the plain binding returns: the lookup
+  itself (`TagMap[K] = Tag`), bare or under an `Option` (`TagMap[K] |
+  null`), the class or interface that takes it as a type argument
+  (`TagList<TagMap[K]>`, `Option<TagList<_>>`), either of them awaited,
+  and the promise of one the `_promise` form hands back.
+* The cast is unchecked, as an argument's is: that the key `canvas`
+  reads a `Canvas` is what the declaration states, and nothing at
+  runtime holds JS to it. The twin states no more than the overload it
+  is of does. The overload of any string (`createElement(tag: string):
+  Tag`) has no key, so it has no twin, and a string that is no key of
+  the map is the plain name's to pass.
+
 * `MapKey` is emitted once, with a module per declared map a twin can
   be called with: the map's name in snake case, holding a marker per
   property, its key cased as a type is and numbered as types are where
@@ -3460,11 +3510,15 @@ socket.add_event_listener("message", &on_event)?; // fn(Event), as before
   marker module, and no dictionary. One that nothing of the output
   names, as the map of a twin or as a type argument, isn't declared.
 * A member keeps the plain name alone where the twin couldn't state it:
-  a keyed return, a chained or literal index
-  (`AiModelList[Name]["inputs"]`), an argument whose index states an
-  enum, which a marker's value doesn't cast to (`value: &SizesKind`), a
-  literal-keyed overload, a member
-  of a declared module or namespace, and a callable that already has a
+  a chained or literal index (`AiModelList[Name]["inputs"]`), an
+  argument or a result whose index states an enum, which a marker's
+  value doesn't cast to (`value: &SizesKind`), a result that is no
+  handle to cast (a list or a tuple of the lookup, `TagMap[K][]`, and
+  the key itself), a result under an empty that the plain binding
+  returns as the `JsValue` that `null` is (`(M[K] = Any)!`, over a
+  class's parameter), the `_promise` form of an awaited `Option`, whose
+  promise holds a `JsNullable`, a literal-keyed overload, a member of a
+  declared module or namespace, and a callable that already has a
   `_typed` twin for an uninferrable parameter.
 
 ### Type-level generics propagate to every binding site
