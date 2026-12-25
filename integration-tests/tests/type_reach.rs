@@ -9,8 +9,8 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::type_reach::{
     create_element_typed, indexed_map, indexed_typed, rooted_map, tag_map, task_event_map,
-    wire_event_map, Bag, CloseEvent, Event, HeldMap, IndexedMap, ListenOptions, Page, Read,
-    RootedMap, Tag, TagMap, TaskWire, Tuner, Wire, WireEventMap,
+    wire_event_map, Anchor, Bag, CloseEvent, Event, HeldMap, IndexedMap, ListenOptions, Page, Part,
+    Read, RootedMap, Tag, TagList, TagMap, TaskWire, Tuner, Wire, WireEventMap,
 };
 
 // The fixture has no backing module, so the globals are installed before
@@ -31,17 +31,19 @@ fn install() {
          };
          globalThis.indexed = (type, value) => { globalThis.indexedLast = [type, value.depth]; };
          globalThis.createElement = (tag) => tag === 'a'
-           ? { name: tag, href: '/', visit() { return `visited ${this.href}`; } }
-           : { name: tag, draw() { return 2; } };
+           ? { kind: 'html', name: tag, href: '/', visit() { return `visited ${this.href}`; } }
+           : { kind: 'html', name: tag, draw() { return 2; } };
          globalThis.Page = class {
            createElement(tag) { return globalThis.createElement(tag); }
-           querySelector(selectors) {
-             return selectors === 'canvas' ? null : this.createElement(selectors);
+           find(selectors) {
+             return ['a', 'canvas'].includes(selectors) ? this.createElement(selectors) : { kind: selectors };
            }
+           querySelector(selectors) { return selectors === 'canvas' ? null : this.find(selectors); }
            querySelectorAll(selectors) {
-             const items = [this.createElement(selectors), this.createElement(selectors)];
+             const items = [this.find(selectors), this.find(selectors)];
              return { length: items.length, item: (index) => items[index] };
            }
+           closest(selectors) { return selectors === 'none' ? null : this.find(selectors); }
            async load(tag) { return this.createElement(tag); }
          };",
     )
@@ -126,7 +128,31 @@ fn a_twin_returns_its_markers_value_under_an_empty_and_as_an_argument() {
     assert_eq!(all.length(), 2.0);
     assert_eq!(all.item(1.0).unwrap().draw().unwrap(), 2.0);
     let erased = page.query_selector_all("a").unwrap();
-    assert_eq!(erased.item(0.0).unwrap().name(), "a");
+    assert_eq!(erased.item(0.0).unwrap().kind(), "html");
+}
+
+// The overload of any string is the plain binding: a selector that is no
+// key of the map finds what is no value of it, and the twin's key a value.
+#[wasm_bindgen_test]
+fn a_string_that_is_no_key_reads_what_any_string_does() {
+    install();
+    let page = Page::new().unwrap();
+    let svg: Part = page.query_selector("svg").unwrap().unwrap();
+    assert_eq!(svg.kind(), "svg");
+    assert!(!svg.has_type::<Tag>());
+    let anchor: Part = page.query_selector("a").unwrap().unwrap();
+    assert_eq!(anchor.dyn_into::<Tag>().unwrap().name(), "a");
+    let all: TagList<Part> = page.query_selector_all("svg").unwrap();
+    assert_eq!(all.item(1.0).unwrap().kind(), "svg");
+    // Under another name of the parameter too.
+    let near: Option<Part> = page.closest("svg").unwrap();
+    assert_eq!(near.unwrap().kind(), "svg");
+    assert!(page.closest("none").unwrap().is_none());
+    let anchor: Anchor = page.closest_typed::<tag_map::A>().unwrap().unwrap();
+    assert_eq!(anchor.visit().unwrap(), "visited /");
+    // No overload of `createElement` reads a string as less than a `Tag`.
+    let tag: Tag = page.create_element("canvas").unwrap();
+    assert_eq!(tag.kind(), "html");
 }
 
 // An awaited result is cast once awaited, and the promise handed back

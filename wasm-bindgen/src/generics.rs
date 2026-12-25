@@ -67,6 +67,7 @@ impl Reading {
             name: self.name.clone(),
             args: self.args.clone(),
             whole: self.whole,
+            keyed: None,
         }
     }
 }

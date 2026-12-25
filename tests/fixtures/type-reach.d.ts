@@ -67,8 +67,13 @@ declare function hasBase<K extends keyof BaseBag>(key: K): boolean;
 // A map a keyed result indexes is the map of a twin too: its marker
 // gives the key, and the result is that marker's value, bare, under an
 // empty, as a type argument and awaited. The overload of any string has
-// none.
-interface Tag {
+// none, and is the plain binding where it takes what the keyed one does:
+// a selector that is no key finds a `Part` that is no `Tag`.
+interface Part {
+  readonly kind: string;
+}
+
+interface Tag extends Part {
   readonly name: string;
 }
 
@@ -96,7 +101,11 @@ declare class Page {
   createElement<K extends keyof TagMap>(tag: K): TagMap[K];
   createElement(tag: string): Tag;
   querySelector<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  querySelector<E extends Part = Part>(selectors: string): E | null;
   querySelectorAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  querySelectorAll<E extends Part = Part>(selectors: string): TagList<E>;
+  closest<K extends keyof TagMap>(selector: K): TagMap[K] | null;
+  closest<E extends Part = Part>(selectors: string): E | null;
   load<K extends keyof TagMap>(tag: K): Promise<TagMap[K]>;
 }
 

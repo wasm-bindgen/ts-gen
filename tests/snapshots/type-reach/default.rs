@@ -289,14 +289,36 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Part;
+    #[wasm_bindgen(method, getter)]
+    pub fn kind(this: &Part) -> String;
+}
+impl Part {
+    #[doc = " Construct a new [`Part`]."]
+    pub fn new(kind: &str) -> Part {
+        let inner: Part = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(kind);
+        inner
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_kind(this: &Part, val: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Part , extends = Object , is_type_of = { name })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Tag;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &Tag) -> String;
 }
 impl Tag {
     #[doc = " Construct a new [`Tag`]."]
-    pub fn new(name: &str) -> Tag {
+    pub fn new(kind: &str, name: &str) -> Tag {
         let inner: Tag = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(kind);
         inner.set_name(name);
         inner
     }
@@ -304,11 +326,13 @@ impl Tag {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter)]
+    fn set_kind(this: &Tag, val: &str);
+    #[wasm_bindgen(method, setter)]
     fn set_name(this: &Tag, val: &str);
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Tag , extends = Object , is_type_of = { href })]
+    # [wasm_bindgen (extends = Tag , extends = Part , extends = Object , is_type_of = { name , href })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Anchor;
     #[wasm_bindgen(method, getter)]
@@ -320,7 +344,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Tag , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Tag , extends = Part , extends = Object , is_type_of = { name })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Canvas;
     #[wasm_bindgen(method, catch)]
@@ -352,9 +376,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "createElement")]
     pub fn create_element(this: &Page, tag: &str) -> Result<Tag, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "querySelector")]
-    pub fn query_selector(this: &Page, selectors: &str) -> Result<Option<Tag>, JsValue>;
+    pub fn query_selector(this: &Page, selectors: &str) -> Result<Option<Part>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "querySelectorAll")]
-    pub fn query_selector_all(this: &Page, selectors: &str) -> Result<TagList<Tag>, JsValue>;
+    pub fn query_selector_all(this: &Page, selectors: &str) -> Result<TagList<Part>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn closest(this: &Page, selectors: &str) -> Result<Option<Part>, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn load(this: &Page, tag: &str) -> Result<Tag, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "load")]
@@ -382,6 +408,14 @@ impl Page {
     ) -> Result<TagList<<K as MapKey<TagMap>>::Value>, JsValue> {
         self.query_selector_all(<K as MapKey<TagMap>>::KEY)
             .map(::wasm_bindgen::JsCast::unchecked_into)
+    }
+}
+impl Page {
+    pub fn closest_typed<K: MapKey<TagMap>>(
+        &self,
+    ) -> Result<Option<<K as MapKey<TagMap>>::Value>, JsValue> {
+        self.closest(<K as MapKey<TagMap>>::KEY)
+            .map(|v| v.map(::wasm_bindgen::JsCast::unchecked_into))
     }
 }
 impl Page {

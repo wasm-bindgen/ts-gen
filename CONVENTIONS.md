@@ -2506,7 +2506,10 @@ For every JS callable, `ts-gen`:
    `(callback)` produce only one binding. Bindings that differ only in
    the string literal they pass are each kept, and a lone literal stays
    apart from another overload's `string` in its place (see
-   [literal-keyed overloads](#inline-wrappers)).
+   [literal-keyed overloads](#inline-wrappers)). The binding of a keyed
+   overload yields to a later one of an overload with no key that takes
+   what it does, under any parameter names, which stands in its place
+   (see [keyed members](#keyed-members)).
 3. **Suffix assignment**: The bindings passing the same literals are a
    group, named among themselves; a group's literals name it
    (`get_json`) where another group passes others or none. Within a
@@ -3347,6 +3350,9 @@ the forms derived from it: `first_with_col_name_typed`,
 function applies the rule to its own type parameters, and so does each
 arm of a [literal-keyed overload](#inline-wrappers): workers-types'
 `get(key, "json")` is `get_json(key)` beside `get_json_typed::<Row>(key)`.
+An overload that is the plain binding of a keyed member has that
+member's twin under the name, and none of its own
+([the overload of any string](#the-overload-of-any-string-is-the-plain-binding)).
 
 ```ts
 interface Store {
@@ -3378,7 +3384,9 @@ pub fn schedule(this: &Store, callback: &Function, args: &[JsValue]) -> Result<f
 A type parameter bounded by `keyof` a map, where another argument or
 the result is typed by an index of that map, ties a string to a type:
 the key passed picks the property that types the rest of the call. The
-plain name reads it erased, as it always has: the key is a `&str`, and the index is the
+plain name reads it erased, as it always has, unless
+[an overload of any string](#the-overload-of-any-string-is-the-plain-binding)
+takes what it does: the key is a `&str`, and the index is the
 type the IR states for it, `M[K] = T`
 ([LOWERING.md](LOWERING.md#what-a-lookup-reads-as-with-its-key-erased)):
 the one type the map's properties are, the class they extend, or the
@@ -3438,29 +3446,29 @@ interface TagMap {
 declare class Page {
   createElement<K extends keyof TagMap>(tag: K): TagMap[K];
   createElement(tag: string): Tag;
-  querySelector<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
-  querySelectorAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  find<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  findAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
   load<K extends keyof TagMap>(tag: K): Promise<TagMap[K]>;
 }
 ```
 
 ```rust
 pub fn create_element(this: &Page, tag: &str) -> Result<Tag, JsValue>;
-pub fn query_selector(this: &Page, selectors: &str) -> Result<Option<Tag>, JsValue>;
-pub fn query_selector_all(this: &Page, selectors: &str) -> Result<TagList<Tag>, JsValue>;
+pub fn find(this: &Page, selectors: &str) -> Result<Option<Tag>, JsValue>;
+pub fn find_all(this: &Page, selectors: &str) -> Result<TagList<Tag>, JsValue>;
 pub async fn load(this: &Page, tag: &str) -> Result<Tag, JsValue>;
 impl Page {
     pub fn create_element_typed<K: MapKey<TagMap>>(&self) -> Result<K::Value, JsValue> {
         self.create_element(K::KEY).map(JsCast::unchecked_into)
     }
-    pub fn query_selector_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue>;
-    pub fn query_selector_all_typed<K: MapKey<TagMap>>(&self) -> Result<TagList<K::Value>, JsValue>;
+    pub fn find_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue>;
+    pub fn find_all_typed<K: MapKey<TagMap>>(&self) -> Result<TagList<K::Value>, JsValue>;
     pub async fn load_typed<K: MapKey<TagMap>>(&self) -> Result<K::Value, JsValue>;
     pub fn load_typed_promise<K: MapKey<TagMap>>(&self) -> Promise<K::Value>;
 }
 
 let canvas: Canvas = page.create_element_typed::<tag_map::Canvas>()?;
-let anchor: Option<Anchor> = page.query_selector_typed::<tag_map::A>()?;
+let anchor: Option<Anchor> = page.find_typed::<tag_map::A>()?;
 let tag: Tag = page.create_element("canvas")?; // as before
 ```
 
@@ -3520,6 +3528,72 @@ let tag: Tag = page.create_element("canvas")?; // as before
   promise holds a `JsNullable`, a literal-keyed overload, a member of a
   declared module or namespace, and a callable that already has a
   `_typed` twin for an uninferrable parameter.
+
+#### The overload of any string is the plain binding
+
+A lookup read erased holds of a key alone. lib.dom declares
+`querySelector` for the keys of a map and then for any string:
+
+```ts
+declare class Page {
+  querySelector<K extends keyof TagMap>(selectors: K): TagMap[K] | null;
+  querySelector<E extends Part = Part>(selectors: string): E | null;
+  querySelectorAll<K extends keyof TagMap>(selectors: K): TagList<TagMap[K]>;
+  querySelectorAll<E extends Part = Part>(selectors: string): TagList<E>;
+  closest<K extends keyof TagMap>(selector: K): TagMap[K] | null;
+  closest<E extends Part = Part>(selectors: string): E | null;
+}
+```
+
+The two take the one Rust argument, a `&str`, so they are one plain
+binding, and the erased reading of the first would type every selector
+by the map: `page.query_selector("svg")` an `Option<Tag>`, where the
+map's values are all a `Tag` and what `"svg"` selects is a `Part` that
+is none. So the overload with no key is the plain binding, and the keyed
+one is bound by its twin alone, which wraps it:
+
+```rust
+pub fn query_selector(this: &Page, selectors: &str) -> Result<Option<Part>, JsValue>;
+pub fn query_selector_all(this: &Page, selectors: &str) -> Result<TagList<Part>, JsValue>;
+pub fn closest(this: &Page, selectors: &str) -> Result<Option<Part>, JsValue>;
+impl Page {
+    pub fn query_selector_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue> {
+        self.query_selector(K::KEY).map(|v| v.map(JsCast::unchecked_into))
+    }
+    pub fn query_selector_all_typed<K: MapKey<TagMap>>(&self) -> Result<TagList<K::Value>, JsValue>;
+    pub fn closest_typed<K: MapKey<TagMap>>(&self) -> Result<Option<K::Value>, JsValue>;
+}
+
+let svg: Option<Part> = page.query_selector("svg")?;
+let anchor: Option<Anchor> = page.query_selector_typed::<tag_map::A>()?;
+```
+
+* The overload stands in where a binding of it takes the Rust arguments
+  a binding of the keyed overload does, each as the IR types it or as
+  Rust renders it, and makes the same JS call. The parameters' names
+  don't tell them apart: `closest(selector: K)` and `closest(selectors:
+  string)` are the one `closest(selectors: &str)`, named as the overload
+  bound names it, and there is no `closest_with_selectors`.
+* It takes the keyed binding's place among the overloads, so it has the
+  name that one had, and its overload's doc, or the keyed overload's
+  where it has none of its own: a callable's doc is written on its first
+  overload.
+* A member with no such overload is read erased, as before:
+  `createElement<K extends keyof TagMap>(tag: K): TagMap[K]` alone
+  returns a `Tag`, and beside `createElement(tag: string): Tag` the
+  plain binding is that overload's, which reads the same.
+* The twin casts what the plain binding returns, unchecked as before,
+  now from the type any string reads (`Part`) to the marker's value. It
+  is emitted where that is a cast it can state: the plain binding
+  returns a handle under the `Option` the lookup is under, or, with no
+  lookup in the result, the type the keyed overload returns; it is a
+  promise where the keyed overload is; and it catches where the keyed
+  overload throws. Otherwise the plain name stands alone.
+* The plain binding reads a type parameter no argument infers at its
+  default (`E` as `Part`), as [any does](#uninferrable-method-type-parameters).
+  Its own `_typed` twin, which would keep `E` for the caller to name, has
+  the name of the marker's and is left out where that one is emitted: a
+  caller casts the `Part`.
 
 ### Type-level generics propagate to every binding site
 

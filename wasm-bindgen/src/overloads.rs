@@ -9,7 +9,9 @@
 //! another type.
 
 use proc_macro2::TokenStream;
-use ts_gen_abi::ir::{Base, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type};
+use ts_gen_abi::ir::{
+    Base, Bound, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type, TypeParam,
+};
 use ts_gen_abi::naming::{self as shared, Slot};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
@@ -121,6 +123,14 @@ impl Arg {
                 || rendered(self) == rendered(other) && view(self) == view(other))
     }
 
+    /// Whether `other` is given as this is, under any name.
+    fn given_as(&self, other: &Arg) -> bool {
+        self.same(&Arg {
+            name: self.name.clone(),
+            ..other.clone()
+        })
+    }
+
     /// Whether `other` is the same parameter to a name: its name and its
     /// type less its empties.
     fn named_as(&self, other: &Arg) -> bool {
@@ -165,6 +175,10 @@ pub(crate) struct Variant<'m> {
     pub args: Vec<Arg>,
     /// Whether each takes its parameter as one arm, an enum whole.
     pub whole: bool,
+    /// The keyed overload it stands in for, with that one's arguments: an
+    /// overload of any string given as the key read erased is, whose
+    /// binding the keyed one's `_typed` twin wraps.
+    pub keyed: Option<(&'m Member, Vec<Arg>)>,
 }
 
 impl<'a> Gen<'a> {
@@ -400,6 +414,12 @@ impl<'a> Gen<'a> {
         let mut bindings: Vec<(usize, &'m Member, Vec<Arg>)> = Vec::new();
         let mut bound = 0;
         let mut wholes: Vec<&'m Member> = Vec::new();
+        // The keyed bindings another overload's stands in for, by place.
+        let mut keyed: Vec<(usize, &'m Member, Vec<Arg>)> = Vec::new();
+        let key = |m: &Member| {
+            let key = |p: &TypeParam| matches!(p.bound, Some(Bound::KeyOf(_)));
+            m.tparams.iter().any(key)
+        };
         for (m, sigs) in set.iter().zip(expanded) {
             let sigs = match sigs {
                 Ok((sigs, whole)) => {
@@ -418,7 +438,18 @@ impl<'a> Gen<'a> {
                         && kept.len() == args.len()
                         && kept.iter().zip(&args).all(|(a, b)| a.same(b))
                 };
-                if bindings.iter().any(same) {
+                // A lookup read erased holds of a key alone: the overload
+                // of any string is the binding, in the keyed one's place.
+                let erased = |(at, (_, o, kept)): (usize, &(usize, &Member, Vec<Arg>))| {
+                    let stands = key(o)
+                        && !key(m)
+                        && same_call(o, m)
+                        && kept.len() == args.len()
+                        && kept.iter().zip(&args).all(|(a, b)| a.given_as(b));
+                    stands.then_some(at)
+                };
+                let erased = bindings.iter().enumerate().find_map(erased);
+                if erased.is_none() && bindings.iter().any(same) {
                     continue;
                 }
                 let v = Variant {
@@ -426,10 +457,17 @@ impl<'a> Gen<'a> {
                     name: base.to_string(),
                     args,
                     whole: wholes.iter().any(|w| std::ptr::eq(*w, *m)),
+                    keyed: None,
                 };
-                match unbound(&v) {
-                    Some(why) => skipped(m, why),
-                    None => bindings.push((bound, m, v.args)),
+                match (unbound(&v), erased) {
+                    (Some(_), Some(_)) => {}
+                    (Some(why), None) => skipped(m, why),
+                    (None, Some(at)) => {
+                        let place = bindings[at].0;
+                        let (_, o, kept) = std::mem::replace(&mut bindings[at], (place, m, v.args));
+                        keyed.push((at, o, kept));
+                    }
+                    (None, None) => bindings.push((bound, m, v.args)),
                 }
             }
             if bindings.len() > before {
@@ -614,11 +652,14 @@ impl<'a> Gen<'a> {
             .filter_map(|(i, name)| {
                 let (_, member, args) = bindings[i].take()?;
                 let whole = wholes.iter().any(|w| std::ptr::eq(*w, member));
+                let of = keyed.iter().position(|k| k.0 == i);
+                let keyed = of.map(|at| keyed.swap_remove(at));
                 Some(Variant {
                     member,
                     name,
                     args,
                     whole,
+                    keyed: keyed.map(|(_, o, args)| (o, args)),
                 })
             })
             .collect()

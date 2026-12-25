@@ -884,13 +884,21 @@ impl<'a> Gen<'a> {
         for v in self.variants(set, &base, &cx, at, &unbound, &mut |m, why| skipped(m, why)) {
             let naming = Naming::new(scope, js);
             let (plain, typed) = self.readings(&v, class, &cx, at).unzip();
-            let read = plain.as_ref().map(|r| r.variant());
+            let read = plain.as_ref().map(|r| Variant {
+                keyed: v.keyed.clone(),
+                ..r.variant()
+            });
             let read = read.as_ref().unwrap_or(&v);
             match self.bound(|| self.callable(read, owner, &cx, at, &naming)) {
                 Ok(fns) => {
                     let set = matches!(v.member.kind, MemberKind::Set(_)) && !fns.is_empty();
+                    // A marker's twin has the name of one that leaves a
+                    // parameter open, which is then left out.
+                    let twin =
+                        |b: &Binding| b.wrapper.as_ref().is_some_and(|w| w.twin_of.is_some());
+                    let marked = v.keyed.is_some() && fns.iter().any(twin);
                     out.extend(fns);
-                    twins.extend(typed.flatten().map(|t| (t, v.member)));
+                    twins.extend(typed.flatten().filter(|_| !marked).map(|t| (t, v.member)));
                     if matches!(v.member.kind, MemberKind::New(_)) {
                         bind(&mut twins, &mut out);
                     }
