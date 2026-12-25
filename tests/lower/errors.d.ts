@@ -16,7 +16,9 @@
 // call's.
 // A future-returning call taking a dictionary with an `AbortSignal`
 // `signal` aborts through a fresh controller when the future is dropped,
-// whose signal joins the one the caller passes.
+// whose signal joins the one the caller passes. One whose input can carry
+// a signal of its own is passed the object its class makes of the two,
+// and the controller's signal joins that object's.
 
 declare class DOMException extends Error {
   constructor(message?: string, name?: string);
@@ -100,3 +102,8 @@ interface RequestInit {
   signal?: AbortSignal | null;
 }
 declare function fetch(input: string, init?: RequestInit): Promise<string>;
+declare class Request {
+  constructor(input: Request | string, init?: RequestInit);
+  readonly signal: AbortSignal;
+}
+declare function send(input: Request | string, init?: RequestInit): Promise<string>;

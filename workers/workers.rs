@@ -885,91 +885,101 @@ extern "C" {
         T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::FromWasmAbi;
     #[wasm_bindgen(method, catch, js_name = "reportError")]
     pub fn report_error(this: &ServiceWorkerGlobalScope, error: &JsValue) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, catch)]
-    pub async fn fetch(
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    async fn __fetch(
         this: &ServiceWorkerGlobalScope,
-        input: &RequestInfo,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_promise(this: &ServiceWorkerGlobalScope, input: &RequestInfo)
-        -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request<CfHostMetadata>(
+    fn __fetch_promise(
         this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<CfHostMetadata>(
-        this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_str(
+    async fn __fetch_with_request(
         this: &ServiceWorkerGlobalScope,
-        input: impl ::wasm_bindgen::JsStringLike,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_str_promise(
+    fn __fetch_with_request_promise(
         this: &ServiceWorkerGlobalScope,
-        input: impl ::wasm_bindgen::JsStringLike,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_url(
+    async fn __fetch_with_str(
         this: &ServiceWorkerGlobalScope,
-        input: &Url,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_url_promise(
+    fn __fetch_with_str_promise(
         this: &ServiceWorkerGlobalScope,
-        input: &Url,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_init(
+    async fn __fetch_with_url(
         this: &ServiceWorkerGlobalScope,
-        input: &RequestInfo,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_init_promise(
+    fn __fetch_with_url_promise(
         this: &ServiceWorkerGlobalScope,
-        input: &RequestInfo,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<CfHostMetadata>(
+    async fn __fetch_with_init(
         this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+    fn __fetch_with_init_promise(
         this: &ServiceWorkerGlobalScope,
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_str_and_init(
+    async fn __fetch_with_request_and_init(
         this: &ServiceWorkerGlobalScope,
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_str_and_init_promise(
+    fn __fetch_with_request_and_init_promise(
         this: &ServiceWorkerGlobalScope,
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_url_and_init(
+    async fn __fetch_with_str_and_init(
         this: &ServiceWorkerGlobalScope,
-        input: &Url,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_url_and_init_promise(
+    fn __fetch_with_str_and_init_promise(
         this: &ServiceWorkerGlobalScope,
-        input: &Url,
-        init: &RequestInit<RequestInitCfProperties>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    async fn __fetch_with_url_and_init(
+        this: &ServiceWorkerGlobalScope,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    fn __fetch_with_url_and_init_promise(
+        this: &ServiceWorkerGlobalScope,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, getter, js_name = "self")]
     pub fn self_(this: &ServiceWorkerGlobalScope) -> ServiceWorkerGlobalScope;
@@ -1297,6 +1307,1044 @@ impl ServiceWorkerGlobalScope {
     }
     pub fn clear_immediate_with_null(&self) -> Result<(), JsValue> {
         self.__clear_immediate_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+}
+impl ServiceWorkerGlobalScope {
+    pub async fn fetch(&self, input: &RequestInfo) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_promise(&self, input: &RequestInfo) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_request<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_request(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_request_promise<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_request_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_str(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_str(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_str_promise(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_str_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_url(&self, input: &Url) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_url(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_url_promise(&self, input: &Url) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_url_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_init(
+        &self,
+        input: &RequestInfo,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &RequestInfo,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_init_promise(
+        &self,
+        input: &RequestInfo,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &RequestInfo,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_request_and_init<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_request_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_request_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_str_and_init(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_str_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_str_and_init_promise(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_str_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_url_and_init(
+        &self,
+        input: &Url,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &Url,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_url_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_url_and_init_promise(
+        &self,
+        input: &Url,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &Url,
+                init: &RequestInit<RequestInitCfProperties>,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_url_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -1679,113 +2727,1141 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch)]
-    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_request<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
+    async fn __fetch(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
 }
+pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
+}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
+    fn __fetch_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
 }
+pub fn fetch_promise(input: &RequestInfo) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_str(
-        input: impl ::wasm_bindgen::JsStringLike,
+    async fn __fetch_with_request(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Response>;
+pub async fn fetch_with_request<CfHostMetadata>(
+    input: &Request<CfHostMetadata>,
+) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1<CfHostMetadata>(
+            input: &Request<CfHostMetadata>,
+        ) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch_with_request(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_url(input: &Url) -> Result<Response, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_url_promise(input: &Url) -> Promise<Response>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_init(
-        input: &RequestInfo,
-        init: &RequestInit<RequestInitCfProperties>,
-    ) -> Result<Response, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_init_promise(
-        input: &RequestInfo,
-        init: &RequestInit<RequestInitCfProperties>,
+    fn __fetch_with_request_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
 }
+pub fn fetch_with_request_promise<CfHostMetadata>(
+    input: &Request<CfHostMetadata>,
+) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1<CfHostMetadata>(
+            input: &Request<CfHostMetadata>,
+        ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_with_request_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit<RequestInitCfProperties>,
+    async fn __fetch_with_str(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit<RequestInitCfProperties>,
-    ) -> Promise<Response>;
+pub async fn fetch_with_str(input: impl ::wasm_bindgen::JsStringLike) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(input: impl ::wasm_bindgen::JsStringLike) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch_with_str(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_str_and_init(
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit<RequestInitCfProperties>,
+    fn __fetch_with_str_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+}
+pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(
+            input: impl ::wasm_bindgen::JsStringLike,
+        ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_with_str_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    async fn __fetch_with_url(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_str_and_init_promise(
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit<RequestInitCfProperties>,
-    ) -> Promise<Response>;
+pub async fn fetch_with_url(input: &Url) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch_with_url(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_url_and_init(
-        input: &Url,
-        init: &RequestInit<RequestInitCfProperties>,
+    fn __fetch_with_url_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+}
+pub fn fetch_with_url_promise(input: &Url) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_with_url_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    async fn __fetch_with_init(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
 }
+pub async fn fetch_with_init(
+    input: &RequestInfo,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(
+            input: &RequestInfo,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch_with_init(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
+}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_url_and_init_promise(
-        input: &Url,
-        init: &RequestInit<RequestInitCfProperties>,
+    fn __fetch_with_init_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
+}
+pub fn fetch_with_init_promise(
+    input: &RequestInfo,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(
+            input: &RequestInfo,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_with_init_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    async fn __fetch_with_request_and_init(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+}
+pub async fn fetch_with_request_and_init<CfHostMetadata>(
+    input: &Request<CfHostMetadata>,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1<CfHostMetadata>(
+            input: &Request<CfHostMetadata>,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch_with_request_and_init(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    fn __fetch_with_request_and_init_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+}
+pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+    input: &Request<CfHostMetadata>,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1<CfHostMetadata>(
+            input: &Request<CfHostMetadata>,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_with_request_and_init_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    async fn __fetch_with_str_and_init(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+}
+pub async fn fetch_with_str_and_init(
+    input: impl ::wasm_bindgen::JsStringLike,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(
+            input: impl ::wasm_bindgen::JsStringLike,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch_with_str_and_init(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    fn __fetch_with_str_and_init_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+}
+pub fn fetch_with_str_and_init_promise(
+    input: impl ::wasm_bindgen::JsStringLike,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(
+            input: impl ::wasm_bindgen::JsStringLike,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_with_str_and_init_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    async fn __fetch_with_url_and_init(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+}
+pub async fn fetch_with_url_and_init(
+    input: &Url,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Result<Response, JsValue> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(
+            input: &Url,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+    let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = __ts_gen_call10(::wasm_bindgen::JsCast::unchecked_ref::<
+        __TsGenJs,
+    >(&__ts_gen_array6))?;
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> {
+        fn drop(&mut self) {
+            if let Some(cancel) = self.0.take() {
+                cancel()
+            }
+        }
+    }
+    let mut __ts_gen_pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+    }));
+    let __ts_gen_settled = __fetch_with_url_and_init(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
+    .await;
+    __ts_gen_pending.0 = None;
+    __ts_gen_settled
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    fn __fetch_with_url_and_init_promise(
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+}
+pub fn fetch_with_url_and_init_promise(
+    input: &Url,
+    init: &RequestInit<RequestInitCfProperties>,
+) -> Promise<Response> {
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "Request", catch)]
+        fn __ts_gen_new1(
+            input: &Url,
+            init: &RequestInit<RequestInitCfProperties>,
+        ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+    }
+    let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    let __ts_gen_object5 = ::js_sys::Object::new();
+    let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+    let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+    let __ts_gen_array6 = ::js_sys::Array::new();
+    for item in [&__ts_gen_value8, &__ts_gen_value9] {
+        let absent =
+            ::wasm_bindgen::JsValue::is_undefined(item) || ::wasm_bindgen::JsValue::is_null(item);
+        if !absent {
+            __ts_gen_array6.push(item);
+        }
+    }
+    let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+    ) {
+        Ok(value) => value,
+        Err(thrown) => {
+            return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                ::wasm_bindgen::JsValue,
+            >::reject(&thrown))
+        }
+    };
+    if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+        let _ = ::js_sys::Reflect::set_str(
+            &__ts_gen_object5,
+            &::js_sys::JsString::from("signal"),
+            &__ts_gen_value11,
+        );
+    }
+    __fetch_with_url_and_init_promise(
+        &__ts_gen_value2,
+        ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+    )
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -8475,22 +10551,233 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Scheduler;
-    #[wasm_bindgen(method, catch)]
-    pub async fn wait(this: &Scheduler, delay: f64) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "wait")]
-    pub fn wait_promise(this: &Scheduler, delay: f64) -> Promise<Undefined>;
-    #[wasm_bindgen(method, catch, js_name = "wait")]
-    pub async fn wait_with_maybe_options(
+    async fn __wait(
         this: &Scheduler,
         delay: f64,
-        maybe_options: &SchedulerWaitOptions,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "wait")]
-    pub fn wait_with_maybe_options_promise(
+    fn __wait_promise(
         this: &Scheduler,
         delay: f64,
-        maybe_options: &SchedulerWaitOptions,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Undefined>;
+    #[wasm_bindgen(method, catch, js_name = "wait")]
+    async fn __wait_with_maybe_options(
+        this: &Scheduler,
+        delay: f64,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "wait")]
+    fn __wait_with_maybe_options_promise(
+        this: &Scheduler,
+        delay: f64,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Undefined>;
+}
+impl Scheduler {
+    pub async fn wait(&self, delay: f64) -> Result<(), JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__wait(
+                delay,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn wait_promise(&self, delay: f64) -> Promise<Undefined> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__wait_promise(
+            delay,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    pub async fn wait_with_maybe_options(
+        &self,
+        delay: f64,
+        maybe_options: &SchedulerWaitOptions,
+    ) -> Result<(), JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(maybe_options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs = __TsGenJs::__ts_gen_get5(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(maybe_options),
+        );
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__wait_with_maybe_options(
+                delay,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn wait_with_maybe_options_promise(
+        &self,
+        delay: f64,
+        maybe_options: &SchedulerWaitOptions,
+    ) -> Promise<Undefined> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(maybe_options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs = __TsGenJs::__ts_gen_get5(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(maybe_options),
+        );
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__wait_with_maybe_options_promise(
+            delay,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
+    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -17160,81 +19447,101 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Fetcher<T = Undefined>;
-    #[wasm_bindgen(method, catch)]
-    pub async fn fetch<T>(this: &Fetcher<T>, input: &RequestInfo) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_promise<T>(this: &Fetcher<T>, input: &RequestInfo) -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request<T, CfHostMetadata>(
+    async fn __fetch<T>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<T, CfHostMetadata>(
+    fn __fetch_promise<T>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_str<T>(
+    async fn __fetch_with_request<T>(
         this: &Fetcher<T>,
-        input: impl ::wasm_bindgen::JsStringLike,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_str_promise<T>(
+    fn __fetch_with_request_promise<T>(
         this: &Fetcher<T>,
-        input: impl ::wasm_bindgen::JsStringLike,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_url<T>(this: &Fetcher<T>, input: &Url) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_url_promise<T>(this: &Fetcher<T>, input: &Url) -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_init<T>(
+    async fn __fetch_with_str<T>(
         this: &Fetcher<T>,
-        input: &RequestInfo,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_init_promise<T>(
+    fn __fetch_with_str_promise<T>(
         this: &Fetcher<T>,
-        input: &RequestInfo,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<T, CfHostMetadata>(
+    async fn __fetch_with_url<T>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<T, CfHostMetadata>(
+    fn __fetch_with_url_promise<T>(
         this: &Fetcher<T>,
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_str_and_init<T>(
+    async fn __fetch_with_init<T>(
         this: &Fetcher<T>,
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_str_and_init_promise<T>(
+    fn __fetch_with_init_promise<T>(
         this: &Fetcher<T>,
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_url_and_init<T>(
+    async fn __fetch_with_request_and_init<T>(
         this: &Fetcher<T>,
-        input: &Url,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_url_and_init_promise<T>(
+    fn __fetch_with_request_and_init_promise<T>(
         this: &Fetcher<T>,
-        input: &Url,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    async fn __fetch_with_str_and_init<T>(
+        this: &Fetcher<T>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    fn __fetch_with_str_and_init_promise<T>(
+        this: &Fetcher<T>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    async fn __fetch_with_url_and_init<T>(
+        this: &Fetcher<T>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    fn __fetch_with_url_and_init_promise<T>(
+        this: &Fetcher<T>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[cfg(feature = "sockets")]
     #[doc = " *This API requires the crate feature `sockets`.*"]
@@ -17263,6 +19570,1039 @@ extern "C" {
         address: impl ::wasm_bindgen::JsStringLike,
         options: &SocketOptions,
     ) -> Result<Socket, JsValue>;
+}
+impl<T> Fetcher<T> {
+    pub async fn fetch(&self, input: &RequestInfo) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_promise(&self, input: &RequestInfo) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_request<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_request(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_request_promise<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_request_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_str(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_str(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_str_promise(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_str_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_url(&self, input: &Url) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_url(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_url_promise(&self, input: &Url) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_url_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_init(
+        &self,
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo, init: &RequestInit)
+                -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_init_promise(
+        &self,
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &RequestInfo,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_request_and_init<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_request_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_request_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_str_and_init(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_str_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_str_and_init_promise(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_str_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    pub async fn fetch_with_url_and_init(
+        &self,
+        input: &Url,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url, init: &RequestInit) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_url_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    pub fn fetch_with_url_and_init_promise(
+        &self,
+        input: &Url,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &Url,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_url_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
 }
 #[cfg(feature = "kv")]
 #[wasm_bindgen(experimental_generic_mono)]
@@ -24524,39 +27864,29 @@ extern "C" {
         transform: &ReadableWritablePair<T, R>,
         options: &StreamPipeOptions,
     ) -> Result<ReadableStream<T>, JsValue>;
-    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
     #[wasm_bindgen(method, catch, js_name = "pipeTo")]
-    pub async fn pipe_to<R>(
+    async fn __pipe_to<R>(
         this: &ReadableStream<R>,
         destination: &WritableStream<R>,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
-    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
     #[wasm_bindgen(method, catch, js_name = "pipeTo")]
-    pub fn pipe_to_promise<R>(
+    fn __pipe_to_promise<R>(
         this: &ReadableStream<R>,
         destination: &WritableStream<R>,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Undefined>;
-    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
     #[wasm_bindgen(method, catch, js_name = "pipeTo")]
-    pub async fn pipe_to_with_options<R>(
+    async fn __pipe_to_with_options<R>(
         this: &ReadableStream<R>,
         destination: &WritableStream<R>,
-        options: &StreamPipeOptions,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
-    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
     #[wasm_bindgen(method, catch, js_name = "pipeTo")]
-    pub fn pipe_to_with_options_promise<R>(
+    fn __pipe_to_with_options_promise<R>(
         this: &ReadableStream<R>,
         destination: &WritableStream<R>,
-        options: &StreamPipeOptions,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Undefined>;
     #[doc = " The **`tee()`** method of the ReadableStream interface tees the current readable stream, returning a two-element array containing the two resulting branches as new ReadableStream instances."]
     #[doc = ""]
@@ -24592,6 +27922,217 @@ impl<R> ReadableStream<R> {
             &::wasm_bindgen::JsValue::from_str("byob"),
         );
         self.__get_reader_byob(::wasm_bindgen::JsCast::unchecked_ref(&options))
+    }
+    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
+    pub async fn pipe_to(&self, destination: &WritableStream<R>) -> Result<(), JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__pipe_to(
+                destination,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
+    pub fn pipe_to_promise(&self, destination: &WritableStream<R>) -> Promise<Undefined> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__pipe_to_promise(
+            destination,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
+    pub async fn pipe_to_with_options(
+        &self,
+        destination: &WritableStream<R>,
+        options: &StreamPipeOptions,
+    ) -> Result<(), JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__pipe_to_with_options(
+                destination,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " The **`pipeTo()`** method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/ReadableStream/pipeTo)"]
+    pub fn pipe_to_with_options_promise(
+        &self,
+        destination: &WritableStream<R>,
+        options: &StreamPipeOptions,
+    ) -> Promise<Undefined> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__pipe_to_with_options_promise(
+            destination,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -30465,31 +34006,29 @@ extern "C" {
         addr: impl ::wasm_bindgen::JsStringLike,
         binding: &Fetcher,
     ) -> Promise<Undefined>;
-    #[doc = " *This API requires the crate feature `containers`.*"]
-    #[wasm_bindgen(method, catch)]
-    pub async fn exec(
-        this: &Container,
-        cmd: &[impl ::wasm_bindgen::JsStringLike],
-    ) -> Result<ExecProcess, JsValue>;
-    #[doc = " *This API requires the crate feature `containers`.*"]
     #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub fn exec_promise(
+    async fn __exec(
         this: &Container,
         cmd: &[impl ::wasm_bindgen::JsStringLike],
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<ExecProcess, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "exec")]
+    fn __exec_promise(
+        this: &Container,
+        cmd: &[impl ::wasm_bindgen::JsStringLike],
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<ExecProcess>;
-    #[doc = " *This API requires the crate feature `containers`.*"]
     #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub async fn exec_with_options(
+    async fn __exec_with_options(
         this: &Container,
         cmd: &[impl ::wasm_bindgen::JsStringLike],
-        options: &ContainerExecOptions,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<ExecProcess, JsValue>;
-    #[doc = " *This API requires the crate feature `containers`.*"]
     #[wasm_bindgen(method, catch, js_name = "exec")]
-    pub fn exec_with_options_promise(
+    fn __exec_with_options_promise(
         this: &Container,
         cmd: &[impl ::wasm_bindgen::JsStringLike],
-        options: &ContainerExecOptions,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<ExecProcess>;
     #[doc = " *This API requires the crate feature `containers`.*"]
     #[wasm_bindgen(method, catch)]
@@ -30497,6 +34036,215 @@ extern "C" {
     #[doc = " *This API requires the crate feature `containers`.*"]
     #[wasm_bindgen(method, catch, js_name = "inspect")]
     pub fn inspect_promise(this: &Container) -> Promise<Option<ContainerInfo>>;
+}
+#[cfg(feature = "containers")]
+impl Container {
+    #[doc = " *This API requires the crate feature `containers`.*"]
+    pub async fn exec(
+        &self,
+        cmd: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<ExecProcess, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__exec(
+                cmd,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `containers`.*"]
+    pub fn exec_promise(&self, cmd: &[impl ::wasm_bindgen::JsStringLike]) -> Promise<ExecProcess> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__exec_promise(
+            cmd,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    #[doc = " *This API requires the crate feature `containers`.*"]
+    pub async fn exec_with_options(
+        &self,
+        cmd: &[impl ::wasm_bindgen::JsStringLike],
+        options: &ContainerExecOptions,
+    ) -> Result<ExecProcess, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__exec_with_options(
+                cmd,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `containers`.*"]
+    pub fn exec_with_options_promise(
+        &self,
+        cmd: &[impl ::wasm_bindgen::JsStringLike],
+        options: &ContainerExecOptions,
+    ) -> Promise<ExecProcess> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__exec_with_options_promise(
+            cmd,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
+    }
 }
 #[cfg(feature = "containers")]
 #[wasm_bindgen(experimental_generic_mono)]
@@ -74658,95 +78406,89 @@ extern "C" {
         inputs: &JsValue,
         options: &AiRunOptions3,
     ) -> Promise<Response>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_ai_run_inputs<AiModelList>(
+    async fn __run_with_ai_run_inputs<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &AiRunInputs,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Result<ReadableStream, JsValue>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_ai_run_inputs_promise<AiModelList>(
+    fn __run_with_ai_run_inputs_promise<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &AiRunInputs,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Promise<ReadableStream>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_ai_run_inputs_and_ai_options<AiModelList>(
+    async fn __run_with_ai_run_inputs_and_ai_options<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &AiRunInputs,
-        options: &AiOptions,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Result<ReadableStream, JsValue>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_ai_run_inputs_and_ai_options_promise<AiModelList>(
+    fn __run_with_ai_run_inputs_and_ai_options_promise<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &AiRunInputs,
-        options: &AiOptions,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Promise<ReadableStream>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_js_value<AiModelList>(
+    async fn __run_with_js_value<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &JsValue,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Result<JsValue, JsValue>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_js_value_promise<AiModelList>(
+    fn __run_with_js_value_promise<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &JsValue,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Promise;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_js_value_and_ai_options<AiModelList>(
+    async fn __run_with_js_value_and_ai_options<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &JsValue,
-        options: &AiOptions,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Result<JsValue, JsValue>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_js_value_and_ai_options_promise<AiModelList>(
+    fn __run_with_js_value_and_ai_options_promise<AiModelList>(
         this: &Ai<AiModelList>,
         model: impl ::wasm_bindgen::JsStringLike,
         inputs: &JsValue,
-        options: &AiOptions,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Promise;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_js_value_and_record<AiModelList>(
+    async fn __run_with_js_value_and_record<AiModelList>(
         this: &Ai<AiModelList>,
         model: &JsValue,
         inputs: &Object,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Result<Object, JsValue>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_js_value_and_record_promise<AiModelList>(
+    fn __run_with_js_value_and_record_promise<AiModelList>(
         this: &Ai<AiModelList>,
         model: &JsValue,
         inputs: &Object,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Promise<Object>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_js_value_and_record_and_ai_options<AiModelList>(
+    async fn __run_with_js_value_and_record_and_ai_options<AiModelList>(
         this: &Ai<AiModelList>,
         model: &JsValue,
         inputs: &Object,
-        options: &AiOptions,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Result<Object, JsValue>;
-    #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_js_value_and_record_and_ai_options_promise<AiModelList>(
+    fn __run_with_js_value_and_record_and_ai_options_promise<AiModelList>(
         this: &Ai<AiModelList>,
         model: &JsValue,
         inputs: &Object,
-        options: &AiOptions,
+        arg2: &::wasm_bindgen::JsValue,
     ) -> Promise<Object>;
     #[doc = " *This API requires the crate feature `ai`.*"]
     #[wasm_bindgen(method, catch)]
@@ -74831,6 +78573,660 @@ impl<AiModelList> Ai<AiModelList> {
     #[doc = " *This API requires the crate feature `ai`.*"]
     pub fn set_ai_gateway_log_id_with_null(&self) {
         self.__set_ai_gateway_log_id_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+}
+#[cfg(feature = "ai")]
+impl<AiModelList> Ai<AiModelList> {
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub async fn run_with_ai_run_inputs(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &AiRunInputs,
+    ) -> Result<ReadableStream, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_ai_run_inputs(
+                model,
+                inputs,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub fn run_with_ai_run_inputs_promise(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &AiRunInputs,
+    ) -> Promise<ReadableStream> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__run_with_ai_run_inputs_promise(
+            model,
+            inputs,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub async fn run_with_ai_run_inputs_and_ai_options(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &AiRunInputs,
+        options: &AiOptions,
+    ) -> Result<ReadableStream, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_ai_run_inputs_and_ai_options(
+                model,
+                inputs,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub fn run_with_ai_run_inputs_and_ai_options_promise(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &AiRunInputs,
+        options: &AiOptions,
+    ) -> Promise<ReadableStream> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__run_with_ai_run_inputs_and_ai_options_promise(
+            model,
+            inputs,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub async fn run_with_js_value(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &JsValue,
+    ) -> Result<JsValue, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_js_value(
+                model,
+                inputs,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub fn run_with_js_value_promise(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &JsValue,
+    ) -> Promise {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__run_with_js_value_promise(
+            model,
+            inputs,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub async fn run_with_js_value_and_ai_options(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &JsValue,
+        options: &AiOptions,
+    ) -> Result<JsValue, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_js_value_and_ai_options(
+                model,
+                inputs,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub fn run_with_js_value_and_ai_options_promise(
+        &self,
+        model: impl ::wasm_bindgen::JsStringLike,
+        inputs: &JsValue,
+        options: &AiOptions,
+    ) -> Promise {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__run_with_js_value_and_ai_options_promise(
+            model,
+            inputs,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub async fn run_with_js_value_and_record(
+        &self,
+        model: &JsValue,
+        inputs: &Object,
+    ) -> Result<Object, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_js_value_and_record(
+                model,
+                inputs,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub fn run_with_js_value_and_record_promise(
+        &self,
+        model: &JsValue,
+        inputs: &Object,
+    ) -> Promise<Object> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__run_with_js_value_and_record_promise(
+            model,
+            inputs,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub async fn run_with_js_value_and_record_and_ai_options(
+        &self,
+        model: &JsValue,
+        inputs: &Object,
+        options: &AiOptions,
+    ) -> Result<Object, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_js_value_and_record_and_ai_options(
+                model,
+                inputs,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai`.*"]
+    pub fn run_with_js_value_and_record_and_ai_options_promise(
+        &self,
+        model: &JsValue,
+        inputs: &Object,
+        options: &AiOptions,
+    ) -> Promise<Object> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__run_with_js_value_and_record_and_ai_options_promise(
+            model,
+            inputs,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
     }
 }
 #[cfg(feature = "ai")]
@@ -76552,54 +80948,53 @@ extern "C" {
         this: &AiGateway,
         log_id: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<AiGatewayLog>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
-    #[wasm_bindgen(method, catch)]
-    pub async fn run(
+    #[wasm_bindgen(method, catch, js_name = "run")]
+    async fn __run(
         this: &AiGateway,
         data: &[AiGatewayUniversalRequest],
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_promise(this: &AiGateway, data: &[AiGatewayUniversalRequest]) -> Promise<Response>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
-    #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_data(
+    fn __run_promise(
         this: &AiGateway,
-        data: &AiGatewayUniversalRequest,
-    ) -> Result<Response, JsValue>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
-    #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_data_promise(
-        this: &AiGateway,
-        data: &AiGatewayUniversalRequest,
+        data: &[AiGatewayUniversalRequest],
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_options(
+    async fn __run_with_data(
         this: &AiGateway,
-        data: &[AiGatewayUniversalRequest],
-        options: &AiGatewayOptions,
+        data: &AiGatewayUniversalRequest,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_options_promise(
+    fn __run_with_data_promise(
         this: &AiGateway,
-        data: &[AiGatewayUniversalRequest],
-        options: &AiGatewayOptions,
+        data: &AiGatewayUniversalRequest,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_data_and_options(
+    async fn __run_with_options(
         this: &AiGateway,
-        data: &AiGatewayUniversalRequest,
-        options: &AiGatewayOptions,
+        data: &[AiGatewayUniversalRequest],
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_data_and_options_promise(
+    fn __run_with_options_promise(
+        this: &AiGateway,
+        data: &[AiGatewayUniversalRequest],
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "run")]
+    async fn __run_with_data_and_options(
         this: &AiGateway,
         data: &AiGatewayUniversalRequest,
-        options: &AiGatewayOptions,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "run")]
+    fn __run_with_data_and_options_promise(
+        this: &AiGateway,
+        data: &AiGatewayUniversalRequest,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[doc = " *This API requires the crate feature `ai-gateway`.*"]
     #[wasm_bindgen(method, catch, js_name = "getUrl")]
@@ -76646,6 +81041,418 @@ extern "C" {
         this: &AiGateway,
         provider: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<JsString>;
+}
+#[cfg(feature = "ai-gateway")]
+impl AiGateway {
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub async fn run(&self, data: &[AiGatewayUniversalRequest]) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__run(
+                data,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub fn run_promise(&self, data: &[AiGatewayUniversalRequest]) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__run_promise(
+            data,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub async fn run_with_data(
+        &self,
+        data: &AiGatewayUniversalRequest,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = __TsGenJs::__ts_gen_new2()?;
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value3);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_data(
+                data,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub fn run_with_data_promise(&self, data: &AiGatewayUniversalRequest) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new2() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get4(this: &__TsGenJs) -> __TsGenJs;
+        }
+        let __ts_gen_object1 = ::js_sys::Object::new();
+        let __ts_gen_value3: __TsGenJs = match __TsGenJs::__ts_gen_new2() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value5: __TsGenJs = __TsGenJs::__ts_gen_get4(&__ts_gen_value3);
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value5) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object1,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value5,
+            );
+        }
+        self.__run_with_data_promise(
+            data,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object1),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub async fn run_with_options(
+        &self,
+        data: &[AiGatewayUniversalRequest],
+        options: &AiGatewayOptions,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_options(
+                data,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub fn run_with_options_promise(
+        &self,
+        data: &[AiGatewayUniversalRequest],
+        options: &AiGatewayOptions,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__run_with_options_promise(
+            data,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
+    }
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub async fn run_with_data_and_options(
+        &self,
+        data: &AiGatewayUniversalRequest,
+        options: &AiGatewayOptions,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1()?;
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = __ts_gen_call8(::wasm_bindgen::JsCast::unchecked_ref::<
+            __TsGenJs,
+        >(&__ts_gen_array4))?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value2);
+        }));
+        let __ts_gen_settled = self
+            .__run_with_data_and_options(
+                data,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " *This API requires the crate feature `ai-gateway`.*"]
+    pub fn run_with_data_and_options_promise(
+        &self,
+        data: &AiGatewayUniversalRequest,
+        options: &AiGatewayOptions,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new1() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object3: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options),
+            ),
+        );
+        let __ts_gen_value6: __TsGenJs =
+            __TsGenJs::__ts_gen_get5(::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(options));
+        let __ts_gen_value7: __TsGenJs = __TsGenJs::__ts_gen_get5(&__ts_gen_value2);
+        let __ts_gen_array4 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value6, &__ts_gen_value7] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array4.push(item);
+            }
+        }
+        let __ts_gen_value9: __TsGenJs = match __ts_gen_call8(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array4),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value9) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object3,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value9,
+            );
+        }
+        self.__run_with_data_and_options_promise(
+            data,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object3),
+        )
+    }
 }
 #[cfg(feature = "ai-gateway")]
 #[wasm_bindgen(experimental_generic_mono)]
@@ -86757,209 +91564,101 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type BrowserRun;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
-    #[wasm_bindgen(method, catch)]
-    pub async fn fetch(this: &BrowserRun, input: &RequestInfo) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_promise(this: &BrowserRun, input: &RequestInfo) -> Promise<Response>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request<CfHostMetadata>(
+    async fn __fetch(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_promise<CfHostMetadata>(
+    fn __fetch_promise(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_str(
+    async fn __fetch_with_request(
         this: &BrowserRun,
-        input: impl ::wasm_bindgen::JsStringLike,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_str_promise(
+    fn __fetch_with_request_promise(
         this: &BrowserRun,
-        input: impl ::wasm_bindgen::JsStringLike,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_url(this: &BrowserRun, input: &Url) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_url_promise(this: &BrowserRun, input: &Url) -> Promise<Response>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_init(
+    async fn __fetch_with_str(
         this: &BrowserRun,
-        input: &RequestInfo,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_init_promise(
+    fn __fetch_with_str_promise(
         this: &BrowserRun,
-        input: &RequestInfo,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_and_init<CfHostMetadata>(
+    async fn __fetch_with_url(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+    fn __fetch_with_url_promise(
         this: &BrowserRun,
-        input: &Request<CfHostMetadata>,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_str_and_init(
+    async fn __fetch_with_init(
         this: &BrowserRun,
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_str_and_init_promise(
+    fn __fetch_with_init_promise(
         this: &BrowserRun,
-        input: impl ::wasm_bindgen::JsStringLike,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_url_and_init(
+    async fn __fetch_with_request_and_init(
         this: &BrowserRun,
-        input: &Url,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Result<Response, JsValue>;
-    #[doc = " Send a raw HTTP request to the Browser Run API."]
-    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
-    #[doc = ""]
-    #[doc = " ## See also"]
-    #[doc = ""]
-    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
-    #[doc = ""]
-    #[doc = " *This API requires the crate feature `browser-run`.*"]
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub fn fetch_with_url_and_init_promise(
+    fn __fetch_with_request_and_init_promise(
         this: &BrowserRun,
-        input: &Url,
-        init: &RequestInit,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    async fn __fetch_with_str_and_init(
+        this: &BrowserRun,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    fn __fetch_with_str_and_init_promise(
+        this: &BrowserRun,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    async fn __fetch_with_url_and_init(
+        this: &BrowserRun,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    fn __fetch_with_url_and_init_promise(
+        this: &BrowserRun,
+        arg0: &::wasm_bindgen::JsValue,
+        arg1: &::wasm_bindgen::JsValue,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "quickAction")]
     async fn __quick_action_screenshot(
@@ -87291,6 +91990,1165 @@ extern "C" {
 }
 #[cfg(feature = "browser-run")]
 impl BrowserRun {
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch(&self, input: &RequestInfo) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_promise(&self, input: &RequestInfo) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch_with_request<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_request(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_with_request_promise<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_request_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch_with_str(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_str(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_with_str_promise(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_str_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch_with_url(&self, input: &Url) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_url(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_with_url_promise(&self, input: &Url) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_url_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch_with_init(
+        &self,
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &RequestInfo, init: &RequestInit)
+                -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_with_init_promise(
+        &self,
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &RequestInfo,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch_with_request_and_init<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_request_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata>(
+        &self,
+        input: &Request<CfHostMetadata>,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1<CfHostMetadata>(
+                input: &Request<CfHostMetadata>,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_request_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch_with_str_and_init(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_str_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_with_str_and_init_promise(
+        &self,
+        input: impl ::wasm_bindgen::JsStringLike,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: impl ::wasm_bindgen::JsStringLike,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_str_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub async fn fetch_with_url_and_init(
+        &self,
+        input: &Url,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(input: &Url, init: &RequestInit) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+            #[wasm_bindgen(method, js_name = "abort", catch)]
+            fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = __TsGenJs::__ts_gen_new1(input, init)?;
+        let __ts_gen_value4: __TsGenJs = __TsGenJs::__ts_gen_new3()?;
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        )?;
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        struct __TsGenPending<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for __TsGenPending<F> {
+            fn drop(&mut self) {
+                if let Some(cancel) = self.0.take() {
+                    cancel()
+                }
+            }
+        }
+        let mut __ts_gen_pending = __TsGenPending(Some(|| {
+            let _ = __TsGenJs::__ts_gen_cancel(&__ts_gen_value4);
+        }));
+        let __ts_gen_settled = self
+            .__fetch_with_url_and_init(
+                &__ts_gen_value2,
+                ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+            )
+            .await;
+        __ts_gen_pending.0 = None;
+        __ts_gen_settled
+    }
+    #[doc = " Send a raw HTTP request to the Browser Run API."]
+    #[doc = " Used by libraries like `@cloudflare/puppeteer` to acquire and connect to a browser instance."]
+    #[doc = ""]
+    #[doc = " ## See also"]
+    #[doc = ""]
+    #[doc = " * <https://developers.cloudflare.com/browser-run/>"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate feature `browser-run`.*"]
+    pub fn fetch_with_url_and_init_promise(
+        &self,
+        input: &Url,
+        init: &RequestInit,
+    ) -> Promise<Response> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            type __TsGenJs;
+            #[wasm_bindgen(constructor, js_class = "Request", catch)]
+            fn __ts_gen_new1(
+                input: &Url,
+                init: &RequestInit,
+            ) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+            fn __ts_gen_new3() -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+            #[wasm_bindgen(method, getter, js_name = "signal")]
+            fn __ts_gen_get7(this: &__TsGenJs) -> __TsGenJs;
+            #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+            fn __ts_gen_call10(arg0: &__TsGenJs) -> Result<__TsGenJs, ::wasm_bindgen::JsValue>;
+        }
+        let __ts_gen_value2: __TsGenJs = match __TsGenJs::__ts_gen_new1(input, init) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_value4: __TsGenJs = match __TsGenJs::__ts_gen_new3() {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        let __ts_gen_object5 = ::js_sys::Object::new();
+        let __ts_gen_value8: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value2);
+        let __ts_gen_value9: __TsGenJs = __TsGenJs::__ts_gen_get7(&__ts_gen_value4);
+        let __ts_gen_array6 = ::js_sys::Array::new();
+        for item in [&__ts_gen_value8, &__ts_gen_value9] {
+            let absent = ::wasm_bindgen::JsValue::is_undefined(item)
+                || ::wasm_bindgen::JsValue::is_null(item);
+            if !absent {
+                __ts_gen_array6.push(item);
+            }
+        }
+        let __ts_gen_value11: __TsGenJs = match __ts_gen_call10(
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_array6),
+        ) {
+            Ok(value) => value,
+            Err(thrown) => {
+                return ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Promise::<
+                    ::wasm_bindgen::JsValue,
+                >::reject(&thrown))
+            }
+        };
+        if !::wasm_bindgen::JsValue::is_undefined(&__ts_gen_value11) {
+            let _ = ::js_sys::Reflect::set_str(
+                &__ts_gen_object5,
+                &::js_sys::JsString::from("signal"),
+                &__ts_gen_value11,
+            );
+        }
+        self.__fetch_with_url_and_init_promise(
+            &__ts_gen_value2,
+            ::wasm_bindgen::JsCast::unchecked_ref::<__TsGenJs>(&__ts_gen_object5),
+        )
+    }
     #[doc = " Take a screenshot of a web page."]
     #[doc = ""]
     #[doc = " **Success (HTTP 200):**"]

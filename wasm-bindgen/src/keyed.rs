@@ -184,6 +184,7 @@ impl<'a> Gen<'a> {
         };
         let sym = &self.symbols;
         let plain = !Function::wrapped(f.slots) && f.read.is_none() && !f.private;
+        let plain = plain && f.computed.is_none();
         let top = at.module.is_none() && at.ns.is_empty();
         let method = matches!(m.kind, MemberKind::Method(_));
         if !(plain && top && method) || keyed::is_keyed(sym, &m.result, cx) {

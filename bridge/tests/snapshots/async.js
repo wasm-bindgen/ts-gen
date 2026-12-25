@@ -1026,8 +1026,27 @@ function $f6(w0_0, w1_0) {
   undefined;
 }
 
+// ("tw:js/global", "Job.new(Any)")
+function $f7(w0_0) {
+  const r = new globalThis.Job(w0_0);
+  return r;
+}
+
+// ("tw:js/global", "Job.new(Any,Init)")
+function $f8(w0_0, w1_0) {
+  const r = new globalThis.Job(w0_0, w1_0);
+  return r;
+}
+
+// ("tw:js/global", "Job#get:signal()")
+function $f9(w0_0) {
+  const r = w0_0.signal;
+  const t1 = $instance(r, $cls0, "AbortSignal");
+  return t1;
+}
+
 // ("tw:js/global", "Api#fetch(str)")
-function $f7(w0_0, w1_0, w1_1) {
+function $f10(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   try {
     const r = w0_0.fetch(t1);
@@ -1040,7 +1059,7 @@ function $f7(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Api#slow(str)")
-function $f8(w0_0, w1_0, w1_1) {
+function $f11(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   try {
     const t2 = new globalThis.AbortController();
@@ -1056,7 +1075,7 @@ function $f8(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Api#joined(str,Init?)")
-function $f9(w0_0, w1_0, w1_1, w2_0) {
+function $f12(w0_0, w1_0, w1_1, w2_0) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const t2 = (w2_0 ?? undefined);
   try {
@@ -1076,7 +1095,7 @@ function $f9(w0_0, w1_0, w1_1, w2_0) {
 }
 
 // ("tw:js/global", "Api#short(str)")
-function $f10(w0_0, w1_0, w1_1) {
+function $f13(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   try {
     const t2 = {};
@@ -1095,8 +1114,46 @@ function $f10(w0_0, w1_0, w1_1) {
   }
 }
 
+// ("tw:js/global", "Api#run(Any,Init)")
+function $f14(w0_0, w1_0, w2_0) {
+  try {
+    const t1 = new globalThis.Job(w1_0, w2_0);
+    const t2 = new globalThis.AbortController();
+    const t3 = {};
+    const t4 = globalThis.AbortSignal.any([t1.signal, t2.signal].filter((v) => v != null));
+    if (t4 !== undefined) t3.signal = t4;
+    const t5 = w0_0.run(t1, t3);
+    const t6 = $future(t5, null, () => { t2.abort(); });
+    const r = t6;
+    const t7 = $future(r);
+    return t7;
+  } catch (e) {
+    if ($aborted || ($unwound && $dead())) throw e;
+    return $rejected(e);
+  }
+}
+
+// ("tw:js/global", "Api#run(Any)")
+function $f15(w0_0, w1_0) {
+  try {
+    const t1 = new globalThis.Job(w1_0);
+    const t2 = new globalThis.AbortController();
+    const t3 = {};
+    const t4 = globalThis.AbortSignal.any([t1.signal, t2.signal].filter((v) => v != null));
+    if (t4 !== undefined) t3.signal = t4;
+    const t5 = w0_0.run(t1, t3);
+    const t6 = $future(t5, null, () => { t2.abort(); });
+    const r = t6;
+    const t7 = $future(r);
+    return t7;
+  } catch (e) {
+    if ($aborted || ($unwound && $dead())) throw e;
+    return $rejected(e);
+  }
+}
+
 // ("tw:js/global", "Api#number()")
-function $f11(w0_0) {
+function $f16(w0_0) {
   try {
     const r = w0_0.number();
     const t1 = $future(r);
@@ -1108,7 +1165,7 @@ function $f11(w0_0) {
 }
 
 // ("tw:js/global", "Api#nothing()")
-function $f12(w0_0) {
+function $f17(w0_0) {
   try {
     const r = w0_0.nothing();
     const t1 = $future(r);
@@ -1120,7 +1177,7 @@ function $f12(w0_0) {
 }
 
 // ("tw:js/global", "Api#forever()")
-function $f13(w0_0) {
+function $f18(w0_0) {
   try {
     const r = w0_0.forever();
     const t1 = $future(r, $neverResolves);
@@ -1132,7 +1189,7 @@ function $f13(w0_0) {
 }
 
 // ("tw:js/global", "Api#strict()")
-function $f14(w0_0) {
+function $f19(w0_0) {
   try {
     const r = w0_0.strict();
     const t1 = $future(r);
@@ -1146,24 +1203,24 @@ function $f14(w0_0) {
 }
 
 // ("tw:js/global", "Api#give(future<u32>)")
-function $f15(w0_0, w1_0) {
+function $f20(w0_0, w1_0) {
   const t1 = $promise(w1_0);
   w0_0.give(t1);
 }
 
 // ("tw:js/global", "Api#later(fn(u32)->future<u32>)")
-function $f16(w0_0, w1_0) {
+function $f21(w0_0, w1_0) {
   const t1 = $h3(w1_0);
   w0_0.later(t1);
 }
 
 // ("tw:future", "state")
-function $f17(f) {
+function $f22(f) {
   return $isFuture(f).state;
 }
 
 // ("tw:future", "get<str,FetchError>")
-function $f18(w0_0) {
+function $f23(w0_0) {
   const f = $isFuture(w0_0);
   const cx = $cx;
   const cxm = cx.n;
@@ -1196,7 +1253,7 @@ function $f18(w0_0) {
 }
 
 // ("tw:future", "get<u32>")
-function $f19(w0_0) {
+function $f24(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -1220,7 +1277,7 @@ function $f19(w0_0) {
 }
 
 // ("tw:future", "get<unit>")
-function $f20(w0_0) {
+function $f25(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, true);
@@ -1239,46 +1296,46 @@ function $f20(w0_0) {
 }
 
 // ("tw:future", "error<FetchError>")
-function $f21(w0_0) {
+function $f26(w0_0) {
   return $h5($rejection(w0_0));
 }
 
-function $f21$r(a0) {
-  const r = $f21(a0);
+function $f26$r(a0) {
+  const r = $f26(a0);
   const ra = $ret();
   ra.i32[0] = r[0];
   return r[1];
 }
 
 // ("tw:future", "error<err>")
-function $f22(w0_0) {
+function $f27(w0_0) {
   return $h2($rejection(w0_0));
 }
 
-function $f22$r(a0) {
-  const r = $f22(a0);
+function $f27$r(a0) {
+  const r = $f27(a0);
   const ra = $ret();
   ra.i32[0] = r[0];
   return r[1];
 }
 
 // ("tw:future", "cancel")
-function $f23(f) {
+function $f28(f) {
   $cancelFuture(f);
 }
 
 // ("tw:future", "add_listener")
-function $f24(f, w) {
+function $f29(f, w) {
   $addListener(f, w);
 }
 
 // ("tw:future", "remove_listener")
-function $f25(f, w) {
+function $f30(f, w) {
   $removeListener(f, w);
 }
 
 // ("tw:future", "states")
-function $f26(w0_0, w0_1) {
+function $f31(w0_0, w0_1) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1298,37 +1355,37 @@ function $f26(w0_0, w0_1) {
 }
 
 // ("tw:future", "add_listener_list")
-function $f27(w0_0, w0_1, w1_0) {
+function $f32(w0_0, w0_1, w1_0) {
   $addListenerList($h6(w0_0, w0_1), w1_0);
 }
 
 // ("tw:future", "remove_listener_list")
-function $f28(w0_0, w0_1, w1_0) {
+function $f33(w0_0, w0_1, w1_0) {
   $removeListenerList($h6(w0_0, w0_1), w1_0);
 }
 
 // ("tw:future", "new")
-function $f29() {
+function $f34() {
   return $newFuture();
 }
 
 // ("tw:future", "resolve<u32>")
-function $f30(w0_0, w1_0) {
+function $f35(w0_0, w1_0) {
   $resolver(w0_0).resolve((w1_0 >>> 0));
 }
 
 // ("tw:future", "reject<err>")
-function $f31(w0_0, w1_0, w1_1) {
+function $f36(w0_0, w1_0, w1_1) {
   $resolver(w0_0).reject($made(() => $h7(w1_0, w1_1)));
 }
 
 // ("tw:loop", "work_available")
-function $f32(l) {
+function $f37(l) {
   $loops.available(l);
 }
 
 // ("tw:loop", "drop")
-function $f33(l) {
+function $f38(l) {
   $loops.drop(l);
 }
 
@@ -1469,7 +1526,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.AbortSignal);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r18: $f18, r19: $f19, r21: $f21$r, r22: $f22$r, r26: $f26, throw_value: $throwValue },
+    "tw:glue": { r23: $f23, r24: $f24, r26: $f26$r, r27: $f27$r, r31: $f31, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1484,37 +1541,42 @@ export function instantiate(language, bridge, imports = {}) {
       "Init.new()": $f4,
       "Init#get:signal()": $f5,
       "Init#set:signal(AbortSignal)": $f6,
-      "Api#fetch(str)": $f7,
-      "Api#slow(str)": $f8,
-      "Api#joined(str,Init?)": $f9,
-      "Api#short(str)": $f10,
-      "Api#number()": $f11,
-      "Api#nothing()": $f12,
-      "Api#forever()": $f13,
-      "Api#strict()": $f14,
-      "Api#give(future<u32>)": $f15,
-      "Api#later(fn(u32)->future<u32>)": $f16,
+      "Job.new(Any)": $f7,
+      "Job.new(Any,Init)": $f8,
+      "Job#get:signal()": $f9,
+      "Api#fetch(str)": $f10,
+      "Api#slow(str)": $f11,
+      "Api#joined(str,Init?)": $f12,
+      "Api#short(str)": $f13,
+      "Api#run(Any,Init)": $f14,
+      "Api#run(Any)": $f15,
+      "Api#number()": $f16,
+      "Api#nothing()": $f17,
+      "Api#forever()": $f18,
+      "Api#strict()": $f19,
+      "Api#give(future<u32>)": $f20,
+      "Api#later(fn(u32)->future<u32>)": $f21,
     },
     "tw:future": {
-      "state": $f17,
-      "get<str,FetchError>": $B.f18,
-      "get<u32>": $B.f19,
-      "get<unit>": $f20,
-      "error<FetchError>": $B.f21,
-      "error<err>": $B.f22,
-      "cancel": $f23,
-      "add_listener": $f24,
-      "remove_listener": $f25,
-      "states": $B.f26,
-      "add_listener_list": $f27,
-      "remove_listener_list": $f28,
-      "new": $f29,
-      "resolve<u32>": $f30,
-      "reject<err>": $f31,
+      "state": $f22,
+      "get<str,FetchError>": $B.f23,
+      "get<u32>": $B.f24,
+      "get<unit>": $f25,
+      "error<FetchError>": $B.f26,
+      "error<err>": $B.f27,
+      "cancel": $f28,
+      "add_listener": $f29,
+      "remove_listener": $f30,
+      "states": $B.f31,
+      "add_listener_list": $f32,
+      "remove_listener_list": $f33,
+      "new": $f34,
+      "resolve<u32>": $f35,
+      "reject<err>": $f36,
     },
     "tw:loop": {
-      "work_available": $f32,
-      "drop": $f33,
+      "work_available": $f37,
+      "drop": $f38,
     },
     "tw:tag": {
       "err": $tag0,

@@ -3011,6 +3011,89 @@ The `_promise` form keeps JS-typed parameters because the promise is a
 JS object that flows into JS APIs (`waitUntil`, `Promise.race`), which
 need `T: JsGeneric` to upcast it to `Promise<JsValue>`.
 
+### A dropped future cancels its call
+
+JS stops a call under way only through an `AbortSignal` the call was
+given, so a cancellable call ([IR.md §16](IR.md#cancellation-guest-only),
+[LOWERING.md](LOWERING.md#cancellation)) is one whose `@js` entries make
+a controller, pass its signal joined with the caller's, and name what
+aborts it:
+
+```text
+@js(args = (ms, options? { signal = AbortSignal.any([options.signal, ctl.signal]) }),
+    let ctl = AbortController.new(), cancel = ctl.abort)
+wait(ms: f64, options: WaitOptions?): future<str>;
+```
+
+Every form of the binding makes the call as the IR states it. Its
+[wrapper](#inline-wrappers) computes each `let`, and each argument that
+is an expression of them and of the parameters, before the import, which
+takes such an argument as a `JsValue`. The caller's dictionary is never
+written: a fill passes a copy.
+
+Only the `async fn` cancels. Its future is the call, so dropping it
+while the call is pending is the caller abandoning the call, and the
+wrapper holds a guard across the `.await` whose drop runs the `cancel`.
+A future that settled has nothing to cancel, and one never polled made
+no call. The `_promise` form and a `--promise-returns promise` binding
+hand back a `Promise`, a handle of a call the caller may have passed on
+(`waitUntil`), whose drop abandons nothing: they join the signals the
+same and state no `cancel`, and a caller cancels through a signal of its
+own.
+
+```rust
+pub async fn wait_with_options(ms: f64, options: &WaitOptions) -> Result<String, JsValue> {
+    #[wasm_bindgen]
+    extern "C" {
+        type __TsGenJs;
+        #[wasm_bindgen(constructor, js_class = "AbortController", catch)]
+        fn __ts_gen_new1() -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, getter, js_name = "signal")]
+        fn __ts_gen_get5(this: &__TsGenJs) -> __TsGenJs;
+        #[wasm_bindgen(js_namespace = "AbortSignal", js_name = "any", catch)]
+        fn __ts_gen_call8(arg0: &__TsGenJs) -> Result<__TsGenJs, JsValue>;
+        #[wasm_bindgen(method, js_name = "abort", catch)]
+        fn __ts_gen_cancel(this: &__TsGenJs) -> Result<(), JsValue>;
+    }
+    let ctl = __TsGenJs::__ts_gen_new1()?;
+    // `options` copied, its `signal` set to `AbortSignal.any` of the
+    // caller's and `ctl`'s: `arg1`.
+    struct __TsGenPending<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for __TsGenPending<F> { /* runs it once */ }
+    let mut pending = __TsGenPending(Some(|| {
+        let _ = __TsGenJs::__ts_gen_cancel(&ctl);
+    }));
+    let settled = __wait_with_options(ms, &arg1).await;
+    pending.0 = None;
+    settled
+}
+```
+
+* **The steps call imports of their own**, declared in the wrapper over
+  one opaque type local to it. Each reaches its class by the JS name the
+  IR's path resolves to (`AbortController`, a module's `Job`), so the
+  steps need no binding of the class: the output may leave it to
+  [another crate](#--external-specpath--redirect-to-a-separate-crate),
+  name its constructors by their arms, or not hold it at all.
+* **A parameter a step's call takes** is taken there as the binding
+  takes it, arm by arm: `let job = Job.new(input)` over `input: Job |
+  str` is `run(input: &Job)` and `run_with_str(input: &str)`, each
+  constructing with its own argument. A parameter read as an object (a
+  fill's, a path's) is the handle the binding takes. A dictionary a fill
+  copies is taken as its type alone, the overload without it being the
+  call that gives none.
+* **A throw of a step fails as the binding does.** One that returns a
+  `Result` returns its `Err`, with the binding's error type. One that
+  returns a `Promise` returns it rejected, as the JS call it stands for
+  would have.
+* **`cancel = $result.…`** names the call's own result, which an `async
+  fn` import holds no handle of, so it binds nothing.
+
+A member the IR states no `cancel` for is the plain import: where a
+parameter carries a signal nothing rebuilds
+([LOWERING.md](LOWERING.md#cancellation)), the call is as declared and a
+drop only stops waiting.
+
 ## `Iterator<T>` / `IterableIterator<T>` map to `js_sys::Iterator<T>`
 
 Already-iterator types — anything that exposes the `next()` /
@@ -4019,7 +4102,7 @@ is emitted under a private name and a non-extern `pub fn` of the public
 name converts over it. The rule is narrow on purpose: a wrapper is
 never emitted for ergonomics, only where no extern signature can carry
 the type, and the extern form stays reachable (within the module) under
-a `__`-prefixed name (`__<name>`). Four constructs qualify today:
+a `__`-prefixed name (`__<name>`). Five constructs qualify today:
 
 * **`null` arms.** The extern ABI has no type that only admits `null`,
   so `f(x: T | null)`'s `f_with_null()` binds `__f_with_null(x:
@@ -4030,6 +4113,9 @@ a `__`-prefixed name (`__<name>`). Four constructs qualify today:
   `&JsValue::UNDEFINED` between them.
 * **Overloads keyed by a string literal**, below.
 * **Literal fields of a dictionary argument**, after it.
+* **Values a call computes**: a `let` of the call, and an argument that
+  is an expression of them, which
+  [a cancellable call](#a-dropped-future-cancels-its-call) states.
 
 A wrapper stands in an `impl` of its type, where `wasm-bindgen` declares
 the import it calls: over the type's parameters for a method or a

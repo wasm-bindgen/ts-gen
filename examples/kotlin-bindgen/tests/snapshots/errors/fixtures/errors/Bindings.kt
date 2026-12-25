@@ -251,6 +251,14 @@ var RequestInit.signal: AbortSignal?
         fixtures.errors.flat.RequestInit_set_signal_AbortSignal(this, value)
     }
 
+external interface Request : JsAny
+
+val Request.signal: AbortSignal
+    get() {
+        val r0 = fixtures.errors.flat.Request_get_signal(this)
+        return r0!!.unsafeCast<AbortSignal>()
+    }
+
 external interface Error : JsAny
 
 fun DOMException(): DOMException {
@@ -316,6 +324,42 @@ fun fetch(input: String, init: RequestInit?): tsgen.runtime.Future<String> {
     val r0 = fixtures.errors.flat.fetch_str_RequestInit(input.toJsString(), init)
     return tsgen.runtime.Future<String>(r0!!, { f -> val r1 = try { fixtures.errors.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.errors.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<JsString>().toString()) }, { f -> futureErrorErr(f) })
 }
+
+fun Request(input: RequestInput): Request {
+    val w0 = encodeRequestInput(input)
+    val r1 = try { fixtures.errors.flat.Request_new_RequestInput(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r1!!.unsafeCast<Request>()
+}
+
+fun Request(input: Request): Request = Request(RequestInput.Request(input))
+fun Request(input: String): Request = Request(RequestInput.Str(input))
+
+fun Request(input: RequestInput, init: RequestInit): Request {
+    val w0 = encodeRequestInput(input)
+    val r1 = try { fixtures.errors.flat.Request_new_RequestInput_RequestInit(w0.arm, w0.s0, init) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r1!!.unsafeCast<Request>()
+}
+
+fun Request(input: Request, init: RequestInit): Request = Request(RequestInput.Request(input), init)
+fun Request(input: String, init: RequestInit): Request = Request(RequestInput.Str(input), init)
+
+fun send(input: SendInput): tsgen.runtime.Future<String> {
+    val w0 = encodeSendInput(input)
+    val r1 = fixtures.errors.flat.send_SendInput(w0.arm, w0.s0)
+    return tsgen.runtime.Future<String>(r1!!, { f -> val r2 = try { fixtures.errors.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s3 = fixtures.errors.flat.ret_externref(); if (r2 == 0) null else tsgen.runtime.Fulfilled(s3!!.unsafeCast<JsString>().toString()) }, { f -> futureErrorErr(f) })
+}
+
+fun send(input: Request): tsgen.runtime.Future<String> = send(SendInput.Request(input))
+fun send(input: String): tsgen.runtime.Future<String> = send(SendInput.Str(input))
+
+fun send(input: SendInput, init: RequestInit): tsgen.runtime.Future<String> {
+    val w0 = encodeSendInput(input)
+    val r1 = fixtures.errors.flat.send_SendInput_RequestInit(w0.arm, w0.s0, init)
+    return tsgen.runtime.Future<String>(r1!!, { f -> val r2 = try { fixtures.errors.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s3 = fixtures.errors.flat.ret_externref(); if (r2 == 0) null else tsgen.runtime.Fulfilled(s3!!.unsafeCast<JsString>().toString()) }, { f -> futureErrorErr(f) })
+}
+
+fun send(input: Request, init: RequestInit): tsgen.runtime.Future<String> = send(SendInput.Request(input), init)
+fun send(input: String, init: RequestInit): tsgen.runtime.Future<String> = send(SendInput.Str(input), init)
 
 /** `DOMExceptionErr` as its box: its arm's JS value. */
 fun DOMExceptionErr.toJs(): JsAny {
@@ -489,6 +533,32 @@ fun NotReadyErrorRetry.toJs(): JsAny {
 fun JsAny.toNotReadyErrorRetry(): NotReadyErrorRetry {
     val r0 = fixtures.errors.flat.unbox_NotReadyErrorRetry(this)
     return NotReadyErrorRetry.fromIndex(r0)
+}
+
+/** `RequestInput` as its box: its arm's JS value. */
+fun RequestInput.toJs(): JsAny {
+    val w0 = encodeRequestInput(this)
+    return fixtures.errors.flat.box_RequestInput(w0.arm, w0.s0)!!
+}
+
+/** The `RequestInput` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toRequestInput(): RequestInput {
+    val r1 = fixtures.errors.flat.unbox_RequestInput(this)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return decodeRequestInput(r1, s2)!!
+}
+
+/** `SendInput` as its box: its arm's JS value. */
+fun SendInput.toJs(): JsAny {
+    val w0 = encodeSendInput(this)
+    return fixtures.errors.flat.box_SendInput(w0.arm, w0.s0)!!
+}
+
+/** The `SendInput` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSendInput(): SendInput {
+    val r1 = fixtures.errors.flat.unbox_SendInput(this)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return decodeSendInput(r1, s2)!!
 }
 
 sealed interface DOMExceptionErr {
@@ -760,6 +830,46 @@ enum class NotReadyErrorRetry(val index: Int) {
     companion object {
         fun fromIndex(index: Int): NotReadyErrorRetry = entries.first { it.index == index }
     }
+}
+
+sealed interface RequestInput {
+    data class Request(val value: fixtures.errors.Request) : RequestInput
+    data class Str(val value: String) : RequestInput
+}
+
+class RequestInputWire(val arm: Int, val s0: JsAny?)
+
+fun encodeRequestInput(v: RequestInput?): RequestInputWire = when (v) {
+    null -> RequestInputWire(0, null)
+    is RequestInput.Request -> RequestInputWire(1, v.value)
+    is RequestInput.Str -> RequestInputWire(2, v.value.toJsString())
+}
+
+fun decodeRequestInput(arm: Int, s0: JsAny?): RequestInput? = when (arm) {
+    0 -> null
+    1 -> RequestInput.Request(s0!!.unsafeCast<Request>())
+    2 -> RequestInput.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("RequestInput: arm $arm")
+}
+
+sealed interface SendInput {
+    data class Request(val value: fixtures.errors.Request) : SendInput
+    data class Str(val value: String) : SendInput
+}
+
+class SendInputWire(val arm: Int, val s0: JsAny?)
+
+fun encodeSendInput(v: SendInput?): SendInputWire = when (v) {
+    null -> SendInputWire(0, null)
+    is SendInput.Request -> SendInputWire(1, v.value)
+    is SendInput.Str -> SendInputWire(2, v.value.toJsString())
+}
+
+fun decodeSendInput(arm: Int, s0: JsAny?): SendInput? = when (arm) {
+    0 -> null
+    1 -> SendInput.Request(s0!!.unsafeCast<Request>())
+    2 -> SendInput.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("SendInput: arm $arm")
 }
 
 sealed interface Err {

@@ -61,6 +61,9 @@ pub(crate) enum Given {
     /// A dictionary of this type, which the wrapper passes a copy of
     /// with the fill's fields set, or makes.
     Filled(TokenStream, Fill),
+    /// Nothing: the wrapper computes the argument at this place of the
+    /// template ([`crate::calls::Computed`]), which names no variant.
+    Computed(usize),
 }
 
 impl Given {
@@ -70,7 +73,7 @@ impl Given {
         match self {
             Given::Filled(_, Fill { made: true, .. }) => None,
             Given::Param(ty) | Given::Filled(ty, _) => Some(ty.clone()),
-            Given::Const(_) | Given::Undefined => None,
+            Given::Const(_) | Given::Undefined | Given::Computed(_) => None,
         }
     }
 }
@@ -90,7 +93,7 @@ impl Arg {
     pub(crate) fn constant(&self) -> Option<&Literal> {
         match &self.arm.given {
             Given::Const(value) => Some(value),
-            Given::Param(_) | Given::Undefined | Given::Filled(..) => None,
+            Given::Param(_) | Given::Undefined | Given::Filled(..) | Given::Computed(_) => None,
         }
     }
 
@@ -111,6 +114,7 @@ impl Arg {
             Given::Const(value) => format!("{value:?}"),
             Given::Undefined => "undefined".to_string(),
             Given::Filled(ty, fill) => format!("{ty} {:?}", fill.fields),
+            Given::Computed(place) => format!("computed {place}"),
         };
         // A view and a copy of the same slice are two calls.
         let view = |a: &Arg| matches!(bare(&a.arm.ty), Type::View { .. });

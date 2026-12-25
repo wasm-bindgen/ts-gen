@@ -131,6 +131,17 @@ fetch(input: str): future<str>;
 @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
 fetch(input: str, init: RequestInit?): future<str>;
 
+class Request {
+  new(input: RequestInput) throws;
+  new(input: RequestInput, init: RequestInit) throws;
+  get signal(): AbortSignal;
+}
+
+@js(args = (request, { signal = AbortSignal.any([request.signal, ctl.signal]) }), let request = Request.new(input), let ctl = AbortController.new(), cancel = ctl.abort)
+send(input: SendInput): future<str>;
+@js(args = (request, { signal = AbortSignal.any([request.signal, ctl.signal]) }), let request = Request.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)
+send(input: SendInput, init: RequestInit): future<str>;
+
 enum DOMExceptionErr extends err {
   @js(instance = DOMException) DOMException(Str);
 }
@@ -201,4 +212,16 @@ enum NotReadyErrorName {
 /// A value of `NotReadyError.retry`.
 enum NotReadyErrorRetry {
   @js(true) True;
+}
+
+/// The `input` argument of `new Request`.
+enum RequestInput {
+  Request(Request);
+  Str(str);
+}
+
+/// The `input` argument of `send`.
+enum SendInput {
+  Request(Request);
+  Str(str);
 }

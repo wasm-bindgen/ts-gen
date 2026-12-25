@@ -1,5 +1,15 @@
 import { assert, lang, bridge } from "./harness.mjs";
 
+// A job follows the signal it is made with: its init's, else its input's,
+// as a `Request` does.
+class Job {
+  constructor(input, init) {
+    if (input === "bad") throw new TypeError("no such job");
+    this.signal = init?.signal ?? input?.signal ?? new AbortController().signal;
+  }
+}
+globalThis.Job = Job;
+
 class Api {
   fetch() {
     if (this.throwing) throw this.throwing;
@@ -12,6 +22,13 @@ class Api {
   joined(url, init) {
     this.init = init;
     return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
+  }
+  // As `fetch`: the signal its init gives, else its job's.
+  run(job, init) {
+    this.job = job;
+    this.init = init;
+    const signal = init?.signal ?? job.signal;
+    return new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted"))));
   }
   number() {
     return this.next;
@@ -361,6 +378,67 @@ assert.deepEqual(Object.keys(api.init), ["signal"]);
 assert.ok(!api.init.signal.aborted);
 L.call("future:cancel", f);
 assert.ok(api.init.signal.aborted);
+
+// A call made of an input that carries a signal of its own is passed the
+// object the two make, which follows the signal the call does: the
+// input's, where the init gives none.
+for (const init of [undefined, {}, { signal: null }]) {
+  const own = new AbortController();
+  const input = new Job("u", { signal: own.signal });
+  f = init ? L.call("Api#run(Any,Init)", api, input, init) : L.call("Api#run(Any)", api, input);
+  assert.equal(state(f), 0);
+  assert.ok(api.job instanceof Job);
+  assert.notEqual(api.job, input);
+  assert.deepEqual(Object.keys(api.init), ["signal"]);
+  own.abort();
+  await tick();
+  assert.equal(state(f), 2);
+  assert.match(L.call("future:error<err>", f)[1], /aborted/);
+}
+// The init's, where it gives one, and its init is passed to the object
+// alone.
+{
+  const own = new AbortController();
+  const mine = new AbortController();
+  const init = { signal: mine.signal, more: 1 };
+  f = L.call("Api#run(Any,Init)", api, new Job("u", { signal: own.signal }), init);
+  assert.notEqual(api.init, init);
+  assert.deepEqual(Object.keys(api.init), ["signal"]);
+  assert.deepEqual(Object.keys(init), ["signal", "more"]);
+  assert.equal(init.signal, mine.signal);
+  own.abort();
+  await tick();
+  assert.equal(state(f), 0, "the input's signal isn't the call's");
+  mine.abort();
+  await tick();
+  assert.equal(state(f), 2);
+}
+// Cancelling aborts the call, and neither signal of the caller's.
+{
+  const own = new AbortController();
+  const mine = new AbortController();
+  for (const call of [
+    () => L.call("Api#run(Any,Init)", api, new Job("u", { signal: own.signal }), { signal: mine.signal }),
+    () => L.call("Api#run(Any)", api, new Job("u", { signal: own.signal })),
+    () => L.call("Api#run(Any)", api, "u"),
+  ]) {
+    f = call();
+    assert.equal(state(f), 0);
+    assert.ok(!api.init.signal.aborted);
+    L.call("future:cancel", f);
+    assert.ok(api.init.signal.aborted);
+    assert.ok(!own.signal.aborted && !mine.signal.aborted);
+    await tick();
+    assert.equal(state(f), 2);
+  }
+}
+// What the object can't be made of rejects the future, as the call would.
+api.job = undefined;
+f = L.call("Api#run(Any)", api, "bad");
+await tick();
+assert.equal(api.job, undefined, "no call was made");
+assert.equal(state(f), 2);
+assert.equal(L.call("future:error<err>", f)[1], "no such job");
 
 // A future the language holds reaches JS as its promise.
 const p = Promise.resolve(3);

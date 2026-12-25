@@ -1,0 +1,94 @@
+// ts-gen-wasm-bindgen --lib-name cancel --export cancel --export .AbortSignal .AbortController
+ir 1;
+
+class AbortSignal {
+  static any(signals: arr<AbortSignal>): AbortSignal throws;
+  get aborted(): bool;
+}
+
+class AbortController {
+  new() throws;
+  get signal(): AbortSignal;
+  abort() throws;
+  abort(reason: Any) throws;
+}
+
+module "cancel" {
+  interface WaitOptions {
+    @js(object)
+    new();
+    get signal(): AbortSignal?;
+    set signal(value: AbortSignal);
+    get label(): str?;
+    set label(value: str);
+  }
+
+  /// Resolves with the label after `ms`, and rejects when its signal aborts.
+  @js(args = (ms, options? { signal = ctl.signal }), let options = WaitOptions.new(), let ctl = AbortController.new(), cancel = ctl.abort)
+  wait(ms: f64): future<str>;
+  /// Resolves with the label after `ms`, and rejects when its signal aborts.
+  @js(args = (ms, options? { signal = AbortSignal.any([options.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
+  wait(ms: f64, options: WaitOptions?): future<str>;
+
+  class Timer<T> {
+    new(value: T) throws;
+    /// Resolves with the timer's value after `ms`.
+    @js(args = (ms, options? { signal = ctl.signal }), let options = WaitOptions.new(), let ctl = AbortController.new(), cancel = ctl.abort)
+    wait(ms: f64): future<T>;
+    /// Resolves with the timer's value after `ms`.
+    @js(args = (ms, options? { signal = AbortSignal.any([options.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
+    wait(ms: f64, options: WaitOptions?): future<T>;
+  }
+
+  interface JobInit {
+    @js(object)
+    new();
+    get signal(): AbortSignal?;
+    set signal(value: AbortSignal!);
+    get name(): str?;
+    set name(value: str);
+  }
+
+  /// A job follows the signal it is made with: `init`'s, else its input's.
+  class Job {
+    new(input: JobInput) throws;
+    new(input: JobInput, init: JobInit) throws;
+    get signal(): AbortSignal;
+    get name(): str;
+  }
+
+  /// Runs the job `new Job(input, init)` is, and resolves with its name.
+  @js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input), let ctl = AbortController.new(), cancel = ctl.abort)
+  run(input: RunInput): future<str>;
+  /// Runs the job `new Job(input, init)` is, and resolves with its name.
+  @js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)
+  run(input: RunInput, init: JobInit): future<str>;
+
+  class Message {
+    new(text: str) throws;
+    get signal(): AbortSignal;
+  }
+
+  send(message: Message): future<str>;
+  send(message: Message, options: WaitOptions): future<str>;
+  /// How many of these calls were made.
+  calls(): f64 throws;
+  /// The options the last call was given.
+  lastOptions(): Any throws;
+  /// The signal the last call follows.
+  lastSignal(): AbortSignal? throws;
+
+  /// The `input` argument of `new Job`.
+  enum JobInput {
+    Job(Job);
+    Str(str);
+  }
+
+  /// The `input` argument of `run`.
+  enum RunInput {
+    Job(Job);
+    Str(str);
+  }
+
+  export { wait, Timer, Job, run, Message, send, calls, lastOptions, lastSignal, WaitOptions, JobInit };
+}

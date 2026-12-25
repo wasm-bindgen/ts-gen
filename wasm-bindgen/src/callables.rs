@@ -12,10 +12,11 @@ use ts_gen_abi::ir::{Indexing, JsEntry, MemberKind, Param, Path, Type, TypeParam
 use ts_gen_abi::resolve::{Context, Location};
 
 use crate::buffers::Bytes;
+use crate::calls::Fail;
 use crate::generics::Signature;
 use crate::names::{cased, fn_ident, js_namespace_attr, needs_js_name, At};
 use crate::naming::Kind;
-use crate::overloads::{Given, Variant};
+use crate::overloads::{Arg, Given, Variant};
 use crate::scopes::Naming;
 use crate::types::{Pos, Unbound};
 use crate::wrappers::{self, Binding, Call, Slot};
@@ -54,6 +55,8 @@ pub(crate) struct Function<'f> {
     /// The whole return type.
     ret: Option<TokenStream>,
     pub(crate) asyncness: bool,
+    /// How what its wrapper computes before the call fails.
+    fail: Fail,
 }
 
 impl Function<'_> {
@@ -134,6 +137,7 @@ impl<'a> Gen<'a> {
         scope.retain(|p| own.iter().all(|own| own.name != p.name));
         scope.extend(own);
         let mut params = Vec::new();
+        let plan = self.computed(m, cx)?;
         let method = !m.is_static && !matches!(m.kind, MemberKind::New(_));
         let mut fresh = self.fresh(&scope, v, method);
         let named = v.args.iter().map(|a| a.name.as_str());
@@ -169,8 +173,16 @@ impl<'a> Gen<'a> {
                 Given::Const(value) => Slot::constant(&a.name, value),
                 Given::Undefined => Slot::undefined(&a.name),
                 Given::Filled(ty, fill) => Slot::filled(&a.name, ty.clone(), fill.clone()),
+                // What the wrapper passes is stated once its steps are.
+                Given::Computed(_) => Slot::computed(&a.name, quote! {}),
             };
-            params.push(Slot { name: id, ..slot });
+            let computed = matches!(a.arm.given, Given::Computed(_));
+            let routed = plan.as_ref().is_some_and(|p| p.routed.contains(&a.name));
+            params.push(Slot {
+                name: id,
+                routed: routed && !computed,
+                ..slot
+            });
         }
         // A `buffer` the callable returns is read as its bytes, but for
         // one held by the promise a binding hands back.
@@ -181,7 +193,7 @@ impl<'a> Gen<'a> {
             (MemberKind::Method(_) | MemberKind::Get(_), result) => self.bytes(result, cx)?,
             _ => None,
         };
-        let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some();
+        let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some() || plan.is_some();
         let variadic = v.args.iter().any(|a| a.rest).then(|| quote! { variadic });
         let of_type: &[TypeParam] = match owner {
             Owner::Type { tparams, .. } => tparams,
@@ -210,8 +222,91 @@ impl<'a> Gen<'a> {
             cx,
             at,
         };
+        // An import a wrapper's steps call declares what it names of the
+        // binding's parameters.
+        let declares = |slots: &[Slot], args: &[Arg]| {
+            let f = Function {
+                attrs: Vec::new(),
+                name: String::new(),
+                js: None,
+                params: slots,
+                value: None,
+                ret: None,
+                asyncness: false,
+                fail: Fail::Never,
+            };
+            let (result, called) = (&Type::Unit, false);
+            let sig = Signature {
+                args,
+                result,
+                called,
+                ..sig
+            };
+            self.generics(&scope, &f, &sig)
+        };
+        // The steps are the same in every form but for how they fail, so
+        // one that can't be stated is found before any is emitted.
+        if let Some(plan) = &plan {
+            let (_, passed) = self.steps(
+                plan,
+                &v.args,
+                &params,
+                Fail::Result,
+                true,
+                &error,
+                &declares,
+            )?;
+            for (place, value) in passed {
+                let computed = |a: &Arg| matches!(a.arm.given, Given::Computed(at) if at == place);
+                let at = v.args.iter().position(computed);
+                let slot = &mut params[at.expect("a computed argument has its position")];
+                slot.constant = Some(wrappers::Constant {
+                    value,
+                    literal: true,
+                });
+            }
+        }
         let emit_one = |f: Function<'_>, read: Option<wrappers::Read>| {
-            let (generics, bounds) = self.generics(&scope, &f, &sig);
+            // The wrapper declares what all it takes names, and the import
+            // what it is passed does.
+            let (wide, wrapper_bounds) = self.generics(&scope, &f, &sig);
+            let (generics, bounds) = match f.params.iter().any(|s| s.routed) {
+                false => (wide.clone(), wrapper_bounds.clone()),
+                true => {
+                    let given = f.params.iter().filter(|s| !s.receiver).zip(&v.args);
+                    let kept = given.filter(|(s, _)| !s.routed);
+                    let args: Vec<Arg> = kept.map(|(_, a)| a.clone()).collect();
+                    let params: Vec<Slot> =
+                        f.params.iter().filter(|s| !s.routed).cloned().collect();
+                    let import = Function {
+                        attrs: Vec::new(),
+                        name: String::new(),
+                        js: None,
+                        params: &params,
+                        value: f.value.clone(),
+                        ret: f.ret.clone(),
+                        asyncness: f.asyncness,
+                        fail: f.fail,
+                    };
+                    let args = &args[..];
+                    self.generics(&scope, &import, &Signature { args, ..sig })
+                }
+            };
+            let computed = plan.as_ref().map(|plan| {
+                let slots: Vec<Slot> = f.params.iter().filter(|s| !s.receiver).cloned().collect();
+                let steps = self.steps(
+                    plan,
+                    &v.args,
+                    &slots,
+                    f.fail,
+                    f.asyncness,
+                    &error,
+                    &declares,
+                );
+                steps
+                    .expect("steps stated in one form are stated in each")
+                    .0
+            });
             // A wrapper in the `impl` over its type's parameters declares
             // its member's own.
             let method = f.params.first().is_some_and(|s| s.receiver);
@@ -238,7 +333,7 @@ impl<'a> Gen<'a> {
                     let held = self.generics(&held, &f, &sig).0;
                     (Some(quote! { #held #v }), self.generics(&rest, &f, &sig).0)
                 }
-                _ => (None, generics.clone()),
+                _ => (None, wide),
             };
             let mut attrs = f.attrs;
             attrs.extend(f.js.map(|js| quote! { js_name = #js }));
@@ -250,6 +345,7 @@ impl<'a> Gen<'a> {
                 generics,
                 wrapper_generics,
                 bounds,
+                wrapper_bounds,
                 slots: f.params,
                 ret: f.ret,
                 asyncness: f.asyncness,
@@ -260,6 +356,7 @@ impl<'a> Gen<'a> {
                     (_, false) => Call::Static,
                 },
                 read,
+                computed,
             };
             let twin = self.keyed_twin(v, owner, &described, generic, cx, at);
             let binding = wrappers::binding(described, generic);
@@ -364,6 +461,7 @@ impl<'a> Gen<'a> {
                     value,
                     ret: Some(ret),
                     asyncness: false,
+                    fail: Fail::caught(throws),
                 })])
             }
             (MemberKind::New(_), _) => Err("a named constructor".into()),
@@ -434,6 +532,10 @@ impl<'a> Gen<'a> {
                             },
                             value,
                             asyncness: promise.is_none(),
+                            fail: match promise.is_some() {
+                                true => Fail::rejected(throws),
+                                false => Fail::caught(throws),
+                            },
                         }));
                     }
                     if mode != PromiseReturns::Both {
@@ -461,6 +563,10 @@ impl<'a> Gen<'a> {
                             false => promise,
                         }),
                         asyncness: false,
+                        fail: match m.throws.is_some() {
+                            true => Fail::Result,
+                            false => Fail::rejected(throws),
+                        },
                     }));
                     return Ok(out);
                 }
@@ -488,6 +594,7 @@ impl<'a> Gen<'a> {
                         ret: Some(caught(read)),
                         value: read.clone(),
                         asyncness: false,
+                        fail: Fail::Result,
                     };
                     match throws {
                         true => out.push(finish(caught)),
@@ -513,6 +620,7 @@ impl<'a> Gen<'a> {
                         },
                         value: value.clone(),
                         asyncness: false,
+                        fail: Fail::caught(throws),
                     }));
                 }
                 Ok(out)
@@ -554,6 +662,7 @@ impl<'a> Gen<'a> {
                         },
                         value,
                         asyncness: false,
+                        fail: Fail::caught(fails),
                     }));
                 }
                 Ok(out)
@@ -584,6 +693,7 @@ impl<'a> Gen<'a> {
                     value: None,
                     ret: fails.then(|| caught(&None)),
                     asyncness: false,
+                    fail: Fail::caught(fails),
                 })])
             }
             // A constant is no callable: its container declares it.

@@ -727,17 +727,19 @@ mod tests {
 
     #[test]
     fn a_parameter_a_template_passes_through_keeps_its_copy() {
-        let ir = "ir 1;\ninterface Opts {\n  @js(object)\n  new();\n  get signal(): AbortSignal?;\n  set signal(value: AbortSignal);\n}\n\
+        let ir = "ir 1;\nclass AbortSignal {}\nclass AbortController { new() throws; get signal(): AbortSignal; abort() throws; }\n\
+                  interface Opts {\n  @js(object)\n  new();\n  get signal(): AbortSignal?;\n  set signal(value: AbortSignal);\n}\n\
                   @js(args = (data, opts? { signal = ctl.signal }), let opts = Opts.new(), let ctl = AbortController.new(), cancel = ctl.abort)\n\
                   send(data: Uint8Array): future<unit>;\n\
                   @js(args = (\"fixed\"))\n\
                   label(): unit;";
         let out = rust(ir, &GenerateOptions::new());
-        has(&out, "fn send(data: &Uint8Array)");
+        has(&out, "pub async fn send(data: &Uint8Array)");
         has(
             &out,
-            "fn send_with_slice(\n        #[wasm_bindgen(slice = \"copy\")] data: &[u8],\n    )",
+            "async fn __send_with_slice( #[wasm_bindgen(slice = \"copy\")] data: &[u8], arg1: &::wasm_bindgen::JsValue, )",
         );
+        has(&out, "pub async fn send_with_slice(data: &[u8])");
         assert!(!out.contains("fn label_with"), "{out}");
     }
 

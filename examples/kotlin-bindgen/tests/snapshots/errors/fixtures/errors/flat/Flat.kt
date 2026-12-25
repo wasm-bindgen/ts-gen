@@ -342,6 +342,26 @@ external fun fetch_str(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun fetch_str_RequestInit(p0: JsAny?, p1: JsAny?): JsAny?
 
+/** tw:js/global Request.new(RequestInput) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Request_new_RequestInput(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:js/global Request.new(RequestInput,RequestInit) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Request_new_RequestInput_RequestInit(p0: Int, p1: JsAny?, p2: JsAny?): JsAny?
+
+/** tw:js/global Request#get:signal() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Request_get_signal(p0: JsAny?): JsAny?
+
+/** tw:js/global send(SendInput) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun send_SendInput(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:js/global send(SendInput,RequestInit) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun send_SendInput_RequestInit(p0: Int, p1: JsAny?, p2: JsAny?): JsAny?
+
 /** tw:unbox DOMExceptionErr */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_DOMExceptionErr(p0: JsAny?): Int
@@ -453,4 +473,20 @@ external fun unbox_NotReadyErrorRetry(p0: JsAny?): Int
 /** tw:box NotReadyErrorRetry */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_NotReadyErrorRetry(p0: Int): JsAny?
+
+/** tw:unbox RequestInput */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_RequestInput(p0: JsAny?): Int
+
+/** tw:box RequestInput */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_RequestInput(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox SendInput */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_SendInput(p0: JsAny?): Int
+
+/** tw:box SendInput */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_SendInput(p0: Int, p1: JsAny?): JsAny?
 

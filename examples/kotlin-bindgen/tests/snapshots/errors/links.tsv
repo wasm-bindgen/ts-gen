@@ -65,6 +65,11 @@ js_code	fixtures.errors.flat.RequestInit_set_signal_AbortSignal	tw:js/global	Req
 js_code	fixtures.errors.flat.fetch_str	tw:js/global	fetch(str)
 js_code	fixtures.errors.flat.get_str	tw:future	get<str>
 js_code	fixtures.errors.flat.fetch_str_RequestInit	tw:js/global	fetch(str,RequestInit?)
+js_code	fixtures.errors.flat.Request_new_RequestInput	tw:js/global	Request.new(RequestInput)
+js_code	fixtures.errors.flat.Request_new_RequestInput_RequestInit	tw:js/global	Request.new(RequestInput,RequestInit)
+js_code	fixtures.errors.flat.Request_get_signal	tw:js/global	Request#get:signal()
+js_code	fixtures.errors.flat.send_SendInput	tw:js/global	send(SendInput)
+js_code	fixtures.errors.flat.send_SendInput_RequestInit	tw:js/global	send(SendInput,RequestInit)
 js_code	fixtures.errors.flat.unbox_DOMExceptionErr	tw:unbox	DOMExceptionErr
 js_code	fixtures.errors.flat.box_DOMExceptionErr	tw:box	DOMExceptionErr
 js_code	fixtures.errors.flat.unbox_DOMExceptionOrQuotaExceededErr	tw:unbox	DOMExceptionOrQuotaExceededErr
@@ -93,6 +98,10 @@ js_code	fixtures.errors.flat.unbox_NotReadyErrorName	tw:unbox	NotReadyErrorName
 js_code	fixtures.errors.flat.box_NotReadyErrorName	tw:box	NotReadyErrorName
 js_code	fixtures.errors.flat.unbox_NotReadyErrorRetry	tw:unbox	NotReadyErrorRetry
 js_code	fixtures.errors.flat.box_NotReadyErrorRetry	tw:box	NotReadyErrorRetry
+js_code	fixtures.errors.flat.unbox_RequestInput	tw:unbox	RequestInput
+js_code	fixtures.errors.flat.box_RequestInput	tw:box	RequestInput
+js_code	fixtures.errors.flat.unbox_SendInput	tw:unbox	SendInput
+js_code	fixtures.errors.flat.box_SendInput	tw:box	SendInput
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

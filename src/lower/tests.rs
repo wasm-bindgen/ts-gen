@@ -5448,6 +5448,235 @@ declare function load(init?: Init): Promise<void>;"
     }
 }
 
+/// The IR of `src` beside the declarations a cancel is made of, and a
+/// dictionary `Init` that takes a signal.
+fn cancel_ir(src: &str, opts: &Options) -> String {
+    let text = format!(
+        "
+declare class AbortSignal {{ static any(signals: AbortSignal[]): AbortSignal; }}
+declare class AbortController {{ constructor(); readonly signal: AbortSignal; abort(): void; }}
+declare class URL {{ constructor(url: string); }}
+interface Init<C = unknown> {{ signal?: AbortSignal | null; name?: C }}
+{src}"
+    );
+    ir_with(&text, opts)
+}
+
+/// The `@js` entries of each overload of `name`, in order.
+fn js_entries<'a>(text: &'a str, name: &str) -> Vec<&'a str> {
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let member = |l: &str| l.starts_with(&format!("{name}("));
+    (0..lines.len())
+        .filter(|&i| member(lines[i]))
+        .map(|i| match i.checked_sub(1).map(|at| lines[at]) {
+            Some(js) if js.starts_with("@js(") => js,
+            _ => "",
+        })
+        .collect()
+}
+
+#[test]
+fn a_cancel_fills_the_dictionary_that_alone_gives_the_signal() {
+    let text = cancel_ir(
+        "declare function wait(ms: number, options?: Init): Promise<void>;",
+        &Options::default(),
+    );
+    assert_lines(
+        &text,
+        &[
+            "@js(args = (ms, options? { signal = ctl.signal }), let options = Init.new(), let ctl = AbortController.new(), cancel = ctl.abort)",
+            "wait(ms: f64): future<unit>;",
+            "@js(args = (ms, options? { signal = AbortSignal.any([options.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)",
+            "wait(ms: f64, options: Init<Any>?): future<unit>;",
+        ],
+    );
+}
+
+#[test]
+fn a_cancel_joins_the_signal_of_the_object_the_call_is_made_of() {
+    let made = [
+        "@js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input), let ctl = AbortController.new(), cancel = ctl.abort)",
+        "@js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)",
+    ];
+    let job = |input: &str, init: &str| {
+        format!(
+            "declare class Job<C = unknown> {{ constructor(input: {input}, init?: {init}); readonly signal: AbortSignal; }}"
+        )
+    };
+    let sources = [
+        format!(
+            "{}\ndeclare function run(input: Job | string, init?: Init): Promise<void>;",
+            job("Job | string", "Init")
+        ),
+        // The carrier is found through an alias and a union's arms.
+        format!(
+            "type Info = Job | string;\n{}\ndeclare function run(input: Info | URL, init?: Init): Promise<void>;",
+            job("Info | URL", "Init")
+        ),
+        // The dictionary is the same declaration, whatever its arguments.
+        format!(
+            "type Info<C = unknown> = Job<C> | string;\n{}\ndeclare function run(input: Info | URL, init?: Init<string>): Promise<void>;",
+            job("Info<string> | URL", "Init<C>")
+        ),
+    ];
+    for src in sources {
+        let text = cancel_ir(&src, &Options::default());
+        assert_eq!(js_entries(&text, "run"), made, "{src}\n{text}");
+        // Nothing fills the dictionary, so it is as declared.
+        assert!(!text.contains("init: Init<Any>?"), "{text}");
+        assert!(!text.contains("Init.new"), "{text}");
+    }
+    // A name an overload's parameter has is none the object takes.
+    let text = cancel_ir(
+        &format!(
+            "{}\ndeclare function run(job: Job | string, ctl?: Init): Promise<void>;",
+            job("Job | string", "Init")
+        ),
+        &Options::default(),
+    );
+    assert_eq!(
+        js_entries(&text, "run"),
+        [
+            "@js(args = (job2, { signal = AbortSignal.any([job2.signal, ctl.signal]) }), let job2 = Job.new(job), let ctl = AbortController.new(), cancel = ctl.abort)",
+            "@js(args = (job2, { signal = AbortSignal.any([job2.signal, ctl2.signal]) }), let job2 = Job.new(job, ctl), let ctl2 = AbortController.new(), cancel = ctl2.abort)",
+        ],
+        "{text}"
+    );
+    // A method is passed it as a function is, and what follows the
+    // dictionary is passed as it is.
+    let text = cancel_ir(
+        &format!(
+            "{}\ninterface Queue {{ run(first: number, input: Job | string, init: Init, last?: number): Promise<void>; }}",
+            job("Job | string", "Init")
+        ),
+        &Options::default(),
+    );
+    assert_eq!(
+        js_entries(&text, "run"),
+        [
+            "@js(args = (first, job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)",
+            "@js(args = (first, job, { signal = AbortSignal.any([job.signal, ctl.signal]) }, last), let job = Job.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)",
+        ],
+        "{text}"
+    );
+}
+
+#[test]
+fn an_overload_that_passes_no_object_and_dictionary_as_they_are_is_as_declared() {
+    let job = |init: &str| {
+        format!(
+            "declare class Job {{ constructor(input?: Job | string, init?: {init}); readonly signal: AbortSignal; }}"
+        )
+    };
+    // The carrier is left out, and is absent where the dictionary isn't.
+    let text = cancel_ir(
+        &format!(
+            "{}\ndeclare function run(input?: Job | string, init?: Init): Promise<void>;",
+            job("Init")
+        ),
+        &Options::default(),
+    );
+    assert_eq!(
+        js_entries(&text, "run"),
+        [
+            "",
+            "@js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input), let ctl = AbortController.new(), cancel = ctl.abort)",
+            "@js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }), let job = Job.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)",
+        ],
+        "{text}"
+    );
+    assert_lines(
+        &text,
+        &["run(input: RunInput?, init: Init<Any>): future<unit>;"],
+    );
+    // The dictionary is absent before a parameter that isn't.
+    let text = cancel_ir(
+        &format!(
+            "{}\ndeclare function run(input: Job | string, init: Init | undefined, last: number): Promise<void>;",
+            job("Init")
+        ),
+        &Options::default(),
+    );
+    assert_eq!(
+        js_entries(&text, "run"),
+        ["@js(args = (job, { signal = AbortSignal.any([job.signal, ctl.signal]) }, last), let job = Job.new(input, init), let ctl = AbortController.new(), cancel = ctl.abort)"],
+        "{text}"
+    );
+    // The call fills the dictionary.
+    let text = cancel_ir(
+        &format!(
+            "interface Typed<T> {{ signal?: AbortSignal; type: T }}\n{}\ndeclare function run(input: Job | string, init: Typed<\"a\">): Promise<void>;",
+            job("Typed<\"a\">")
+        ),
+        &Options::default(),
+    );
+    assert_eq!(
+        js_entries(&text, "run"),
+        [r#"@js(args = (input, init? { type = "a" }))"#],
+        "{text}"
+    );
+}
+
+#[test]
+fn a_call_with_a_signal_nothing_is_made_of_is_not_cancellable() {
+    let job = "declare class Job { constructor(input: Job | string, init?: Init); readonly signal: AbortSignal; }";
+    let sources = [
+        // No constructor takes the dictionary.
+        "declare class Message { constructor(text: string); readonly signal: AbortSignal; }
+declare function run(message: Message, init?: Init): Promise<void>;"
+            .to_string(),
+        // The constructor's input is another type than the call's.
+        format!("{job}\ndeclare function run(input: Job, init?: Init): Promise<void>;"),
+        // The constructor always takes its dictionary.
+        "declare class Job { constructor(input: Job | string, init: Init); readonly signal: AbortSignal; }
+declare function run(input: Job | string, init?: Init): Promise<void>;"
+            .to_string(),
+        // Its dictionary is another declaration.
+        "interface Other { signal?: AbortSignal }
+declare class Job { constructor(input: Job | string, init?: Other); readonly signal: AbortSignal; }
+declare function run(input: Job | string, init?: Init): Promise<void>;"
+            .to_string(),
+        // The carrier isn't the parameter before the dictionary.
+        format!("{job}\ndeclare function run(input: Job | string, n: number, init?: Init): Promise<void>;"),
+        format!("{job}\ndeclare function run(init: Init, input: Job | string): Promise<void>;"),
+        // Two parameters carry a signal.
+        format!("{job}\ndeclare function run(other: Job, input: Job | string, init?: Init): Promise<void>;"),
+        // An abstract class is made by nothing, and an interface has no
+        // constructor.
+        "declare abstract class Job { constructor(input: Job | string, init?: Init); readonly signal: AbortSignal; }
+declare function run(input: Job | string, init?: Init): Promise<void>;"
+            .to_string(),
+        "interface Job { readonly signal: AbortSignal; close(): void; }
+declare function run(input: Job | string, init?: Init): Promise<void>;"
+            .to_string(),
+    ];
+    for src in sources {
+        let text = cancel_ir(&src, &Options::default());
+        let entries = js_entries(&text, "run");
+        assert!(!entries.is_empty(), "{src}\n{text}");
+        assert!(entries.iter().all(|js| js.is_empty()), "{src}\n{text}");
+        assert!(!text.contains("cancel ="), "{src}\n{text}");
+        assert!(!text.contains("let "), "{src}\n{text}");
+    }
+}
+
+#[test]
+fn no_cancel_leaves_every_call_as_declared() {
+    let opts = Options {
+        cancel: false,
+        ..Default::default()
+    };
+    let text = cancel_ir(
+        "declare class Job { constructor(input: Job | string, init?: Init); readonly signal: AbortSignal; }
+declare function run(input: Job | string, init?: Init): Promise<void>;
+declare function wait(ms: number, options?: Init): Promise<void>;",
+        &opts,
+    );
+    assert!(!text.contains("cancel ="), "{text}");
+    assert!(!text.contains("let "), "{text}");
+    assert_lines(&text, &["wait(ms: f64, options: Init<Any>): future<unit>;"]);
+}
+
 /// A module's export list names the types it exports as it names its
 /// values (IR.md §5), each under every name it's exported as. A local
 /// stays out.
