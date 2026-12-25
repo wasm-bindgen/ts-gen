@@ -16355,6 +16355,8 @@ pub mod cloudflare {
         use super::*;
         #[wasm_bindgen(module = "cloudflare:email", experimental_generic_mono)]
         extern "C" {
+            #[doc = " An email message that can be sent from a Worker."]
+            #[doc = ""]
             #[doc = " *This API requires the crate feature `email`.*"]
             # [wasm_bindgen (extends = Object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
