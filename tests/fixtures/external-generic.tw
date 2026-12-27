@@ -1,0 +1,32 @@
+// ts-gen-wasm-bindgen --external Fetcher<T>=::worker::Fetcher --external DurableObjectNamespace<T>=::worker::DurableObjectNamespace --external KVNamespace=::worker::KvNamespace --external Remote.Stub<T>=::remote::Stub
+// `Fetcher` is declared nowhere in the input, so it is an empty class
+// `DurableObjectNamespace` is declared nowhere in the input, so it is an empty class
+// `KVNamespace` is declared nowhere in the input, so it is an empty class
+ir 1;
+
+interface Env {
+  get GREETER(): Fetcher<GreeterStub>;
+  get TALLY(): DurableObjectNamespace<TallyStub>;
+  get PLAIN(): Fetcher<Any>;
+  get KV(): KVNamespace<Str>;
+  get REMOTE(): Remote.Stub<TallyStub>;
+  bindings(): arr<Fetcher<GreeterStub>> throws;
+}
+
+interface GreeterStub {
+  greet(name: str): future<str>;
+}
+
+interface TallyStub {
+  add(by: f64): future<f64>;
+}
+
+namespace Remote {
+  class Stub<T> {}
+}
+
+class Fetcher<T> {}
+
+class DurableObjectNamespace<T> {}
+
+class KVNamespace<T> {}

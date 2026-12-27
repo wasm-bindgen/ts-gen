@@ -5523,6 +5523,16 @@ The resolution order at each use site is:
    `"node:url".URL` is `node_sys::url::Url2` as before. A
    type moved aside for a prelude's name is named as it is declared
    (`node_sys::url::Option_`), as it has no other name there.
+   An external type is named bare, whatever arguments a reference
+   writes, unless an explicit map declares it with parameters
+   (`Fetcher<T>=::worker::Fetcher`): its Rust type is then generic, and
+   a reference keeps its arguments, each written as a type argument is
+   (`GREETER: Fetcher<GreeterStub>` is `-> Fetcher<GreeterStub>`). A
+   reference with none, or whose arguments are all `JsValue`, is still
+   bare, so the Rust type's defaults apply. The parameters are not read,
+   only their presence; a comma between them (`Map<K, V>=…`) does not
+   separate mappings. A type in a namespace is mapped by its qualified
+   path the same way (`Intl.Foo<T>=::my_intl::Foo`).
 3. **Built-in defaults**:
    * The web platform types: `Blob`, `Event`, `Headers`, `DOMException`,
      `ReadableStream`, `Response`, `URL`, `URLSearchParams`, `WebSocket`,

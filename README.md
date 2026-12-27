@@ -231,8 +231,13 @@ Map external types from other crates:
 ts-gen --input types.d.ts --output src/bindings.rs -- \
   --external "Blob=::web_sys::Blob" \
   --external "node:buffer=node_buffer_sys" \
-  --external "Intl.DateTimeFormatOptions=::my_intl::Options"
+  --external "Intl.DateTimeFormatOptions=::my_intl::Options" \
+  --external "Fetcher<T>=::worker::Fetcher"
 ```
+
+An external declared with parameters (`Fetcher<T>`) is a generic Rust type,
+so `Fetcher<GreeterStub>` keeps its argument; one mapped by name alone is
+named bare.
 
 Route untyped JS exceptions into your own error type (must implement
 `From<JsValue>`):
@@ -376,7 +381,8 @@ let options = GenerateOptions::new()
 ### Known limitations
 
 - **External generic type arguments** are not preserved unless the target is a
-  recognized `js_sys` container; locally declared generic types keep theirs.
+  recognized `js_sys` container or an `--external` declared with parameters
+  (`Fetcher<T>=…`); locally declared generic types keep theirs.
 - The parse model uses `Rc<str>` internally and is `!Send` / `!Sync`.
 
 ## License
