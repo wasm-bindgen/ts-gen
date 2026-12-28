@@ -24,6 +24,20 @@ module "callable-interface" {
   struct LoopbackExports {
     Greeter: GreeterLoopback;
     Plain: GreeterStub;
+    Typed: Getter<Str>;
+    Scoped: Scoped.Loopback;
+  }
+
+  namespace Scoped {
+    struct Options {
+      props: GreeterProps;
+    }
+
+    interface Loopback {
+      get label(): str;
+      @js(call)
+      call(options: Options): GreeterStub throws;
+    }
   }
 
   /// A generic hybrid callable interface.
@@ -98,5 +112,5 @@ module "callable-interface" {
   /// Inherited call signatures substitute type arguments and keep the parent's scope.
   type Cb<T> = fn(T);
 
-  export { NS, greeterLoopback, loopbackExports, getter, formatter, accumulator, hasCallMethod, extCb, scopedHandler, GreeterProps, GreeterCallOptions, GreeterStub, GreeterLoopback, LoopbackExports, Getter, Formatter, Accumulator, HasCallMethod, Cb, ExtCb, ScopedHandler };
+  export { Scoped, NS, greeterLoopback, loopbackExports, getter, formatter, accumulator, hasCallMethod, extCb, scopedHandler, GreeterProps, GreeterCallOptions, GreeterStub, GreeterLoopback, LoopbackExports, Getter, Formatter, Accumulator, HasCallMethod, Cb, ExtCb, ScopedHandler };
 }

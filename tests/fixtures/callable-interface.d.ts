@@ -29,6 +29,20 @@ export interface GreeterLoopback extends GreeterStub {
 export interface LoopbackExports {
   readonly Greeter: GreeterLoopback;
   readonly Plain: GreeterStub;
+  readonly Typed: Getter<string>;
+  readonly Scoped: Scoped.Loopback;
+}
+
+export declare namespace Scoped {
+  /** @tw-struct */
+  export interface Options {
+    props: GreeterProps;
+  }
+
+  export interface Loopback {
+    readonly label: string;
+    (options: Options): GreeterStub;
+  }
 }
 
 /** A generic hybrid callable interface. */

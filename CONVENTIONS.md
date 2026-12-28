@@ -920,6 +920,8 @@ impl GreeterLoopback {
   (leveraging Rust's separate field and method namespaces). Fields starting
   with an ASCII uppercase letter (class/export names like `Greeter` or binding
   names like `MY_KV`) keep their exact casing under `#[allow(non_snake_case)]`.
+  A field of a generic type gets no forwarding method, since its signatures
+  name type parameters the struct doesn't declare; call it through the field.
   Pure-data structs whose fields all implement `Default` derive `Default`, and
   single-field wrapper structs (`struct GreeterCallOptions { pub props: GreeterProps }`)
   implement `From<T>` / `From<&T>` / `From<&Self>` so forwarding methods accept

@@ -388,7 +388,7 @@ impl<'a> Gen<'a> {
         let mut forwards = Vec::new();
         for (f, field_name) in s.fields.iter().zip(&field_names) {
             if let Some((target, tloc)) = self.callable_field_target(&f.ty, &cx) {
-                forwards.extend(self.callable_struct_forwards(field_name, target, &tloc));
+                forwards.extend(self.callable_struct_forwards(field_name, target, &tloc, &cx, at));
             }
         }
         // It is whole only with every field, so it has their features.
@@ -558,7 +558,9 @@ impl<'a> Gen<'a> {
         let Target::Decl(loc, TypeDecl::Class(c)) = self.symbols.resolve(&r.path, cx)? else {
             return None;
         };
-        if c.members.iter().any(|m| !m.is_static && m.is_call()) {
+        // A generic target's signatures name its parameters, which a struct
+        // doesn't declare: it is called through the field.
+        if c.tparams.is_empty() && c.members.iter().any(|m| !m.is_static && m.is_call()) {
             Some((c, loc.clone()))
         } else {
             None
@@ -574,11 +576,17 @@ impl<'a> Gen<'a> {
         field_name: &str,
         target: &Class,
         tloc: &Location,
+        cx: &Context<'_>,
+        at: &At<'_>,
     ) -> Vec<TokenStream> {
         let tat = at_of(tloc);
         let tcx = self.class_cx(target, &tat);
         let tid = self.type_ident(tloc);
-        let tpath = quote! { #tid };
+        // The forwarders are written in the struct's module, `at`, and
+        // their types resolved in the target's, `tcx`.
+        let Ok(tpath) = self.type_path(tloc, TypeDecl::Class(target), None, cx, at) else {
+            return Vec::new();
+        };
         let owner = Owner::Type {
             ident: &tid,
             path: &tpath,
@@ -603,11 +611,11 @@ impl<'a> Gen<'a> {
             let base = member_base(set[0], &scope, key.as_ref());
             let unbound = |v: &Variant<'_>| {
                 let apart = Scope::default();
-                self.bound(|| self.callable(v, &owner, &tcx, &tat, &Naming::new(&apart, None)))
+                self.bound(|| self.callable(v, &owner, &tcx, at, &Naming::new(&apart, None)))
                     .err()
             };
             let mut drop_skip = |_: &Member, _: String| {};
-            for v in self.variants(&set, &base, &tcx, &tat, &unbound, &mut drop_skip) {
+            for v in self.variants(&set, &base, &tcx, at, &unbound, &mut drop_skip) {
                 let single_struct_param = (v.member.params.len() == 1)
                     .then(|| {
                         let (core, undefined, null) =
@@ -624,13 +632,16 @@ impl<'a> Gen<'a> {
                             return None;
                         };
                         let scx = at_of(sloc).cx();
-                        self.is_single_field_wrapper(sc, sloc, &scx)
-                            .then(|| self.type_ident(sloc))
+                        if !self.is_single_field_wrapper(sc, sloc, &scx) {
+                            return None;
+                        }
+                        self.type_path(sloc, TypeDecl::Struct(sc), None, cx, at)
+                            .ok()
                     })
                     .flatten();
 
                 let naming = Naming::new(&scope, None);
-                let Ok(bindings) = self.bound(|| self.callable(&v, &owner, &tcx, &tat, &naming))
+                let Ok(bindings) = self.bound(|| self.callable(&v, &owner, &tcx, at, &naming))
                 else {
                     continue;
                 };
@@ -663,8 +674,8 @@ impl<'a> Gen<'a> {
                             if let syn::Pat::Ident(pat_ident) = pat_ty.pat.as_ref() {
                                 let arg_id = pat_ident.ident.clone();
                                 if typed_count == 1 {
-                                    if let Some(opt_ident) = &single_struct_param {
-                                        pat_ty.ty = syn::parse_quote!(impl Into<#opt_ident>);
+                                    if let Some(opts) = &single_struct_param {
+                                        pat_ty.ty = syn::parse_quote!(impl Into<#opts>);
                                         arg_exprs.push(quote! { &#arg_id.into() });
                                         continue;
                                     }
@@ -1494,6 +1505,26 @@ mod tests {
                  None => js.null_nulled(&::wasm_bindgen::JsValue::NULL), } js.set_on(self.on);",
             );
             assert!(!out.contains(".clone()"), "{out}");
+        }
+    }
+
+    #[test]
+    fn a_generic_callable_field_has_no_forwarder() {
+        let ir =
+            "ir 1; class Getter<T> { @js(call) call(key: str): T; } struct S { g: Getter<str>; }";
+        let out = rust(ir, &GenerateOptions::new());
+        assert!(!out.contains("pub fn g("), "{out}");
+    }
+
+    #[test]
+    fn a_forwarder_names_types_from_the_structs_module() {
+        let ir = "ir 1; namespace NS { struct Props { x: str; } struct Opts { props: NS.Props; } class Ev {} class Loop { @js(call) call(o: NS.Opts): NS.Ev; } struct Near { run: NS.Loop; } } struct Far { run: NS.Loop; }";
+        let out = rust(ir, &GenerateOptions::new());
+        for want in [
+            "pub fn run(&self, o: impl Into<ns::Opts>) -> ns::Ev",
+            "pub fn run(&self, o: impl Into<Opts>) -> Ev",
+        ] {
+            has(&out, want);
         }
     }
 

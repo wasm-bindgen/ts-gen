@@ -131,6 +131,8 @@ impl GreeterLoopback {
 pub struct LoopbackExports {
     pub Greeter: GreeterLoopback,
     pub Plain: GreeterStub,
+    pub Typed: Getter<JsString>,
+    pub Scoped: scoped::Loopback,
 }
 #[wasm_bindgen]
 extern "C" {
@@ -146,17 +148,30 @@ extern "C" {
     fn get_plain(this: &__LoopbackExports) -> GreeterStub;
     #[wasm_bindgen(method, setter, js_name = "Plain")]
     fn set_plain(this: &__LoopbackExports, val: &GreeterStub);
+    #[wasm_bindgen(method, getter, js_name = "Typed")]
+    fn get_typed(this: &__LoopbackExports) -> Getter<JsString>;
+    #[wasm_bindgen(method, setter, js_name = "Typed")]
+    fn set_typed(this: &__LoopbackExports, val: &Getter<JsString>);
+    #[wasm_bindgen(method, getter, js_name = "Scoped")]
+    fn get_scoped(this: &__LoopbackExports) -> scoped::Loopback;
+    #[wasm_bindgen(method, setter, js_name = "Scoped")]
+    fn set_scoped(this: &__LoopbackExports, val: &scoped::Loopback);
 }
 #[allow(non_snake_case)]
 impl LoopbackExports {
     pub fn Greeter(&self, opts: impl Into<GreeterCallOptions>) -> Result<GreeterStub, JsValue> {
         self.Greeter.call(&opts.into())
     }
+    pub fn Scoped(&self, options: impl Into<scoped::Options>) -> Result<GreeterStub, JsValue> {
+        self.Scoped.call(&options.into())
+    }
     #[doc(hidden)]
     pub fn __to_js(&self) -> __LoopbackExports {
         let js: __LoopbackExports = ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Object::new());
         js.set_greeter(&self.Greeter);
         js.set_plain(&self.Plain);
+        js.set_typed(&self.Typed);
+        js.set_scoped(&self.Scoped);
         js
     }
     #[doc(hidden)]
@@ -164,6 +179,84 @@ impl LoopbackExports {
         LoopbackExports {
             Greeter: js.get_greeter(),
             Plain: js.get_plain(),
+            Typed: js.get_typed(),
+            Scoped: js.get_scoped(),
+        }
+    }
+}
+pub mod scoped {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, Debug, Default)]
+    pub struct Options {
+        pub props: super::GreeterProps,
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[doc(hidden)]
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type __Options;
+        #[wasm_bindgen(method, getter, js_name = "props")]
+        fn get_props(this: &__Options) -> super::__GreeterProps;
+        #[wasm_bindgen(method, setter, js_name = "props")]
+        fn set_props(this: &__Options, val: &super::__GreeterProps);
+    }
+    impl Options {
+        #[doc(hidden)]
+        pub fn __to_js(&self) -> __Options {
+            let js: __Options = ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Object::new());
+            js.set_props(&super::GreeterProps::__to_js(&self.props));
+            js
+        }
+        #[doc(hidden)]
+        pub fn __from_js(js: &__Options) -> Options {
+            Options {
+                props: super::GreeterProps::__from_js(&js.get_props()),
+            }
+        }
+    }
+    impl From<super::GreeterProps> for Options {
+        fn from(props: super::GreeterProps) -> Self {
+            Self { props }
+        }
+    }
+    impl From<&super::GreeterProps> for Options {
+        fn from(props: &super::GreeterProps) -> Self {
+            Self {
+                props: props.clone(),
+            }
+        }
+    }
+    impl From<&Options> for Options {
+        fn from(val: &Options) -> Self {
+            val.clone()
+        }
+    }
+    #[wasm_bindgen(module = "callable-interface")]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Loopback;
+        #[wasm_bindgen(method, getter)]
+        pub fn label(this: &Loopback) -> String;
+    }
+    impl Loopback {
+        pub fn call(&self, options: &Options) -> Result<super::GreeterStub, JsValue> {
+            #[wasm_bindgen]
+            extern "C" {
+                # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+                fn __call(
+                    target: &Loopback,
+                    this_arg: &::wasm_bindgen::JsValue,
+                    options: &__Options,
+                ) -> Result<super::GreeterStub, JsValue>;
+            }
+            __call(
+                self,
+                &::wasm_bindgen::JsValue::UNDEFINED,
+                &Options::__to_js(options),
+            )
         }
     }
 }
