@@ -1005,6 +1005,11 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
         .meta(&m.meta)
         .set(sig.0, sig.1)
         .set("construct", construct);
+    let o = if m.is_call() {
+        o.set("call", Json::Bool(true))
+    } else {
+        o
+    };
     // The member's approximations, such as a box `T?!` under
     // `box-none = null`.
     let warnings = l.take_warnings();

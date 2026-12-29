@@ -5,7 +5,7 @@ use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
 #[doc = " A point."]
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Point {
     pub x: f64,
     pub y: f64,
@@ -50,7 +50,7 @@ impl Point {
         }
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Segment {
     pub from: Point,
     pub to: Point,
@@ -158,7 +158,7 @@ impl Named {
         inner
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Sized_ {
     pub name: String,
     pub width: f64,
@@ -201,7 +201,7 @@ impl Sized_ {
         }
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Box_ {
     pub name: String,
     pub width: f64,
@@ -253,7 +253,7 @@ impl Box_ {
         }
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Range {
     pub start: f64,
     pub end: Option<f64>,
@@ -297,7 +297,7 @@ impl Range {
 pub mod geo {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, Debug)]
+    #[derive(Clone, Debug, Default)]
     pub struct Rect {
         pub min: super::Point,
         pub max: super::Point,

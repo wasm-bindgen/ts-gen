@@ -39,6 +39,10 @@ class Bag {
   echoMissing(v: str?): str;
 }
 class Sub extends Bag {}
+interface Callable {
+  get tag(): str;
+  @js(call) call(a: i32, b: str): str;
+}
 
 get version(): str;
 set version(v: str);

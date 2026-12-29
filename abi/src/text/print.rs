@@ -694,6 +694,7 @@ fn js_entry(e: &JsEntry) -> String {
         JsEntry::Object(e) => format!("object = {}", expr(e)),
         JsEntry::Index => "index".into(),
         JsEntry::Delete => "delete".into(),
+        JsEntry::Call => "call".into(),
         JsEntry::Getter => "getter".into(),
         JsEntry::Setter => "setter".into(),
         JsEntry::Optional => "optional".into(),

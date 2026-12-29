@@ -1722,3 +1722,10 @@ fn struct_is_a_name_but_before_a_name_and_a_brace() {
         assert_eq!(got, want, "{src}");
     }
 }
+
+#[test]
+fn js_call_round_trips() {
+    let src = "ir 1;\n\ninterface Loopback {\n  @js(call)\n  call(): Loopback throws;\n  @js(call)\n  call(opts: str): Loopback throws;\n}\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+}

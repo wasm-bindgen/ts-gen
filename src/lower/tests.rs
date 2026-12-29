@@ -12353,12 +12353,14 @@ fn a_declaration_that_is_no_dictionary_is_no_struct() {
         assert_no_struct(src, name, kind, &why);
     }
 
-    // The parse drops a call signature beside properties, with a warning of
-    // its own, so what is left is a dictionary.
-    let (text, warnings) =
-        warned("/** @tw-struct */ interface Call { name: string; (x: number): void; }");
-    assert_eq!(struct_of(&text, "Call"), "struct Call {\n  name: str;\n}");
-    assert_eq!(warnings, [""; 0]);
+    // A call signature beside properties stays as `@js(call)`, so the
+    // interface is callable rather than a plain dictionary.
+    assert_no_struct(
+        "/** @tw-struct */ interface Call { name: string; (x: number): void; }",
+        "Call",
+        "an interface",
+        "it is no dictionary",
+    );
 }
 
 #[test]

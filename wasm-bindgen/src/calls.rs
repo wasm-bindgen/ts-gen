@@ -38,7 +38,7 @@ pub(crate) fn bound(e: &JsEntry) -> bool {
     use JsEntry::*;
     matches!(
         e,
-        Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_) | Index | Delete | Optional
+        Name(_) | Symbol(_) | Args(_) | Let(..) | Cancel(_) | Index | Delete | Optional | Call
     )
 }
 
@@ -546,6 +546,33 @@ mod tests {
             &out,
             "pub fn f_json(&self, a: &str) -> JsValue { self.__f_json(a, \"json\") }",
         );
+    }
+
+    #[test]
+    fn call_composes_with_args_and_let() {
+        let ir = "ir 1;\n\
+            interface Opts { @js(object) new(); set mode(v: str); }\n\
+            interface F {\n\
+              @js(call, args = (key, \"text\"))\n\
+              text(key: str): str throws;\n\
+              @js(call, args = (options? { mode = \"byob\" }), let options = Opts.new())\n\
+              byob(): f64 throws;\n\
+            }\n";
+        let out = rust(ir, &GenerateOptions::default());
+        has(
+            &out,
+            "js_namespace = [\"Function\" , \"prototype\" , \"call\"]",
+        );
+        has(
+            &out,
+            "pub fn text(&self, key: &str) -> Result<String, JsValue>",
+        );
+        has(
+            &out,
+            "__call(self, &::wasm_bindgen::JsValue::UNDEFINED, key, \"text\")",
+        );
+        has(&out, "pub fn byob(&self) -> Result<f64, JsValue>");
+        has(&out, "from_str(\"byob\")");
     }
 
     /// The bindings of `members` in a class `C`, beside a dictionary `D`
