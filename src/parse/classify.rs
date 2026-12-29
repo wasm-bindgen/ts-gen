@@ -11,8 +11,8 @@ use crate::parse::members::member_type_refs;
 /// T): R }` is `type F = (x: T) => R`. Runs once every declaration of an
 /// interface has merged, so that says what the whole of it declares. A
 /// call signature beside anything else, a parent or a second one
-/// included, is skipped, and so is one an interface inherits: a function
-/// type is no parent.
+/// included, stays on its interface, as does one an interface inherits,
+/// and lowers to an `@js(call)` method.
 pub(crate) fn function_interfaces(gctx: &mut GlobalContext, roots: &[TypeId]) {
     // Phase 1 placeholders are in the arena but in no list.
     let listed: HashSet<TypeId> = roots.iter().copied().chain(gctx.listed_types()).collect();

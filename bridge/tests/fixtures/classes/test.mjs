@@ -77,6 +77,14 @@ const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
 const str = (w) => L.takeStr(...w);
 
+// `@js(call)` calls the receiver itself, which a proxy answering every
+// property would not see through its `call`.
+const callable = new Proxy(function () {}, {
+  get: (t, k) => () => assert.fail(`read ${String(k)}`),
+  apply: (t, self, args) => JSON.stringify([self === undefined, ...args]),
+});
+assert.equal(str(L.call("Callable#call(i32,str)", callable, 3, ...L.str("x"))), '[true,3,"x"]');
+
 // Constructors, statics and accessors.
 const bag = L.balanced(() => L.call("Bag.new(str)", ...L.str("b1")));
 assert.ok(bag instanceof Bag);

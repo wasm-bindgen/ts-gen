@@ -379,16 +379,13 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
     };
     let (ret, body) = match &f.read {
         Some(Read { ret, value, caught }) => {
-            let expr = if apply {
-                quote! { { #call } }
-            } else {
-                call
-            };
             (
                 Some(quote! { -> #ret }),
                 match caught {
-                    true => quote! { #expr.map(|v| #value) },
-                    false => quote! { let v = #expr; #value },
+                    true => quote! { #call.map(|v| #value) },
+                    // Its import is an item, which only a block holds.
+                    false if apply => quote! { let v = { #call }; #value },
+                    false => quote! { let v = #call; #value },
                 },
             )
         }

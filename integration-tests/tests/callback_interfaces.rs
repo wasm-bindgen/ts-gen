@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use js_sys::{Function, JsString, Number};
 use wasm_bindgen::closure::Closure;
-use wasm_bindgen::JsValue;
+use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::callback_interfaces::*;
@@ -161,11 +161,6 @@ fn proxy_runs_apply_trap_without_reading_call_property() {
     p.call(16.5).unwrap();
     assert_eq!(p.tag(), "proxy:16.5:true");
     let err = p.call(-1.0).unwrap_err();
-    assert!(
-        err.as_string()
-            .or_else(|| js_sys::JsString::from(err).as_string())
-            .unwrap_or_default()
-            .contains("negative"),
-        "expected RangeError from apply trap"
-    );
+    assert!(err.is_instance_of::<js_sys::RangeError>());
+    assert_eq!(err.unchecked_into::<js_sys::Error>().message(), "negative");
 }
