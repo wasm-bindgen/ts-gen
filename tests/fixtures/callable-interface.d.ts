@@ -51,6 +51,16 @@ export interface Accumulator {
   (...parts: string[]): number;
 }
 
+/** Call signatures whose result a wrapper reads: a `@tw-struct`, and bytes. */
+export interface Describer {
+  readonly label: string;
+  (name: string): GreeterProps;
+}
+export interface Loader {
+  readonly path: string;
+  (size: number): ArrayBuffer | ArrayBufferView;
+}
+
 /** An interface that already declares a `call` method keeps both methods. */
 export interface HasCallMethod {
   call(tag: string): void;
@@ -78,6 +88,8 @@ export declare function loopbackExports(): LoopbackExports;
 export declare function getter<T>(): Getter<T>;
 export declare function formatter(): Formatter;
 export declare function accumulator(): Accumulator;
+export declare function describer(): Describer;
+export declare function loader(): Loader;
 export declare function hasCallMethod(): HasCallMethod;
 export declare function extCb(): ExtCb;
 export declare function scopedHandler(): ScopedHandler;

@@ -288,6 +288,67 @@ impl Accumulator {
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
 extern "C" {
+    #[doc = " Call signatures whose result a wrapper reads: a `@tw-struct`, and bytes."]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Describer;
+    #[wasm_bindgen(method, getter)]
+    pub fn label(this: &Describer) -> String;
+    #[wasm_bindgen(method, getter, js_name = "label")]
+    pub fn label_js_string(this: &Describer) -> JsString;
+}
+impl Describer {
+    pub fn call(&self, name: impl ::wasm_bindgen::JsStringLike) -> Result<GreeterProps, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
+                target: &Describer,
+                this_arg: &::wasm_bindgen::JsValue,
+                name: impl ::wasm_bindgen::JsStringLike,
+            ) -> Result<__GreeterProps, JsValue>;
+        }
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, name).map(|v| GreeterProps::__from_js(&v))
+    }
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Loader;
+    #[wasm_bindgen(method, getter)]
+    pub fn path(this: &Loader) -> String;
+    #[wasm_bindgen(method, getter, js_name = "path")]
+    pub fn path_js_string(this: &Loader) -> JsString;
+}
+impl Loader {
+    pub fn call_js_buffer(&self, size: f64) -> Result<Buffer, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
+                target: &Loader,
+                this_arg: &::wasm_bindgen::JsValue,
+                size: f64,
+            ) -> Result<Buffer, JsValue>;
+        }
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, size)
+    }
+    pub fn call(&self, size: f64) -> Result<Vec<u8>, JsValue> {
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Function" , "prototype" , "call"] , js_name = call , catch)]
+            fn __call(
+                target: &Loader,
+                this_arg: &::wasm_bindgen::JsValue,
+                size: f64,
+            ) -> Result<JsValue, JsValue>;
+        }
+        __call(self, &::wasm_bindgen::JsValue::UNDEFINED, size).map(|v| __ts_gen_buffer_bytes(&v))
+    }
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
     #[doc = " An interface that already declares a `call` method keeps both methods."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -436,6 +497,16 @@ extern "C" {
 }
 #[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn describer() -> Result<Describer, JsValue>;
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn loader() -> Result<Loader, JsValue>;
+}
+#[wasm_bindgen(module = "callable-interface", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch, js_name = "hasCallMethod")]
     pub fn has_call_method() -> Result<HasCallMethod, JsValue>;
 }
@@ -452,3 +523,37 @@ extern "C" {
 #[doc = " Inherited call signatures substitute type arguments and keep the parent's scope."]
 #[allow(dead_code)]
 pub type Cb<T> = Function<fn(T) -> Undefined>;
+#[doc = " A JavaScript buffer: an `ArrayBuffer`, or a view of one."]
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Buffer {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "Uint8Array")]
+    type __TsGenBytes;
+    #[wasm_bindgen(constructor, js_class = "Uint8Array")]
+    fn new(__ts_gen_buffer: &JsValue, __ts_gen_offset: f64, __ts_gen_length: f64) -> __TsGenBytes;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array")]
+    fn buffer(this: &__TsGenBytes) -> JsValue;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteOffset")]
+    fn byte_offset(this: &__TsGenBytes) -> f64;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteLength")]
+    fn byte_length(this: &__TsGenBytes) -> f64;
+    # [wasm_bindgen (js_namespace = ArrayBuffer , js_name = "isView")]
+    fn __ts_gen_is_view(__ts_gen_value: &JsValue) -> bool;
+}
+fn __ts_gen_buffer_bytes(__ts_gen_value: &JsValue) -> Vec<u8> {
+    let __ts_gen_view: &__TsGenBytes = ::wasm_bindgen::JsCast::unchecked_ref(__ts_gen_value);
+    let __ts_gen_bytes = match __ts_gen_is_view(__ts_gen_value) {
+        true => __TsGenBytes::new(
+            &__ts_gen_view.buffer(),
+            __ts_gen_view.byte_offset(),
+            __ts_gen_view.byte_length(),
+        ),
+        false => __TsGenBytes::new(__ts_gen_value, 0.0, __ts_gen_view.byte_length()),
+    };
+    ::wasm_bindgen::JsCast::unchecked_into::<::js_sys::Uint8Array>(__ts_gen_bytes).to_vec()
+}

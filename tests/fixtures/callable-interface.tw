@@ -1,5 +1,6 @@
 // ts-gen-wasm-bindgen --lib-name callable-interface --export callable-interface
 ir 1;
+with std;
 
 module "callable-interface" {
   struct GreeterProps {
@@ -52,6 +53,19 @@ module "callable-interface" {
     call(...parts: arr<str>): f64 throws;
   }
 
+  /// Call signatures whose result a wrapper reads: a `@tw-struct`, and bytes.
+  interface Describer {
+    get label(): str;
+    @js(call)
+    call(name: str): GreeterProps throws;
+  }
+
+  interface Loader {
+    get path(): str;
+    @js(call)
+    call(size: f64): buffer throws;
+  }
+
   /// An interface that already declares a `call` method keeps both methods.
   interface HasCallMethod {
     call(tag: str) throws;
@@ -86,6 +100,8 @@ module "callable-interface" {
   getter<T>(): Getter<T> throws;
   formatter(): Formatter throws;
   accumulator(): Accumulator throws;
+  describer(): Describer throws;
+  loader(): Loader throws;
   hasCallMethod(): HasCallMethod throws;
   extCb(): ExtCb throws;
   scopedHandler(): ScopedHandler throws;
@@ -98,5 +114,5 @@ module "callable-interface" {
   /// Inherited call signatures substitute type arguments and keep the parent's scope.
   type Cb<T> = fn(T);
 
-  export { NS, greeterLoopback, loopbackExports, getter, formatter, accumulator, hasCallMethod, extCb, scopedHandler, GreeterProps, GreeterCallOptions, GreeterStub, GreeterLoopback, LoopbackExports, Getter, Formatter, Accumulator, HasCallMethod, Cb, ExtCb, ScopedHandler };
+  export { NS, greeterLoopback, loopbackExports, getter, formatter, accumulator, describer, loader, hasCallMethod, extCb, scopedHandler, GreeterProps, GreeterCallOptions, GreeterStub, GreeterLoopback, LoopbackExports, Getter, Formatter, Accumulator, Describer, Loader, HasCallMethod, Cb, ExtCb, ScopedHandler };
 }

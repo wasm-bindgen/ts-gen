@@ -1253,8 +1253,8 @@ instance method named `call` (preserving any `@throws` JSDoc on it):
   ends the cycle, being a type of its own, unless an indexed access
   reads a member of it: `interface Handler { (next: Ctx["next"]): void
   }` reaches itself where `Ctx` has `next: Handler`. The check is of
-  what is written, so it also keeps apart what an inline object type, a
-  union alias or a `keyof` would have. A lone non-recursive call
+  what is written, so it also keeps as an interface what an inline object
+  type, a union alias or a `keyof` would have kept apart. A lone non-recursive call
   signature lowers to a function type alias; a recursive one stays an
   interface with `@js(call)` because a Rust type alias cannot name
   itself.
