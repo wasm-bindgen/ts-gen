@@ -800,6 +800,11 @@ impl Member {
             _ => None,
         })
     }
+
+    /// Whether `self` invokes its receiver directly as a JS function (`@js(call)`).
+    pub fn is_call(&self) -> bool {
+        self.meta.attrs.js.contains(&JsEntry::Call)
+    }
 }
 
 /// One entry of `@js(...)` (§7).
@@ -822,6 +827,9 @@ pub enum JsEntry {
     /// `delete`: a method of one parameter and no result that is
     /// `delete o[k]`.
     Delete,
+    /// `call`: a method on a class or interface that invokes its receiver
+    /// directly as a JS function, `o(...)` (§6).
+    Call,
     /// `getter`: a method of no parameter that reads the JS property of
     /// its name, for a TypeScript accessor that is no field (§6).
     Getter,

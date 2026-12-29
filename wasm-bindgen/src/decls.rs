@@ -422,7 +422,8 @@ fn same_callable(a: &Member, b: &Member) -> bool {
     };
     let same = std::mem::discriminant(&a.kind) == std::mem::discriminant(&b.kind);
     let constructs = matches!(a.kind, MemberKind::New(_)) && !own(a) && !own(b);
-    let named = js_name(a) == js_name(b) && a.indexing() == b.indexing();
+    let named =
+        js_name(a) == js_name(b) && a.indexing() == b.indexing() && a.is_call() == b.is_call();
     same && (constructs || named) && a.is_static == b.is_static
 }
 

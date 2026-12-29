@@ -137,28 +137,6 @@ pub fn interface_from_signatures(
     let mut construct = Vec::new();
     let mut call = Vec::new();
     let mut members: Vec<ir::Member> = Vec::new();
-    // A call signature alone may be all the interface declares, which is
-    // known once its declarations have merged.
-    let signatures = match crate::parse::types::lone_call_signature(signatures) {
-        Some(sig) => {
-            let (doc, info) = ctx.docs.info_for_span(sig.span.start).unzip();
-            if info.is_some_and(|info| !info.throws.is_empty() || info.nothrow) {
-                ctx.diag.warn(format!(
-                    "`@throws` on the call signature of `{name}` is not supported, skipping"
-                ));
-            }
-            let sig = crate::parse::types::convert_call_signature(
-                sig,
-                body_scope,
-                ctx.scopes,
-                ctx.diag,
-                Some(ctx.docs),
-            );
-            call.push(ir::CallSignature { sig, doc });
-            &[]
-        }
-        None => signatures,
-    };
     for sig in signatures {
         match sig {
             ast::TSSignature::TSConstructSignatureDeclaration(ctor) => {
@@ -166,10 +144,31 @@ pub fn interface_from_signatures(
                     ctor, body_scope, ctx,
                 ));
             }
+            ast::TSSignature::TSCallSignatureDeclaration(cs) if cs.type_parameters.is_none() => {
+                let (doc, info) = ctx.docs.info_for_span(cs.span.start).unzip();
+                let throws = info.map_or(ir::Throws::None, |info| info.throws());
+                let sig = crate::parse::types::convert_call_signature(
+                    cs,
+                    body_scope,
+                    ctx.scopes,
+                    ctx.diag,
+                    Some(ctx.docs),
+                );
+                if !call
+                    .iter()
+                    .any(|c: &ir::CallSignature| c.sig.is_identical(&sig))
+                {
+                    call.push(ir::CallSignature { sig, doc, throws });
+                }
+            }
             sig => members.extend(convert_ts_signature(sig, Some(&parent), body_scope, ctx)),
         }
     }
-    let classification = classify_interface(&members);
+    let classification = if !call.is_empty() {
+        ir::InterfaceClassification::ClassLike
+    } else {
+        classify_interface(&members)
+    };
     let extends = extends
         .into_iter()
         .map(|type_ref| ir::Heritage {

@@ -2966,3 +2966,34 @@ fn a_struct_is_no_class_of_a_test_or_of_a_new() {
     // A constructor's `new` is a path of JS names, and no IR path (§6).
     ok(&format!("{p}interface I {{ @js(new = Point) new(); }}"));
 }
+
+#[test]
+fn js_call_validation() {
+    ok("interface F { @js(call) call(x: f64): str throws; }");
+    ok("interface F { @js(call) call(): f64; @js(call) call(x: str): f64; }");
+    ok("class F { @js(call) call(...xs: arr<str>): f64; }");
+    bad(
+        "@js(call) f();",
+        "`@js(call)` applies to an instance method of a class or interface",
+    );
+    bad(
+        "class F { @js(call) static call(); }",
+        "`@js(call)` applies to an instance method of a class or interface",
+    );
+    bad(
+        "class F { @js(call) get x(): str; }",
+        "`@js(call)` applies to an instance method of a class or interface",
+    );
+    bad(
+        "export class F { @js(call) call(); }",
+        "`@js(call)` applies to an import",
+    );
+    bad(
+        "interface F { @js(call, name = \"go\") call(); }",
+        "`@js(call)` calls its receiver directly, so it excludes `name`",
+    );
+    bad(
+        "interface F { @js(call, index) call(i: u32): str; }",
+        "`@js(call)` calls its receiver directly, so it excludes `index`",
+    );
+}

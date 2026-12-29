@@ -1,8 +1,5 @@
 // ts-gen-wasm-bindgen --lib-name callback-interfaces --export callback-interfaces
-// parse (x1) warning: Call signature on `Labelled` is not supported, skipping
 // parse (x1) warning: Call signature on `Identity` is not supported, skipping
-// parse (x1) warning: Call signature on `Visitor` is not supported, skipping
-// parse (x1) warning: Call signature on `Tagged` is not supported, skipping
 ir 1;
 
 module "callback-interfaces" {
@@ -11,20 +8,23 @@ module "callback-interfaces" {
   }
 
   interface Labelled {
-    @js(object = { label = label })
-    new(label: str);
     get label(): str;
     set label(value: str);
+    @js(call)
+    call(count: f64) throws;
   }
 
   interface Tagged {
-    @js(object = { tag = tag })
-    new(tag: str);
     get tag(): str;
     set tag(value: str);
+    @js(call)
+    call(time: f64) throws;
   }
 
-  interface Visitor {}
+  interface Visitor {
+    @js(call)
+    call(node: str, children: arr<Visitor>) throws;
+  }
 
   interface Identity {}
 
@@ -50,6 +50,8 @@ module "callback-interfaces" {
   fold(items: arr<f64>, reducer: Reducer<f64, str>, initial: str): str throws;
   labelled(): Labelled throws;
   tagged(tag: str): Tagged throws;
+  /// A callable Proxy whose `get` trap intercepts arbitrary property lookups (including `.call`).
+  proxied(tag: str): Tagged throws;
   /// An object that counts the events it handles.
   counter(): ListenerObject throws;
   counted(counter: ListenerObject): f64 throws;
@@ -79,5 +81,5 @@ module "callback-interfaces" {
     ListenerObject(ListenerObject);
   }
 
-  export { TickEvent, Ticker, fold, labelled, tagged, counter, counted, FrameCallback, Reducer, Listener, ListenerObject, Logger, Probe, Done, Labelled, Tagged, Visitor, Identity };
+  export { TickEvent, Ticker, fold, labelled, tagged, proxied, counter, counted, FrameCallback, Reducer, Listener, ListenerObject, Logger, Probe, Done, Labelled, Tagged, Visitor, Identity };
 }
