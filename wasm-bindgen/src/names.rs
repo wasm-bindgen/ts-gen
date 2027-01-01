@@ -446,6 +446,21 @@ impl<'a> Gen<'a> {
         quote! { #(#uses)* }
     }
 
+    /// Whether the type at `loc` is mapped by `--external` to a generic
+    /// Rust type (`Fetcher<T>=…`, `Intl.Foo<T>=…`). Read as
+    /// [`Gen::external_of`] resolves it: a global or a module's type by
+    /// its name, one in a global namespace by its qualified path.
+    pub(crate) fn generic_external(&self, loc: &Location) -> bool {
+        match (&loc.module, loc.path.as_slice()) {
+            (None, [name]) => self.externals.is_generic(name),
+            (Some(m), [ns @ .., name]) if ns.is_empty() || self.externalised.contains(m) => {
+                self.externals.is_generic(name)
+            }
+            (None, path) => self.externals.is_generic(&path.join(".")),
+            (Some(_), _) => false,
+        }
+    }
+
     /// Whether the IR's own declaration `d` stands for a type another
     /// crate declares: a memberless class the external map or `js_sys`
     /// knows by name.

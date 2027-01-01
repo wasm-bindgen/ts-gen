@@ -11,11 +11,12 @@
 //! --external "node:buffer=node_buffer_sys"     # specific module mapping
 //! --external "Intl.Locale=my_intl::Locale"     # qualified type mapping
 //! --external "Intl.*=my_intl::*"               # wildcard namespace mapping
+//! --external "Fetcher<T>=::worker::Fetcher"    # generic type mapping
 //! ```
 //!
 //! Multiple mappings can be comma-separated or specified with multiple flags.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::naming::{module_path, rustify, Kind};
 
@@ -47,6 +48,9 @@ pub struct ExternalMap {
     /// Populated by `new()`; cleared in test contexts where bare
     /// behaviour is needed.
     default_type_map: HashMap<String, String>,
+    /// Explicitly mapped types declared with parameters (`Fetcher<T>=…`),
+    /// whose Rust type is generic: a reference keeps its type arguments.
+    generic_types: HashSet<String>,
 }
 
 /// js_sys type names reserved by the `use js_sys::*` glob import.
@@ -226,6 +230,8 @@ impl ExternalMap {
     /// - `"node:*=node_sys::*"` → wildcard module map
     /// - `"Intl.Locale=my_intl::Locale"` → explicit type map, by qualified path
     /// - `"Intl.*=my_intl::*"` → wildcard namespace map
+    /// - `"Fetcher<T>=::worker::Fetcher"` → explicit type map of a generic
+    ///   Rust type, which keeps the type arguments a reference writes
     pub fn add_mapping(&mut self, mapping: &str) {
         let Some((lhs, rhs)) = mapping.split_once('=') else {
             return;
@@ -249,20 +255,43 @@ impl ExternalMap {
         } else if is_module(lhs) {
             // Module mapping: "node:buffer=node_buffer_sys"
             self.module_map.insert(lhs.to_string(), rhs.to_string());
+        } else if let Some((name, _)) = lhs.split_once('<').filter(|_| lhs.ends_with('>')) {
+            // Explicit generic type: "Fetcher<T>=::worker::Fetcher"
+            let name = name.trim();
+            self.generic_types.insert(name.to_string());
+            self.type_map.insert(name.to_string(), rhs.to_string());
         } else {
             // Explicit type: "Blob=::web_sys::Blob"
+            self.generic_types.remove(lhs);
             self.type_map.insert(lhs.to_string(), rhs.to_string());
         }
     }
 
     /// Parse multiple mappings from a comma-separated string.
+    ///
+    /// A comma inside `<…>` separates a generic mapping's parameters, not
+    /// two mappings: `"Map<K, V>=::x::Map,Blob=my::Blob"` is two mappings.
     pub fn add_mappings(&mut self, mappings: &str) {
-        for mapping in mappings.split(',') {
+        let mut depth = 0usize;
+        let mut start = 0;
+        let mut add = |mapping: &str| {
             let mapping = mapping.trim();
             if !mapping.is_empty() {
                 self.add_mapping(mapping);
             }
+        };
+        for (i, c) in mappings.char_indices() {
+            match c {
+                '<' => depth += 1,
+                '>' => depth = depth.saturating_sub(1),
+                ',' if depth == 0 => {
+                    add(&mappings[start..i]);
+                    start = i + 1;
+                }
+                _ => {}
+            }
         }
+        add(&mappings[start..]);
     }
 
     /// Resolve a type name imported from a module to a Rust path. `rust`
@@ -333,6 +362,12 @@ impl ExternalMap {
         self.namespace_wildcard_map.iter().any(covers)
     }
 
+    /// Whether `type_name` is mapped explicitly to a generic Rust type, one
+    /// whose reference keeps its type arguments.
+    pub fn is_generic(&self, type_name: &str) -> bool {
+        self.generic_types.contains(type_name)
+    }
+
     /// Resolve a type name without a known module (explicit type map only).
     pub fn resolve_type(&self, type_name: &str) -> Option<RustPath> {
         self.type_map
@@ -395,6 +430,51 @@ mod tests {
 
         // Unknown type returns None
         assert!(map.resolve("Unknown", "Unknown", "node:buffer").is_none());
+    }
+
+    #[test]
+    fn a_type_mapped_with_parameters_is_generic() {
+        let mut map = ExternalMap::new();
+        map.add_mapping("Fetcher<T>=::worker::Fetcher");
+        map.add_mapping("Plain=::worker::Plain");
+
+        assert_eq!(
+            map.resolve_type("Fetcher").unwrap().path,
+            "::worker::Fetcher"
+        );
+        assert!(map.is_generic("Fetcher"));
+        assert!(!map.is_generic("Plain"));
+
+        // A later mapping by name alone replaces it, parameters and all.
+        map.add_mapping("Fetcher=::other::Fetcher");
+        assert!(!map.is_generic("Fetcher"));
+    }
+
+    #[test]
+    fn a_comma_between_parameters_does_not_split_a_mapping() {
+        let mut map = ExternalMap::new();
+        map.add_mappings("Map<K, V>=::x::Map, Blob=my::Blob,Pair<A,B<C,D>>=::x::Pair");
+
+        assert_eq!(map.resolve_type("Map").unwrap().path, "::x::Map");
+        assert!(map.is_generic("Map"));
+        assert_eq!(map.resolve_type("Blob").unwrap().path, "my::Blob");
+        assert!(!map.is_generic("Blob"));
+        assert_eq!(map.resolve_type("Pair").unwrap().path, "::x::Pair");
+        assert!(map.is_generic("Pair"));
+        assert!(map.resolve_type("V>").is_none());
+        assert!(map.resolve_type("Map<K").is_none());
+    }
+
+    #[test]
+    fn a_qualified_type_mapped_with_parameters_is_generic() {
+        let mut map = ExternalMap::new();
+        map.add_mapping("Intl.Foo<T>=::my_intl::Foo");
+
+        assert_eq!(
+            map.resolve_qualified("Intl.Foo", "Foo").unwrap().path,
+            "::my_intl::Foo"
+        );
+        assert!(map.is_generic("Intl.Foo"));
     }
 
     #[test]

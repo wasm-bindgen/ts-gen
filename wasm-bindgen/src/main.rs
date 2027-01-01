@@ -59,6 +59,8 @@ struct Cli {
     ///   - `node:*=node_sys::*` maps a module prefix with wildcard
     ///   - `Intl.Locale=my_intl::Locale` maps a namespace member by its path
     ///   - `Intl.*=my_intl::*` maps a namespace's members with wildcard
+    ///   - `Fetcher<T>=::worker::Fetcher` maps a type to a generic Rust type,
+    ///     keeping the type arguments a reference writes
     ///
     /// Multiple mappings can be comma-separated or specified multiple times.
     #[arg(short = 'e', long = "external", num_args = 1..)]

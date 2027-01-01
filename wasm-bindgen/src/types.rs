@@ -227,6 +227,16 @@ impl<'a> Gen<'a> {
                 }
                 let path = self.type_path(loc, decl, lib, cx, at)?;
                 match decl {
+                    // An external mapped as generic (`Fetcher<T>=…`) keeps
+                    // its arguments, each as a generic argument is written.
+                    TypeDecl::Class(_) if stub && self.generic_external(loc) => {
+                        let args = r
+                            .args
+                            .iter()
+                            .map(|a| self.ty(a, cx, at, Pos::Inner))
+                            .collect::<Result<Vec<_>, _>>()?;
+                        Ok(handle(container(path, &args), pos))
+                    }
                     // Another crate's type is named bare: `js_sys` has the
                     // containers [`Gen::built_in`] reads, and no other.
                     TypeDecl::Class(_) if foreign && !r.args.is_empty() => {
