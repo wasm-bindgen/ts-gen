@@ -11121,31 +11121,126 @@ impl From<CryptoKeyArbitraryKeyAlgorithm> for CryptoKeyArbitraryKeyAlgorithmBuil
         Self { inner }
     }
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = WritableStream , extends = Object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type DigestStream;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new(algorithm: impl ::wasm_bindgen::JsStringLike) -> Result<DigestStream, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_algorithm(
-        algorithm: &SubtleCryptoHashAlgorithm,
-    ) -> Result<DigestStream, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_options(
-        algorithm: impl ::wasm_bindgen::JsStringLike,
-        options: &DigestStreamOptions,
-    ) -> Result<DigestStream, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_algorithm_and_options(
-        algorithm: &SubtleCryptoHashAlgorithm,
-        options: &DigestStreamOptions,
-    ) -> Result<DigestStream, JsValue>;
-    #[wasm_bindgen(method, getter)]
-    pub fn digest(this: &DigestStream) -> Promise<ArrayBuffer>;
-    #[wasm_bindgen(method, getter, js_name = "bytesWritten")]
-    pub fn bytes_written(this: &DigestStream) -> DigestStreamBytesWritten;
+pub mod crypto {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = super :: WritableStream , extends = Object , js_namespace = "crypto")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type DigestStream;
+        #[wasm_bindgen(constructor, js_namespace = "crypto", catch)]
+        pub fn new(algorithm: impl ::wasm_bindgen::JsStringLike) -> Result<DigestStream, JsValue>;
+        #[wasm_bindgen(constructor, js_namespace = "crypto", catch)]
+        pub fn new_with_algorithm(
+            algorithm: &super::SubtleCryptoHashAlgorithm,
+        ) -> Result<DigestStream, JsValue>;
+        #[wasm_bindgen(constructor, js_namespace = "crypto", catch)]
+        pub fn new_with_options(
+            algorithm: impl ::wasm_bindgen::JsStringLike,
+            options: &super::DigestStreamOptions,
+        ) -> Result<DigestStream, JsValue>;
+        #[wasm_bindgen(constructor, js_namespace = "crypto", catch)]
+        pub fn new_with_algorithm_and_options(
+            algorithm: &super::SubtleCryptoHashAlgorithm,
+            options: &super::DigestStreamOptions,
+        ) -> Result<DigestStream, JsValue>;
+        #[wasm_bindgen(method, getter)]
+        pub fn digest(this: &DigestStream) -> Promise<ArrayBuffer>;
+        #[wasm_bindgen(method, getter, js_name = "bytesWritten")]
+        pub fn bytes_written(this: &DigestStream) -> DigestStreamBytesWritten;
+    }
+    #[doc = " A union written in `DigestStream`."]
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum DigestStreamKind {
+        ArrayBuffer(ArrayBuffer),
+        Uint8Array(Uint8Array),
+    }
+    impl ::core::convert::From<ArrayBuffer> for DigestStreamKind {
+        fn from(value: ArrayBuffer) -> Self {
+            Self::ArrayBuffer(value)
+        }
+    }
+    impl ::core::convert::From<&ArrayBuffer> for DigestStreamKind {
+        fn from(value: &ArrayBuffer) -> Self {
+            Self::ArrayBuffer(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint8Array> for DigestStreamKind {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for DigestStreamKind {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    #[doc = " The `algorithm` argument of `new DigestStream`."]
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum DigestStreamAlgorithm {
+        String(String),
+        SubtleCryptoHashAlgorithm(super::SubtleCryptoHashAlgorithm),
+    }
+    impl ::core::convert::From<&str> for DigestStreamAlgorithm {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for DigestStreamAlgorithm {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for DigestStreamAlgorithm {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for DigestStreamAlgorithm {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for DigestStreamAlgorithm {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<super::SubtleCryptoHashAlgorithm> for DigestStreamAlgorithm {
+        fn from(value: super::SubtleCryptoHashAlgorithm) -> Self {
+            Self::SubtleCryptoHashAlgorithm(value)
+        }
+    }
+    impl ::core::convert::From<&super::SubtleCryptoHashAlgorithm> for DigestStreamAlgorithm {
+        fn from(value: &super::SubtleCryptoHashAlgorithm) -> Self {
+            Self::SubtleCryptoHashAlgorithm(::core::clone::Clone::clone(value))
+        }
+    }
+    #[doc = " A value of `DigestStream.bytesWritten`."]
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum DigestStreamBytesWritten {
+        F64(f64),
+        BigInt(BigInt),
+    }
+    impl ::core::convert::From<f64> for DigestStreamBytesWritten {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    impl ::core::convert::From<BigInt> for DigestStreamBytesWritten {
+        fn from(value: BigInt) -> Self {
+            Self::BigInt(value)
+        }
+    }
+    impl ::core::convert::From<&BigInt> for DigestStreamBytesWritten {
+        fn from(value: &BigInt) -> Self {
+            Self::BigInt(::core::clone::Clone::clone(value))
+        }
+    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -146789,97 +146884,6 @@ impl ::core::convert::From<SubtleCryptoHashAlgorithm> for SubtleCryptoSignAlgori
 impl ::core::convert::From<&SubtleCryptoHashAlgorithm> for SubtleCryptoSignAlgorithmHash {
     fn from(value: &SubtleCryptoHashAlgorithm) -> Self {
         Self::SubtleCryptoHashAlgorithm(::core::clone::Clone::clone(value))
-    }
-}
-#[doc = " A union written in `DigestStream`."]
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum DigestStreamKind {
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
-}
-impl ::core::convert::From<ArrayBuffer> for DigestStreamKind {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for DigestStreamKind {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Uint8Array> for DigestStreamKind {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for DigestStreamKind {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-#[doc = " The `algorithm` argument of `new DigestStream`."]
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum DigestStreamAlgorithm {
-    String(String),
-    SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm),
-}
-impl ::core::convert::From<&str> for DigestStreamAlgorithm {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for DigestStreamAlgorithm {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for DigestStreamAlgorithm {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for DigestStreamAlgorithm {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for DigestStreamAlgorithm {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<SubtleCryptoHashAlgorithm> for DigestStreamAlgorithm {
-    fn from(value: SubtleCryptoHashAlgorithm) -> Self {
-        Self::SubtleCryptoHashAlgorithm(value)
-    }
-}
-impl ::core::convert::From<&SubtleCryptoHashAlgorithm> for DigestStreamAlgorithm {
-    fn from(value: &SubtleCryptoHashAlgorithm) -> Self {
-        Self::SubtleCryptoHashAlgorithm(::core::clone::Clone::clone(value))
-    }
-}
-#[doc = " A value of `DigestStream.bytesWritten`."]
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum DigestStreamBytesWritten {
-    F64(f64),
-    BigInt(BigInt),
-}
-impl ::core::convert::From<f64> for DigestStreamBytesWritten {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-impl ::core::convert::From<BigInt> for DigestStreamBytesWritten {
-    fn from(value: BigInt) -> Self {
-        Self::BigInt(value)
-    }
-}
-impl ::core::convert::From<&BigInt> for DigestStreamBytesWritten {
-    fn from(value: &BigInt) -> Self {
-        Self::BigInt(::core::clone::Clone::clone(value))
     }
 }
 #[doc = " The `value` argument of `FormData.append`."]

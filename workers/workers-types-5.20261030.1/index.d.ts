@@ -1298,7 +1298,7 @@ declare abstract class Crypto {
    * [MDN Reference](https://developer.mozilla.org/docs/Web/API/Crypto/randomUUID)
    */
   randomUUID(): string;
-  DigestStream: typeof DigestStream;
+  DigestStream: typeof crypto.DigestStream;
 }
 /**
  * The **`SubtleCrypto`** interface of the Web Crypto API provides a number of low-level cryptographic functions.
@@ -1576,15 +1576,15 @@ interface CryptoKeyArbitraryKeyAlgorithm {
   namedCurve?: string;
   length?: number;
 }
-declare class DigestStream extends WritableStream<
-  ArrayBuffer | ArrayBufferView
-> {
-  constructor(
-    algorithm: string | SubtleCryptoHashAlgorithm,
-    options?: DigestStreamOptions,
-  );
-  readonly digest: Promise<ArrayBuffer>;
-  get bytesWritten(): number | bigint;
+declare namespace crypto {
+  class DigestStream extends WritableStream<ArrayBuffer | ArrayBufferView> {
+    constructor(
+      algorithm: string | SubtleCryptoHashAlgorithm,
+      options?: DigestStreamOptions,
+    );
+    readonly digest: Promise<ArrayBuffer>;
+    get bytesWritten(): number | bigint;
+  }
 }
 interface DigestStreamOptions {
   toWellFormed?: boolean;
