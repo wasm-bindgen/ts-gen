@@ -13818,16 +13818,14 @@ interface ArtifactsRepo extends Disposable {
   /// * `ArtifactsError` — with code `INVALID_INPUT` if tokenOrId is empty.
   revokeToken(tokenOrId: str): future<bool, ArtifactsErr>;
   /// Retrieve current repository metadata. Each call performs a fresh lookup.
-  /// an unexpected lookup failure.
   ///
   /// Returns: Current public repository metadata.
   ///
   /// ## Errors
   ///
-  /// * `ArtifactsError` — `NOT_FOUND` if the repository was deleted, or `INTERNAL_ERROR` on
+  /// * `ArtifactsError` — `NOT_FOUND` if the repository was deleted, or `INTERNAL_ERROR` on an unexpected lookup failure.
   info(): future<ArtifactsRepoInfo, ArtifactsErr>;
   /// Read the raw bytes of a Git blob by object ID.
-  /// cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure.
   ///
   /// * `hash` - Lowercase, 40-character SHA-1 object ID.
   ///
@@ -13835,14 +13833,13 @@ interface ArtifactsRepo extends Disposable {
   ///
   /// ## Errors
   ///
-  /// * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, `MEMORY_LIMIT` if the object
+  /// * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, `MEMORY_LIMIT` if the object cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure.
   ///
   /// ## See also
   ///
   /// * `ArtifactsRepo.readFile` to resolve a file by ref and path.
   readBlob(hash: str): future<Blob!, ArtifactsErr>;
   /// Read the immediate children of a Git tree by object ID.
-  /// object is not a valid tree or the read fails unexpectedly.
   ///
   /// * `hash` - Lowercase, 40-character SHA-1 tree ID.
   ///
@@ -13850,14 +13847,13 @@ interface ArtifactsRepo extends Disposable {
   ///
   /// ## Errors
   ///
-  /// * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the
+  /// * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the object is not a valid tree or the read fails unexpectedly.
   ///
   /// ## See also
   ///
   /// * `ArtifactsTreeEntry`
   readTree(hash: str): future<arr<ArtifactsTreeEntry>!, ArtifactsErr>;
   /// Decode a Git commit by object ID.
-  /// object is not a valid commit or the read fails unexpectedly.
   ///
   /// * `hash` - Lowercase, 40-character SHA-1 commit ID.
   ///
@@ -13865,7 +13861,7 @@ interface ArtifactsRepo extends Disposable {
   ///
   /// ## Errors
   ///
-  /// * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the
+  /// * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the object is not a valid commit or the read fails unexpectedly.
   ///
   /// ## See also
   ///
@@ -13873,7 +13869,6 @@ interface ArtifactsRepo extends Disposable {
   readCommit(hash: str): future<ArtifactsCommitMetadata!, ArtifactsErr>;
   /// Resolve a file from a branch, tag, or commit ID and return its bytes with a browser-safe
   /// content type in `Blob.type`.
-  /// file cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure.
   ///
   /// * `args` - File lookup options.
   /// * `args.ref` - Branch, tag, or commit ID to resolve.
@@ -13883,7 +13878,7 @@ interface ArtifactsRepo extends Disposable {
   ///
   /// ## Errors
   ///
-  /// * `ArtifactsError` — `INVALID_INPUT` if either argument is empty, `MEMORY_LIMIT` if the
+  /// * `ArtifactsError` — `INVALID_INPUT` if either argument is empty, `MEMORY_LIMIT` if the file cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure.
   readFile(args: ArtifactsRepoArgs): future<Blob!, ArtifactsErr>;
   /// List commits along the first-parent chain, newest first.
   ///
@@ -15315,7 +15310,6 @@ class BrowserRun {
   /// Returns: A `Response` containing one of:
   quickAction(action: ActionLinks, options: BrowserRunLinksOptions): future<Response>;
   /// Get several representations of a web page in one request.
-  /// screenshot settings (encoding is always base64).
   ///
   /// **Success (HTTP 200):**
   /// - `BrowserRunSnapshotSuccessResponse` JSON with `Content-Type: application/json`
@@ -15327,7 +15321,7 @@ class BrowserRun {
   /// - `X-Browser-Ms-Used`: Browser time consumed in milliseconds (set when status < 500)
   ///
   /// * `action` - Must be `'snapshot'`.
-  /// * `options` - Snapshot options including the `formats` to return and
+  /// * `options` - Snapshot options including the `formats` to return and screenshot settings (encoding is always base64).
   ///
   /// Returns: A `Response` containing one of:
   quickAction(action: ActionSnapshot, options: BrowserRunSnapshotOptions): future<Response>;
@@ -15367,7 +15361,6 @@ class BrowserRun {
   /// Returns: A `Response` containing one of:
   quickAction(action: ActionMarkdown, options: BrowserRunCommonOptions): future<Response>;
   /// Get the accessibility tree of a web page.
-  /// whether semantically uninteresting nodes are pruned.
   ///
   /// **Success (HTTP 200):**
   /// - `BrowserRunAccessibilityTreeSuccessResponse` JSON with `Content-Type: application/json`
@@ -15382,7 +15375,7 @@ class BrowserRun {
   /// - `X-Browser-Ms-Used`: Browser time consumed in milliseconds (set when status < 500)
   ///
   /// * `action` - Must be `'accessibilityTree'`.
-  /// * `options` - Options to scope the tree to a subtree and to control
+  /// * `options` - Options to scope the tree to a subtree and to control whether semantically uninteresting nodes are pruned.
   ///
   /// Returns: A `Response` containing one of:
   quickAction(action: ActionAccessibilityTree, options: BrowserRunAccessibilityTreeOptions): future<Response>;
@@ -17227,9 +17220,7 @@ class D1Database {
 class D1DatabaseSession {
   prepare(query: str): D1PreparedStatement;
   batch<T = Any>(statements: arr<D1PreparedStatement>): future<arr<D1Result<T>>>;
-  ///          If no query has been executed yet, `null` is returned.
-  ///
-  /// Returns: The latest session bookmark across all executed queries on the session.
+  /// Returns: The latest session bookmark across all executed queries on the session. If no query has been executed yet, `null` is returned.
   getBookmark(): str!;
 }
 

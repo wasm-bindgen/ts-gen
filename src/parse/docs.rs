@@ -385,18 +385,29 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             // record it against the param name and strip it from the
             // rendered bullet. Extracted before `format_param`, whose
             // leading-`{type}` stripping would otherwise eat the tag.
-            let (rest, mode) = extract_slice_tag(rest);
+            // The lines that continue the tag are its text.
+            let (rest, next) = tag_text(lines, i, rest);
+            let (rest, mode) = extract_slice_tag(&rest);
             if let Some(mode) = mode {
                 if let Some(name) = param_name(&rest) {
                     info.param_slice_modes.push((name, mode));
                 }
             }
             params.push(format_param(&rest));
+            i = next;
+            continue;
         } else if let Some(rest) = line
             .strip_prefix("@returns ")
             .or_else(|| line.strip_prefix("@return "))
         {
-            returns = Some(rest.to_string());
+            // The lines that continue the tag are its text, not a
+            // paragraph of the description: kept there, with the
+            // indentation that aligns them under the tag, rustdoc would
+            // read them as a code block.
+            let (text, next) = tag_text(lines, i, rest);
+            returns = Some(text);
+            i = next;
+            continue;
         } else if line.trim() == "@tw-nullish" {
             info.nullish = true;
         } else if let Some(rest) = line.strip_prefix("@tw-abi ") {
@@ -416,7 +427,8 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             // `## Errors` section — by definition there are no errors to
             // document. The structured `nothrow` flag still gets set so
             // codegen can drop the `catch`.
-            let parsed = parse_throws_tag(rest);
+            let (rest, next) = tag_text(lines, i, rest);
+            let parsed = parse_throws_tag(&rest);
             for ty in parsed.types {
                 if !info.throws.contains(&ty) {
                     info.throws.push(ty);
@@ -427,6 +439,8 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             } else {
                 throws_lines.push(parsed.prose);
             }
+            i = next;
+            continue;
         } else if is_removed_tag(line) {
             // Warned of by `DocComments::removed_tags`.
         } else if let Some(rest) = tag_rest(line, DEPRECATED_TAG) {
@@ -899,6 +913,18 @@ mod tests {
         assert_eq!(
             clean_jsdoc(raw),
             "Does a thing.\n\n* `x` - the value\n\nReturns: the result"
+        );
+    }
+
+    #[test]
+    fn a_tags_continuation_lines_are_its_text() {
+        // Aligned under the tag's text, a continuation kept as a line of
+        // its own would start a paragraph indented four spaces or more,
+        // which rustdoc reads as a code block and tests.
+        let raw = "\n * @param x - the value,\n *          or nothing\n * @returns The latest bookmark.\n *          If none, `null` is returned.\n * @throws {TypeError} if it is\n *   malformed.\n ";
+        assert_eq!(
+            clean_jsdoc(raw),
+            "* `x` - the value, or nothing\n\nReturns: The latest bookmark. If none, `null` is returned.\n\n## Errors\n\n* `TypeError` — if it is malformed."
         );
     }
 
