@@ -78366,31 +78366,28 @@ extern "C" {
         token_or_id: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<Boolean, ArtifactsError>;
     #[doc = " Retrieve current repository metadata. Each call performs a fresh lookup."]
-    #[doc = " an unexpected lookup failure."]
     #[doc = ""]
     #[doc = " Returns: Current public repository metadata."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `NOT_FOUND` if the repository was deleted, or `INTERNAL_ERROR` on"]
+    #[doc = " * `ArtifactsError` — `NOT_FOUND` if the repository was deleted, or `INTERNAL_ERROR` on an unexpected lookup failure."]
     #[doc = ""]
     #[doc = " *This API requires the crate feature `artifacts`.*"]
     #[wasm_bindgen(method, catch)]
     pub async fn info(this: &ArtifactsRepo) -> Result<ArtifactsRepoInfo, ArtifactsError>;
     #[doc = " Retrieve current repository metadata. Each call performs a fresh lookup."]
-    #[doc = " an unexpected lookup failure."]
     #[doc = ""]
     #[doc = " Returns: Current public repository metadata."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `NOT_FOUND` if the repository was deleted, or `INTERNAL_ERROR` on"]
+    #[doc = " * `ArtifactsError` — `NOT_FOUND` if the repository was deleted, or `INTERNAL_ERROR` on an unexpected lookup failure."]
     #[doc = ""]
     #[doc = " *This API requires the crate feature `artifacts`.*"]
     #[wasm_bindgen(method, catch, js_name = "info")]
     pub fn info_promise(this: &ArtifactsRepo) -> Promise<ArtifactsRepoInfo, ArtifactsError>;
     #[doc = " Read the raw bytes of a Git blob by object ID."]
-    #[doc = " cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " * `hash` - Lowercase, 40-character SHA-1 object ID."]
     #[doc = ""]
@@ -78398,7 +78395,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, `MEMORY_LIMIT` if the object"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, `MEMORY_LIMIT` if the object cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " ## See also"]
     #[doc = ""]
@@ -78411,7 +78408,6 @@ extern "C" {
         hash: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<Blob>, ArtifactsError>;
     #[doc = " Read the raw bytes of a Git blob by object ID."]
-    #[doc = " cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " * `hash` - Lowercase, 40-character SHA-1 object ID."]
     #[doc = ""]
@@ -78419,7 +78415,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, `MEMORY_LIMIT` if the object"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, `MEMORY_LIMIT` if the object cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " ## See also"]
     #[doc = ""]
@@ -78432,7 +78428,6 @@ extern "C" {
         hash: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<Option<Blob>, ArtifactsError>;
     #[doc = " Read the immediate children of a Git tree by object ID."]
-    #[doc = " object is not a valid tree or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " * `hash` - Lowercase, 40-character SHA-1 tree ID."]
     #[doc = ""]
@@ -78440,7 +78435,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the object is not a valid tree or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " ## See also"]
     #[doc = ""]
@@ -78453,7 +78448,6 @@ extern "C" {
         hash: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<Vec<ArtifactsTreeEntry>>, ArtifactsError>;
     #[doc = " Read the immediate children of a Git tree by object ID."]
-    #[doc = " object is not a valid tree or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " * `hash` - Lowercase, 40-character SHA-1 tree ID."]
     #[doc = ""]
@@ -78461,7 +78455,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the object is not a valid tree or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " ## See also"]
     #[doc = ""]
@@ -78474,7 +78468,6 @@ extern "C" {
         hash: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<Option<Array<ArtifactsTreeEntry>>, ArtifactsError>;
     #[doc = " Decode a Git commit by object ID."]
-    #[doc = " object is not a valid commit or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " * `hash` - Lowercase, 40-character SHA-1 commit ID."]
     #[doc = ""]
@@ -78482,7 +78475,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the object is not a valid commit or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " ## See also"]
     #[doc = ""]
@@ -78495,7 +78488,6 @@ extern "C" {
         hash: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<ArtifactsCommitMetadata>, ArtifactsError>;
     #[doc = " Decode a Git commit by object ID."]
-    #[doc = " object is not a valid commit or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " * `hash` - Lowercase, 40-character SHA-1 commit ID."]
     #[doc = ""]
@@ -78503,7 +78495,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` for a malformed hash, or `INTERNAL_ERROR` if the object is not a valid commit or the read fails unexpectedly."]
     #[doc = ""]
     #[doc = " ## See also"]
     #[doc = ""]
@@ -78517,7 +78509,6 @@ extern "C" {
     ) -> Promise<Option<ArtifactsCommitMetadata>, ArtifactsError>;
     #[doc = " Resolve a file from a branch, tag, or commit ID and return its bytes with a browser-safe"]
     #[doc = " content type in `Blob.type`."]
-    #[doc = " file cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " * `args` - File lookup options."]
     #[doc = " * `args.ref` - Branch, tag, or commit ID to resolve."]
@@ -78527,7 +78518,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` if either argument is empty, `MEMORY_LIMIT` if the"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` if either argument is empty, `MEMORY_LIMIT` if the file cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " *This API requires the crate feature `artifacts`.*"]
     #[wasm_bindgen(method, catch, js_name = "readFile")]
@@ -78537,7 +78528,6 @@ extern "C" {
     ) -> Result<Option<Blob>, ArtifactsError>;
     #[doc = " Resolve a file from a branch, tag, or commit ID and return its bytes with a browser-safe"]
     #[doc = " content type in `Blob.type`."]
-    #[doc = " file cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " * `args` - File lookup options."]
     #[doc = " * `args.ref` - Branch, tag, or commit ID to resolve."]
@@ -78547,7 +78537,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
-    #[doc = " * `ArtifactsError` — `INVALID_INPUT` if either argument is empty, `MEMORY_LIMIT` if the"]
+    #[doc = " * `ArtifactsError` — `INVALID_INPUT` if either argument is empty, `MEMORY_LIMIT` if the file cannot be buffered safely, or `INTERNAL_ERROR` on an unexpected read failure."]
     #[doc = ""]
     #[doc = " *This API requires the crate feature `artifacts`.*"]
     #[wasm_bindgen(method, catch, js_name = "readFile")]
@@ -87521,7 +87511,6 @@ impl BrowserRun {
         self.__quick_action_links_promise("links", options)
     }
     #[doc = " Get several representations of a web page in one request."]
-    #[doc = " screenshot settings (encoding is always base64)."]
     #[doc = ""]
     #[doc = " **Success (HTTP 200):**"]
     #[doc = " - `BrowserRunSnapshotSuccessResponse` JSON with `Content-Type: application/json`"]
@@ -87533,7 +87522,7 @@ impl BrowserRun {
     #[doc = " - `X-Browser-Ms-Used`: Browser time consumed in milliseconds (set when status < 500)"]
     #[doc = ""]
     #[doc = " * `action` - Must be `'snapshot'`."]
-    #[doc = " * `options` - Snapshot options including the `formats` to return and"]
+    #[doc = " * `options` - Snapshot options including the `formats` to return and screenshot settings (encoding is always base64)."]
     #[doc = ""]
     #[doc = " Returns: A `Response` containing one of:"]
     #[doc = ""]
@@ -87545,7 +87534,6 @@ impl BrowserRun {
         self.__quick_action_snapshot("snapshot", options).await
     }
     #[doc = " Get several representations of a web page in one request."]
-    #[doc = " screenshot settings (encoding is always base64)."]
     #[doc = ""]
     #[doc = " **Success (HTTP 200):**"]
     #[doc = " - `BrowserRunSnapshotSuccessResponse` JSON with `Content-Type: application/json`"]
@@ -87557,7 +87545,7 @@ impl BrowserRun {
     #[doc = " - `X-Browser-Ms-Used`: Browser time consumed in milliseconds (set when status < 500)"]
     #[doc = ""]
     #[doc = " * `action` - Must be `'snapshot'`."]
-    #[doc = " * `options` - Snapshot options including the `formats` to return and"]
+    #[doc = " * `options` - Snapshot options including the `formats` to return and screenshot settings (encoding is always base64)."]
     #[doc = ""]
     #[doc = " Returns: A `Response` containing one of:"]
     #[doc = ""]
@@ -87664,7 +87652,6 @@ impl BrowserRun {
         self.__quick_action_markdown_promise("markdown", options)
     }
     #[doc = " Get the accessibility tree of a web page."]
-    #[doc = " whether semantically uninteresting nodes are pruned."]
     #[doc = ""]
     #[doc = " **Success (HTTP 200):**"]
     #[doc = " - `BrowserRunAccessibilityTreeSuccessResponse` JSON with `Content-Type: application/json`"]
@@ -87679,7 +87666,7 @@ impl BrowserRun {
     #[doc = " - `X-Browser-Ms-Used`: Browser time consumed in milliseconds (set when status < 500)"]
     #[doc = ""]
     #[doc = " * `action` - Must be `'accessibilityTree'`."]
-    #[doc = " * `options` - Options to scope the tree to a subtree and to control"]
+    #[doc = " * `options` - Options to scope the tree to a subtree and to control whether semantically uninteresting nodes are pruned."]
     #[doc = ""]
     #[doc = " Returns: A `Response` containing one of:"]
     #[doc = ""]
@@ -87692,7 +87679,6 @@ impl BrowserRun {
             .await
     }
     #[doc = " Get the accessibility tree of a web page."]
-    #[doc = " whether semantically uninteresting nodes are pruned."]
     #[doc = ""]
     #[doc = " **Success (HTTP 200):**"]
     #[doc = " - `BrowserRunAccessibilityTreeSuccessResponse` JSON with `Content-Type: application/json`"]
@@ -87707,7 +87693,7 @@ impl BrowserRun {
     #[doc = " - `X-Browser-Ms-Used`: Browser time consumed in milliseconds (set when status < 500)"]
     #[doc = ""]
     #[doc = " * `action` - Must be `'accessibilityTree'`."]
-    #[doc = " * `options` - Options to scope the tree to a subtree and to control"]
+    #[doc = " * `options` - Options to scope the tree to a subtree and to control whether semantically uninteresting nodes are pruned."]
     #[doc = ""]
     #[doc = " Returns: A `Response` containing one of:"]
     #[doc = ""]
@@ -94895,16 +94881,12 @@ extern "C" {
         this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
     ) -> Promise<Array<D1Result<T>>>;
-    #[doc = "          If no query has been executed yet, `null` is returned."]
-    #[doc = ""]
-    #[doc = " Returns: The latest session bookmark across all executed queries on the session."]
+    #[doc = " Returns: The latest session bookmark across all executed queries on the session. If no query has been executed yet, `null` is returned."]
     #[doc = ""]
     #[doc = " *This API requires the crate feature `d1`.*"]
     #[wasm_bindgen(method, js_name = "getBookmark")]
     pub fn get_bookmark(this: &D1DatabaseSession) -> Option<String>;
-    #[doc = "          If no query has been executed yet, `null` is returned."]
-    #[doc = ""]
-    #[doc = " Returns: The latest session bookmark across all executed queries on the session."]
+    #[doc = " Returns: The latest session bookmark across all executed queries on the session. If no query has been executed yet, `null` is returned."]
     #[doc = ""]
     #[doc = " *This API requires the crate feature `d1`.*"]
     #[wasm_bindgen(method, js_name = "getBookmark")]
