@@ -320,9 +320,11 @@ Four layers:
 
 The workers-types `workers/workers.tw` is lowered from,
 `workers/workers-types-<version>/index.d.ts`, is upstream's file with
-`workers/workers-types.patch` applied, which corrects a
-declaration that doesn't hold at runtime: `R2Object`, declared a class,
-is no global of workerd, so it is an interface. The corpus check fails
+`workers/workers-types.patch` applied, which corrects declarations
+that don't hold at runtime: `R2Object`, declared a class, is no global
+of workerd, so it is an interface; and `DigestStream`, declared a
+global class, is reached only as `crypto.DigestStream`, so it is a class
+of the namespace `crypto`. The corpus check fails
 when the patch no longer applies, or when the file isn't what
 `integration-tests/package.json` pins with it applied.
 
